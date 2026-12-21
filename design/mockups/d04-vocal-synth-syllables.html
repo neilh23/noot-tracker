@@ -1,0 +1,68 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="pat.css"><script src="ui.js"></script><script src="pat.js"></script>
+<style>
+.pc.syl{color:#b03f7f;font:500 12px Montserrat;justify-content:flex-start;padding-left:4px}
+.fxl{display:grid;grid-template-columns:34px 1fr;gap:5px 8px;font-size:11px}
+.fxl b{font:500 12px var(--mono);color:#b0500f}
+.syls{display:flex;flex-wrap:wrap;gap:4px}
+.syls span{display:inline-flex;align-items:baseline;gap:5px;height:24px;padding:3px 8px;border-radius:6px;background:var(--well);border:1px solid var(--line2);font-size:12px}
+.syls span small{font:300 10px var(--mono);color:var(--ink3)}
+.syls span.on{background:var(--accent);border-color:var(--accent);color:#fff}.syls span.on small{color:#fff}
+.sstrip{display:flex;gap:2px;height:30px}
+.sstrip span{display:grid;place-items:center;border-radius:5px;font:500 11.5px Montserrat;background:color-mix(in srgb,var(--c) 30%,var(--well));border:1px solid color-mix(in srgb,var(--c) 55%,var(--m4));min-width:0;overflow:hidden;white-space:nowrap}
+.sstrip span.sp{background:var(--m3);border-color:transparent}
+.sstrip span.on{background:var(--c);border-color:var(--c);color:#fff;box-shadow:0 0 0 2px var(--accent)}
+.sstrip span.done{opacity:.55}
+</style></head><body><script>
+CWID.syl=5;EMP.syl='';
+const c=C.pink;
+const trk=()=>[{k:'note',l:'Note'},{k:'syl',l:'Sung'},{k:'vol',l:'Vol'},{k:'dly',l:'Dly'},{k:'fx',l:'Fx'}];
+const cols=[...trk(),{k:'gap'},...trk(),{k:'gap'},{k:'par',l:'Morph',ch:5}];
+const T3={0:['C-4','he','58'],3:['E-4','llo','50'],4:['OFF'],5:['C-4','my','54'],8:['G-4','name','5C'],10:['A-4','','','','L00'],11:['G-4','','','','L00'],12:['D-4','is','50'],13:['OFF'],16:['E-4','mi','58'],18:['F-4','ku','58'],22:['OFF'],
+ 24:['G-4','he','58'],26:['E-4','llo','50'],28:['D-4','my','54'],30:['C-4','name','5C']};
+const T4={16:['G-4','mi','40','','Y06'],18:['A-4','ku','40'],22:['OFF']};
+const P={0:['20'],8:['50'],12:['20'],16:['60']};
+const data=pmerge([{at:0,rows:T3},{at:6,rows:T4},{at:12,rows:P}]);
+const g=pgrid({cols,data,from:0,to:32,rpb:4,rh:24,fs:15,cur:[18,0],play:17,
+ groups:[{name:'3',note:'Hello, my name is Miku',n:5,c,icon:'mic'},{name:'',n:1,c:'transparent'},{name:'4',note:'also slot 3 - harmony',n:5,c,icon:'mic'},{name:'',n:1,c:'transparent'},{name:'Miku',note:'',n:1,c:C.grey,icon:'sliders'}]});
+const LINE=[['he','C-4'],['llo','E-4'],['my','C-4'],['name','G-4 A-4 G-4'],['is','D-4'],['mi','E-4'],['ku','F-4']];
+const helper=`<div class="col" style="width:520px;flex:none;padding:14px;gap:12px;border-left:1px solid var(--line2);background:var(--m1)">
+ <div class="row"><b style="font-size:13px">Being sung</b>${chip('at row 17','','blue')}<span class="grow"></span><span class="btn sm sq ghost">${icon('x',11)}</span></div>
+ <div class="card" style="--c:${c}"><div class="row" style="margin-bottom:8px"><span class="cap">Track 3 - slot 3</span><span class="grow"></span>${chip('syllable 6 of 7',c)}</div>
+  <div class="sstrip">${LINE.map((p,i)=>`<span class="${i===5?'on':i<5?'done':''}" style="flex:${i===3?2:1}">${p[0]}</span>`).join('')}</div>
+  <div class="sstrip" style="height:20px;margin-top:3px">${LINE.map((p,i)=>`<span class="sp" style="flex:${i===3?2:1};font:400 10.5px var(--mono);background:none">${i<6?p[1]:''}</span>`).join('')}</div>
+  <div class="dim" style="font-size:10.500px;margin-top:6px">The notes under each syllable are the ones that sang it this time round. "name" was carried over three notes by the slides at rows 10 and 11.</div></div>
+ <div class="card" style="--c:${c}"><div class="row" style="margin-bottom:8px"><span class="cap">Track 4 - slot 3 as well</span><span class="grow"></span>${chip('syllable 6 of 7',c)}</div>
+  <div class="sstrip">${LINE.map((p,i)=>`<span class="${i===5?'on':''}" style="flex:${i===3?2:1};${i<5?'opacity:.3':''}">${p[0]}</span>`).join('')}</div>
+  <div class="dim" style="font-size:10.500px;margin-top:6px">It came in at row 16 with Y06, so it starts on "mi", a third above track 3.</div></div>
+ <div class="card"><div class="cap" style="margin-bottom:6px">Same words, another tune</div><div class="dim" style="font-size:11px">After "ku" the line starts again. From row 24 the same words are sung to the notes that are there: G-4, E-4, D-4, C-4. The words are typed once, and the tune is edited like any other.</div></div>
+</div>`;
+const left=`<div class="side" style="width:250px"><div class="sbody">
+ ${patList('Miku - patterns',[{n:'Drone',m:'2 bars',c},{n:'Verse words',m:'2 bars',c,on:1},{n:'Chops',m:'1 bar',c}])}
+ <div class="sec"><span class="cap">Tracks and their slots<span class="grow"></span><span class="btn sm sq ghost">${icon('plus',11)}</span></span>
+  <div class="kv"><span>Track 3</span>${field('3 Hello, my n...',{w:150,dd:1,mono:1})}</div><div class="kv"><span>Track 4</span>${field('3 Hello, my n...',{w:150,dd:1,mono:1})}</div>
+  <div class="dim" style="font-size:10.500px">Both tracks sing slot 3. Each keeps its own place in the words.</div></div>
+ <div class="sec"><span class="cap">Columns shown</span>${ck(1,'Sung (the syllable of each note)')}${ck(1,'Volume')}${ck(0,'Pan')}${ck(1,'Delay')}${ck(1,'Effect columns',stepper('1',30))}</div>
+ <div class="sec"><span class="cap">Parameter columns<span class="grow"></span><span class="btn sm sq ghost">${icon('plus',11)}</span></span>${ck(0,'Miku: Harmonic')}${ck(0,'Miku: Open')}${ck(1,'Miku: Morph')}</div>
+</div></div>`;
+const SY=[['he','h uh'],['llo','l oh'],['my','m eye'],['name','n ay m'],['is','i z'],['mi','m ee'],['ku','k oo']];
+const props=`<div class="side r" style="width:330px"><div class="shead"><h4>Vocal synth</h4>${chip('Miku',c)}<span class="grow"></span><span class="btn sm">${icon('expand',11)}Full view</span></div><div class="sbody">
+ <div class="sec"><span class="cap">Track 3 - slot 3</span>
+  ${field('Hello, my name is Miku',{mono:1,style:'width:100%;height:28px'})}
+  <div class="kv"><span>The tune comes from</span></div>${seg(['The marks in the text','A note for each syllable'],1)}
+  <div class="dim" style="font-size:10.500px">Each new note in the track sings the next syllable, at the pitch of the note, until the next note or a note-off. The text needs no marks.</div></div>
+ <div class="sec"><span class="cap">Syllables - the next one is lit</span>
+  <div class="syls">${SY.map((s,i)=>`<span class="${i===6?'on':''}"><small>${i+1}</small>${s[0]}<small>${s[1]}</small></span>`).join('')}</div>
+  <div class="kv"><span>After the last one</span>${seg(['Start again','Stop'],0)}</div></div>
+ <div class="sec"><span class="cap">Effects this module adds</span>
+  <div class="fxl"><b>L00</b><span>Slide: keep the syllable and glide to this note. Rows 10 and 11 carry "name" over three notes.</span><b>Yxx</b><span>Go to syllable xx. Track 4 comes in at "mi" with Y06.</span></div></div>
+ <div class="sec"><span class="cap">Voice</span><div class="row" style="justify-content:space-between">${knob({v:.42,size:34,color:c,label:'Size'})}${knob({v:.5,size:34,color:c,label:'Effort'})}${knob({v:.3,size:34,color:c,label:'Morph',text:'60 ms',mod:[.1,.5,.3]})}${knob({v:.25,size:34,color:c,label:'Vibrato'})}</div></div>
+ <div class="sec"><span class="cap">Timing</span><div class="kv"><span>Length</span>${field('2',{unit:'bars',w:96,mono:1})}</div><div class="kv"><span>Rows per beat</span>${stepper('4',40)}</div></div>
+</div></div>`;
+app({ws:'pattern',project:'Paper Cranes',title:'D04',
+ t:{playing:true,pos:'2.1.2',time:'0:02.7',bpm:'96.00',chord:'C',key:'C maj',cpu:9,head:.12,mL:.55,mR:.52,db:'-8.1',mode:'Pattern',loop:true},
+ body:`<div class="wbar"><span class="ttl">Pattern editor</span>${chip('Miku',c)}${field('Verse words',{w:150,dd:1})}<span class="btn sm">${icon('plus',11)}Variation</span>${seg(['Tracker','Piano roll'],0)}<span class="sep"></span><span class="btn sm on">Follow</span><span class="row" style="gap:5px"><span class="dim">Edit step</span>${stepper('2',30)}</span><span class="row" style="gap:5px"><span class="dim">Octave</span>${stepper('4',30)}</span><span class="grow"></span><span class="mono dim">row 18 of 32</span></div>
+ <div class="wbody">${left}<div class="pr"><div style="flex:1;min-height:0;display:flex;overflow:hidden"><div style="flex:1;min-width:0;overflow:hidden;display:flex;justify-content:flex-start">${g.html}</div>${helper}</div></div>${props}</div>`,
+ help:{ctx:'Pattern editor - note column: Miku, slot 3',keys:[['Z - M, Q - U','sing the next syllable'],['1','note off'],['Alt+E','list of effects'],['Ctrl+Up / Down','transpose selection'],['Tab','next track']],tip:'The Sung column shows the syllable each note will sing. It is filled in by the program.'},
+ status:{msg:'Miku - Verse words: F-4 at row 18 sings "ku"',undo:'Type a note',midiOn:true}
+});
+</script></body></html>

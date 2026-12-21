@@ -1,0 +1,67 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="pat.css"><script src="ui.js"></script><script src="pat.js"></script></head><body><script>
+const c=C.violet,SW=20,RH=20,TOP=84,ROWS=35,KW=70,GW=64*SW,GH=ROWS*RH;
+const NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],KEY=[9,11,0,2,4,5,7];
+const CH=[{n:'Am',pcs:[9,0,4],ch:[57,60,64],mel:[76,74,72,69]},{n:'F',pcs:[5,9,0],ch:[53,57,60],mel:[72,71,69,65]},{n:'C',pcs:[0,4,7],ch:[60,64,67],mel:[79,77,76,72]},{n:'G',pcs:[7,11,2],ch:[55,59,62],mel:[74,72,71,67]}];
+const MS=[[0,3,0],[3,1,1],[4,2,2],[6,2,3],[8,2,0],[10,2,1],[12,2,2]]; // step, len, index into mel
+const y=m=>(TOP-m)*RH,nm=m=>NAMES[m%12]+(NAMES[m%12].length===1?'-':'')+(Math.floor(m/12)-1);
+let g='';
+for(let r=0;r<ROWS;r++){const m=TOP-r,pc=m%12;const black=NAMES[pc].length===2;
+  g+=`<rect x="0" y="${r*RH}" width="${GW}" height="${RH}" fill="${black?'var(--well2)':'var(--well)'}"/>`;
+  CH.forEach((cd,b)=>{if(cd.pcs.includes(pc))g+=`<rect x="${b*16*SW}" y="${r*RH}" width="${16*SW}" height="${RH}" fill="var(--accent)" opacity=".13"/>`});
+  g+=`<path d="M0 ${r*RH}H${GW}" stroke="${pc===11?'var(--line2)':'var(--line)'}" stroke-width="1"/>`}
+for(let s=0;s<=64;s++)g+=`<path d="M${s*SW} 0V${GH}" stroke="${s%16===0?'var(--m5)':s%4===0?'var(--line2)':'var(--line)'}" stroke-width="${s%16===0?1.500:1}"/>`;
+const note=(m,s,l,sel,ghost)=>ghost?`<rect x="${s*SW+1.500}" y="${y(m)+3}" width="${l*SW-3}" height="${RH-6}" rx="3" fill="none" stroke="var(--ink4)" stroke-width="1.200" stroke-dasharray="3 2.500"/>`
+  :`<rect x="${s*SW+1}" y="${y(m)+2}" width="${l*SW-2}" height="${RH-4}" rx="4" fill="${c}" stroke="${sel?'var(--sel)':'color-mix(in srgb,'+c+' 70%,#000)'}" stroke-width="${sel?2.500:1}"/><text x="${s*SW+5}" y="${y(m)+14}" font-size="9.500" font-family="Inconsolata,monospace" fill="#fff">${l>=2?nm(m):''}</text>`;
+let vel='';
+CH.forEach((cd,b)=>{const o=b*16;
+  if(b>0){CH[0].ch.forEach(m=>{g+=note(m,o,6,0,1)+note(m,o+8,6,0,1)});MS.forEach(q=>{g+=note(CH[0].mel[q[2]],o+q[0],q[1],0,1)})}
+  cd.ch.forEach(m=>{g+=note(m,o,6)+note(m,o+8,6)});
+  MS.forEach((q,i)=>{g+=note(cd.mel[q[2]],o+q[0],q[1],b===1&&i===0);const v=[.78,.62,.74,.66,.8,.64,.72][i];vel+=`<rect x="${(o+q[0])*SW+2}" y="${96-v*86}" width="6" height="${v*86}" rx="2" fill="${c}"/>`});
+  [0,8].forEach(st=>{vel+=`<rect x="${(o+st)*SW+10}" y="${96-.7*86}" width="6" height="${.7*86}" rx="2" fill="color-mix(in srgb,${c} 55%,var(--m2))"/>`})});
+// arrow from the ghost E-5 to the heard C-5 on the selected note
+g+=`<path d="M${16*SW+SW*1.500} ${y(76)+RH-2}V${y(72)+1}" stroke="var(--sel)" stroke-width="1.500" stroke-dasharray="2 2"/><path d="M${16*SW+SW*1.500-4} ${y(72)-5}l4 6 4-6" fill="none" stroke="var(--sel)" stroke-width="1.500"/>`;
+let keys='';for(let r=0;r<ROWS;r++){const m=TOP-r,pc=m%12,black=NAMES[pc].length===2;
+  keys+=`<div style="height:${RH}px;display:flex;align-items:center;justify-content:flex-end;padding-right:6px;font:${pc===0?600:500} 10px var(--mono);color:${black?'#dfe3e7':'var(--ink3)'};background:${black?'#2b3036':'#fbfbfc'};border-bottom:1px solid ${black?'#16191c':'var(--line2)'};${black?'width:46px;border-radius:0 4px 4px 0':''}">${pc===0||KEY.includes(pc)&&0?nm(m):pc===0?nm(m):''}</div>`}
+const roll=`<div class="pr">
+ <div class="banner">${icon('lock',14)}<b>Viewing as heard</b><span>The notes below are what plays in verse 1, bars 9 to 12, after Smart transpose. Dashed outlines show the notes as written.</span><span class="grow"></span><span class="btn sm">Edit as written ${kbd('W')}</span></div>
+ <div style="display:flex;height:30px;border-bottom:1px solid var(--line2);background:var(--m1)"><div style="width:${KW}px;flex:none;display:flex;align-items:center;padding-left:8px" class="cap">Chord</div><div style="position:relative;width:${GW}px">${CH.map((cd,b)=>`<span class="chdc ${b===0?'ref':''}" style="left:${b*16*SW+2}px;width:${16*SW-4}px"><b>${cd.n}</b><span class="dim">bar ${9+b}${b===0?' - reference chord, as written':''}</span></span>`).join('')}</div></div>
+ <div style="display:flex;height:22px;border-bottom:1px solid var(--line2);background:var(--m1)"><div style="width:${KW}px;flex:none"></div><div style="position:relative;width:${GW}px">${Array.from({length:16},(_,i)=>`<span style="position:absolute;left:${i*4*SW+4}px;top:5px;font:${i%4===0?600:500} 10px var(--mono);color:${i%4===0?'var(--ink)':'var(--ink4)'}">${Math.floor(i/4)+1}.${i%4+1}</span>`).join('')}<span style="position:absolute;left:${22*SW}px;top:0;bottom:0;border-left:2px solid var(--accent)"></span></div></div>
+ <div style="display:flex;height:${GH}px;overflow:hidden"><div style="width:${KW}px;flex:none;background:#fbfbfc;border-right:1px solid var(--m5)">${keys}</div><svg width="${GW}" height="${GH}" viewBox="0 0 ${GW} ${GH}" style="flex:none">${g}<path d="M${22*SW} 0V${GH}" stroke="var(--accent)" stroke-width="2"/></svg></div>
+ <div style="display:flex;flex:1;border-top:1px solid var(--m4);background:var(--m1)"><div style="width:${KW}px;flex:none;padding:8px" class="cap">Volume</div><svg width="${GW}" height="100" viewBox="0 0 ${GW} 100" style="flex:none;background:var(--well)">${[0,16,32,48,64].map(s=>`<path d="M${s*SW} 0V100" stroke="var(--m5)"/>`).join('')}<path d="M0 10H${GW}M0 53H${GW}" stroke="var(--line)"/>${vel}</svg></div>
+</div>`;
+const left=`<div class="side" style="width:226px"><div class="sbody">
+ ${patList('Pad - patterns',[{n:'Intro swell',m:'8 bars',c},{n:'Verse',m:'4 bars - 2 variations',c},{n:'Verse #1',m:'original',c,v:1,on:1},{n:'Verse #2',m:'10 cells differ',c,v:1},{n:'Chorus',m:'8 bars',c},{n:'Break chords',m:'2 bars',c}])}
+ <div class="sec"><span class="cap">Hear it under</span>
+  ${[['Verse 1 - bars 9 to 12','Am F C G',1],['Verse 1 - bars 13 to 16','Am F C G',0],['Verse 2 - bars 49 to 52','Am F C G',0],['Try a chord...','',0]].map(r=>`<div class="li ${r[2]?'on':''}" style="height:28px"><span class="rb ${r[2]?'on':''}"></span><span>${r[0]}</span></div>`).join('')}</div>
+ <div class="sec"><span class="cap">Row colours</span>
+  <div class="ckrow"><i style="width:22px;height:12px;border-radius:3px;background:color-mix(in srgb,var(--accent) 26%,var(--well));display:inline-block"></i><span>notes of the chord at that bar</span></div>
+  <div class="ckrow"><i style="width:22px;height:12px;border-radius:3px;background:var(--well);border:1px solid var(--line2);display:inline-block"></i><span>notes of the key</span></div>
+  <div class="ckrow"><i style="width:22px;height:12px;border-radius:3px;background:var(--well2);border:1px solid var(--line2);display:inline-block"></i><span>outside the key</span></div>
+  <div class="ckrow"><i style="width:22px;height:12px;border-radius:3px;border:1.200px dashed var(--ink4);display:inline-block"></i><span>the note as written</span></div>
+  <div class="ckrow"><i style="width:22px;height:12px;border-radius:4px;background:color-mix(in srgb,${c} 30%,var(--well));display:inline-block"></i><span>ghost note: from the original, in a variation</span></div></div>
+ <div class="sec"><span class="cap">View</span><div class="kv"><span>Snap</span>${field('1/16',{w:80,dd:1})}</div><div class="kv"><span>Lower lane</span>${field('Volume',{w:80,dd:1})}</div><div class="kv"><span>Same data as the tracker</span>${icon('check',13)}</div></div>
+</div></div>`;
+const tr=(a,b,why)=>`<div class="kv"><span class="row" style="gap:6px"><b class="mono">${a}</b>${icon('next',12)}<b class="mono" style="color:${c}">${b}</b></span><span class="dim" style="font-size:11px">${why}</span></div>`;
+const right=`<div class="side r" style="width:340px"><div class="shead"><h4>Smart transpose</h4><span class="grow"></span>${chip('Pad - Verse #1',c)}</div><div class="sbody">
+ <div class="card on"><div class="cap" style="margin-bottom:6px">Selected note - bar 10, beat 1</div>
+  ${tr('E-5','C-5','fifth of Am stays the fifth of F')}
+  <div class="kv"><span>Kept close</span><span class="dim">4 semitones down, not 8 up</span></div>
+  <div class="row" style="margin-top:6px"><span class="btn sm">${icon('lock',11)}Pin this note</span><span class="btn sm">Set my own mapping</span></div></div>
+ <div class="sec"><span class="cap">Bar 10 - written against Am, heard under F</span>
+  ${tr('A-3','F-3','root')}${tr('C-4','A-3','third')}${tr('E-4','C-4','fifth')}${tr('D-5','B-4','passing: one step above the third')}</div>
+ <div class="sec"><span class="cap">The rules, in order</span>
+  <div class="dim" style="line-height:1.550">1. A chord note keeps its job: root, third, fifth.<br>2. A passing note keeps its distance, in steps of the key, from the chord note below it.<br>3. Each note uses the chord and the key it starts under.<br>4. Octaves are chosen so the part does not jump.</div></div>
+ <div class="sec"><span class="cap">Own mappings<span class="grow"></span><span class="btn sm sq ghost">${icon('plus',11)}</span></span>
+  <div class="kv"><span class="row" style="gap:5px">Under ${field('G',{w:44,dd:1})} play ${field('F',{w:40})} instead of ${field('E',{w:40})}</span>${sw(false)}</div></div>
+ <div class="card" style="border-color:var(--warn);background:var(--warn2)"><div class="row" style="color:var(--warn);margin-bottom:4px">${icon('warn',14)}<b>Check by ear: chorus, bar 40</b></div>
+  <div>E major is outside A minor. For passing notes the scale was guessed as A harmonic minor. The block is marked in the song editor.</div></div>
+</div></div>`;
+app({ws:'pattern',project:'Low Tide',title:'A08',
+ t:{playing:true,pos:'10.2.3',time:'0:18.4',bpm:'124.00',chord:'F',cpu:17,head:.2,mL:.62,mR:.6,db:'-5.6',mode:'Song',loop:true},
+ body:`<style>.chdc{position:absolute;top:3px;bottom:3px;border-radius:5px;border:1px solid var(--line2);background:var(--m0);display:flex;align-items:center;gap:8px;padding:0 8px;font-size:12.500px;white-space:nowrap;overflow:hidden}.chdc.ref{border-color:var(--accent);background:var(--accent2)}.chdc .dim{font-size:10.500px}</style>
+ <div class="wbar"><span class="ttl">Pattern editor</span>${chip('Pad',c)}${field('Verse #1',{w:150,dd:1})}${seg(['Tracker','Piano roll'],1)}${seg(['As written','As heard'],1)}<span class="sep"></span><span class="btn sm on">Follow</span><span class="row" style="gap:5px"><span class="dim">Snap</span>${field('1/16',{w:64,dd:1})}</span><span class="grow"></span><span class="row dim">${icon('lock',12)}read only in this view</span><span class="sep"></span><span class="btn sm sq">${icon('minus',12)}</span><span class="mono">100%</span><span class="btn sm sq">${icon('plus',12)}</span></div>
+ <div class="wbody">${left}${roll}${right}</div>`,
+ help:{ctx:'Piano roll - as heard',keys:[['W','back to As written to edit'],['Click note','see how it was changed'],['P','pin note so it never changes'],['M','set your own mapping'],['Up / Down','choose where to hear it'],['F3','tracker view']],tip:'The piano roll and the tracker show the same pattern, drawn differently.'},
+ status:{msg:'Pad - Verse #1 as heard in verse 1: 21 of 28 notes changed to fit F, C and G',midiOn:true}
+});
+</script></body></html>

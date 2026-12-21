@@ -1,0 +1,1648 @@
+# NootTracker - Rough Requirements
+
+This is a plain-English plan of what NootTracker should do. It is not a technical design. It is meant to be easy to read, argue about and change.
+
+**Status:** reviewed five times. This document describes the agreed position. The decisions behind it are listed in section 19. There are no open questions.
+
+---
+
+## 1. What is NootTracker?
+
+NootTracker is an experimental music-making program (a DAW) written in Rust.
+
+- It is loosely based on **Buzz** (Jeskola Buzz): you build your sound by wiring small boxes ("modules") together, and each module can have its own patterns.
+- It borrows ideas from **Renoise** and other modern trackers: a fast, keyboard-driven tracker-style note editor, sample tools and built-in effects.
+- It adds ideas of its own: a chord track that patterns can lock to, and a controller editor for performing and recording live tweaks.
+- It is for **writing music and for playing live**. It should feel "hands-on": quick to grab a sound, loop it, twist it and move it around while the music keeps playing.
+
+### Main goals
+
+1. **Clean and uncluttered.** Show a simple set of controls first. Let people "drill down" to see more detail only when they want it.
+2. **Fast to use from the keyboard**, but still friendly with a mouse and with hardware MIDI controllers.
+3. **Modular.** Anything that makes sound can be wired to anything that uses sound.
+4. **Helpful.** Help should always be close by, without getting in the way.
+5. **Stable.** It must not lose people's work, and it must not stop the music during a live show.
+6. **Live-ready.** Anything you can do while writing, you should be able to do while the music is playing, without clicks, gaps or pop-up boxes.
+
+---
+
+## 2. Key words used in this document
+
+| Word | Meaning |
+|---|---|
+| **Module** | A box in the module editor. It makes sound, changes sound, outputs sound, or changes other modules' settings. |
+| **Native module** | A module written in Rust for NootTracker itself (rather than a VST3, CLAP or LV2 plugin). Built-in modules and user-made drop-in modules are both native modules. |
+| **Link** | A wire between two modules that carries sound (or data) from one to the other. |
+| **Parameter** | Any value on a module that can be changed, e.g. volume, filter cutoff, delay time. |
+| **Pattern** | A short block of notes and commands for one module (or a group of modules), usually a few bars long. |
+| **Part** | The patterns of one module or of one group, with their lane in the song. A module plays its own part, or that of another module or group. |
+| **Variation** | A version of a pattern that follows the original and stores only what has been changed on top of it. |
+| **Ghost note** | In a variation, a note that comes from the original pattern and has not been overwritten. Shown dimmed. |
+| **Song** | The full arrangement: which patterns play, when, and over which chords. |
+| **Block** | A pattern placed on a lane in the song editor. The same pattern can be used in many blocks. |
+| **Song clock** | The one shared beat count for the whole song, at the song tempo. Everything lines up against it. |
+| **Key** | The home note and scale of the music, e.g. A minor or D Dorian. It can change during the song. |
+| **Chord track** | A line in the song editor that shows which chord is playing at each point, and the key. |
+| **Reference chord** | The chord a pattern was written against. Used to work out how to change the pattern when it plays under a different chord. |
+| **Modulator** | A module that moves other modules' parameters automatically, e.g. an LFO. |
+| **Controller** | A knob, slider, switch etc. in the controller editor that a person moves by hand (on screen or with MIDI hardware). |
+| **Played module** | The module that the note keys and a MIDI keyboard play: the last module selected that takes notes. If it plays the part of another module or of a group, every module that plays that part is played. |
+| **Key input** | A second sound input on some effects (side-chain). The effect is worked by the sound on it, not by its own input. Nothing to do with the key of the music. |
+| **Workspace** | One of the main screens of the program (song editor, module editor, etc). |
+| **Project** | Everything saved together: the song, modules, links, patterns, samples and settings. |
+| **Snapshot** | A named point in a project's history that can be gone back to. |
+| **Looper** | A module that records incoming sound into loops while the music plays. |
+| **Launcher** | A grid view of the song editor for starting and stopping patterns live. |
+| **Scene** | A row in the launcher: a set of patterns that start together. |
+| **Take** | One recorded pass. Several takes can be kept and the best one chosen. |
+| **Polymeter** | Patterns that share the same beat but have different lengths, so they drift apart and line up again later (e.g. a 7/8 riff over 4/4 drums). |
+| **Polyrhythm** | Patterns that fit different numbers of beats into the same space of time (e.g. 3 against 4). |
+| **Tuning** | Which pitch each note plays. Normally the standard 12 notes per octave, but other tunings can be used. |
+
+---
+
+## 3. Look and feel
+
+- **Name on screen:** wherever the program shows its own name (the top bar, window titles, the start screen, messages), it is written simply as **noot**, with a small "n". "NootTracker" stays as the name of the project and of this document.
+- Light **brushed-metal** look, rounded edges, small hints of 3D. Avoid heavy gradients.
+- Simple first, detail on demand. Complex things (like a group of modules) show a small set of controls, with a way to open up the full detail.
+- Everything should be resizable and scale well on large and high-DPI screens.
+- Support for a dark version of the theme, and a way to change colours. Also useful for people with poor eyesight.
+- Modules, patterns and tracks can be given a colour so they are easy to match up across workspaces.
+- Tooltips on everything, which can be turned off.
+- Parameter values show real units (Hz, ms, dB, semitones, beats) and can be typed in exactly, as well as dragged.
+- When a parameter is being moved by a modulator or a recording, its knob or slider shows the movement (e.g. a moving ring around the knob), so you can see what is changing it.
+- A control with fixed positions (a switch, an on/off toggle, a row of choices) always shows which position it is in, by more than colour alone: where it sits, plus a light or a label. It must never be mistaken for a slider.
+- **Text fits its place.** No text is drawn over other text, and no text is squashed. A name that the program gives (a setting, a button, a kind of module) is shown whole: in smaller type or in two lines where the place is narrow. A name that the user gives can be any length: where it is too long it is cut off at a letter, before whatever is beside it. In a narrow window a row of tools leaves out the words it can do without before it loses a button. This is checked at 1920 by 1080 and at 1366 by 768, and with long names.
+
+### Fonts
+
+- **Montserrat Light (300)** is the font across the whole program.
+- **Inconsolata Regular (400)** is used for display boxes that need fixed-width (monospace) text, where characters must line up in columns or a number must not jiggle as it changes: the pattern editor grid, the transport display (position, time, tempo), value read-outs, key names in the help area and file paths.
+- Both fonts are free to include (SIL Open Font Licence). They are built into the program and never fetched from the internet, so it looks the same on every machine and works with no network on stage.
+- Montserrat is a wide font and the Light weight is thin. Text must stay easy to read at the smallest sizes used, in the light and the dark theme, and labels must not be cut off.
+- A heavier weight of Montserrat is allowed for emphasis: headings, the selected tab, module names. Light stays the weight for everything else.
+- A setting swaps Light for a heavier weight across the program, for people who find thin text hard to read.
+- Names typed in a script these fonts do not cover fall back to a system font.
+
+### Context help
+
+- A small, unobtrusive help area that changes depending on what you are pointing at or working in.
+- It lists the keys that work right now, and short tips.
+- It can be hidden, shown, or made bigger.
+- A "command search" box (press one key, type what you want, e.g. "add reverb") that shows every action and its key.
+- Each module has a short help page that explains each of its parameters.
+- In the pattern editor, the help area lists the effect commands and what they do: the ones that work with every module, and the ones the module of the track adds.
+- A few example projects and a short first-run tour.
+
+### Keyboard
+
+- Every action can have a key. All keys can be changed in settings.
+- Keys should be consistent across workspaces where possible (e.g. copy, paste, play, stop always the same).
+- **The note keys** (the two piano-style rows of the computer keyboard) and a MIDI keyboard play the **played module**: the last module selected that takes notes. Selecting an effect, a modulator, a link or nothing does not change it, so a sound can still be played while its effects are being set up. In the pattern editor they play the module of the track at the cursor.
+- The top bar says which module the note keys play, and in which octave. Two keys move the octave down and up, in every workspace.
+- The note keys make a sound only where a note could be meant. They are silent while the cursor is somewhere that letters and numbers are typed (section 8).
+- No other action is put on a note key in a place where the note keys play.
+
+---
+
+## 4. Workspaces
+
+The program has five main screens (workspaces) that you can switch between quickly (one key each, plus tabs at the top).
+
+1. **Song editor** - arrange patterns and chords into a full song. Has two views: **timeline** and **launcher** (see section 11).
+2. **Module editor** - wire modules together. Also has a **mixer view**: a traditional row of channel faders showing every module's output level, mute and solo. This is another way of looking at the same modules, not a separate system.
+3. **Pattern editor** - write notes and commands in tracker style.
+4. **Controller editor** - build a control desk to perform and record live changes.
+5. **Settings** - general program settings.
+
+Two more tools are not workspaces of their own:
+
+- **Browser** - a side panel that can be shown or hidden on any workspace, for finding samples, presets, plugins, modules and more (see section 15).
+- **Sample editor** - opens from inside any module that uses samples (see section 7).
+
+Some workspaces can be shown side by side (e.g. the pattern editor under the module editor), and a workspace can be put on a second monitor.
+
+Switching workspace never stops or interrupts playback.
+
+### Full-screen editing
+
+- One key makes the main editing area fill the whole screen. The same key (or Esc) goes back.
+- It works in the song editor (timeline and launcher), the pattern editor (tracker and piano roll), the module editor (graph and mixer view), the controller editor and the sample editor.
+- The side panels, browser, help area, toolbars and status area are hidden. Things that are part of the editing area stay: the bar ruler, lane names, chord track and track headings.
+- The transport bar is hidden as well. Play, stop, panic and the rest still work from their keys, and command search still opens.
+- Warnings that would have gone to the status area appear as a small strip at the edge of the screen and go away by themselves.
+- It is the same key in every workspace, and it stays on when switching workspace until it is turned off.
+- It is not the same as performance mode (section 9), which makes the controllers bigger and is for playing, not editing. Each has its own key: F11 for full-screen editing, F12 for performance mode. Like any key, both can be changed in settings.
+
+---
+
+## 5. Module editor
+
+The main window. This is where you build your sound.
+
+### Basics
+
+- Modules are shown as boxes. You drag wires (links) between them.
+- Any module with an output can be linked to **many** other modules.
+- Double-clicking a module opens its full view. Double-clicking a group keeps it open, or lets it shut again (see "Grouping").
+- Shift and a double click on a module, or Enter, opens its pattern in the pattern editor.
+- Each module has a small view (a few key controls) and a full view (every parameter).
+- A full view can be laid out to suit the module, where a row of knobs is not the clearest way to show it: the envelopes of the synth as shapes that are dragged, the bands of the equaliser as sliders, the wave of an LFO, how hard a compressor is working. Every parameter is still there as a value that can be typed, tagged and linked to a modulator.
+- These layouts are made from a set of ready-made parts (an envelope shape, a row of band sliders, a wave display, a meter). A user-made module (section 14) can use the same parts.
+- Zoom and pan around the module view. A small "map" in the corner for big projects.
+- Rename and recolour any module.
+- Each module shows a small level meter so you can see where sound is flowing.
+- Show how much CPU each module is using.
+- Modules and links can be added, removed and rewired while the music is playing, without clicks or gaps.
+
+### Grouping
+
+- Several modules can be grouped into a single module.
+- A group is drawn as **one box**. The box shows only the controls you choose to show on the outside. (A new group is selected, so it is open until something else is selected.)
+- While a group is selected, or anything inside it is selected, it is drawn **open**: the modules inside stand on the floor with a frame around them, so that they can be worked on. When something else is selected, or nothing, it shuts into its box again.
+- A group can be **kept open**, so that it stays open whatever is selected: a double click on it, or the switch in its panel. This is for work that goes between the inside and the outside, such as dragging a link from a module outside to one inside.
+- A group **moves as one thing**. Dragging its box, or the strip with its name when it is open, moves everything in it together. A module inside an open group can still be dragged by itself, to lay out the inside.
+- What is hidden in a shut group cannot be hit by mistake: a link that is let go over the floor where a hidden module stands does not go to that module.
+- Opening the pattern editor for a group shows all the patterns of the modules inside it together, side by side, lined up by time.
+- In the song editor, a group has **one lane with one combined pattern** by default. There is an option to **split out** a group so each module inside gets its own lane and its own patterns.
+- Groups can be saved and reused in other projects (like a "rack" or "chain" preset).
+- Groups can be nested (a group inside a group).
+- A group is played as one module, by patterns of its own, unless its modules are set to play patterns of their own: see "Parts" below. The volume, pan and effects of a note go to every module that plays it. Each acts on the effects it understands.
+
+### Level, pan, mute, solo and bypass of a group
+
+A group has these for the group as a whole, as any module does. They are in its panel, on its box and in the mixer view. They come on top of those of the modules inside, which keep their own.
+
+- **Level and pan** act where the sound leaves the group, and on every sound link that leaves it. So they act once, however many modules the sound has gone through inside. With groups inside groups, those of each group that the sound leaves are used.
+- **Mute** silences what leaves the group.
+- **Solo** leaves on everything in the group, every module its sound goes through on the way to an output, and whatever feeds it.
+- **Bypass** lets the sound that comes into the group through unchanged, as if the group were one effect.
+- Changes fade over a few milliseconds, so they never click.
+
+**How pans stack.** The pan of the module, the pan of the link it leaves by and the pans of the groups it leaves are **added**. All of them are added first, and the sum is then held between hard left and hard right. Example: a module that is hard left (100 % left), in a group that is 50 % right, is heard 50 % left.
+
+| Module | Group | Heard |
+|---|---|---|
+| Middle | 50 % right | 50 % right |
+| Hard left | 50 % right | 50 % left |
+| 50 % left | 50 % right | Middle |
+| 50 % right | 50 % right | Hard right |
+| Hard right | 50 % right | Hard right |
+| Hard left | Hard right | Middle |
+| Hard left | 50 % right, inside another group that is 50 % right | Middle |
+| 50 % left | Hard left, inside another group that is hard right | 50 % left |
+
+- Turning the pan of a group moves everything in it by the same amount, and the distances between the modules stay as they are, until a module gets to the side. It stays there, so modules can end up in the same place. When the pan of the group is turned back, they are where they were.
+- A group that is hard right does not put everything on the right: a module that is hard left comes to the middle.
+- Two other ways were looked at. Working one after the other, as the pans of a module and a link did at first, would leave the hard left module hard left and only make it quieter. Squeezing everything into the room that is left on that side would put it in the middle.
+- **A sound that goes through an effect inside the group** is already mixed when it leaves, so the pan of the group cannot be added to the pans of the modules before the effect. There the pan of the group **moves** the sound: that share of the side it turns away from is moved over to the other side, so nothing is lost. Example: module A is hard left and goes through a filter in the same group. It is in the middle when the group is 50 % right, and hard right when the group is hard right.
+
+### Parts
+
+A group should feel like one module as much as possible. For this, patterns can belong to a group as well as to a module. Example: a pad made of a synth, a plucked string and a voice that play the same notes. (Mockup E03 shows this.)
+
+- A **part** is a set of patterns, with the lane in the song that they are placed on. Every module that is played notes can have a part, and so can every group.
+- Each module that is played notes has a setting **plays the part of**: itself, the group it is in, or any other module or group. This goes for sources, for note effects, and for modulators that are played notes, such as the ADSR envelope.
+- A module that plays the part of another has no patterns to show. It is not in the list of the pattern editor, and it has no lane in the song.
+- **When a group is made**, the modules in it play the part of the group:
+  - If none of them has patterns, the part of the group starts empty.
+  - If exactly one of them has patterns, those patterns become the part of the group, with their blocks in the song.
+  - A module that a note link from another module of the group leads to plays no part: it is played what comes along the link. Example: a synth behind an arpeggiator.
+  - If two or more have patterns, each keeps its own part, and the program offers to **put them together** into one part for the group, with their tracks side by side. It is never done without asking, and one undo puts it back. The panel of the group has the same offer for later, and a way to have all the modules play the part of the group.
+- A track can be **played by** every module that plays the part, which is how a new track starts, or by one of them only. When parts are put together, each track starts out played by the module it came from, so that it sounds the same as before. Example: a kick and a snare in one part, where the kick does not play the notes of the snare.
+- A module that is put into a group later, and has no patterns, plays the part of the group.
+- A pattern can be **copied or moved to another part**. A pattern that is moved takes its blocks in the song with it.
+- The note keys, a MIDI keyboard and recording go to the part: to play one module of a part is to play them all.
+- When a group is taken apart, its patterns are not lost: they go to the first module that plays them, and the others go on playing the part of that module.
+- This takes the place of the switch between "each on its own tracks" and "all together" from the notes of 2026-12-10. All together is a group in which every module plays the part of the group. Each on its own tracks, such as a drum kit made of a kick, a snare and a hat, is a group in which every module plays its own part.
+
+### Module types
+
+There are four kinds of module:
+
+| Type | What it does | Example |
+|---|---|---|
+| **Source** | Makes sound | Sample player, synth, sound card input, looper |
+| **Effect** | Takes sound in, changes it, sends it out | Reverb, echo, EQ |
+| **Sink** | Takes sound in and sends it somewhere outside | Speakers, file, visualiser |
+| **Modulator** | Moves other modules' parameters automatically | LFO, envelope follower, step sequencer |
+
+Built-in modules, user-made native modules (section 14) and plugins (VST3, CLAP, LV2) all appear in the same way.
+
+### Things every module has
+
+- Mute, solo and bypass.
+- **Solo** leaves on the soloed module, every module its sound goes through on the way to an output, and whatever feeds it. Everything else is silenced. The modulators that move a setting of any module that is left on are left on too.
+- The mute, solo and bypass keys are the same wherever a module can be pointed at: the module editor, the mixer view, and the pattern editor (section 8).
+- Presets: save and load settings for a single module.
+- Undo for changes to its settings.
+- A way to "tag" any parameter so it can be used in the controller editor (see section 9).
+- Right-click any parameter to: link it to a modulator, add it to the controller editor, or "MIDI learn" it.
+- Parameter changes are smoothed so that jumps in value (from patterns, modulators or controllers) do not cause clicks.
+- Any time-based parameter (delay time, LFO speed, envelope times) can be set in beats or notes, so it follows the tempo, as well as in milliseconds or Hz.
+
+---
+
+## 6. Links (wires)
+
+- Each link has its own **volume** control.
+- Each link has a **pan** (left/right) control. It is added to the pan of the module the link comes from (section 5, "How pans stack"). So a module that is hard left is in the middle through a link that is hard right, and not silent.
+- Each link can have an optional **simple gate**: the link goes silent when the sound drops below a set level, and opens again when the sound comes back. It has a level and a release time, nothing more. This is available on every link but is **off by default**, to save CPU.
+- Each link can have an optional **limiter or compressor**. This is available on every link but is **off by default**, to save CPU.
+- The compressor on a link has a **makeup gain**, to bring the sound back up after its loud parts were turned down. It goes from 0 to 24 dB, as on the compressor module, and starts at 0.
+- The order on a link is fixed: gate, then limiter or compressor (with its makeup gain), then volume and pan. So turning the link volume up or down does not change the point where the gate or the compressor starts to work.
+- Volume, pan, gate and limiter/compressor are for audio links only.
+- The link gate is kept simple on purpose. For more control (attack, hold, a side-chain input) use the Gate effect module (section 7).
+- A link shows small marks for the options that are switched on, and is drawn dimmed while its gate is shut, so it is easy to see why no sound is getting through. The mixer view shows the same marks.
+- A link's volume, pan, mute and gate level count as parameters: they can be tagged for the controller editor and moved by a modulator, like any module parameter. So a send level can be played and recorded live.
+- A link can be muted without deleting it.
+- Links can carry different kinds of things, shown in different colours:
+  - Audio - mono or stereo only. Surround and multi-channel sound are not supported for now.
+  - MIDI / note data (so one module can play another, e.g. an arpeggiator into a synth)
+  - Control data (from a modulator to a parameter)
+- "Side-chain" inputs: some effects (like a compressor) can have a second input so another module's sound can control them. Classic example: the kick drum makes the bass duck.
+- That second input has the same name, **key**, on every module that has one (the gate, the compressor, the ducking of the delay). A switch on the module says whether it listens to its own input or to the key input.
+- The program stops or warns about loops that would cause feedback, or allows them only through a module that adds a delay.
+- The program automatically lines up timing when some modules add delay (latency compensation), so everything stays in time.
+- Changing a link's volume, muting it or moving it fades over a few milliseconds, so it never clicks. The gate opens and shuts with a short fade for the same reason.
+
+---
+
+## 7. Sources, effects, sinks and modulators
+
+### Sources (sound makers)
+
+- **Sample player** - like a classic tracker. Samples are organised into banks, by default 8 banks of 16 slots. This is a way of organising, not a hard limit, and can change if a different number makes more sense.
+- **Long file player** - plays a long recording straight from disk (not loaded fully into memory). It stays in sync with the song position, so you can jump around the song and it plays from the right place.
+- **Beat slicer** - loads a drum loop and chops it into slices. Each slice can be played like a note. Supports tracker-style per-note effects: stutter, repeat, reverse, etc.
+- **SF2 player** - plays SoundFont (.sf2) files.
+- **Granular synth** - builds sound from many tiny pieces of a sample.
+- **Sound card input** - live audio in (microphone, guitar, etc.).
+- **Simple synth** - a basic built-in synth (a few oscillators, filter, envelopes) so people can make sound with no plugins at all.
+- **Drum synth** - a small synth made for kicks, snares and hats, with a clap, toms, a rimshot and a cowbell beside them.
+- **Plucked string** - a string that is plucked. The sound is worked out from a model of the string as it plays, not from a recording. For guitars, harps, basses and the sounds in between.
+- **Piano** (see "Piano and bowed strings details") - a piano, worked out from a model of its strings and hammers, that sounds as real as it can.
+- **Bowed strings** (see "Piano and bowed strings details") - a violin, a viola, a cello or a double bass, worked out from a model of a string under a bow, that sounds as real as it can.
+- **Tuned percussion** - bars, plates and tubes hit with a mallet, worked out from a model in the same way: marimba, xylophone, vibraphone, glockenspiel, celesta and tubular bells.
+- **Acid synth** - a bass synth that plays one note at a time through a squelchy filter, loosely after the Roland TB-303 and the ReBirth program that copied it.
+- **FM synth** - makes its tone by having one wave bend the pitch of another, very fast (FM synthesis). For electric pianos, bells, hard basses and metallic sounds.
+- **AutoNoot** (see "AutoNoot details") - plays a recording of a voice with its notes put on new pitches.
+- **VocalNoot** - sings words. The voice is worked out as it plays, as a buzz shaped by a model of the mouth, and is not played from recordings. So the mouth can be moved by hand while a note is held: from throat singing to sung lines of words.
+- **UtaNoot** (see "UtaNoot details") - sings words with a recorded voice, from a voice bank made for the UTAU program. It is used in the same way as VocalNoot.
+- **Organ** - nine drawbars, a key click and a turning speaker.
+- **Chip synth** - the pulse, triangle and noise voices of old computers and games consoles.
+- **Noise source** - white noise, pink noise and crackle, with a filter. For sweeps, risers, wind, and for feeding effects.
+- **Wavetable synth** - a tone that moves through a table of wave shapes.
+- **MIDI out** - sends notes to an external hardware synth (technically a sink for notes, but it behaves like a source in the pattern editor).
+- **ZynAddSubFX** - a well-known free synth. It is used through LV2 plugin support, not built in.
+- **Looper** - records loops from any sound input while the music plays. See section 11.
+- **Clip player** - plays recorded loops and audio clips in time with the song, stretching them to fit the tempo if needed. This is a separate module from the sample player.
+
+Simple synth details:
+
+- Two envelopes, one for the volume and one for the filter, each with attack, decay, sustain and release. In the full view each is drawn as a shape, and the shape is changed by dragging its points. The four knobs of each stay, for typing exact values and for linking to modulators.
+- An **octave** setting moves the whole synth up or down by whole octaves.
+- A new synth rings on for a moment after a key is let go (a release of about 400 ms), not cut short.
+- It comes with a few presets: bass, lead, pad and pluck.
+- The drum synth keeps its knobs. It has no drawn envelopes for now.
+
+Plucked string details:
+
+- What can be set: where along the string it is plucked, what plucks it (from the soft pad of a finger to a hard pick), how long it rings, how quickly the brightness dies away, and how stiff the string is. A stiff string sounds more like a piano wire or a metal bar.
+- A **body** setting adds the ring of the box the string is fixed to, from none to a large one.
+- Letting go of the key damps the string, as a hand would. A switch lets it ring on to its end instead.
+- A note that is played harder (the volume column, or how hard a MIDI key is hit) is brighter as well as louder.
+- Several notes can ring at once.
+- Presets: nylon guitar, steel guitar, harp, bass guitar, harpsichord and koto.
+
+Tuned percussion details:
+
+- A **type** switch chooses the instrument: marimba, xylophone, vibraphone, glockenspiel, celesta or tubular bells. Each type is the set of overtones and the ring time of that instrument. More types can be added later.
+- What can be set, for every type: how hard the mallet is (a soft one is dark and round, a hard one is bright and has a click), where the bar is struck, how long it rings, and how much is heard of the tube under the bar.
+- The vibraphone has its **motor**: the slow wobble that its turning discs give, with a speed and an amount.
+- A switch says what letting go of the key does: the note rings on, or it is damped (the pedal of a vibraphone).
+- A note that is played harder is brighter as well as louder.
+
+Acid synth details:
+
+- One oscillator, saw or square, into a low-pass filter with a strong resonance. It has the knobs of the original: tuning, cutoff, resonance, envelope amount, decay and accent.
+- It plays one note at a time.
+- A note in the pattern can be marked to **slide**: the pitch glides to it from the note before, and the note is not struck again.
+- A note can be **accented**: it is louder, and the filter opens further and shuts faster. Accents that come close together build on each other, as they do on the original.
+- A note can slide and be accented at once.
+- Running lines from held chords come from the arpeggiator (see "Arpeggiator details"). It is a module of its own that plays any source. It is not a part of this synth.
+
+FM synth details:
+
+- **Four operators.** Each one is a sine wave with its own pitch (a ratio of the note that is played, or a fixed pitch), its own level and its own envelope. An operator is either heard, or it bends the pitch of another operator.
+- An **arrangement** setting chooses how the four are joined, from a list: one chain of four, two pairs, three that bend one, all four heard side by side, and the ones in between. The full view draws the arrangement as boxes and arrows.
+- One operator can be fed back into itself, for harsher tones.
+- How hard a note is played can change how strongly the operators bend each other, so that harder notes are brighter.
+- Several notes can play at once.
+- Presets: electric piano, bell, bass, brass and organ.
+
+AutoNoot details (mockups E01 and E02 show it, under the name it had in the draft, "Voice tuner"):
+
+- It plays a longer recording of one voice, or of one instrument that plays one note at a time, with its notes put on new pitches. The file itself is never changed. Chords in a recording are not taken apart.
+- **The notes are found.** When a recording is loaded, the module listens through it and finds each note: where it starts and ends, its pitch, and how the pitch moves inside it. Breath and sounds with no pitch (s, t, k) are found too, and are never tuned. A slider says how readily a long sound is split into notes.
+- There are two ways to tune it, chosen with a switch:
+  - **The notes drawn.** The notes are shapes on a grid of pitch and time, with the pitch line of each drawn through it, and a dashed shape where it was sung. A note is dragged up or down for its pitch and by its ends for its timing. It can be cut in two, joined to the next, silenced, or put back as it was sung.
+  - **A pattern.** The recording plays, and each note of the pattern says which pitch the voice has from there on. The words and their timing stay those of the recording. Each track is a voice of its own, so a second track sings the same recording in harmony. The note keys and a MIDI keyboard do the same by hand.
+- **Layers.** Whichever way it is tuned, each track after the first adds a layer: the same recording, from the same place, at the pitch of the notes of that track. Keys that are held together do the same. With the notes drawn, the first track has no say, and the layers are added to the voice as it is drawn.
+- **Places.** A place can be marked in the recording, at the start of any note. It has a number, which is shown on a flag at the place. The flag can be dragged.
+- **Jumps.** An effect of the pattern has the recording go on from a place that was marked, and another from a bar of it. So a phrase can be sung again, left out, or sung in another order. The effect needs no note in its row. All layers go along. Playing from a row after a jump plays what is heard there. A jump keeps its place if another place is marked before it.
+- **Where the recording starts**, when a pattern tunes it, is a switch. As it comes, it starts with the pattern, so that playing from any row plays the right place in it. The other way, the first note after a note-off starts it from the top.
+- **Where the pattern holds no note**, the voice goes to the nearest note of the key that is in force there. If no key is set, it goes to the nearest note of all twelve. A switch can have it heard as it was sung, or be silent, instead.
+- **Put right by itself.** It can move every note towards the nearest note of the key of the song, or the nearest of all twelve if no key is set, by a share from 0 to 100 %.
+- How much of the **vibrato**, the slow **drift** and the **slides** between notes is kept can be set for the whole recording, and for one note by itself. With none kept, and no time taken to get to a note, it gives the hard, stepped sound that autotune is known for.
+- **Size** makes the throat of the voice smaller or larger, as on VocalNoot. Changing the pitch does not change it, so a voice that is moved up does not sound like a cartoon.
+- It follows the tempo of the song, from the tempo the recording was sung at. A switch turns this off.
+- A pattern can be made from the notes that were found, to have a synth play along with the voice.
+
+VocalNoot details:
+
+The full design, with its reasons and the brief it started from, is in `VOCAL_SYNTH.md`. Mockups D01 to D04 show it.
+
+- **Slots and text.** The module has 16 slots. Each slot holds a line of text of any length.
+- **Lyrics.** "Lyrics" opens a notepad that shows "Slots and words" as one slot to a line. Lyrics are typed or pasted into it, and each line becomes a slot. UtaNoot has the same.
+- **Reading.** A slot is read as a sentence first: each word is turned into sounds (phonemes) from a built-in dictionary, or by spelling rules if the dictionary does not have it. So "hello" is read as a word, and its "he" is not said like the word "he". The sounds are put into syllables, each with one vowel, and it is the vowel that is held for the length of a note.
+- **The reading is shown** under the text: the syllables, the sounds in each, and the pitch and length each will have.
+- Sounds are shown and typed in plain letters ("ee", "oo", "ah", "sh", "ng"), not in a phonetic alphabet. Sounds can be written directly between slashes, `/m ee - k oo/`, for sounds that are not words and for other languages.
+- A word that was read wrongly can be **put right**: its sounds are typed, and can be heard. The fix is kept with the project and used wherever the word is written.
+- **Marks** give pitch and length to the letters before them, in square brackets: `He[C4:3]llo[E4:1]`. The forms are `[C4:3]` (pitch and length), `[C4]` (pitch), `[:3]` (length) and `[E4-F4:3]` (a slide from one pitch to the other).
+- Lengths are in **steps**. The length of a step is a setting of the module, a quarter of a beat as it comes, so slots follow the tempo.
+- A piece with no mark has the pitch of the piece before it, and one step for each syllable. A space between words is no gap. A comma or a full stop is a pause of one step. A mark after a space, `[:3]`, makes it a silence of that length, and a mark after a comma or a full stop gives that pause its length.
+- **Breaths.** At a comma the singer takes a breath: the pause ends with a breath in, which stops as the next syllable starts. A breath in lasts about a fifth of a second, or as long as the pause if that is shorter. A vowel just before the pause ends with a short breath out. A full stop is a silent pause. In a slot where each note sings a syllable, a comma is a syllable of its own: the note that gets it takes the breath, which starts with the note, and the next note of the track ends it. A breath is shown as `(breath)` and not as a comma: in the Sung column of a pattern, in the numbered syllables of the slot, and in the picture of a line. In a pattern, an effect on a row with no note is also a breath in at that row, and it uses up no syllable. What the track was singing ends at a breath. The setting **Breaths** says how loud all of this is. At nothing there are no breaths: a comma is as silent as a full stop, and is no syllable.
+- A mark is meant to cover one syllable. A piece with more syllables shares its length between them. A syllable with more than one mark is sung across those notes.
+- **Round brackets** hold what is sung when the key is let go: `Ooh(Aah)` holds "oo" for as long as the key is down, then moves to "ah" and dies away.
+- The last piece of a slot is held for as long as the key is, if it has no length or if round brackets follow it. A slot in which every piece has a length plays to its end by itself.
+- **Pitched or fixed**, by a switch on the module:
+  - **Pitched:** a track of the pattern sings one slot, and the heading of the track shows its text. To start with, track 1 has slot 1 and so on. A track can be given any slot, so two tracks can sing the same slot in harmony. One track can sing several slots: an effect gives it another slot from its row on, until the next such effect or the end of the pattern. A note at the **root note** sings the slot as written. Any other note moves all of it up or down. A slot with no marks is sung at the note that is played.
+  - **Fixed:** each slot has a key of its own, from C-4 up (the first key can be changed), and is sung at the pitches written in it. Any track can play any slot.
+- A note marked to **slide** carries on with the sound that is held and glides to the new pitch. This is how a held "ooh" is given a tune.
+- **A note for each syllable.** A slot can be set so that the pattern has the tune and the slot has only the words: each new note in the track sings the next syllable at the pitch of the note. A note that slides keeps the syllable. A comma is a syllable of its own, for a breath (see "Breaths"). After the last syllable the line starts again or stops, by a switch. A new module starts with every slot set like this, and a button sets all the slots of a module at once. An effect of a note goes to a syllable by its number. A note key pressed in the pattern editor sings the syllable that the Sung column shows for that note. In a slot that is sung as a line, a key pressed where a note slides takes up the line at the syllable that is sung there.
+- **The voice** is set by parameters like any other. Each can be turned, typed, written in a pattern, moved by a modulator and put on a controller:
+
+| Group | Settings |
+|---|---|
+| Who is singing | **Size** (the length of the throat: child to giant), **Effort** (soft and airy, plain, or pressed and buzzy), **Breath** (air in the voice itself), **Breaths** (how loud the breaths between phrases are), **Growl** (a rough second buzz an octave below), **Vibrato** and its speed, **Drift** (keeps a held note from being dead straight), **Glide** |
+| The mouth | **Open** (the jaw), **Front** (the tongue), **Round** (the lips), **Nasal**. Each adds to whatever is being sung |
+| Overtone | **Overtone** (how strongly the mouth picks out one overtone of the note as a whistle, as in throat singing) and **Harmonic** (which overtone, from the 4th to the 16th) |
+| Timing | **Morph** (how long the mouth takes to move from one vowel to the next), **Release** (how long the sound takes to die away when the key is let go), **Consonants** (how strong they are), **Hiss** (how loud the sounds that hiss are, such as "s", "sh" and "ch": it is turned down when they are too sharp), **Step**, **Voices** |
+
+- The full view has a **mouth pad** for Open and Front together: the vowels are marked where they sit, a dot shows where the mouth is now, and the dot can be dragged.
+- Harmonic lands on whole overtones and glides from one to the next. The full view draws the overtones of the note with the one that is picked out, and names its note.
+- Morph, Release and the root note belong to the module, not to each slot.
+- Presets are voices: man, woman, child, whisper, robot, soft choir, and two throat-singing voices (the whistled style and the deep, growled one). The text of the slots is not part of a preset.
+- It is a synthetic voice. It can be understood, but it is not meant to pass for a recording of a person.
+- English only, to start with.
+
+UtaNoot details:
+
+- It is VocalNoot with a recorded voice in the place of the worked-out one. It shares as much of the code and of the way it is used as it can: the slots and their text, the marks, round brackets, pitched and fixed slots, a note for each syllable, the effects, the Sung column and the reading shown under the text. The aim is that it is simple to use and just works. It does not need every feature that UTAU has.
+- **The voice bank.** A voice bank is a folder of short recordings of one singer, with a list that names each piece and says where its consonant ends and its vowel is held. The module is given a bank as a folder or as a zip file, and reads a zip without unpacking it. The file names and the text in a bank can be in Japanese encodings, and are read as they are.
+- **The project only names the bank.** Nothing of the bank is copied into the project file, as many banks do not allow their recordings to be passed on. If the bank is not there when the project is opened, the module says so and is silent, and the project opens.
+- **The kind of bank is worked out** from the names of its pieces, and the user only types words:
+  - A bank of Japanese syllables: kana or Latin letters are typed ("ka ze ga"). Kanji is not read.
+  - A bank of English sounds: English words are typed, and are read with the dictionary that VocalNoot has. Each word is built from the pieces that this bank has, whatever alphabet the bank writes its names in. Where a join was not recorded, the nearest pieces are used.
+  - Any other bank: the names of its own pieces are typed, with a list to pick from.
+- **Singing a note.** The consonant of a piece is played as it was recorded, just before its note, and the vowel is held for as long as the note lasts, at the pitch of the note. Pieces are faded into each other. Size changes the throat without the pitch, as on AutoNoot.
+- **Timing.** The vowel of a note lands on its step. The pieces before it start early enough for that, and each starts where the piece before it is due. The pieces after the held sound of a note are over where the note ends, before another note and before a pause, so that the last consonants of a word do not make the next word late. The pitch stays on a note until the next note is due, also while the first pieces of the next note sound. Where a note is too short for all of its pieces, the first part of a piece is left out, and the next note is not made late.
+- **Level.** The recordings of one bank can differ ten times in level, and so can two banks. Each piece is brought to one level. A piece with no vowel in it (consonants, a breath) is a quarter as loud as one with a vowel. A setting, "consonants", turns the parts with no pitch up and down.
+- **A piece by its name.** A name of the bank between slashes in a line (`/- ka/`) sings that piece, in any kind of bank. The panel lists the names, with a field to find one, and a click puts one into the line.
+- A bank with the same pieces sung at several pitches uses the one nearest to each note. A further set in a bank, a soft voice for example, is chosen with a switch.
+- **Breaths** work as on VocalNoot. A bank's own recorded breaths are used where it has them, and its breathy endings of vowels for the breath out. For a bank with none, the breath is made, as on VocalNoot.
+- The settings of VocalNoot that shape its worked-out voice (the mouth, effort, growl and overtone) have no meaning here and are left out. The others are the same.
+- It must work with these two banks, which are free to download: "Teto English" (English sounds) and "Meaty-chan CV+VV" (Japanese syllables, sung at three pitches, with a soft set and breaths).
+- **The language of the words.** The panel has a choice of two languages for the Latin letters of the lines, English and Japanese, and no more. It starts as the language of the bank.
+  - English with a bank of Japanese syllables: each word is read with the dictionary, as for an English bank, and each of its syllables is one note. The note is sung with the Japanese syllables that are nearest to its sounds, and is held on the one with its vowel: "street" is "su to ri to", held on "ri". A vowel that glides is two vowels ("my" is "ma i"). A consonant with no vowel after it gets one ("u", "o" after "t" and "d", "i" after "ch" and "j"), "n" and "ng" are the "n" by itself, and a sound that Japanese does not have is the nearest that the bank has ("l" is "r", "th" is "s", "v" is "b" where the bank has no "vu"). The syllables are shown under the line. The result is rough: it is English as it is said with the sounds of Japanese.
+  - Japanese with a bank of English sounds: syllables are typed in Latin letters ("ka ze ga"), and each is sung with the English sounds that are nearest to it.
+  - Kana is always read as Japanese, and a piece by its name between slashes is always that piece.
+- A bank that has two names for one Japanese syllable ("ji" and "di", "ra" and "la") has recorded two sounds. Each name is then its own sound: Japanese words use the Japanese one, and English words use the other where it fits.
+- A voice bank is not opened in the sample editor, and a saved group does not carry the bank of a module in it: the bank is named again after the group is loaded.
+
+Piano and bowed strings details (asked for on 2026-12-18; both are built):
+
+- Both are worked out as they play, like the plucked string, and are not played from recordings. Both are to **sound as real as possible**. How near they are is measured against recordings of real instruments, by figures, and then by listening.
+- **Piano:** strings that a hammer strikes, two or three to a note and a little apart in pitch, a soundboard, dampers, and a pedal that lets all the strings ring. How hard a key is struck changes the tone and not only the loudness.
+  - It is a grand piano with 88 keys. A note above or below them is played by the nearest kind of key.
+  - What can be set: how hard the felt of the hammers is, how far apart the strings of a key are tuned (**unison**), how far the tuning is stretched (0 is equal temperament, 1 is as a piano is tuned), how long the strings ring, the **pedal** (up or down), how much the other strings sing along while the pedal is down (**resonance**), how much the board rings with the strings (**body**), how loud the knock of the hammers is, how far the low keys are to the left and the high keys to the right (**width**), the volume, how long the overtones of a note ring on after the blow (**sing**: lower is more like a plucked string), and how much of the high tones comes out of the piano (**lid**).
+  - The first build of the piano was listened to on 2026-12-18 and sounded too much like a plucked string. A note of a piano does not go dull a moment after the blow: its overtones ring on. "sing" and "lid" were added when that was put right.
+  - The pedal is a switch. It is moved like any setting: by a control of the MIDI hardware that has learned it, such as the sustain pedal of a keyboard, or by moves recorded in the controller editor.
+  - A key that is struck again while its strings ring is struck on the same strings. The highest keys have no dampers, as on a real piano: they ring on when the key goes up.
+  - Up to 32 keys ring at once.
+  - It comes with a few presets: concert grand, soft felt, bright, bar room (out of tune), and one for playing with other instruments (no stretch, narrow).
+- **Bowed strings:** one module for the violin, the viola, the cello and the double bass, with a switch. Each has its own strings, body and range. A string that a bow grips and lets slip, vibrato, the start of a stroke, slides between notes, and plucked notes.
+  - Each instrument has its four strings, tuned as on the real one, its own body and its own level. A note is played on the highest string that is below it. Only a note at the pitch of the lowest string is played on the open string.
+  - A note is **bowed** or **plucked** (pizzicato). A bowed note sounds for as long as its key is held, and swells at its start. When the key goes up, the bow stops and the string rings for a moment. A plucked note dies away by itself.
+  - A note that is played harder is bowed faster and pressed harder: it is louder and brighter. A value in the volume column for a note that sounds moves its loudness with no new stroke.
+  - The finger shakes the pitch (**vibrato**) once a note has sounded for a moment. An open string does not shake.
+  - **Slides:** the effect G on a note makes the pitch slide to it from the note before, on the same string and with no new stroke of the bow. With **legato** on, a note that starts while another is held does the same.
+  - What can be set: the instrument, bowed or plucked, how hard the bow presses (**pressure**), where it is between the fingerboard and the bridge (**position**), how long a note takes to swell (**attack**), how far and how fast the finger shakes and after how long it starts, legato, how long a slide takes, how uneven the hair of the bow is (**noise**), and the volume.
+  - Up to 8 notes sound at once.
+  - It comes with a few presets: violin, viola, cello, double bass, plucked violin, plucked double bass, legato cello, at the bridge, and over the fingerboard.
+  - **Less even (asked for on 2026-12-21, after it was listened to: it sounded a little synthetic).** A player cannot keep anything quite still, and that is what is heard as real. The speed and the weight of the bow wander a little all the time, the finger does not shake at one fixed speed and depth, the pitch is never dead on, the rosin is heard where the string slips, and no two strokes start the same way. A setting says how much of this there is (**player**): at nothing the module sounds as it did.
+
+Organ details:
+
+- **Nine drawbars**, each a plain tone at its own fixed pitch above or below the note, as on a tonewheel organ. In the full view they are nine sliders side by side.
+- A **key click**, and a **percussion** tone that sounds only on the first key of a run.
+- A **turning speaker** with a slow and a fast speed, which takes a moment to speed up and slow down. It can be switched off.
+- Every key that is held sounds.
+
+Chip synth details:
+
+- A **wave** switch: pulse, triangle or noise. The pulse has a width that can be set, and swept as a note plays.
+- **Fast arpeggio:** notes held together are played one after the other, so fast that they are heard as a chord. The speed can be set.
+- A pitch slide at the start of a note (for drums and laser sounds), a vibrato, and a simple envelope.
+- A switch makes it rough: the volume moves in sixteen coarse steps and nothing is smoothed, as on the machines it copies.
+
+Noise source details:
+
+- A **type** switch: white, pink or crackle. Crackle has a density, from a few clicks to a steady hiss.
+- A filter (low, band or high pass, with resonance) and a volume.
+- It sounds all the time, or only while a note is held, by a switch. Held, it has an attack and a release.
+
+Wavetable synth details:
+
+- The tone is one turn of a wave, taken from a **table** of wave shapes. A **position** setting moves through the table, and the wave changes smoothly from one shape to the next.
+- The position has an envelope of its own, and like any parameter can be moved by a modulator, a pattern or a controller.
+- It comes with a set of tables. A table can also be loaded from a sound file that is cut into equal pieces.
+- Up to seven copies of the tone can be played slightly out of tune with each other, for width.
+- The same filter and the same two envelopes as the simple synth.
+- The full view draws the table, with the shape that is playing lit.
+
+Drum synth details:
+
+- The clap, the toms (low, middle and high), the rimshot and the cowbell each have a note of their own and a few knobs, like the kick, the snare and the hats.
+
+Beat slicer details:
+
+- The first slice is on C-4, which is the bottom-left note key until the octave is changed. So the note keys play the slices straight away, in the pattern editor and in the sample editor. The note of the first slice can be changed.
+
+SF2 player details:
+
+- The instruments in a SoundFont file are listed by name, and one is chosen for the module.
+- SoundFont files show in the browser, and can be dragged onto the module editor or onto an SF2 player.
+
+Sample player details:
+
+- Loop points, envelopes for volume/pitch/filter, choose which sample plays by note range or velocity, time-stretch and pitch-shift.
+- Choke groups: one sample cuts off another (e.g. a closed hi-hat stops an open hi-hat).
+- Set how many notes can play at once (voices), and what happens when the limit is reached.
+- Guess the root note of a sample, and the tempo of a loop, when it is loaded.
+
+### Sample editor
+
+The sample editor is not a separate workspace. It opens from inside any module that uses samples: the sample player, beat slicer, granular synth, clip player, looper, and user-made native modules that hold samples. It is the same editor everywhere, so it works the same way whichever module opened it.
+
+- Trim, cut, copy, paste, fade in/out, reverse, normalise, change volume.
+- A fade has a **length** that can be set: from a few milliseconds, to take the click off the start or the end, up to the whole of what is selected.
+- Set loop points, snapping to points where the wave crosses zero (to avoid clicks), with an optional crossfade at the loop.
+- Add slice markers (for the beat slicer), placed by hand or found automatically from the drum hits.
+- A **sensitivity** slider sets how many hits are found, from only the loudest to every small one. The markers move as it is dragged.
+- **Slices can be selected.** A click on a slice (the stretch between two markers) selects it. Shift and a click selects a run of slices. Ctrl and a click adds one or takes one away.
+- With slices selected, fade in, fade out, reverse, normalise and change volume work on **each selected slice by itself**: every slice gets its own fade, is turned round in its own place, and is brought up to full level on its own. The markers stay where they are.
+- In the sample editor of a beat slicer, the note keys play the slices just as a pattern would. The flag of each marker shows the note that plays its slice as well as its number, and a slice lights up while it plays.
+- Record straight into a sample slot.
+- Change sample rate or bit depth.
+- **Reset** puts the sound of a sample back as it was when it was loaded, in one step that can be undone. Slice markers and loop points are kept, so a loop does not have to be sliced again.
+- Every edit can be undone. The original file on disk is never changed unless you choose to save over it.
+
+### Effects
+
+- Echo / delay, with characters that can be switched on (see "Delay details")
+- Reverb, with a choice of types (see "Reverb details")
+- Distortion
+- **Fuzz** - a thick, sustaining fuzz, loosely after guitar pedals such as the Big Muff. Sustain, tone (with the scooped middle such pedals have) and volume. A module of its own, not a setting of the distortion.
+- **Overdrive** - the soft, uneven clipping of a valve amplifier pushed hard, which answers to how hard it is played. Turned up, it moves towards the sound of a Tube Screamer: less bass going in, a bump in the middle. Drive, tone and level. A module of its own as well.
+- Multi-band EQ / compressor (see "Equaliser and compressor details")
+- **Ring modulator** - multiplies the sound by a second wave (the carrier), for bell-like and metallic tones, or a tremolo when the carrier is slow. The carrier is a wave inside the module (sine, triangle or square, set in Hz or as a note), or whatever is linked to its **carrier** input. Has a mix control.
+- Filter (low/high/band pass) with resonance
+- Chorus / flanger / phaser
+- Gate (the full version, with more controls than the simple gate found on every link, section 6)
+- Limiter
+- Bit crusher
+- Stereo width / pan
+- **Pitch shifter** - moves the pitch of what comes in, up or down by as much as two octaves, in semitones and cents. The amount can be swept smoothly while sound is playing (by hand, from a pattern, by a modulator or a controller) with no clicks. Has a mix control, so the shifted sound can sit beside the original as a harmony.
+- Arpeggiator and chord generator (note effects: they change notes, not sound)
+- Simple mixer / splitter (combine or split signals inside groups)
+- **Routing matrix** - several inputs, several outputs, and a grid of levels in between. Used to send any sound to any effect chain on the fly. See section 11.
+- **Beat repeat / stutter** - grabs a short piece of the incoming sound and repeats it in time with the beat. A classic live effect.
+- **Tape stop / slow down** - the sound slows to a stop, like turning off a turntable.
+- **Glitch** - keeps the last few beats of incoming sound in a buffer and, at random, plays small pieces of it back in the wrong order in place of the live sound.
+
+Fuzz and overdrive must not add the harsh, fizzy overtones that simple digital clipping gives (aliasing).
+
+Arpeggiator details:
+
+- The arpeggiator and the chord generator are **note effects**: modules that take notes in and send other notes out along a note link (section 6). So one arpeggiator can play any source, a plugin or a hardware synth, and more than one at once.
+- The arpeggiator turns the notes that are held into a run of single notes. What can be set: the order (up, down, up and down, as played, random), the speed (in notes, in time with the song), how many octaves it runs over, how long each note lasts, and **hold**, which keeps it running after the keys are let go.
+- A right click on a source offers "Add an arpeggiator". It makes a new arpeggiator that is already linked to play that source.
+- The random order makes the same choices in every pass of a render (section 13).
+
+Reverb details:
+
+- One reverb module with a **type** switch. Each type is its own kind of space:
+
+| Type | What it sounds like |
+|---|---|
+| **Room** | A small space. Short, with strong first reflections |
+| **Chamber** | A medium space. Dense and warm, quick to build |
+| **Hall** | A large space. Slow to build, long to die away |
+| **Plate** | A metal plate. Dense at once, bright and smooth, with no first reflections |
+| **Spring** | A spring tank. Narrow in tone, with the "drip" of a spring |
+| **Cloud** | A huge, slow, smeared wash with a lot of movement in it |
+| **Shimmer** | The tail is fed back an octave higher, so it climbs as it rings |
+| **Bloom** | The tail swells up after the note, then dies away |
+
+- Every type has the same main controls: size, decay time, pre-delay, damping of the highs, low cut, movement, width and mix.
+- One more control, **character**, does the thing that belongs to the type: the drip of the spring, how much of the shimmer is fed back, how long the bloom takes to swell, how smeared the cloud is, and for the others how strong the first reflections are.
+- Changing the type while sound is playing fades from one to the other, with no click.
+- Room, chamber, hall, plate and spring are well-known designs. Cloud, shimmer and bloom follow modern ambient reverb pedals, whose workings are not published: they start as best guesses and are tuned by ear.
+
+Delay details:
+
+- One delay module. On top of the plain echo (time, feedback, high cut, ping-pong, mix) it has **characters** that are switched on one by one. More than one can be on at once: a ducked tape delay, a reversed dub delay.
+- **Tape** - wears the sound the way tape does: the highs go dull, loud parts are squashed, and the pitch wobbles a little. An amount of wear for each echo, and an amount of wobble.
+- **Digital** - breaks the sound up the way a failing digital machine does: fewer bits, a lower sample rate, and small pieces that stutter, drop out or swap places. An amount of glitch for each echo.
+- **Dub** - each echo is duller than the last (a low-pass filter that closes a little further each time) and wetter (a little more reverb each time). An amount for each of the two.
+- Tape, digital and dub work inside the loop of the echo, so they add up: the second echo has more of it than the first, the third more again, until the sound has worn away.
+- **Duck** - turns the echoes down while sound is going in, and lets them come up in the gaps. It listens to the delay's own input, or to the **key** input when something is linked to it (section 6). Amount and release time.
+- **Reverse** - plays each echo backwards. A slider fades between forwards and backwards, so both can be heard at once.
+- Switching a character on or off while sound is playing never clicks.
+
+Equaliser and compressor details:
+
+- The equaliser has **six bands**: a low shelf, four bands in between, and a high shelf.
+- In its full view each band is an upright slider for its boost or cut, side by side in order of frequency, like a graphic equaliser. Under each slider is the frequency of the band, which can be changed, and for the four middle bands how wide the band is.
+- The curve that the bands add up to is drawn behind the sliders. A double click on a slider puts its band back to flat.
+- The compressor has a **key** input for side-chain compression (section 6): with its switch set to the key input, it is the sound there that turns the compressor's own sound down.
+- The compressor shows how much it is turning the sound down at each moment.
+
+Glitch details:
+
+- **Buffer length** can be set: how far back it can reach for pieces.
+- **Piece size** can be set: how long each moved piece is.
+- **Chance** can be set: how likely each piece is to be glitched. At 0% the sound passes through untouched. At 100% every piece is moved.
+- Buffer length and piece size can be in beats or in milliseconds, like any time-based parameter (section 5). In beats, the pieces line up with the song clock, so the glitches stay in time.
+- Each join has a very short fade, so it never clicks.
+- Chance, like any parameter, can be tagged for the controller editor, moved by a modulator or written in a pattern, so the glitching can be brought in and out live.
+- It is different from beat repeat: beat repeat plays the newest piece again and again in time, glitch moves pieces around at random.
+
+### Sinks (outputs)
+
+- **Sound card output.** Each sound card has its own output sink that can be added. A sound card with several outputs can be used for a separate headphone mix.
+- **Output to file** (.wav, .flac, .ogg) - for recording live sessions. Can be started and stopped while playing.
+- **Visualisers** - level meter, waveform (scope), spectrum, loudness meter (how loud the final mix is, for matching streaming services), clip warning, stereo/phase view.
+- **Sample recorder** - records what comes into it straight into a sample slot of another module.
+  - It has one switch, off and on, and a sample slot that it is told to record into: any slot of the sample player, the clip player, the beat slicer, the granular synth, the wavetable synth or AutoNoot. The long file player, the SoundFont player and UtaNoot do not take recordings: what they play is a file. The looper does not either: it fills its slots itself.
+  - When the switch goes on it starts to record its input. When the switch goes off, the sample in the slot is replaced by what was recorded, in one step that can be undone. Each recording replaces the last.
+  - The switch is a setting like any other: it can be flicked by hand on the box or in the panel, written in a pattern column, moved by a modulator or put on a controller. From a pattern column it is exact to the row.
+  - A recording is at most 2 minutes long. One that reaches that length is kept as if the switch had gone off.
+  - It works with the stage lock on.
+- Send audio to other programs (through JACK / PipeWire, see section 14).
+
+Note: "render the whole song to a file" is a separate feature (see section 13). The file sink is for recording what you hear live.
+
+### Modulators (things that move parameters automatically)
+
+- A modulator can be linked to **any** parameter on any module.
+- One modulator can move many parameters at once. They all move together.
+- Each link from a modulator to a parameter has its own **base value, range (min/max), multiplier and curve**, so the same LFO can move one thing a lot and another thing a little.
+- A modulator's own settings (e.g. LFO speed) can be drawn by hand as a line in its pattern, like automation in other DAWs. These **modulator patterns live on the modulator's own lane** in the song editor.
+- A link from a modulator works **from the moment it is made**. The parameter starts to move at once, whether the song is playing or stopped, and whatever else is soloed. The project never has to be stopped, saved or opened again for a link to take effect.
+
+How a modulator is linked must be easy to find without reading anything:
+
+- A modulator that moves nothing yet says so on its box, and says what to do: drag from its port onto a knob.
+- While a link is being dragged from a modulator, every knob it can be dropped on lights up. Holding it over a module shows a list of all that module's parameters, so one that has no knob on the small view can be chosen as well.
+- A right click on any parameter lists the modulators in the project, and also offers "add an LFO here", which makes a new LFO already linked to that parameter.
+- The side panel of a modulator lists everything it moves, with the range of each, and has a way to add another. Choosing a line shows the parameter it moves.
+- The box of an LFO shows its wave moving, so it is clear at a glance what it is doing and how fast.
+- Pointing at a parameter that is being moved says which modulator is moving it.
+
+Types of modulator:
+
+- **LFO** - repeating wave (sine, triangle, saw, square, pulse, random), can sync to the song tempo. The pulse has a **width**: how much of each turn it spends at the top, from a short blip to nearly all of the turn. The **random** shape is a new value by chance each turn. A **smooth** setting says how much of each turn is spent gliding to the new value: at nothing, it jumps.
+- **Envelope follower** - follows the sound of another module. It can read the sound in three ways: its **peaks**, its **RMS** (how loud it is over a moment), or its **strongest tone** (the loudest frequency between a low and a high limit that can be set: low tones put the value at the bottom, high tones at the top). An **inverse** switch turns it upside down.
+- **Gate** - on/off depending on whether another module is louder than a set level.
+- **ADSR envelope** - a shape (attack, decay, sustain, release) started by notes. The notes are those of another module, of a group, or of a pattern of its own. An **inverse** switch turns it upside down, so that a knob stays where it is set and goes down with each note. Example: the notes of a synth start an inverse envelope, which moves the cutoff of a low-pass filter on the drums. The drums then duck under the synth.
+- **Step sequencer** - a row of values that steps along with the beat.
+- **Drawn curve** - just a line you draw, looped or across the song.
+- **MIDI CC** - turns a knob on a MIDI device into a value that can be wired up in the module editor. (MIDI learn on a controller does the same thing from the controller editor.)
+- **Maths** - combine two modulator values (add, multiply, smallest, largest).
+- **Note to value** - turns the pitch or velocity of incoming notes into a value (e.g. higher notes open the filter more).
+
+There is no Random modulator of its own: it is the random shape of the LFO. A project that has a Random modulator from before is opened with an LFO in its place, set the same and with its links kept.
+
+---
+
+## 8. Pattern editor
+
+Tracker-style view: time runs from top to bottom, and each column is a note or command.
+
+### Basics
+
+- Edit one pattern at a time.
+- Default length is 4 bars, but can be made longer.
+- Each pattern has its own **time signature**. It defaults to the last one used on that module, or the last one used anywhere if the module has none yet.
+- **Rows per beat** (the detail, or "fidelity") is set per pattern, and is the same for every track in the pattern.
+  - It can go from very coarse (e.g. one row per 4 beats, handy for writing long chords) up to 16 rows per beat.
+  - Any whole number is allowed, not just 1, 2, 4, 8 and 16. For example 3 for triplets, 5 for quintuplets, 6, 7 or 12.
+  - Making it finer: notes keep their timing and empty rows appear between them.
+  - Making it coarser: if any notes would be lost or moved, show a warning first.
+  - To play two different rhythms at once (e.g. 3 against 4), put each rhythm in its own pattern (see section 10, "Polyrhythm").
+  - In the panel of the pattern, the two buttons beside this number **halve** it and **double** it (`/2` and `*2`). Those are the changes that keep every note on a row, where one more or one less does not for a pattern with notes in it. Any other number is typed.
+- **Every number in the panel of the pattern can be typed.** A click on the number makes it a field. The buttons beside each number take the step that is wanted most often:
+  - the length goes to the next whole bar, and inside the first bar to the next whole beat (with Shift, by a row),
+  - the rows to the beat are halved and doubled,
+  - the beats in a bar, the tracks and the effect columns go by one,
+  - the note that a beat is goes through 1, 2, 4, 8 and 16,
+  - the swing goes by 4 %, which lands on the 66 % of triplets (with Shift, by 1 %).
+- A pattern can have a speed ratio, so it fits a different number of beats into the same time (see section 10, "Polyrhythm").
+
+### Columns
+
+Each track in a pattern can show:
+
+- Note (several note columns per track, for chords)
+- Note-off and note-cut, to end a note at an exact row
+- Instrument / sample number
+- Volume
+- Pan
+- Delay (nudge a note slightly late)
+- Fine tune (in cents), to bend a single note slightly without changing the tuning (see section 12, "Tuning")
+- One to four effect / command columns (e.g. slide, vibrato, retrigger, cut). A pattern starts with one. "FX columns" in the panel of the pattern adds one and takes one away, for all its tracks, and there is always at least one. Each column of a row holds one effect, so one note can have several effects at once. The effects in a column that is taken away are lost (the step can be undone).
+- Parameter columns for any module parameter (so you can automate it from the pattern)
+- **Chance** column: the note only plays some of the time (e.g. 50%). Good for drums that never sound quite the same twice.
+- **Condition** column: the note only plays on some loops (e.g. every 2nd time round, only the first time, only when a "fill" button is held). Very useful live.
+- **Sung** column, in a track of a VocalNoot (section 7): shows, dimmed, the syllable that is sung on each row. It is filled in by the program and is not typed.
+
+Columns can be hidden to keep things simple, and shown when needed.
+
+A button beside the heading of the last track adds one more track. It is always in view.
+
+Choosing an effect:
+
+- A right click on an effect column, or a key, opens a list of the effects that can go there: first the ones that work with every module (such as delay, cut and stutter), then the ones the module of the track adds (for the beat slicer: repeat, reverse and offset).
+- Each line says what the effect does and what its number means. Choosing one writes its letter and leaves the cursor on the number.
+- Every module, built in or user-made, lists the effects it understands. This list and the help area (section 3) are both made from that.
+
+### Effects
+
+(Reworked on 2026-12-21, see section 19.)
+
+- **One place says what the effects are.** An effect that more than one module has is written down once, in the module interface: its letter, its name, what its number means, and what a module must have for it to make sense. A module names the ones it understands and adds its own. So a letter means the same thing wherever it works: `G` is a slide on every module that slides.
+- **The program does four of them itself, for every module:**
+  - **Delay** (`Q`): the row is played late, by so many 256ths of a row. This is for a note, and for a **note-off** or a note-cut as well: the note before ends that much later.
+  - **Cut** (`C`): the note is cut so many 256ths of a row after its row starts.
+  - **Retrigger** (`S`, which was called stutter): the note is played again and again, evenly through its row. The second digit says how many times it sounds in the row (2 to F, and 0 for 16). The first digit says what happens to its volume each time, as in Impulse Tracker: 0 and 8 nothing, 1 to 5 softer by 1, 2, 4, 8 and 16 of 64, 6 two thirds, 7 half, 9 to D louder by 1, 2, 4, 8 and 16 of 64, E one and a half times, F twice. **Each time the note is played again, the other effects of its row are sent again with it**, so a slide, an accent or a slot goes with every one of them.
+  - **Set panning** (`X`): the note is put between left and right, from 00 (left) through 80 (the middle) to FF (right). It does what the pan column does, with the numbers of Impulse Tracker.
+- **Checks:**
+  - The list of a track offers only what the module of the track understands, and a letter that it does not understand is not taken when it is typed: the status line says so.
+  - An effect that is in a cell and means nothing there (it was pasted from another module, or the module was changed) is drawn struck through, and does nothing.
+  - An effect that works on samples, such as the offset, is only in the list of a module that plays samples.
+  - A test holds every module to this: no letter twice in one module, no letter of a module that is one of the program's four, and a shared letter only with its shared meaning.
+- **Against the effect commands of Impulse Tracker** (the "IT Effect Commands" of the OpenMPT manual). Not all of them are wanted. This is what was decided for each:
+
+| Impulse Tracker | Here |
+|---|---|
+| `Qxy` retrigger | **Now:** retrigger (`S`), with the same changes of volume. A row has no ticks here, so the second digit counts the times in the row. |
+| `Xxx` set panning, `S8x` | **Now:** set panning (`X`). |
+| `SDx` note delay | There: delay (`Q`) and the delay column, in 256ths of a row. |
+| `SCx` note cut | There: cut (`C`), in 256ths of a row. |
+| `Gxx` tone portamento | There: slide (`G`) on the acid synth, the bowed strings, VocalNoot, UtaNoot and AutoNoot. **Earmarked** for the other synths. |
+| `Oxx` sample offset | There on the beat slicer and the clip player (`O`, as a share of the sound: 80 is half way). **Earmarked** for the sample player. Only for modules that play samples. |
+| `S9F` play backward | There on the beat slicer: reverse (`R`). **Earmarked** for the sample player. |
+| `Dxy` volume slide | **Earmarked:** the program can do it for every module that takes the volume of a note that sounds. |
+| `Pxy` panning slide | **Earmarked**, with the volume slide. |
+| `Exx`, `Fxx` portamento down and up | **Earmarked** for the synths. A module has to bend a note that sounds. |
+| `Hxy` vibrato, `Uxy` fine vibrato | **Earmarked** for the synths. The voices and the bowed strings have a vibrato of their own. |
+| `Rxy` tremolo | **Earmarked**, after the volume slide. |
+| `Ixy` tremor | Not wanted: retrigger and cut do it. |
+| `Jxy` arpeggio | Not wanted: the arpeggiator module does it. |
+| `Kxy`, `Lxy` two effects in one | Not wanted: a row has up to four effect columns. |
+| `Axx` speed, `Txx` tempo | Not wanted: the tempo and its changes are in the song editor, and the rows to the beat belong to the pattern. |
+| `Bxx`, `Cxx`, `SBx` jumps, breaks and loops of patterns | Not wanted: the song editor and the launcher place the patterns. |
+| `S6x`, `SEx` pattern delay | Not wanted: a row has no ticks. |
+| `Mxx`, `Nxy`, `Vxx`, `Wxy` channel and global volume | Not wanted: a parameter column moves the volume of a module, of a link or of the output. |
+| `Yxy` panbrello, `S3x` to `S5x` wave shapes | Not wanted for now. |
+| `S1x`, `S2x`, `S7x`, `S9x` (but for `S9F`), `SAx` | Not wanted: they are about how Impulse Tracker plays samples. |
+| `SFx`, `Zxx`, `\xx` MIDI macros | Not wanted: parameter columns do this. |
+
+### Editing
+
+- Play notes from the computer keyboard (piano-style layout) and from a MIDI keyboard.
+- The note keys make a sound only while the cursor is on a note. In a column that is typed into with letters and numbers (volume, pan, delay, effect, chance, condition, parameter columns) they type and are silent.
+- Record notes live while the pattern plays (see "Recording notes" below, and section 11 for takes and capture).
+- **Insert** puts an empty row into the track at the cursor, and what is below moves down. **Delete** is its pair: it takes the row at the cursor out, and what is below moves up.
+- The **full stop** key (`.`) empties the cell at the cursor and moves nothing. With cells selected, the full stop and Delete both empty the selection.
+- The mute, solo and bypass keys of the module editor work here on the module of the track at the cursor. The heading of the track shows when its module is muted or soloed.
+- Select, copy, cut, paste, and "paste mix" (paste without overwriting).
+- **A drag up or down on a number changes the number.** This is for the volume of a cell and for the number of an effect that is in a cell: the pointer is pressed on it and moved up for more and down for less, and the whole drag is one step to undo. A volume cell with a note and no volume starts from full. A drag that starts on a note, or anywhere else, selects as before.
+- While a selection is dragged with the mouse, the pattern stays still under the pointer, so that a few rows can be picked exactly. It scrolls only when the pointer is held at the top or the bottom edge of the view, and then slowly: a few rows a second at the edge, and faster the further past the edge the pointer is.
+- Transpose a selection up or down.
+- Fill / interpolate values between two rows (e.g. a volume fade).
+- Change the speed of a selection (stretch or squash).
+- Humanise (small random changes to timing and volume).
+- Swing / groove settings, per pattern or for the whole song.
+- "Follow" mode: the view scrolls with the playback.
+- "Edit step": after typing a note, the cursor jumps down a set number of rows (classic tracker feature), and a current octave setting.
+- Name each pattern. Each module keeps a list of its patterns, with each pattern's variations listed under it (see "Variations" below).
+- Scale lock: only allow notes in the key (optional, normal 12-note tuning only). The key is the one in force at that point in the song, or the pattern's reference key if the pattern follows chords (section 10).
+
+### Recording notes
+
+- A red **record** button sits beside play in the top bar. It has a key of its own.
+- In pattern mode, record starts the pattern playing round and round. Notes played on the note keys or on a MIDI keyboard are written into the track at the cursor as they are played.
+- A **count-in** of one bar on the metronome comes first. It can be turned off.
+- **Each time round adds** to what is there. An option makes each time round **replace** what was there instead. (Keeping each time round as a take of its own comes with section 11.)
+- **Timing is kept.** A note goes on the row it was played in, and how far into the row it came goes in the delay column, so the feel is not lost.
+- **A note played a little early is snapped.** A note that comes within the **snap window** before a row goes exactly on that row. Without this, a note hit a touch early would land on the row before with a long delay. The window is a few milliseconds and can be set. Set to nothing, it is off.
+- An option snaps every note fully to the nearest row.
+- **Lengths are kept.** Letting go of a key writes a note-off.
+- How hard a key of a MIDI keyboard was hit goes in the volume column.
+- A chord goes across the note columns of the track, from the one the cursor is in. A column is added when a chord needs one more.
+- While recording, the note keys do not type at the cursor. They are recorded where the music is.
+- Record again, or stop, ends the recording. One recording is one step of undo.
+- In song mode the record button records the moves of controllers, and the sound of the module that is chosen for that (section 13).
+
+### Chord helper
+
+Only available with the normal 12-note tuning (see section 12, "Tuning").
+
+- When typing a note, a small strip shows the notes of the chord playing at that point in the song (strong colour) and the notes of the key (lighter colour). The key is the one in force at that point in the song, so the strip follows key changes.
+- If the pattern is set to follow chords with the **smart** option (section 10), the strip shows the pattern's **reference chord** and reference key instead, because that is what you are writing against.
+- A toggle switches the view between "as written" (the notes you typed) and "as heard" (the notes after they have been changed to fit a chosen chord in the song). Editing is only done in "as written".
+
+### Other views
+
+- A **piano roll** view of the same pattern, for people who prefer it. Same data, just drawn differently.
+- When a group is opened, all the patterns of the modules inside appear side by side. If they have different rows per beat, they are lined up by time, so a pattern with fewer rows per beat has taller rows.
+- A group set to play all its sources together (section 5) has one pattern, and it is shown as one.
+
+### Variations
+
+A variation is a version of a pattern that keeps the original and stores only what is different. Example: "Beat" plays three times, then "Beat #2" plays once - the same beat with a fill in the last bar. If the kick in "Beat" is changed later, the kick in "Beat #2" changes with it.
+
+- **Making one:** from the pattern list, or from a block in the song editor. Made from a block, that block uses the new variation and the other blocks keep what they had.
+- **Ghost notes:** a new variation looks like a copy of the original, but everything in it is shown dimmed, as ghost notes. Ghost notes are not stored in the variation. They come from the original.
+- **Overwriting:** typing over a ghost note, or into an empty cell, makes an overwrite, shown at full strength. **Only the overwrites are saved** in the variation.
+- An overwrite covers one cell (one value on one row). So a variation can change just the volume of a note and still follow the original's pitch.
+- **Leaving a note out:** a ghost note can be silenced in the variation only. This is stored as an overwrite too and has its own mark, so it is clear that a note from the original is being left out on purpose.
+- **Going back:** an overwrite can be cleared, for one cell or a selection, and the ghost note comes back.
+- **Changes to the original flow through:** editing the original changes every variation, except in the cells a variation has overwritten.
+- Inserting or removing rows in the original moves the overwrites below that point as well, so they stay with the notes they were written against.
+- **Names:** a pattern with no variations is shown by its name, e.g. "MyPattern". Once it has a variation, the original is shown as "MyPattern #1" and the variations as "MyPattern #2", "MyPattern #3" and so on. Renaming the pattern renames them all.
+- A number stays with its variation: deleting #2 does not turn #3 into #2. When only the original is left, it goes back to the plain name.
+- **One level only:** every variation is based on the original (#1). A variation cannot have variations of its own.
+- **Shared settings:** length, time signature, rows per beat, speed ratio, swing and the follow-chords settings belong to the pattern and are the same for all its variations.
+- **Make unique:** turns a variation into an ordinary pattern of its own, with every ghost note made real. It no longer follows the original.
+- **Deleting:** deleting a variation that is used in the song puts the original back in its place. Deleting the original deletes its variations too, after a warning that says how many there are and where they are used.
+- **Seeing them:** the tracker and the piano roll both show ghost notes. In the piano roll they must look different from the dashed "as written" outlines of the "as heard" view. A toggle hides the ghost notes to show only the overwrites.
+- Recording, capture, paste, transpose and humanise all work in a variation. Whatever they change becomes overwrites.
+- A group's combined pattern can have variations. An overwrite can be for any module inside the group.
+- Variations are for patterns made of rows and columns: notes, commands, parameter columns and recorded controller moves. Drawn curves on modulator lanes do not have variations for now.
+
+---
+
+## 9. Controller editor
+
+A space to build your own mixing desk or performance panel out of **controllers**.
+
+### Basics
+
+- Any parameter that has been "tagged" can be added here.
+- Arrange controllers freely to make a console for controlling the song.
+- The editor can have several **views**. Each view has a name and shows only some of the tagged parameters. You can switch between views quickly.
+- Each sliding value can have its own min/max and curve (including both axes of the viewport).
+- Controllers can be resized.
+- **Record button:** moving controllers while the song plays saves those moves into a new pattern, which is added to the song editor. It can be tidied up by hand later.
+  - Each controller editor view has **its own lane** in the song editor. The recorded pattern has one column per controller in that view. This keeps a whole performance together and easy to fold away.
+
+### Types of controller
+
+- **Knob.**
+- **Slider.**
+- **Cross-fader** - linked to two values, one at each end.
+- **Viewport (X/Y pad)** - a box with a moveable dot. Each corner can have its own parameters. Moving the dot blends between them. Example: module A volume on top-left, module B volume on bottom-left, so moving up and down fades between A and B.
+- **Switch** - two or three positions (top, bottom, optional middle). Each position can set any number of parameters to fixed values. Example: top = A loud, B quiet; bottom = A silent, B loud.
+  - It looks and behaves like a toggle switch: a lever that snaps from one position to the next. It never rests in between, and it must not look like a slider.
+  - The position it is set to is obvious at a glance: the lever sits against it, and that position is lit and shows its name. The other positions are clearly not selected.
+  - Clicking a position jumps straight to it. From hardware: one button per position, or one button that steps through them. Lights on the hardware show the position.
+- **Button** - press to jump a value, release to go back (or toggle on/off).
+- **Scene / snapshot buttons** - save the position of every controller in a view, and jump back to it (or fade to it over a set time).
+- **Meter** - shows the level of a module, for watching while performing.
+- **Label / divider** - to tidy up the layout.
+- **Looper buttons** - record / play / overdub / stop / clear for a looper slot (section 11).
+- **Matrix grid** - a grid of buttons or knobs that shows a routing matrix, for sending loops to effect chains (section 11).
+- **Launch buttons** - start or stop a pattern or scene from the launcher (section 11).
+- **Tempo controls** - tap, nudge faster/slower, and a tempo knob.
+
+### Behaviour
+
+- **MIDI learn** on every controller, so a hardware controller can move it.
+- When recording, choose to **overwrite** old moves, **add** to them, or only record while you are touching a controller ("touch" mode).
+- **Soft takeover:** if a hardware knob is in a different position to the value on screen, the value does not jump. It only starts moving when the knob "catches up" with it.
+- **Send values back** to hardware that supports it (lights on buttons, motor faders, LED rings), so the hardware always matches the screen.
+- **Performance mode:** show a view full screen with large controllers, and hide everything else. This is for playing. For more room while building a desk, use full-screen editing (section 4).
+- Touch screen and multi-touch support (later), so several controllers or the viewport can be moved with fingers at once.
+
+---
+
+## 10. Song editor
+
+Where patterns are put in order to make the full song. It has two views: the **timeline** (described here) and the **launcher** (section 11).
+
+### Basic arranging
+
+- One row (lane) per module or group. Patterns are blocks placed on the lane.
+- Groups have one combined lane by default, with an option to split them out (see section 5).
+- Modulator patterns are shown on the modulator's lane. Recorded controller moves are shown on one lane per controller editor view. All of these can be folded away.
+- Move, copy, duplicate, resize and delete blocks.
+- Making a block longer than its pattern repeats the pattern. Trimming the start of a block lets it start partway through the pattern.
+- **A block that is cut in two, or trimmed at its start, goes on counting.** What is left plays what it played before at every moment: the same turn of its order of variations, the same time round for its conditions, and the same place between two starts for a block that starts its pattern again on the bar. The panel of the block says how far in it starts, which can be more than the length of the pattern.
+- "Linked copies": change one copy of a pattern and all its copies change. Or make a copy independent ("make unique"). Or make it a **variation** (section 8), which sits in between:
+
+  | Kind of copy | What it shares with the original |
+  |---|---|
+  | **Linked copy** | Everything. It is the same pattern. |
+  | **Variation** | Everything except what has been overwritten in it. |
+  | **Unique copy** | Nothing. It is a separate pattern from then on. |
+
+- A block shows which variation it uses in its name (e.g. "Beat #2"). It can be switched to another variation of the same pattern where it sits. Blocks that use the same variation are linked copies of each other.
+- Snap to bars or beats, with snapping that can be turned off.
+- Markers and named sections (Intro, Verse, Chorus...).
+- Move or copy whole sections, including everything under them.
+- Insert or remove time across all lanes at once (e.g. add 4 empty bars before the chorus).
+- Loop a region while working on it.
+- Tempo and time signature changes during the song (on their own lane).
+- Mute, solo, fold and resize each lane.
+- Show audio waveforms for long-file and recorded audio blocks.
+
+### How blocks are drawn
+
+Every block always shows its name (with its variation number, if it has one), its colour and its marks: linked copy, chord warning, polymeter and fit labels, and the cycle indicator.
+
+What else is drawn inside the block is a choice:
+
+| Display | What it shows | Good for |
+|---|---|---|
+| **Name** | Just the name, on the block's colour | Long songs, small screens, keeping lanes short |
+| **Rhythm strip** | One thin row of ticks, one for each note start, taller for louder notes | Seeing the groove without the pitches |
+| **Hit grid** | One row per drum sound (or per module in a group), with a dot for each hit | Drums and groups |
+| **Contour** | A single line that follows the tune up and down | Bass lines and melodies |
+| **Mini piano roll** | Every note, by pitch and length | Chords and busy parts |
+| **Activity bar** | Shading that gets stronger where more is going on | Zoomed a long way out |
+| **Waveform** | The sound itself | Audio blocks |
+| **Curve** | The line each parameter follows | Modulator and controller blocks |
+
+- **Name is the default for pattern blocks.** It is the cleanest, and it is how Buzz showed a song. The mini piano roll is one of the options, not the default.
+- Audio blocks default to the waveform, and modulator and controller blocks to the curve. Both can be set to Name as well.
+- The choice is made in three places: a default for the whole program (settings), a quick switch on the song editor toolbar, and per lane (e.g. drums as a hit grid, everything else by name).
+- If a lane is too short, or the view is zoomed too far out, to draw the chosen display clearly, the block falls back to a simpler one by itself, down to the name alone.
+- Displays that show pitch (contour, mini piano roll) draw the pattern as written. They are not redrawn "as heard" under the chords.
+- Whatever the display, pointing at a block shows a bigger preview of what is inside it.
+- Launcher slots use the same choice.
+
+### Blocks that play more than one variation
+
+Building multi-pattern blocks from rules was considered. A full rule system is left out as too complex, and much of what it would give is already here:
+
+- The chance and condition columns (section 8) already make a pattern play differently each time round: some of the time, every 2nd loop, only the first time, only while "fill" is held.
+- Follow actions in the launcher (section 11) already move from one pattern to another after a number of loops.
+
+One small addition covers the most common case, "three times straight, then a fill":
+
+- **Variation order:** a block that repeats its pattern can be given a short list of variations to play in turn, one per repeat, e.g. "1 1 1 2". The list goes round again for as long as the block lasts.
+- The block shows the list, and marks each repeat with the variation it will play.
+- In the launcher, follow actions gain "next variation" and "random variation".
+- Later, if wanted: an entry in the list that picks a variation at random.
+
+Anything more than this (if/then rules, rules that depend on the section or on other lanes) is left out for now.
+
+### Odd time signatures, polymeter and polyrhythm
+
+Polyrhythms are properly supported. People mean three different things by this:
+
+| Idea | What it means | Example |
+|---|---|---|
+| **Tuplets** | Notes evenly spaced in a different division inside a beat or bar | Triplets in a 4/4 groove |
+| **Polymeter** | Patterns share the same beat but have different lengths, so they drift apart and line up again later | A 7/8 riff over 4/4 drums |
+| **Polyrhythm** | Patterns fit different numbers of beats into the same space of time | 3 against 4 |
+
+**The approach: one clock for the whole song, and each pattern says how it relates to that clock.**
+
+1. **One song clock.** The song counts in beats at the song tempo. Bar lines on the timeline come from the song's time signature lane. The chord track, markers, launch timing and recording all use the song clock.
+2. **Tuplets: any rows per beat.** Rows per beat can be any whole number, so triplets are just 3 rows per beat, quintuplets 5, and so on.
+3. **Polymeter: patterns loop at their own length.**
+   - A 7/8 pattern in a 4/4 song simply loops every 7 eighth notes, drifting against the song's bars.
+   - The block in the song editor shows faint lines for the pattern's own bars, and a note of when it lines up with the song again (e.g. "lines up every 7 bars").
+   - Option: **restart on bar** - force the pattern to start again at every song bar (or every few bars) instead of drifting.
+4. **Polyrhythm: pattern speed ratio.**
+   - Each pattern has an optional **fit** setting: play N of its own beats in the time of M song beats.
+   - Example: a 3-beat pattern set to fit 4 song beats plays "3 against 4".
+   - The pattern editor still shows the pattern's own beats and rows, so it is written normally, as if nothing special was going on.
+   - The song editor shows the block at its real length, with the pattern's own beats drawn inside it.
+   - Set by typing a ratio (e.g. 3:4), or by dragging the end of the block while holding a key.
+5. **One rhythm per pattern.** Every track in a pattern shares the same rows per beat. To play two rhythms against each other, put each one in its own pattern (on separate modules, or split out within a group). This keeps the pattern editor simple.
+6. **What follows which clock:**
+   - Swing and groove work on the pattern's own grid.
+   - Chance and condition columns ("every 2nd time round") count the pattern's own loops.
+   - Tempo-synced modulators and delays follow the song clock by default, but can be set to follow a pattern's own beat instead (so an LFO can pulse in threes with a 3:4 pattern).
+   - Chords are always read from the song clock: a note uses the chord playing at the moment it is actually heard.
+   - In the launcher, a pattern starts on the song's bar (launch timing) and then runs at its own length and speed.
+   - Notes recorded or captured into a pattern with a speed ratio are converted into the pattern's own time.
+7. **Seeing where things are.** A small "cycle" indicator on each looping block (and launcher slot) shows how far through its own loop it is, so you can see when parts will line up again.
+
+### Chords
+
+The chord track and everything that depends on it (keys, chord following, the chord helper and scale lock) only work with the normal 12-note tuning. In a project using a different tuning, the chord track is turned off (see section 12, "Tuning").
+
+- A chord progression editor lets you write a series of chords using normal chord names, e.g. E major, C minor 7, F add6.
+- Chord progressions can be dropped into the song editor.
+- Patterns that are set to follow chords "lock" to them. Moving a chord moves every pattern locked to it.
+- Set the song's key, and show it on the chord track (see "Keys and scales" below).
+- The chord progression editor has a **circle-of-fifths wheel** that can be clicked. It is turned so that the home note of the song's key is at the top (C when the song has no key). Clicking a chord on the wheel puts it into the progression.
+- Save and load chord progressions, and include some common ones.
+- Play a chord progression on its own to hear it (using a simple built-in sound).
+
+### Keys and scales
+
+- The song has a **key**: a home note and a scale, e.g. "A minor", "D Dorian", "E Phrygian dominant".
+- Any of the 12 notes can be the home note.
+- These scales are all valid keys:
+
+| Family | Scales |
+|---|---|
+| The major scale and its modes | Major (Ionian), Dorian, Phrygian, Lydian, Mixolydian, Minor (Aeolian, the natural minor), Locrian |
+| The harmonic minor and its modes | Harmonic minor, Locrian natural 6, Ionian #5, Dorian #4, Phrygian dominant, Lydian #2, Altered diminished (Super Locrian bb7) |
+| The melodic minor and its modes | Melodic minor, Dorian b2, Lydian augmented, Lydian dominant, Mixolydian b6, Locrian #2, Altered (Super Locrian) |
+
+- The melodic minor is the same going up and coming down (the "jazz" form). The classical habit of playing it differently on the way down is not followed.
+- Many of these scales have more than one name. Each is listed under its most common name, with the others shown beside it and found by search (e.g. "Aeolian dominant" finds Mixolydian b6).
+- The key picker groups the scales by family and shows the notes of the chosen key.
+- Where the name has to fit in a small space (the transport display), a short form is used, e.g. "A min", "D dor", "E phr dom". The chord track shows the full name.
+- Everything that uses the key follows the chosen scale: the chord numerals on the chord track, the "outside the key" mark, the chord helper, scale lock and smart transpose. Example: E major is outside A minor, but inside A harmonic minor.
+- The chord progression editor lists the chords that belong to the key, one on each step of the scale, so a less familiar mode is easy to write in.
+- For the standard major and minor keys, each chord in that list is shown with its numeral as well, in the usual notation: "I ii iii IV V vi vii°" in a major key (capitals for major chords, small letters for minor chords, ° for diminished).
+- All of these are seven-note scales. Smart transpose counts in "steps of the key", which relies on that.
+- Later: other kinds of scale as keys - pentatonic, blues, whole-tone, diminished and user-made scales. They will need extra rules for smart transpose.
+
+### Key changes
+
+The key can change during the song.
+
+- Key changes are placed on the chord track, at any bar or beat. The chord track shows the key from that point on.
+- A key change can move the home note (A minor to B minor), change the scale (A minor to A Dorian), or both.
+- From a key change onwards, everything that uses the key uses the new one: chord numerals, the "outside the key" mark, the chord helper, scale lock and smart transpose.
+- The transport display shows the key at the play position.
+- A note uses the key in force at the moment it is heard, the same as for chords.
+- A key change does not move any notes by itself. Patterns change pitch only through the chords they follow (Shift or Smart). Drums, and anything else set to Off or Lock only, are never touched.
+- **Move the chords too:** when a key change is added, there is an option to move the chords after it by the same distance, up to the next key change or the end of the section. So "last chorus up a tone" is one step: copy the chorus, add the key change, and the patterns that follow chords go with it.
+- Moving or copying a section takes its key changes with it.
+- Key changes are turned off, with the rest of the chord track, in a project that uses another tuning.
+
+### How patterns follow chords
+
+Each pattern has a "follow chords" setting. When it is turned on, you also choose the pattern's **reference chord**: the point in the chord progression the pattern was written against. The key in force at that point is the pattern's **reference key**.
+
+There are two separate ideas:
+
+- **Lock** - the pattern moves in time when the chords are moved. This is about timing only.
+- **Transpose** - the pattern's notes change to fit the chord it is playing under. This is about pitch.
+
+Options for each pattern:
+
+| Option | What happens | Good for |
+|---|---|---|
+| **Off** | Nothing. The pattern stays where it is and never changes pitch. | Drums, sound effects, vocals |
+| **Lock only** | Moves with the chords, but never changes pitch. | Drum fills tied to a chord change |
+| **Shift** | Moves with the chords. The whole pattern moves up or down by the distance between the reference chord's root and the new chord's root. | Simple bass lines and riffs |
+| **Smart** | Moves with the chords. Each note is changed based on its place in the reference chord (see below). | Arpeggios, pads, melodies |
+
+Drum modules, the beat slicer and one-shot samples default to **Off**.
+
+**Smart transpose, in plain terms:**
+
+1. A note that is part of the reference chord keeps its **job** in the new chord. The root stays the root, the third stays the third, the fifth stays the fifth. If the new chord does not have that job (e.g. a seventh, when the new chord is a plain triad), use the nearest note that is in the new chord.
+2. A note that is **not** in the reference chord (a passing note) keeps its distance, in steps of the key, from the chord note just below it. The steps are counted in the pattern's reference key and applied in the key in force where the note is heard.
+3. If the new chord is **outside the key** in force, the program has to guess which scale to use for passing notes. It picks, from the valid scales (see "Keys and scales"), the one that best fits the new chord, and marks the block with a small warning so you know to check it by ear.
+4. **Keep notes close:** choose the octave of each changed note so the part does not jump around (optional, on by default).
+5. If a pattern crosses a chord change or a key change, each note uses the chord and key it starts under.
+6. **Advanced:** for any pattern and chord, you can set your own mapping ("under G7, play F instead of E"). You can also pin single notes so they are never changed.
+
+---
+
+## 11. Live performance
+
+NootTracker is meant for live use as well as writing. This section covers how the pieces above fit together on stage.
+
+### Launcher view
+
+A second view of the song editor (not its own workspace), for playing patterns live instead of in a fixed order.
+
+- Each lane becomes a column of **slots**. Each slot holds a pattern.
+- Press a slot to start it. It starts at the next bar (or beat, or end of the current pattern - this "launch timing" can be set).
+- Press the lane's stop button to stop it at the next bar.
+- Each row is a **scene**. Launch a scene to start every pattern in that row at once.
+- **Follow actions:** after a pattern has played a number of times, do something else (play the next one, play a random one, stop). Also: play the next variation, or a random variation, of the same pattern (section 10).
+- Each variation of a pattern can be put in its own slot.
+- **Record the performance:** everything launched and every controller moved can be recorded into the timeline, so a jam can be turned into a finished song and tidied up later.
+- The chord track still applies. A launched pattern that follows chords fits the chord that is playing now. Key changes apply in the same way.
+
+### Live audio looping
+
+The idea: capture loops from the sound card input (a guitar, a microphone, a drum machine) and send each loop to different effect chains on the fly, while it keeps playing.
+
+This is built from normal modules - a looper and a separate routing matrix - so it stays flexible. A template makes it quick to set up.
+
+```
+Sound card input -> Looper -> Routing matrix -> Effect chain A (group) -> Sound card output
+                                            -> Effect chain B (group) -> Sound card output
+                                            -> Effect chain C (group) -> Sound card output
+                                            -> (dry)                  -> Sound card output
+```
+
+**1. Looper module** (a source with an audio input):
+
+- Has several loop **slots** (e.g. 8). Each slot has its own output.
+- Per slot: record, play, overdub (record on top), stop, clear, undo the last overdub.
+- Extras per slot: half speed, double speed, reverse, volume.
+- Loop length can be set in bars, or set by the first recording (press to start, press to stop). If the song is empty, that first loop can set the tempo.
+- Recording starts and stops exactly on the beat or bar, even if the button is pressed a little early or late.
+- The program allows for input delay (latency) automatically, so loops line up with the beat.
+- The input can be any module's output, not only the sound card. For example, loop the output of a synth or the whole mix ("resampling").
+- One-button mode for foot pedals: press once to record, again to play, again to overdub; double-press to stop; hold to clear. The pattern of presses can be changed.
+
+**2. Routing matrix module** (an effect):
+
+- A grid: inputs down the side (the loops), outputs across the top (the effect chains).
+- Each square is a level from off to full. A loop can go to one chain, several chains, or none.
+- Changes fade over a short time so they never click.
+- Because only the input to an effect chain changes, echoes and reverb tails **keep ringing out** naturally after a loop is moved away. (An option per square can cut them instead.)
+- Shown in the controller editor as a grid of buttons (on/off) or knobs (levels), and can be mapped to a hardware pad grid.
+
+**3. Effect chains** are normal groups (section 5), e.g. "Dub echo", "Filter sweep", "Crushed". Their main controls are shown in the controller editor.
+
+**4. A ready-made template**: a "Loop station" project template with all of this already wired up, and a matching controller editor view. You can then change it to suit.
+
+**Keeping loops:**
+
+- Every loop captured is kept in the project as a sample, with older takes kept too.
+- A loop can be dragged into a sample player, beat slicer, clip player or onto the song timeline, so live ideas can become part of a written song.
+
+### Live MIDI looping
+
+Capturing notes played on a MIDI keyboard into patterns while the music plays.
+
+- **Loop record:** the pattern plays round and round; notes you play are written in. Choose:
+  - **Replace** - each time round replaces what was there.
+  - **Overdub** - each time round adds to what is there.
+  - **New take** - each time round is kept as a separate take; choose the best one later.
+- **Capture:** the program always remembers what you have played recently on MIDI, even when not recording. Press "capture" and the last few bars become a new pattern. The length is guessed from what you played and rounded to whole bars. Nothing is lost just because you forgot to press record.
+- **Timing:** as for recording notes in the pattern editor (section 8): a note goes on the row it was played in with the difference kept in the delay column, a note played a little early is snapped to the row it was meant for, and an option snaps notes fully to the rows.
+- A captured pattern can go straight into a launcher slot and start looping at the next bar.
+- **Choose the target on the fly:** the MIDI keyboard plays the played module (section 3), so one keyboard can play and record many modules during a set. The selection can be changed with a controller or a pedal.
+- **Split and layer:** one keyboard can play several modules at once - split by note range (e.g. bass on the left hand, pads on the right) or layered (one key plays two sounds).
+- If the captured pattern's module follows chords, the chord playing at the time of capture becomes its reference chord.
+
+### Safety on stage
+
+- **Panic button:** stop all stuck notes at once.
+- **Lock mode:** stops accidental edits (moving or deleting modules, changing links). Only controllers, launch buttons and loopers still work.
+- **Cue (pre-listen):** hear a pattern or loop on headphones (through a second sound card output) before the audience hears it.
+- **Tempo nudge:** speed up or slow down slightly for a moment, to line up with other players by ear.
+- Everything needed for the set is loaded into memory before the show. Nothing loads from disk in a way that could cause a gap.
+- No pop-up boxes that need a click while the music is playing. Warnings appear in a status area instead.
+
+---
+
+## 12. Timing, tuning, playback and sync
+
+- Play, stop, pause, record, loop, jump to start/end, jump between markers.
+- Tempo (BPM) with fine control (e.g. 120.25).
+- Metronome (click), with a count-in before recording.
+- The record button is red and sits beside play. In pattern mode it records notes into the pattern in the editor (section 8). In song mode it records the moves of controllers, and the sound of the module that is chosen for that (section 13).
+- Tap-tempo.
+- Play from the cursor position in any workspace.
+- Play just the current pattern in a loop (pattern mode) or the whole song (song mode).
+- **Sync with other programs or devices:**
+  - MIDI clock in and out.
+  - Ableton Link (sync over the network with other music apps).
+  - JACK transport (once JACK is supported, see section 14).
+
+### Tuning
+
+Other tuning systems are supported.
+
+- **Master tuning** (e.g. A = 440 Hz), for playing along with real instruments.
+- Choose a tuning for the whole project, and change it for single modules if needed.
+- Load tunings from **Scala files** (.scl and .kbm). This is a common free format with thousands of ready-made tunings: historical tunings, non-Western scales, and octaves split into a different number of equal steps (e.g. 19 or 31 notes per octave).
+- In the pattern editor, notes in a non-standard tuning are shown as step numbers (or names from the tuning file) instead of C, D, E.
+- A fine-tune column (in cents) for bending single notes slightly, in any tuning.
+- Native modules (built-in and user-made) are told the current tuning through the module interface, and follow it fully.
+- **Plugins:** use the plugin's own tuning support where it has one (CLAP and MTS-ESP both offer ways to do this). Otherwise, fall back to bending the pitch of each note.
+- **Hardware synths:** send standard MIDI tuning messages if the synth supports them, or bend the pitch of each note (MPE style).
+- **Chords:** the chord track, chord following, the chord helper and scale lock are turned off when a project uses anything other than the normal 12-note tuning. (Changing the master tuning, e.g. to A = 432 Hz, does not count - that is still the 12-note tuning.)
+- Later: tuning changes during the song, on their own lane.
+
+---
+
+## 13. Recording and rendering
+
+### Recording
+
+- Record audio from the sound card input into a new sample or long-file block.
+- Record MIDI notes into patterns.
+- Record controller moves from the controller editor.
+- Record in loops, keeping each pass ("takes"), and pick the best one. Each take is a long file player on a lane of its own, and all but one are muted.
+- Punch in / punch out: only record between two set points.
+- **Monitoring:** hear the input live, through its effects, while recording. Can be turned off when monitoring through the sound card instead (to avoid hearing it twice or with a delay).
+- Live looping and MIDI capture are covered in section 11.
+
+### Rendering (export)
+
+- **Render** the whole song (or a selected part) to a file: .wav, .flac, .ogg.
+- Render faster than real time (or real time, for plugins that need it).
+- Render each module or group to its own file ("stems").
+- **Freeze / bounce:** turn a module and its patterns into a plain audio recording, to save CPU. It can be "unfrozen" later to make changes.
+- Choose sample rate and bit depth when rendering.
+- Export and import MIDI files.
+- Let effect tails ring out at the end of a render instead of cutting off, up to a set time limit.
+  - **With fade-out:** a switch that can be turned on when tails are on. The output fades smoothly to silence over the tail time limit: the fade starts where the song ends and reaches silence exactly at the limit. A tail that would still be sounding at the limit (a long reverb, an echo with a lot of feedback) then ends cleanly instead of being cut off.
+  - With stems, the same fade is applied to every file, so the stems still add up to the full mix.
+- **Silence at the end is trimmed off automatically.** The file ends where the sound ends, not where the song or the tail time limit ends.
+  - "Silence" means below a very low level, not only exact zero, so a tail that has died away to nothing counts.
+  - The file ends with a very short fade, so the cut never clicks.
+  - With stems, every file is cut at the same point - where the last of them falls silent - so the stems stay the same length and still line up.
+  - Trimming can be turned off when the exact length matters, e.g. a loop that will be used in another program.
+  - Seamless loop renders and freeze/bounce always keep their exact length. They are never trimmed or faded out.
+- The finishing steps always run in the same order: tails and fade-out, trim silence, normalise, dither last. (Silence is judged before dither is added, because dither is itself a very quiet noise.)
+- The render dialog shows the longest the file could be (the song plus the tail time limit). The real length is only known once the silence has been trimmed.
+- Within one render, anything random (the chance column, the random shape of an LFO, the glitch effect) makes the same choices all the way through, so the stems add up to the full mix however many passes the render takes.
+- Render a seamless loop (the tail of the end is mixed into the start), for making samples.
+- Render a selection straight into a new sample slot ("resample"), as in classic trackers.
+- Optional normalise (make as loud as possible without clipping) and dither (for lower bit depths).
+
+---
+
+## 14. Hardware, plugins and other programs
+
+### Native modules
+
+- People can write their own modules for NootTracker in Rust.
+- A native module can be any of the four types (source, effect, sink, modulator) and behaves exactly like a built-in one: parameters, presets, patterns, a help page, the sample editor, and use in the controller editor.
+- Built-in modules are written the same way, using the same module interface, so anything a built-in module can do, a user-made one can do as well.
+- **Drop-in files:** a user-made module is a single file. Put it in the modules folder and NootTracker finds it (when it starts, or with a rescan) and shows it in the browser. There is no need to rebuild NootTracker.
+- **A fixed module interface:** Rust has no built-in, fixed way for separately built pieces of code to talk to each other. So NootTracker provides its own fixed "module interface" that every module is built against. This is what makes drop-in files reliable.
+- **Versions:** the module interface has a version number. Older modules keep working where possible. A module that cannot work with this version of NootTracker is turned off with a clear message, never a crash.
+- **Crashes:** a drop-in module runs inside NootTracker, so a badly written one could crash it. The same protection as plugins applies where possible: a module that crashes is turned off and marked, rather than stopping the music.
+- **Trust:** a drop-in module is a program in its own right. Only install modules from people you trust.
+- **Platforms:** a module file is built for one system. When Windows and macOS are added, modules will need building for each of them.
+
+### Plugins
+
+- **VST3**, **CLAP** and **LV2**.
+- **LADSPA** effects (asked for on 2026-12-21). A LADSPA plugin has sound in, sound out and numbers to set, and nothing else: no notes, no window and nothing to save but its settings. Those that take sound in are listed as effects, with a setting for each of their control inputs, made from what the plugin says about it (its range, its default, on-off, whole numbers). Two ports that are a left and a right by their names are one stereo port. A plugin with one channel only is run once for each side, so that a stereo sound stays stereo. One with a single port on one side only takes both sides together, or is heard on both. One that takes no sound in is listed as a source, and one that gives none is left out. They are looked for in `LADSPA_PATH`, in `~/.ladspa` and in the usual system folders. Built on 2026-12-21 (S6.44).
+- Scan for plugins on start (or on demand), and remember them.
+- If a plugin crashes, the program keeps running if at all possible (run plugins in a separate process, or at least catch the crash and turn that module off).
+- Show the plugin's own window, and also a plain list of its parameters.
+- Plugin presets can be saved and loaded.
+
+### MIDI
+
+- MIDI keyboards for playing and recording notes.
+- MIDI controllers (knobs, faders) for moving parameters, with "MIDI learn".
+- MIDI foot pedals and pad grids for loopers and launching (section 11).
+- Sending values back to controllers with lights or motor faders (section 9).
+- MIDI out to hardware synths.
+- MIDI clock in/out.
+- MIDI Polyphonic Expression (MPE) support later.
+
+### Audio system
+
+- Start with the normal Linux audio system. **JACK** support comes later: on modern Linux, PipeWire is common and supports JACK programs, so JACK gives low-latency audio and lets NootTracker connect to other music programs.
+- Choose sample rate and buffer size in settings. Each sound card has an output sink (and an input source) that can be added in the module editor.
+- Audio is mono or stereo only, for now.
+- Using two sound cards at the same time (e.g. main output plus a headphone cue output) is hard, because their clocks drift apart. On Linux this is easiest through PipeWire/JACK, which can keep them in step. Otherwise, a sound card with several outputs is the simple answer.
+- Show the current latency, and warn when audio drops out (glitches).
+
+### Platforms
+
+- **Linux only** at first.
+- Keep it easy to add **Windows and macOS** later:
+  - Keep the parts that talk to the system (audio, MIDI, plugin windows, file locations, fonts) separate from the rest of the program.
+  - Prefer libraries that already work on all three.
+  - Project files must not contain Linux-only details. For example, store sample paths relative to the project folder, not as full Linux paths.
+
+### Old tracker files (optional)
+
+- Maybe: import old tracker files (.mod, .xm, .it, .s3m) and Buzz songs (.bmx), turning them into NootTracker projects as best it can. Nice to have, low priority.
+
+---
+
+## 15. Projects and files
+
+- Save and load projects.
+- Choose whether samples are kept inside the project file or as separate files in a project folder. A "collect all files" option gathers everything into one folder so a project can be moved or shared.
+- **Autosave** every few minutes, and recover after a crash.
+- **Undo and redo** for everything (not just the current workspace), with a long history that is saved in the project (see "History" below).
+- Recent projects list.
+- Project templates (e.g. a starting setup with a drum machine, bass and a synth already wired up, or the "Loop station" from section 11).
+- The modules of a template come with settings that suit their job. The bass of the starting setup is a synth with a bass sound, an octave down.
+- Missing files: if a sample, plugin or native module can't be found, tell the user and let them find it, rather than failing to load.
+- The project file format is readable and versioned, so old projects still open in new versions (see "Save format version" below).
+- Save named snapshots of a project ("before I changed the chorus") and go back to any of them (see "History" below).
+
+### History: undo and snapshots
+
+- **The undo history is saved in the project.** Close a project, open it next week, and undo and redo still work from where they were left.
+- **Snapshots** are named points in that history ("before I changed the chorus"). They are saved in the project as well.
+- A **history list** shows every step in order, with the time it was made, and the snapshots as named markers along it.
+- Going back to a snapshot is itself a step in the history. It can be undone, and nothing made after the snapshot is lost.
+- **Dropping old history:** pick a snapshot and drop all the undo information before it. Undo can then step back only as far as that snapshot.
+  - Snapshots older than the chosen one are kept by default. Each can still be gone back to as a whole, but the steps between them are gone.
+  - Samples and recordings that were only being kept so the dropped steps could be undone (deleted takes, earlier versions of an edited sample) are removed too. Anything a kept snapshot still needs stays. This is where most of the space comes back.
+  - Before anything is dropped, the program shows how big the history is, how much each snapshot holds, and how much space the drop will free.
+  - This cannot be undone, so it always asks first and says plainly what will go.
+- **Deleting a snapshot** is a separate option. It can be used on its own at any time, or ticked for the older snapshots when history is dropped.
+- **Save a copy without history** saves a copy with no undo information and leaves the project alone. Snapshots go into the copy unless they are unticked. Useful before sharing a project, because the history holds things that were deleted.
+- History is never dropped automatically. The size of the history is shown, so it is clear when it is worth trimming.
+- Saving stays quick however long the history is, and never interrupts the music.
+- If the history in a file is damaged or cannot be read, the project itself still opens, without its history.
+- Autosave and crash recovery keep the history as well.
+
+### Save format version
+
+- Every save file holds the **version number of the save format** it was written in. This is a separate number from the NootTracker version, which is noted in the file too.
+- The format version goes up only when a breaking change is made to the format.
+- **A file in any older format can still be loaded.** It is brought up to date as it is opened.
+- Opening an old-format file does not change it on disk. The first time it is saved in the new format, the old file is kept beside it as a backup.
+- Snapshots in an old-format file are brought up to date with it. Undo steps are carried over where possible. Where they cannot be, the program says so before saving, and the backup still has them.
+- A file in a **newer** format than the program knows is refused with a clear message that says which version of NootTracker is needed. It is never half-opened and never damaged.
+- The same goes for everything else that is saved: presets, saved groups, chord progressions, templates, hardware controller setups and settings.
+- Each module's saved settings also hold that module's own version number, so a module (built-in, user-made or a plugin) can change its parameters without breaking old projects.
+- A set of test files saved in every past format version is kept, and every release is checked against it, so "old files still load" stays true.
+
+### Browser
+
+A side panel that can be shown or hidden on any workspace.
+
+- Search samples, presets, saved groups, plugins, native modules, chord progressions and projects in one place.
+- Preview a sample before loading it, optionally in time with the song.
+- Favourites and tags.
+- Drag anything from the browser onto the module editor, a sample slot, a launcher slot or the timeline.
+- Modules are listed in groups by what they do, not in one long list:
+  - The inputs, in three groups: **Synths**, for sounds that are worked out. **Sample-Based**, for modules that load samples (the SoundFont player is one of them). **Other Input**, for the rest.
+  - **Voice Manipulation**: AutoNoot, VocalNoot and UtaNoot
+  - **Effects**, in smaller groups: dynamics (compressor, limiter, gate), EQ and filter, delay and reverb, drive (distortion, fuzz, overdrive, bit crusher), modulation effects (chorus, flanger, phaser, ring modulator, pitch shifter), note effects, and utility (mixer, splitter, stereo width)
+  - **Modulators**
+  - **Outputs**
+- The list for adding a module in the module editor is grouped in the same way.
+- Every module, built in or user-made, says which group it belongs in.
+
+---
+
+## 16. Settings
+
+- Audio: device, sample rate, buffer size, inputs and outputs.
+- MIDI: devices in and out.
+- Plugins and modules: folders to scan (including the native modules folder), rescan button, list of blocked plugins and modules.
+- Keys: change any key binding.
+- Look: theme, colours, size/zoom of the whole program, how blocks are drawn in the song editor (section 10), and a heavier text weight (section 3).
+- Defaults: default pattern length, rows per beat, time signature, tempo.
+- Recording notes: the count-in, the snap window for notes played a little early, and snapping fully to the rows (section 8).
+- Files: where to keep samples, projects and presets; autosave time.
+- Help: show or hide context help and tooltips.
+- Live: launch timing, looper default length, one-button pedal behaviour, MIDI capture length.
+- Hardware controller setups can be saved and reused across projects (so a MIDI controller does not need to be learned again every time).
+
+---
+
+## 17. Performance and reliability
+
+- The sound must never stutter because the screen is busy. Sound work and screen drawing are kept apart.
+- Use more than one CPU core for sound where possible (modules that do not depend on each other can run at the same time).
+- Show total CPU use and how close the program is to dropping out.
+- Big projects (hundreds of modules, long songs) are still smooth to scroll and edit.
+- Loading large sample libraries does not freeze the program.
+- Changes made while playing (new modules, new links, loading a sample) never cause a gap or click. Slow work is done in the background and swapped in when ready.
+
+---
+
+## 18. Order of work
+
+What to build first. Each stage should give something usable.
+
+Some things must be right from Stage 1, even though the features that use them come later, because they are hard to change afterwards:
+
+- The song clock, and any whole number of rows per beat (for polyrhythm).
+- Notes are not tied to the 12-note system inside the program (for other tunings).
+- Built-in modules use the same fixed, versioned module interface that drop-in modules will use (so user-made modules work the same way).
+- Save files hold a save format version number from the very first version (so every later change to the format can be handled).
+
+**Stage 1 - make a sound**
+- Module editor with links.
+- Sound card output.
+- Sample player and one simple synth.
+- Pattern editor (notes, volume, a few commands).
+- Play / stop, tempo.
+- Save and load, with the save format version number. Undo/redo.
+
+**Stage 2 - make a song**
+- Song editor timeline with patterns on lanes. Blocks shown by name first; the other block displays can follow.
+- Built-in effects (delay, reverb, filter, distortion, EQ, compressor).
+- Link volume, pan, gate and limiter/compressor, and the mixer view.
+- Sample editor (slice markers come with the beat slicer in Stage 4).
+- Browser side panel.
+- Render song to file, with tails, fade-out and trimming of silence.
+- Undo history and snapshots saved in the project, and dropping old history.
+- Context help, key settings and full-screen editing.
+
+**Stage 3 - make it move**
+- Modulators (LFO, random, envelope follower, gate).
+- Controller editor with knobs, sliders, cross-fader, switch, viewport.
+- Recording controller moves.
+- MIDI keyboard and MIDI learn.
+
+**Stage 4 - make it musical**
+- Chord track and chord progression editor (with its circle-of-fifths wheel), with all the valid keys and key changes.
+- Patterns locking to chords, with Shift transpose. Smart transpose after that.
+- Chord helper in the pattern editor.
+- Pattern variations, and variation order on blocks.
+- Grouping modules.
+- Beat slicer.
+- What the first week of testing asked for (section 19, "Notes merged on 2026-12-09"), in this order:
+  - Fixes to the keys and the editors: the played module, the note keys, Insert and Delete, the list of effects, modules in groups in the browser.
+  - Slices: sensitivity, selecting slices, reset, playing slices from the note keys.
+  - The record button, for notes in pattern mode.
+  - Full views laid out to suit the module, the synth's envelopes, and modulators that are easy to link.
+  - The new effects and effect types: side-chain on the compressor, reverb types, delay characters, fuzz, overdrive, ring modulator, pitch shifter, the six-band equaliser.
+  - SF2 player.
+- The small faults that the notes of 2026-12-11 told of (section 19): a link from a modulator that did not move its parameter, the pattern that scrolled too fast while a selection was dragged, and groups that are one box unless selected. These come before the SF2 player, because they get in the way of testing.
+- What the notes of 2026-12-10 asked for (section 19), in this order:
+  - The pulse and random shapes of the LFO, with the rest of the work on modulators.
+  - Groups that play all their sources together.
+  - Plucked string and tuned percussion.
+  - Acid synth, and the arpeggiator with it.
+  - FM synth.
+  - VocalNoot: first slots with marks, then a note for each syllable.
+  - Organ, chip synth, noise source and the new drums of the drum synth.
+  - Wavetable synth.
+- Long file player.
+- Polymeter (patterns looping at their own length) and pattern speed ratios.
+- Groups with a part of their own, from the notes of 2026-12-13 (section 5, "Parts"). AutoNoot, from the same notes, is in Stage 6.
+
+**Stage 5 - make it live**
+- Sound card input.
+- Looper and routing matrix, and the "Loop station" template.
+- Launcher view and scenes.
+- MIDI loop recording with takes, and capture. (Plain loop recording of notes comes in Stage 4.)
+- Live effects: beat repeat, tape stop and glitch.
+- Soft takeover, lock mode, panic button.
+
+**Stage 6 - open it up**
+- CLAP, VST3, LV2 plugins (including checking ZynAddSubFX works well).
+- User-made native modules as drop-in files.
+- Granular synth. (The SF2 player was moved up to Stage 4.)
+- JACK, MIDI clock, Ableton Link.
+- Freeze/bounce, stems.
+- What the answers of 2026-12-17 asked for (section 19): level, pan, mute, solo and bypass for a group, pans that are added, putting parts together, tracks played by one module, makeup gain on the compressor of a link, and AutoNoot.
+- What was asked for on 2026-12-18 (section 19): breaths for VocalNoot, and then UtaNoot. After that a piano, bowed strings, and an attempt at a build for Windows. JACK and Ableton Link are left out for now.
+- What was asked for on 2026-12-21 (section 19): the answers to the review, the effects, the numbers of the pattern panel, LADSPA effects, and bowed strings that sound more real.
+
+**Later / maybe**
+- Piano roll view.
+- Touch screen support.
+- Old tracker file import.
+- Windows and macOS.
+- MPE.
+- Other tunings (Scala files, tuning for plugins and hardware). Master tuning can come earlier.
+- Other scales as keys: pentatonic, blues, whole-tone, diminished and user-made scales.
+- Surround / multi-channel audio.
+- A blown pipe, from the same kind of model as the plucked string. (The bow and the hammer were moved up: see the piano and the bowed strings in section 7.)
+
+---
+
+## 19. Decisions made
+
+**First review**
+
+1. **Naming:** "modulators" for modules that move parameters automatically (LFO etc.), "controllers" for knobs and sliders moved by hand.
+2. **Groups in the song editor:** one combined lane and pattern by default, with an option to split it out.
+3. **Chord following:** a pattern is flagged as following from a known point in the chord progression (its reference chord). The current chord's notes are shown while editing. Smart transposing is based on each note's place in the reference chord, guessing from the song's key where needed, with an advanced option to set mappings by hand.
+4. **Changing rows per beat:** notes keep their timing. A warning is shown if making it coarser would lose notes.
+5. **Link compressor/limiter:** an option on every link, off by default.
+6. **Sample banks:** 8 x 16 is a way of organising, not a hard limit.
+7. **Modulator patterns:** live on the modulator's own lane.
+8. **LMMS:** nothing specific needed. A ZynAddSubFX module would be nice.
+9. **Platforms:** Linux first, but keep Windows and macOS easy to add later.
+10. **Live use:** yes, with a hands-on feel, including live audio looping into different effect chains and live MIDI loop capture.
+
+**Second review**
+
+1. **Recorded controller moves:** one lane per controller editor view.
+2. **Smart transpose:** the rules in section 10 are agreed.
+3. **Mixed time signatures:** polyrhythms should be supported.
+4. **ZynAddSubFX:** used as an LV2 plugin, not built in.
+5. **Looper and routing matrix:** two separate modules, with a template to set them up quickly.
+6. **Launcher:** a view of the song editor, not its own workspace.
+7. **Clip player:** a separate module from the sample player.
+8. **Tuning:** other tuning systems are wanted.
+
+**Third review**
+
+1. **Polyrhythm:** the "one song clock, each pattern with its own length and an optional speed ratio" approach is agreed.
+2. **Per-track rows per beat:** not for now. Keep it simple: each rhythm goes in its own pattern with its own rows per beat.
+3. **Chords in other tunings:** the chord track is turned off for custom tunings.
+4. **Making your own modules:** add a way to write native NootTracker modules in Rust.
+5. **Audio channels:** mono and stereo only, for now.
+
+**Fourth review**
+
+1. **User-made native modules:** drop-in module files in a folder.
+2. **Sample editor:** opened from inside the modules that use samples, and the same editor reused in each of them.
+3. **Browser:** a side panel.
+
+**Fifth review**
+
+1. **Fonts:** Montserrat Light 300 across the program. Inconsolata Regular 400 for display boxes that need fixed-width text.
+2. **Keys:** the modes of the major scale, and the harmonic minor, the melodic minor and their modes, are all valid keys.
+3. **Key changes:** the key can change in the middle of a song.
+4. **Blocks in the song editor:** how a block is drawn is configurable. The mini piano roll is an option, not the default. Name only is one of the options.
+5. **Pattern variations:** a variation keeps the original (shown as ghost notes) and saves only the overwrites, so changes to the original update the variations. Shown as "MyPattern #1", "MyPattern #2" once a pattern has variations.
+6. **Switch controller:** a toggle switch with an obvious indicator of what it is set to, not something that looks like a slider.
+7. **Link gate:** a simple gate is an option on every link, off by default, like the limiter/compressor.
+8. **Render fade-out:** a "with fade-out" switch when effect tails are on, fading out over the tail time.
+9. **Render trimming:** silence at the end of a render is trimmed off automatically.
+10. **Glitch effect:** a new effect that buffers a set amount of sound and moves small pieces of it around at random, by a set chance.
+11. **Full-screen editing:** a key makes the editing area full screen in the song editor, pattern editor, module editor, mixer view and controller editor.
+12. **History in save files:** save files include the undo history and snapshots, with a way to drop all undo information before a chosen snapshot.
+13. **Save format version:** save files hold a format version number that goes up on breaking changes. Files in older formats can still be loaded.
+
+**Fifth review - details confirmed afterwards**
+
+1. **Rule-based blocks:** no general rule system. Blocks get a "variation order", and the launcher gets "next variation" and "random variation" follow actions.
+2. **Block display:** name only is the default. Pitch displays are not redrawn "as heard". Pointing at a block shows a bigger preview.
+3. **Key changes:** placed on the chord track, with an option to move the following chords by the same distance.
+4. **Other scales:** pentatonic, blues, whole-tone, diminished and user-made scales are wanted later.
+5. **Chords in the key:** listed in the chord progression editor, with "I ii iii IV V vi vii°" numerals for the standard keys.
+6. **Variation details:** one level only, length and timing settings shared with the original, numbers that do not change, no variations for drawn curves.
+7. **Fonts:** "fixed font size" means monospace. A heavier weight of Montserrat is allowed.
+8. **Links:** fixed order of gate, limiter or compressor, then volume and pan. Link volume, pan, mute and gate level can be tagged and modulated.
+9. **Full-screen editing:** the transport bar is hidden too. F11 for full-screen editing, F12 for performance mode.
+10. **Render:** trimming can be turned off, stems are all cut at the same point, and random choices stay the same all the way through a render.
+11. **History:** going back to a snapshot can be undone. Older snapshots are kept by default when history is dropped. Deleting snapshots is a separate option. There is a "save a copy without history".
+12. **Old-format files:** a backup of the old file on first save, undo steps carried over where possible, and version numbers on presets, groups, setups, settings and each module's saved settings.
+
+**Notes merged on 2026-12-04**
+
+1. **Name on screen:** the program presents itself as "noot", with a small "n" (section 3).
+2. **Circle of fifths:** a clickable wheel in the chord progression editor, turned to the home note of the song's key (section 10, "Chords").
+
+**Notes merged on 2026-12-09** (from the first week of testing)
+
+1. **Double click:** a double click on a module opens its full view. Shift and a double click, or Enter, opens its pattern (section 5). This replaces "double-clicking a module opens its pattern".
+2. **Played module:** the note keys and a MIDI keyboard keep playing the last module selected that takes notes. The top bar names it and the octave (section 3).
+3. **Note keys and typing:** the note keys are silent in columns that are typed into (section 8).
+4. **Insert, Delete and full stop:** Delete takes a row out, as the pair of Insert. The full stop empties a cell (section 8).
+5. **Record button:** red, beside play. In pattern mode it records notes: adding each time round (replace as an option), timing kept in the delay column, a snap window for notes played a little early, note-offs on letting go, a count-in of one bar. Nothing in song mode yet (section 8).
+6. **Effect list:** a right click in an effect column lists the effects, and modules say which effects they understand (section 8).
+7. **Solo:** the solo key works in the pattern editor on the module of the track. Solo keeps on every module the soloed sound goes through (sections 5 and 8).
+8. **Browser:** modules are listed in groups by what they do (section 15).
+9. **Synth:** envelopes drawn as shapes that are dragged, an octave setting, a longer release, presets. The bass of the starting setup is an octave down (sections 7 and 15).
+10. **Full views:** a module can have a full view laid out to suit it, made from ready-made parts (section 5).
+11. **Slices:** a sensitivity slider for finding hits, slices that can be selected and worked on one by one, a length for fades, and Reset, which keeps the markers. The note keys play the slices in the sample editor, the first slice is on C-4, and K adds a marker (M is a note key) (section 7).
+12. **Side-chain:** the compressor gets a key input. Every side-chain input is called "key" (sections 6 and 7).
+13. **Reverb:** one module with eight types: room, chamber, hall, plate, spring, cloud, shimmer, bloom (section 7).
+14. **Delay:** one module with characters that are switched on and can be combined: tape, digital, dub, duck, reverse. The digital one adds glitch that builds up with each echo (section 7).
+15. **New effects:** fuzz and overdrive as modules of their own, a ring modulator, and a pitch shifter that can be swept while playing (section 7).
+16. **Equaliser:** six bands, shown in the full view as sliders side by side with their frequencies underneath (section 7).
+17. **Modulators:** linking an LFO to a parameter is made easy to find (section 7).
+18. **Order of work:** all of this is built before the long file player: fixes to the editors first, then the record button, then the new modules. The SF2 player and the pitch shifter move up from Stage 6 to Stage 4 (section 18).
+
+Already there, so nothing was added: keys to move the octave of the note keys, and the chorus module. Copy and paste in the pattern editor was a fault, not a missing feature.
+
+**Notes merged on 2026-12-10**
+
+1. **LFO:** a pulse shape, with a width (section 7).
+2. **Random:** it becomes a shape of the LFO, with a smooth setting. There is no Random modulator of its own any more, and an old project is opened with an LFO in its place (section 7).
+3. **New sources:** plucked string, tuned percussion, acid synth and FM synth (section 7).
+4. **Arpeggiator:** the acid synth was to have an arpeggio, perhaps as something every source could use. It is the arpeggiator that was already planned: a module of its own that plays any source along a note link, not a section on every source. It is now built with the acid synth, and a source offers "Add an arpeggiator" (section 7).
+5. **Groups of sources:** a switch between each source on its own tracks, and all of them played together as one sound. "Each on its own tracks" is what a group already did (section 5).
+6. **More sources, from the suggestions that were asked for:** organ, chip synth, noise source, wavetable synth, and a clap, toms, a rimshot and a cowbell for the drum synth (section 7). A bow, a hammer and a blown pipe are for later (section 18).
+7. **Order of work:** all of these are built after the SF2 player and before the long file player (section 18).
+
+**VocalNoot**, then called "Vocal synth" (the same notes, designed in `VOCAL_SYNTH.md` and agreed on 2026-12-10)
+
+1. **The kind of voice:** worked out as it plays, a buzz through a model of the mouth, so that it can be bent like a throat singer's. A synthetic singer, not a voice made from recordings.
+2. **Languages:** English first. Other languages are written sound by sound.
+3. **Steps:** the "ticks" of the brief are steps, whose length is a setting of the module (a quarter of a beat as it comes).
+4. **Spaces:** a space is no gap, and a comma or a full stop is one step. This changes the brief, where a space was one tick.
+5. **Tracks and keys:** in pitched mode a track can be given any slot, so two tracks can sing one slot in harmony. In fixed mode the first key is C-4, like the beat slicer, not the C3 of the brief, and it can be changed.
+6. **A note for each syllable:** added to the brief, and built after slots with marks.
+7. **Morph and Release** belong to the module, not to each slot.
+8. **Names:** Morph, Release, Size, Effort, Growl, Overtone and Harmonic.
+
+**Notes merged on 2026-12-11** (small things met while testing)
+
+1. **A link from a modulator that did nothing:** an LFO was linked to a knob and the knob did not move until the program was started again. A link from a modulator must work from the moment it is made (section 7). One cause was found: with a module soloed, a modulator did not move the modules that came after the soloed one (section 5, "Things every module has"). The case in the note could not be made to happen again, so the tests now cover every way of making such a link.
+2. **Selecting in the pattern editor:** the pattern stays still while a selection is dragged, and scrolls slowly at the top and the bottom edge (section 8). Before, it scrolled so fast that a few rows could not be picked.
+3. **Groups:** a group is one box unless it, or something in it, is selected. It can be kept open. It moves as one thing (section 5). This replaces "a double click opens a group or shuts it": the double click now keeps it open or lets it shut.
+4. **Order of work:** these are done first, before the SF2 player (section 18).
+
+**Notes merged on 2026-12-13**
+
+1. **Groups feel like one module:** a new group is played by one set of patterns, those of the group. Patterns can be moved and copied between modules and groups, and every module that is played notes can be told whose patterns it plays (section 5, "Parts").
+2. **A name for the "pattern owner":** **part**. It is the word for what one player in a band plays. Mockup E03 shows it. Agreed on 2026-12-17.
+3. **ADSR envelope:** started by the notes of another module, of a group, or of its own patterns. It has an inverse switch, for ducking (section 7).
+4. **Envelope follower:** it can read the peaks, the RMS, or the strongest tone between two limits, and has an inverse switch too (section 7). It already existed for peaks, so it was extended and no second module was added.
+5. **Voice tuner:** a source that plays a longer recording with its notes put on new pitches, drawn by hand or taken from a pattern (section 7, "AutoNoot details"). Mockups E01 and E02 were agreed on 2026-12-17, and it is now called AutoNoot.
+
+**Answers of 2026-12-17** (to the questions that came with the notes of 2026-12-13)
+
+1. **Mockups E01, E02 and E03** are agreed.
+2. **Part** is the right name.
+3. **A group has a level, a pan, mute, solo and bypass** for the group as a whole. Its pan is added to the pans of the modules inside (section 5, "Level, pan, mute, solo and bypass of a group").
+4. **Putting parts together:** when two or more modules that go into a new group have patterns, the program offers to put them together into one part, with the tracks side by side (section 5, "Parts").
+5. **VocalNoot** is the name of the module that was called "Voice tuner" in the draft. Later on the same day it became **AutoNoot** (see below, and section 7).
+6. **AutoNoot, where the recording starts:** with the pattern, or on a note, as a switch. It starts with the pattern unless told otherwise. This is as mockup E02 shows it: the question itself was not answered.
+7. **AutoNoot, where no note is held:** the nearest note of the key, or the nearest note if no key is set. The other two choices of mockup E02, as it was sung and silent, stay on the switch.
+8. **AutoNoot, tempo:** it follows the tempo of the song, with a switch.
+9. **AutoNoot, what it is for:** one voice, or one instrument that plays one note at a time.
+10. **The dictionary of VocalNoot:** the CMU Pronouncing Dictionary is built in, and its licence is accepted. Its notice stays with it.
+11. **The pan of a group, for a sound that goes through an effect inside it:** it moves the sound over to the other side, and does not only turn one side down (section 5).
+12. **The pan of a link** is added to that of the module, like the pan of a group. An older project that uses both pans on the same sound will sound a little different (section 6).
+13. **A track can be played by one module only.** Tracks that were put together start out that way (section 5, "Parts").
+14. **Makeup gain** on the compressor of a link (section 6).
+
+**Asked for on 2026-12-17, after AutoNoot was tried**
+
+1. **Jumps:** go to a place in the recording, to sing a phrase again (section 7, "AutoNoot details").
+2. **Layers:** one more track plays the same recording at another pitch, as two keys that are held together do (section 7, "AutoNoot details").
+3. **Adding a track** has a button that is easy to see, beside the heading of the last track (section 8).
+4. **Names:** the module that was called "Vocal synth" is **VocalNoot**, and the one that was called "VocalNoot" is **AutoNoot**. Both are in a group of their own, "Voice Manipulation", in the list for adding a module (sections 7 and 15).
+5. **VocalNoot, more than one slot in a track:** the slot can be set in the track, so that a track for each slot is not needed (section 7, "VocalNoot details").
+
+**Asked for on 2026-12-18: UtaNoot and breaths**
+
+1. **UtaNoot:** a module based on VocalNoot that loads UTAU voice banks. It shares as much code and as much of the way it is used with VocalNoot as possible. It is to be simple to use, hide as much as it can and just work, and need not have every feature (section 7, "UtaNoot details").
+2. **The bank is named, not copied:** the project names the folder or the zip file of the bank and holds nothing of it. Zip files are accepted.
+3. **Kinds of bank:** Japanese and English first. The two banks it must work with were looked at before anything was built: all of their pieces can be read, and 99.7 % of the words of the dictionary can be built from the pieces of the English one. That bank does not name its pieces in the way that was expected, so the reading goes by the names a bank has and not by one fixed scheme.
+4. **Breaths:** a comma is a pause with a breath in, and a full stop stays silent. A setting says how loud the breaths are, and an effect puts one in a row of a pattern. The same is done on VocalNoot, first (section 7, "VocalNoot details").
+5. **The breath, after the first build was listened to:** it sounded a little too low and is to be shorter. It is brighter now, and about a fifth of a second long where it was about a third.
+6. **A breath as a syllable:** where each note sings a syllable, the breath is a syllable of its own. It is shown as `(breath)` and not as a comma, in patterns and wherever else syllables are shown.
+7. **The hiss of "s":** it sounded distorted. It is turned down, and a setting says how loud the sounds that hiss are.
+
+**Asked for on 2026-12-18, later: two more sources and a Windows build**
+
+1. **Piano**, and **bowed strings** that cover the violin, the viola, the cello and the double bass. Both are to sound as realistic as possible (section 7, "Piano and bowed strings details"). They come after UtaNoot.
+2. **A build for Windows** is to be attempted. (Done on 2026-12-18 as far as it goes on a Linux machine: the program is built for Windows and was tried under Wine. It hosts no plugins there, and it has never run on a Windows machine.)
+3. **JACK and Ableton Link** are not to be done for now.
+
+**Asked for on 2026-12-18, in the evening: after the first builds were tried**
+
+1. **The piano** sounds a bit too much like a plucked string. It is to be a little more like a piano ("maybe more percussive"), and what can be a setting is to be one (section 7, "Piano and bowed strings details").
+2. **Three groups of inputs:** the list for adding a module has "Synths" for synthesised sounds, "Sample-Based" for inputs that load samples (the SoundFont player is one of them), and "Other Input" for now (section 15).
+3. **Lyrics:** VocalNoot and UtaNoot get "Lyrics", which opens a notepad to paste lyrics into. Each line of it is one slot of "Slots and words".
+4. **A language for UtaNoot:** English or Japanese, and no more. English sentences are turned into the Japanese sounds that are nearest to them, so that a Japanese voice bank can sing English lyrics roughly (section 7, "UtaNoot details").
+
+**Asked for on 2026-12-19**
+
+1. **Text that is squashed:** every text on the screen is to be checked, so that all of it fits (section 3).
+2. **"A note for each syllable"** is how a new VocalNoot and a new UtaNoot start (section 7).
+3. **An effect that changes the slot** of VocalNoot and UtaNoot. It was there already: `W` (section 7, "Pitched"). What was missing was item 2: the slot that `W` went to was still sung by its marks.
+4. **More effect columns:** every pattern can be given more effect columns and have them taken away again, with one at the least (section 8).
+5. **A sample recorder:** an output with an on-off switch that records into a sample slot of a module that plays samples (section 7, "Sinks").
+6. **Ready for GitHub:** a full README and a manual, both with pictures of the screen.
+7. After that: **a review of all the code**, for faults and for what can be better, and **how the program is given out**: one file to run for Linux and one for Windows, as small as they can be made.
+
+**Asked for on 2026-12-21: answers to the review, and what was found in use**
+
+Answers to what the review left open:
+
+1. **A retrigger (stutter) repeats the effects of its row** with every time it plays the note again (section 8, "Effects").
+2. **Trimming the start of a block** works as cutting a block does: the count of the times round goes on (section 10).
+3. **Which findings are put right:** those of medium weight and above. The low ones are listed in the README as known limits.
+4. **The licence:** an open source licence that is reasonable, one of the GNU ones or Apache. Apache 2.0 was taken: every library the program is built from allows it, and a module that someone else writes for the module interface may carry any licence.
+5. **The notes of the review** are kept in the project (`design/review`).
+6. **What a release needs on Linux:** glibc 2.35 and ALSA are fine.
+7. **Plugins of other makers** may be tried in the program.
+
+What was found in use:
+
+1. **The piano** sounds very good. **The bowed strings** sound a little synthetic and are to sound more real (section 7, "Piano and bowed strings details"). UtaNoot with English words sounds good so far.
+2. **LADSPA effects** are to be supported (section 14).
+3. **Rows to the beat:** the plus failed on every pattern with notes. It is halved and doubled by its buttons, and the number can be typed. The other numbers of the panel were looked at for the step that is wanted most often, and all of them can be typed (section 8, "Basics").
+4. **Vol and FX:** a drag up or down on the number changes the number. A drag on the note still selects and scrolls (section 8, "Editing").
+5. **A delay on a row with a note-off** delays the note-off (section 8, "Effects").
+6. **The effects were held against those of Impulse Tracker.** Set panning and retrigger are done now, and the others that make sense are earmarked. The effects are written down in one place, so that modules share them, with checks: the offset into a sample, for one, is only for modules that play samples (section 8, "Effects").
+
+---
+
+## 20. Open questions
+
+There are none at the moment.

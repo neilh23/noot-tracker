@@ -1,0 +1,32 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="app.css"><script src="ui.js"></script><link rel="stylesheet" href="mod.css"><script src="mod.js"></script></head><body><script>
+const {mods,links}=ltEarly([70,440,830,1260],'hats');links[2].sel=true;links[2].gate=true;
+const g=graph({mods,links,extra:`
+ ${minimap(mods,[4,4,150,84])}${linkLegend()}
+ <div class="pop" style="left:340px;top:330px;width:316px">
+   <div class="row" style="margin-bottom:8px"><b>Link: Hats -> Drum bus</b><span class="grow"></span>${chip('Audio - stereo')}</div>
+   <div class="kv"><span class="row" style="gap:6px"><b class="lmk">G</b>Gate</span><span class="row" style="gap:5px">${field('-42',{unit:'dB',w:66,mono:1})}${field('80',{unit:'ms',w:64,mono:1})}${sw(true)}</span></div>
+   <div class="dim" style="font-size:10.5px;margin:0 0 3px 21px">Opens above this level, closes over this release time.</div>
+   <div class="kv"><span class="row" style="gap:6px"><b class="lmk off">L</b>Limiter / compressor</span><span class="row dim">off ${sw(false)}</span></div>
+   <div class="kv"><span>Volume</span><span class="row">${hfader(.62,110)}${field('-4.5',{unit:'dB',w:62,mono:1})}</span></div>
+   <div class="kv"><span>Pan</span><span class="row">${hfader(.42,110,C.grey)}${field('L 16',{w:62,mono:1})}</span></div>
+   <div class="kv"><span>Mute link</span>${sw(false)}</div>
+   <div class="dim" style="font-size:10.5px;margin-top:6px">Always in this order: gate, limiter / compressor, then volume and pan. Each can be tagged or moved by a modulator. Changes fade over 5 ms, so they never click.</div>
+ </div>
+ <div class="mod dragghost" style="left:500px;top:690px;width:164px;height:62px;--c:${C.teal}"><div class="mh">${icon('fx',13)}<b>Chorus</b></div><div class="mb dim" style="font-size:10.5px">Drop on a link to insert</div></div>
+ ${cursor(640,728)}
+`});
+app({ws:'modules',project:'Low Tide',title:'A04',
+ t:{playing:true,pos:'3.2.1',time:'0:04.8',bpm:'124.00',chord:'Am',cpu:14,head:.2,mL:.72,mR:.68,db:'-3.1',mode:'Pattern',loop:true},
+ browser:{q:'chorus',cat:'All',tags:[['warm',C.orange],['wide',C.blue],['lo-fi',C.brown]],items:[
+   {head:'Modules - built in'},{n:'Chorus / flanger / phaser',pv:false,icon:'fx',c:C.teal,on:true,m:'Effect'},
+   {head:'Presets'},{n:'Wide chorus',pv:false,icon:'sliders',m:'Chorus',fav:1},{n:'Slow ensemble',pv:false,icon:'sliders',m:'Chorus'},{n:'Chorus pad',pv:false,icon:'sliders',m:'Simple synth'},
+   {head:'Saved groups'},{n:'Chorus + plate chain',pv:false,icon:'group',c:C.teal,m:'3 modules'},
+   {head:'Plugins'},{n:'TAL-Chorus-LX',pv:false,icon:'box',m:'CLAP'},{n:'Calf Multi Chorus',pv:false,icon:'box',m:'LV2'},
+   {head:'Samples'},{n:'Chorus_vox_Am_124.wav',m:'8 bars',fav:1},{n:'Gtr_chorus_strum_02.wav',m:'2 bars'},{n:'ChorusStab_C3.wav',m:'0.8 s'},
+ ],preview:{n:'Chorus_vox_Am_124.wav',len:'15.48 s',kind:'vox',seed:9,info:'124 BPM - A min'}},
+ body:`<div class="wbar"><span class="ttl">Module editor</span>${seg(['Graph','Mixer'],0)}<span class="sep"></span><span class="btn sm">${icon('plus',12)}Add module ${kbd('Tab')}</span><span class="btn sm">${icon('group',12)}Group ${kbd('Ctrl+G')}</span><span class="btn sm">${icon('snow',12)}Freeze</span><span class="grow"></span><span class="dim">9 modules - 10 links</span><span class="sep"></span><span class="btn sm sq">${icon('minus',12)}</span><span class="mono">100%</span><span class="btn sm sq">${icon('plus',12)}</span><span class="btn sm">Fit</span></div>
+ <div class="wbody">${g}</div>`,
+ help:{ctx:'Module editor - link selected',keys:[['Drag port','wire modules'],['Tab','add module'],['Enter','open pattern'],['M / S / B','mute, solo, bypass'],['Del','remove link'],['G','gate on / off'],['Ctrl+G','group selection'],['Space','play / stop']],tip:'Letters on a link show what is switched on. A link is dimmed while its gate is shut.'},
+ status:{msg:'Gate on: link Hats -> Drum bus',undo:'Link gate on',midiOn:true}
+});
+</script></body></html>

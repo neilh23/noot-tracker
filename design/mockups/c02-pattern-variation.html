@@ -1,0 +1,98 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="pat.css"><script src="ui.js"></script><script src="pat.js"></script>
+<style>
+.vleg{display:grid;grid-template-columns:auto 1fr;gap:9px 12px;align-items:center}
+.vleg .pg{display:flex;border-radius:5px;background:var(--well);border:1px solid var(--line2);padding:0 4px;width:118px;justify-content:center}
+.vleg .pc{height:26px;padding:0 5px}
+.vleg small{display:block;font-size:10.5px;color:var(--ink3);line-height:1.35}
+.dif{display:flex;align-items:center;gap:8px;min-height:25px;white-space:nowrap}
+.dif .w{width:118px;color:var(--ink2);flex:none}
+.dif .mono{font-size:12.5px}
+.dif .btn{margin-left:auto}
+.lockd{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:23px;color:var(--ink2)}
+.lockd b{font-weight:300;color:var(--ink)}
+</style></head><body><script>
+const c=C.violet;
+const cols=[{k:'note',l:'Note'},{k:'note',l:'Note'},{k:'note',l:'Note'},{k:'vol',l:'Vol'},{k:'dly',l:'Dly'},{k:'fx',l:'Fx 1'},{k:'fx',l:'Fx 2'},{k:'gap'},
+ {k:'note',l:'Note'},{k:'vol',l:'Vol'},{k:'pan',l:'Pan'},{k:'dly',l:'Dly'},{k:'fin',l:'Fine'},{k:'fx',l:'Fx 1'},{k:'chn',l:'Chn'},{k:'cnd',l:'Cond'},{k:'gap'},
+ {k:'par',l:'Cutoff',ch:4},{k:'par',l:'Reso',ch:4}];
+const ch=(a,b,c2,v,x)=>[a,b,c2,v,'',x||''];
+// the original (Verse #1): everything here is a ghost in the variation
+const T1={0:ch('A-3','C-4','E-4','60'),6:ch('OFF','OFF','OFF'),8:ch('A-3','C-4','E-4','50'),14:ch('OFF','OFF','OFF'),16:ch('A-3','C-4','E-4','60'),22:ch('OFF','OFF','OFF'),24:ch('C-4','E-4','G-4','58'),28:ch('A-3','D-4','E-4','48','A05')};
+const T2={0:['E-5','50'],3:['D-5','44','','20'],4:['C-5','50'],6:['A-4','46','','','+08'],8:['E-5','52'],10:['D-5','46'],12:['C-5','50','','','','V46'],14:['OFF'],16:['E-5','54','30'],19:['D-5','44','','20'],20:['C-5','5A'],22:['A-4','46'],24:['A-4','48','50','','','','50'],26:['A-4','48','','','','','','2:2'],27:['D-5','44'],28:['C-5','50'],29:['D-5','3C','','','','','25']};
+const P={0:['40','20'],8:['50'],16:['60'],17:['62'],18:['64'],19:['66'],20:['68'],21:['6A'],22:['6C'],23:['6E'],24:['70','28']};
+const data=pmerge([{at:0,rows:T1},{at:8,rows:T2},{at:17,rows:P}]);
+// what Verse #2 stores: 6 overwrites and 4 notes left out
+const vari={over:{'20:9':1,'24:2':1,'24:8':1,'24:9':1,'27:8':1,'27:9':1},out:{'28:0':1,'28:1':1,'28:2':1,'29:8':1}};
+const g=pgrid({cols,data,vari,from:0,to:34,rpb:4,rh:24,fs:15,cur:[27,8],play:9,
+ groups:[{name:'Track 1',note:'chords',n:7,c,icon:'note'},{name:'',n:1,c:'transparent'},{name:'Track 2',note:'top line',n:8,c,icon:'note'},{name:'',n:1,c:'transparent'},{name:'Pad filter',n:2,c:C.grey,icon:'sliders'}]});
+const gut=`<div class="cgut"><div style="height:48px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:5px" class="cap">Song</div>
+ <div class="cc ref" style="top:${48+2}px;height:${34*24-4}px">Am<small>bars</small><small>49 - 50</small><small>ref.</small></div></div>`;
+const cell=(k,v,cls)=>`<span class="pg" style="--fs:15px"><span class="pc ${k} ${cls}">${v}</span>${cls==='ov'?'':`<span class="pc vol ${cls}">50</span>`}${cls==='ov'?'<span class="pc vol ov">5A</span>':''}</span>`;
+const dif=(w,t,x)=>`<div class="dif"><span class="w">${w}</span><span>${t}</span><span class="btn sm sq ghost">${icon(x||'undo',11)}</span></div>`;
+// the same variation in the piano roll: ghost notes are pale and solid, never dashed
+const mini=(()=>{const W=448,H=74,sw=W/32,y=m=>H-8-(m-57)*2.9;let s='';
+  for(let i=0;i<=32;i+=4)s+=`<path d="M${i*sw} 0V${H}" style="stroke:${i%16===0?'var(--m5)':'var(--line2)'}"/>`;
+  const gh=(m,st,l)=>`<rect x="${st*sw+1}" y="${y(m)-3}" width="${l*sw-2}" height="6" rx="2" fill="${c}" opacity=".3"/>`;
+  const ov=(m,st,l)=>`<rect x="${st*sw+1}" y="${y(m)-3}" width="${l*sw-2}" height="6" rx="2" fill="${c}" stroke="color-mix(in srgb,${c} 60%,#000)"/><path d="M${st*sw+1} ${y(m)+5}h${l*sw-2}" stroke="var(--accent)" stroke-width="2"/>`;
+  const lo=(m,st,l)=>`<rect x="${st*sw+1}" y="${y(m)-3}" width="${l*sw-2}" height="6" rx="2" fill="${c}" opacity=".18"/><path d="M${st*sw} ${y(m)}h${l*sw}" stroke="var(--rec)" stroke-width="1.6"/>`;
+  [[0,6],[8,6],[16,6]].forEach(q=>[57,60,64].forEach(m=>s+=gh(m,q[0],q[1])));
+  s+=gh(60,24,4)+gh(64,24,4)+ov(67,24,4);[57,62,64].forEach(m=>s+=lo(m,28,3));
+  [[76,0,3],[74,3,1],[72,4,2],[69,6,2],[76,8,2],[74,10,2],[72,12,2],[76,16,3],[74,19,1],[72,20,2],[69,22,2],[69,26,1],[72,28,1]].forEach(q=>s+=gh(q[0],q[1],q[2]));
+  s+=ov(69,24,2)+ov(74,27,1)+lo(74,29,1);
+  return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="display:block;border-radius:6px;background:var(--well);border:1px solid var(--line2)">${s}</svg>`})();
+const helper=`<div class="col" style="width:500px;flex:none;padding:14px;gap:12px;border-left:1px solid var(--line2);background:var(--m1)">
+ <div class="row"><b style="font-size:13px">Variation</b>${chip('Verse #2 - based on Verse #1','','blue')}<span class="grow"></span><span class="btn sm sq ghost">${icon('x',11)}</span></div>
+ <div class="card"><div class="vleg">
+   ${cell('note','C-5','gh')}<span><b>Ghost note</b><small>Comes from Verse #1. Not stored here: change it in Verse #1 and it changes here.</small></span>
+   ${cell('note','C-5','ov')}<span><b>Overwrite</b><small>Typed in this variation. One cell each: here the volume is new, the note still follows Verse #1.</small></span>
+   ${cell('note','D-5','lo')}<span><b>Left out</b><small>A note from Verse #1 that is silenced here on purpose.</small></span></div></div>
+ <div class="card"><div class="row" style="margin-bottom:6px"><span class="cap">Stored in Verse #2 - 10 cells</span><span class="grow"></span><span class="btn sm">Clear all</span></div>
+   ${dif('Row 20, Track 2','volume <span class="mono dim">50</span> to <b class="mono">5A</b>')}
+   ${dif('Row 24, Track 1','top note <span class="mono dim">A-4</span> to <b class="mono">G-4</b>')}
+   ${dif('Row 24, Track 2','<span class="mono dim">G-4 40</span> to <b class="mono">A-4 48</b>')}
+   ${dif('Row 27, Track 2','new note <b class="mono">D-5 44</b>')}
+   ${dif('Row 28, Track 1','chord left out <span class="dim">(3 notes)</span>')}
+   ${dif('Row 29, Track 2','<span class="mono dim">D-5</span> left out')}
+   <div class="dim" style="font-size:10.5px;margin-top:5px">Clearing one brings the ghost note back. Everything else in this pattern is Verse #1.</div></div>
+ <div class="card"><div class="row" style="margin-bottom:7px"><span class="cap">The same in the piano roll - bars 1 and 2</span></div>${mini}
+   <div class="row" style="margin-top:7px;gap:14px;font-size:11px"><span class="row" style="gap:5px"><i style="width:18px;height:7px;border-radius:2px;background:${c};opacity:.3;display:inline-block"></i>ghost</span><span class="row" style="gap:5px"><i style="width:18px;height:7px;border-radius:2px;background:${c};box-shadow:0 3px 0 var(--accent);display:inline-block"></i>overwrite</span><span class="row" style="gap:5px"><i style="width:18px;height:7px;border-radius:2px;background:linear-gradient(transparent 40%,var(--rec) 40%,var(--rec) 60%,transparent 60%),color-mix(in srgb,${c} 25%,var(--well));display:inline-block"></i>left out</span></div><div class="dim" style="font-size:10.5px;margin-top:5px">Ghost notes are pale and solid. Dashed outlines are only used for "as written" in the as-heard view.</div></div>
+ <div class="card"><div class="cap" style="margin-bottom:6px">At the cursor - row 27, Track 2</div>
+  <div class="kv"><span>In Verse #1</span><span class="mono dim">--- ..</span></div><div class="kv"><span>In Verse #2</span><b class="mono">D-5 44</b></div>
+  <div class="row" style="margin-top:6px"><span class="btn sm">${icon('undo',11)}Clear overwrite ${kbd('Ctrl+Bksp')}</span><span class="btn sm">Leave note out ${kbd('Ctrl+Del')}</span></div></div>
+</div>`;
+const left=`<div class="side" style="width:232px"><div class="sbody">
+ ${patList('Pad - patterns',[{n:'Intro swell',m:'8 bars',c},{n:'Verse',m:'4 bars - 2 variations',c},{n:'Verse #1',m:'original',c,v:1},{n:'Verse #2',m:'10 cells differ',c,v:1,on:1},{n:'Chorus',m:'8 bars',c},{n:'Break chords',m:'2 bars',c}])}
+ <div class="sec"><span class="cap">Ghost notes</span>
+  <div class="kv"><span>Show ghost notes</span>${sw(true)}</div>
+  <div class="dim" style="font-size:10.5px;margin-top:-3px">Off shows only what this variation stores.</div>
+  <div class="kv"><span>Next change</span><span class="row" style="gap:3px">${kbd('Alt+Up')}${kbd('Alt+Down')}</span></div></div>
+ <div class="sec"><span class="cap">Columns shown</span>
+  ${ck(1,'Note columns',stepper('3',30))}${ck(0,'Instrument / sample')}${ck(1,'Volume')}${ck(1,'Pan')}${ck(1,'Delay')}${ck(1,'Fine tune (cents)')}${ck(1,'Effect columns',stepper('1',30))}${ck(1,'Chance')}${ck(1,'Condition')}</div>
+ <div class="sec"><span class="cap">Parameter columns</span>${ck(1,'Pad filter: Cutoff')}${ck(1,'Pad filter: Resonance')}</div>
+</div></div>`;
+const lk=(a,b)=>`<div class="lockd"><span class="row" style="gap:6px">${icon('lock',11)}${a}</span><b>${b}</b></div>`;
+const props=`<div class="side r" style="width:318px"><div class="shead"><h4>Pattern</h4>${chip('Verse #2',c)}<span class="grow"></span><span class="dim">used once</span></div><div class="sbody">
+ <div class="sec"><span class="cap">Variation</span>
+  <div class="kv"><span>Showing</span><span class="row">${seg(['#1','#2'],1)}<span class="btn sm">${icon('plus',10)}New</span></span></div>
+  <div class="kv"><span>Based on</span><span class="row" style="gap:6px"><b>Verse #1</b><span class="btn sm">Open</span></span></div>
+  <div class="kv"><span>Stores</span><span>6 overwrites, 4 notes left out</span></div>
+  <div class="dim" style="font-size:10.5px">Every variation is based on #1. A variation cannot have variations of its own.</div>
+  <div class="row" style="margin-top:2px"><span class="btn sm grow">Make unique ${kbd('U')}</span><span class="btn sm grow">${icon('trash',11)}Delete variation</span></div>
+  <div class="dim" style="font-size:10.5px">Make unique turns every ghost note into a real one. Deleting puts Verse #1 back in the song where #2 was used.</div></div>
+ <div class="sec"><span class="cap">Shared by every variation of Verse</span>
+  ${lk('Length','4 bars')}${lk('Time signature','4 / 4')}${lk('Rows per beat','4')}${lk('Fit (speed ratio)','off - 1:1')}${lk('Swing','54 %')}${lk('Follow chords','Smart')}${lk('Reference chord and key','Am, A minor')}
+  <div class="dim" style="font-size:10.5px">These belong to the pattern. Change them in any variation and they change in all of them.</div></div>
+ <div class="sec"><span class="cap">In the song</span>
+  <div class="kv"><span>Verse 2 - bars 49 to 52</span><span class="mono dim">Am F</span></div>
+  <div class="kv"><span>Verse #1 is used</span><span>5 times</span></div></div>
+ <div class="sec"><span class="cap">Works as usual here</span>
+  <div class="dim" style="font-size:10.5px;line-height:1.45">Recording, capture, paste, transpose and humanise all work in a variation. Whatever they change becomes overwrites.</div></div>
+</div></div>`;
+app({ws:'pattern',project:'Low Tide',title:'C02',
+ t:{playing:true,pos:'49.3.2',time:'1:33.4',bpm:'124.00',chord:'Am',cpu:16,head:.2,mL:.6,mR:.58,db:'-6.0',mode:'Pattern',loop:true},
+ body:`<div class="wbar"><span class="ttl">Pattern editor</span>${chip('Pad',c)}${field('Verse #2',{w:150,dd:1})}<span class="btn sm">${icon('plus',11)}Variation</span>${seg(['Tracker','Piano roll'],0)}${seg(['As written','As heard'],0)}<span class="sep"></span><span class="btn sm on">${icon('eye',12)}Ghost notes ${kbd('G')}</span><span class="btn sm on">Follow</span><span class="row" style="gap:5px"><span class="dim">Edit step</span>${stepper('1',30)}</span><span class="row" style="gap:5px"><span class="dim">Octave</span>${stepper('5',30)}</span><span class="grow"></span><span class="chip blue">Variation of Verse #1</span><span class="sep"></span><span class="mono dim">row 27 of 64</span></div>
+ <div class="wbody">${left}<div class="pr"><div style="flex:1;min-height:0;display:flex;overflow:hidden">${gut}<div style="flex:1;min-width:0;overflow:hidden;display:flex;justify-content:flex-start">${g.html}</div>${helper}</div></div>${props}</div>`,
+ help:{ctx:'Pattern editor - variation',keys:[['Type','over a ghost note to overwrite it'],['Ctrl+Bksp','clear overwrite, ghost comes back'],['Ctrl+Del','leave note out'],['G','show / hide ghost notes'],['U','make unique']],tip:'Only the overwrites are saved. The rest follows Verse #1.'},
+ status:{msg:'Pad - Verse #2: note D-5 entered at row 27 (overwrite)',undo:'Enter note D-5',midiOn:true}
+});
+</script></body></html>

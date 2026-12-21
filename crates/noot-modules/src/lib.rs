@@ -1,0 +1,194 @@
+//! The built-in modules. They reach the engine through the same table as a drop-in module.
+
+use noot_module_api::{ModuleTable, table};
+pub mod acid;
+pub mod arp;
+pub mod autonoot;
+pub mod bars;
+pub mod bowed;
+pub mod chip;
+mod choir;
+pub mod chord;
+pub mod chorus;
+pub mod clip;
+pub mod compressor;
+pub mod crusher;
+pub mod curve;
+pub mod delay;
+pub mod distortion;
+pub mod drums;
+pub mod envelope;
+pub mod eq;
+pub mod file;
+pub mod filter;
+pub mod flanger;
+pub mod fm;
+pub mod follower;
+pub mod fuzz;
+pub mod gate;
+pub mod glitch;
+pub mod granular;
+pub mod level_gate;
+pub mod lfo;
+pub mod limiter;
+pub mod looper;
+pub mod maths;
+pub mod matrix;
+pub mod midi_cc;
+pub mod midi_out;
+pub mod mixer;
+pub mod multiband;
+pub mod noise;
+pub mod note_value;
+pub mod organ;
+pub mod out;
+pub mod overdrive;
+pub mod phaser;
+pub mod piano;
+mod pieces;
+pub mod pitch;
+pub mod plucked;
+pub mod repeat;
+pub mod reverb;
+pub mod ring;
+pub mod sample_recorder;
+pub mod sampler;
+pub mod sf2;
+pub mod sine;
+pub mod slicer;
+pub mod sound_in;
+pub mod splitter;
+pub mod steps;
+pub mod synth;
+pub mod tape_stop;
+pub mod uta;
+pub mod vocal;
+pub mod wavetable;
+pub mod width;
+pub use acid::Acid;
+pub use arp::Arp;
+pub use autonoot::AutoNoot;
+pub use bars::Bars;
+pub use bowed::Bowed;
+pub use chip::Chip;
+pub use chord::Chord;
+pub use chorus::Chorus;
+pub use clip::Clip;
+pub use compressor::Compressor;
+pub use crusher::Crusher;
+pub use curve::Curve;
+pub use delay::Delay;
+pub use distortion::Distortion;
+pub use drums::Drums;
+pub use envelope::Envelope;
+pub use eq::Eq;
+pub use file::LongFile;
+pub use filter::Filter;
+pub use flanger::Flanger;
+pub use fm::Fm;
+pub use follower::Follower;
+pub use fuzz::Fuzz;
+pub use gate::Gate;
+pub use glitch::Glitch;
+pub use granular::Granular;
+pub use level_gate::LevelGate;
+pub use lfo::Lfo;
+pub use limiter::Limiter;
+pub use looper::Looper;
+pub use maths::Maths;
+pub use matrix::Matrix;
+pub use midi_cc::MidiCc;
+pub use midi_out::MidiOut;
+pub use mixer::Mixer;
+pub use multiband::Multiband;
+pub use noise::Noise;
+pub use note_value::NoteValue;
+pub use organ::Organ;
+pub use out::Out;
+pub use overdrive::Overdrive;
+pub use phaser::Phaser;
+pub use piano::Piano;
+pub use pitch::Pitch;
+pub use plucked::Plucked;
+pub use repeat::Repeat;
+pub use reverb::Reverb;
+pub use ring::Ring;
+pub use sample_recorder::SampleRecorder;
+pub use sampler::Sampler;
+pub use sf2::Sf2;
+pub use sine::Sine;
+pub use slicer::Slicer;
+pub use sound_in::SoundIn;
+pub use splitter::Splitter;
+pub use steps::Steps;
+pub use synth::Synth;
+pub use tape_stop::TapeStop;
+pub use uta::Uta;
+pub use vocal::Vocal;
+pub use wavetable::Wavetable;
+pub use width::Width;
+
+pub static MODULES: &[&ModuleTable] = &[
+    table::<Out>(),
+    table::<SoundIn>(),
+    table::<Synth>(),
+    table::<Drums>(),
+    table::<Sampler>(),
+    table::<Slicer>(),
+    table::<Clip>(),
+    table::<Sf2>(),
+    table::<LongFile>(),
+    table::<Looper>(),
+    table::<Plucked>(),
+    table::<Bars>(),
+    table::<Piano>(),
+    table::<Bowed>(),
+    table::<Acid>(),
+    table::<Fm>(),
+    table::<Vocal>(),
+    table::<AutoNoot>(),
+    table::<Uta>(),
+    table::<Wavetable>(),
+    table::<Granular>(),
+    table::<Organ>(),
+    table::<Chip>(),
+    table::<Noise>(),
+    table::<Sine>(),
+    table::<MidiOut>(),
+    table::<SampleRecorder>(),
+    table::<Delay>(),
+    table::<Reverb>(),
+    table::<Filter>(),
+    table::<Distortion>(),
+    table::<Fuzz>(),
+    table::<Overdrive>(),
+    table::<Eq>(),
+    table::<Compressor>(),
+    table::<Multiband>(),
+    table::<Limiter>(),
+    table::<Chorus>(),
+    table::<Flanger>(),
+    table::<Phaser>(),
+    table::<Ring>(),
+    table::<Pitch>(),
+    table::<Crusher>(),
+    table::<Width>(),
+    table::<Repeat>(),
+    table::<TapeStop>(),
+    table::<Glitch>(),
+    table::<Arp>(),
+    table::<Chord>(),
+    table::<Gate>(),
+    table::<Mixer>(),
+    table::<Splitter>(),
+    table::<Matrix>(),
+    table::<Lfo>(),
+    table::<Envelope>(),
+    table::<Steps>(),
+    table::<Curve>(),
+    table::<Follower>(),
+    table::<LevelGate>(),
+    table::<NoteValue>(),
+    table::<MidiCc>(),
+    table::<Maths>(),
+];

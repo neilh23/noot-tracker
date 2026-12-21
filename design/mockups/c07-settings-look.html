@@ -1,0 +1,68 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="misc.css"><link rel="stylesheet" href="song.css"><script src="ui.js"></script><script src="misc.js"></script><script src="song.js"></script>
+<style>
+.tiles{display:grid;grid-template-columns:repeat(8,1fr);gap:10px}
+.tile{display:flex;flex-direction:column;gap:5px;padding:8px;border-radius:9px;border:1px solid var(--line2);background:var(--well);min-width:0}
+.tile.on{border-color:var(--sel);background:var(--sel2);box-shadow:0 0 0 2px var(--sel2)}
+.tile .bx{position:relative;height:62px}
+.tile b{display:flex;align-items:center;gap:6px;font-weight:500;white-space:nowrap}
+.tile small{font-size:10.5px;color:var(--ink3);line-height:1.35}
+.tile .who{font-size:9.5px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3)}
+.swt{display:flex;gap:5px}
+.swt i{width:20px;height:20px;border-radius:6px;background:var(--c);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 1px 1px var(--lo)}
+.swt i.on{outline:2px solid var(--ink);outline-offset:1px}
+.smp{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.smp div{padding:8px 10px;border-radius:7px;background:var(--well);border:1px solid var(--line2);display:flex;flex-direction:column;gap:3px;min-width:0}
+.lk{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.lk i{width:22px;height:3px;border-radius:2px}
+</style></head><body><script>
+const W=106;
+const tile=(d,name,good,b,on,who)=>`<div class="tile ${on?'on':''}"><div class="bx" style="--c:${b.c}">${block(Object.assign({s:1,l:4,disp:d},b),W/4,62)}</div><b><span class="rb ${on?'on':''}"></span>${name}</b><small>${good}</small><span class="grow"></span><span class="who">${who}</span></div>`;
+const sw5=(a,on)=>`<span class="swt">${a.map((c,i)=>`<i class="${i===on?'on':''}" style="--c:${c}"></i>`).join('')}</span>`;
+const cards=
+ scard(4,'Theme','palette',
+   opt(1,'Light','Brushed metal. The look used in these screens.')+
+   opt(0,'Dark','Easier on the eyes on stage and late at night.')+
+   opt(0,'Follow the system','Changes with the desktop setting.')+
+   `<span class="grow"></span>`+srow('Accent colour',sw5([C.orange,C.blue,C.green,C.violet,C.pink],0))+
+   srow('Brushed metal texture',sw(true),'Off gives flat panels'))
+ +scard(4,'Text','note',
+   srow('Text font',`<span class="row"><b style="font-weight:500">Montserrat</b>${chip('built in')}</span>`)+
+   srow('Text weight',seg(['Light','Regular'],0),'Regular is easier to read on small or low-contrast screens')+
+   srow('Display font',`<span class="row"><b class="mono" style="font-size:13px">Inconsolata</b>${chip('built in')}</span>`,'Fixed-width: tracker grid, values, time and tempo')+
+   `<div class="smp"><div><span class="cap">Light - in use</span><span>Pad filter cutoff follows LFO 1</span><span class="mono">C-4 60 .. A05   124.00</span></div><div><span class="cap">Regular</span><span style="font-weight:400">Pad filter cutoff follows LFO 1</span><span class="mono" style="font-weight:400">C-4 60 .. A05   124.00</span></div></div>
+   <span class="grow"></span><div class="note">Headings, the selected tab and module names use a heavier weight for emphasis, whichever is chosen. The fonts are part of the program: nothing is fetched from the internet.</div>`)
+ +scard(4,'Size','expand',
+   srow('Size of the whole program',`<span class="row">${seg(['90','100','110','125','150'],1)}<span class="dim">%</span></span>`)+
+   srow('Tracker text size',`<span class="row">${hfader(.5,120)}<b class="mono" style="width:44px;text-align:right">15 px</b></span>`)+
+   srow('Tracker row height',seg(['Tight','Normal','Roomy'],1))+
+   srow('Lane height in the song editor',seg(['Short','Normal','Tall'],0),'Short suits blocks shown by name')+
+   `<span class="grow"></span>`+srow('Full-screen editing',`<span class="row">${kbd('F11')}<span class="btn sm">Change key...</span></span>`,'Hides toolbars, side panels, help, status and the transport bar')+
+   srow('Performance mode',`<span class="row">${kbd('F12')}<span class="btn sm">Change key...</span></span>`,'Bigger controllers, for playing'))
+ +scard(8,'How blocks are drawn in the song editor and launcher','grid',
+   `<div class="tiles">
+    ${tile('name','Name','Long songs, small screens, short lanes.',{n:'Verse #1',art:'chords',c:C.violet},1,'Pattern default')}
+    ${tile('rhythm','Rhythm strip','The groove without the pitches.',{n:'Riff',art:'arp',per:2,c:C.green},0,'Pattern')}
+    ${tile('hits','Hit grid','Drums and groups.',{n:'Beat #1',art:'drum',per:2,c:C.orange},0,'Pattern')}
+    ${tile('contour','Contour','Bass lines and melodies.',{n:'Bass #1',art:'mono',c:C.blue},0,'Pattern')}
+    ${tile('roll','Mini piano roll','Chords and busy parts.',{n:'Verse #1',art:'chords',per:4,c:C.violet},0,'Pattern')}
+    ${tile('activity','Activity bar','Zoomed a long way out.',{n:'Break chop',art:'notes',dens:22,c:C.brown},0,'Pattern')}
+    ${tile('','Waveform','The sound itself.',{n:'vox_take3',art:'wave',hpb:1.5,c:C.pink},1,'Audio default')}
+    ${tile('','Curve','The line each parameter follows.',{n:'Slow sweep',art:'curve',cyc:1.5,c:C.pink},1,'Modulator default')}
+   </div>`+
+   srow('Pattern blocks',seg(['Name','Rhythm strip','Hit grid','Contour','Mini piano roll','Activity bar'],0),'Blocks always show their name, colour and marks. This chooses what else is drawn inside.')+
+   srow('Audio blocks',seg(['Waveform','Name'],0))+
+   srow('Modulator and controller blocks',seg(['Curve','Name'],0))+
+   srow('Show a bigger preview when pointing at a block',sw(true))+
+   `<span class="grow"></span><div class="note">This is the default for the whole program. The song editor toolbar changes it for one project, and each lane can have its own (drums as a hit grid, everything else by name). Launcher slots use the same choice. A block that is too small for its display falls back to a simpler one, down to the name alone. Pitch displays draw the pattern as written.</div>`)
+ +scard(4,'Colours','palette',
+   srow('Module colours',seg(['By kind','Own choice'],0),'Sources, effects, sinks and modulators')+
+   srow('Links',`<span class="row" style="gap:12px"><span class="lk"><i style="background:var(--audio)"></i>Audio</span><span class="lk"><i style="background:var(--note)"></i>Notes</span><span class="lk"><i style="background:var(--ctl)"></i>Control</span></span>`)+
+   srow('Lane colour',seg(['From the module','Own choice'],0))+
+   srow('Colour the tracker columns',sw(true),'Volume, pan, effect and chance each have a colour')+
+   srow('Stronger contrast',sw(false),'Darker text and lines')+
+   `<span class="grow"></span><div class="note">Nothing is shown by colour alone. A switch or toggle also shows its setting by position, a lit lamp or its name, and marks on blocks and links have their own shapes and letters.</div>`);
+settingsScreen({title:'C07 Settings - Look',page:'Look',sub:'Theme, text, size, colours and how blocks are drawn',rows:'306px minmax(0,1fr)',cards,
+ app:{project:'Low Tide',t:{pos:'1.1.1',time:'0:00.0',bpm:'124.00',key:'A min',chord:'-',cpu:6,head:.1,mL:0,mR:0},
+  help:{ctx:'Settings - Look',keys:[['Up / Down','move between pages'],['Tab','next setting'],['Enter','change'],['Ctrl+F','search settings'],['F1 - F5','switch workspace']],tip:'Changes here show at once. Nothing needs a restart.'},
+  status:{msg:'Block display for new projects: Name',kind:'ok',saved:'Saved 16:02'}}});
+</script></body></html>

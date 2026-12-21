@@ -1,0 +1,4 @@
+# Libraries must carry a permissive licence (ARCHITECTURE section 15).
+# Checked by: cargo deny check licenses
+[licenses]
+allow = ["MIT", "Apache-2.0", "BSD-1-Clause", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]

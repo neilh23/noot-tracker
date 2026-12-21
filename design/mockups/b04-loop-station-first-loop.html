@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="ctl.css"><script src="ui.js"></script><script src="ctl.js"></script></head><body><script>
+const E=(i)=>({st:'empty',midi:'Pad '+(i+1)});
+const state={
+ slots:[{n:'Gtr chords',st:'rec',cyc:1,beats:0,bar:'0:03.9 - free length',wfrac:.56,kind:'gtr',seed:11,hits:6,midi:'Pad 1',target:true,vol:.8,db:'0.0'},E(1),E(2),E(3),E(4),E(5),E(6),E(7)],
+ matrix:[[0,0,0,1],[0,0,0,1],[0,0,0,1],[0,0,0,1],[0,0,0,1],[0,0,0,1],[0,0,0,1],[0,0,0,1]],
+ chains:{dub:{time:.375,timeT:'3/8 beat',fb:.45,fbT:'45 %',mix:.35,mixT:'35 %',l:0,r:0},
+   filt:{x:.7,y:.3,xt:'Cutoff 2.4 kHz',yt:'Resonance 30 %',l:0,r:0},
+   crush:{bits:.6,bitsT:'8 bit',rate:.5,rateT:'11 kHz',mix:.5,mixT:'50 %',l:0,r:0}},
+ tempo:{cap:'Tempo - set by first loop',bpm:'--.--',v:.5},
+ input:{l:.68,r:.61,db:'-7.4',mon:true,len:'First loop'},
+ snaps:['Clean','Dubby','Filtered','Smash'],snapOn:0,scenes:['Intro','Groove','Lift','Break'],sceneOn:-1,sceneQ:-1,
+ out:{l:.52,r:.47,db:'-9.8',rec:'00:14'},pedalTarget:'Slot 1'
+};
+app({ws:'controllers',project:'Friday set',projNote:'from the Loop station template',title:'B04',
+ t:{rec:true,playing:true,pos:'-.-.-',time:'0:03.9',bpm:'--.--',key:'D min',chord:'-',cpu:9,head:.1,mL:.52,mR:.47,db:'-9.8',mode:'Song',cue:false},
+ body:`<div class="wbar"><span class="ttl">Controller editor</span>${viewTabs(['Loop station','Keys + launch'],0)}<span class="sep"></span><span class="btn sm">${icon('grid',12)}Edit layout</span><span class="btn sm">${icon('midi',12)}MIDI learn ${kbd('L')}</span><span class="sep"></span><span class="btn sm">${icon('rec',11)}Record moves</span>${seg(['Overwrite','Add','Touch'],2)}<span class="grow"></span><span class="chip"><span class="led on"></span>Pad grid 8x8 - lights follow the screen</span><span class="chip"><span class="led on"></span>Foot pedal</span><span class="sep"></span><span class="btn sm">${icon('expand',12)}Performance mode ${kbd('F12')}</span></div>
+ <div class="wbody">${loopStation(state)}</div>`,
+ help:{ctx:'Controller editor - Loop station view',keys:[['1 - 8','record / play / overdub a slot'],['Shift+1 - 8','stop slot'],['Ctrl+1 - 8','clear slot'],['U','undo last overdub'],['T','tap tempo'],['L','MIDI learn'],['F12','performance mode']],tip:'Press slot 1 again to close the loop. This first loop sets the song tempo.'},
+ status:{kind:'rec',msg:'Recording loop 1 from Guitar in - press again to close the loop. The first loop sets the tempo.',midi:'Keystation 49, pad grid, foot pedal',midiOn:true,saved:'Autosave on',audio:'ALSA - Scarlett 4i4 - 48 kHz - 128 samples - 2.7 ms'}
+});
+</script></body></html>

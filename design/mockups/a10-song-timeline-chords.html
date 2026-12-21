@@ -1,0 +1,76 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="song.css"><script src="ui.js"></script><script src="song.js"></script></head><body><script>
+const bar=53,BARS=32;
+const L=(n,s,l,x)=>Object.assign({n,s,l},x||{});
+const V=(s)=>[[s,2,'Am','i'],[s+2,2,'F','VI'],[s+4,2,'C','III'],[s+6,2,'G','VII']];
+const ghost=[[17,2,'F','VI','ghostc'],[19,2,'G','VII','ghostc'],[21,2,'Am','i','ghostc'],[23,2,'E','V','ghostc']];
+const hx=(t)=>`<span class="chip" style="height:16px;padding:0 6px;font-size:10px">${t}</span>`;
+const rows=[
+  tlRuler({bars:BARS,bar,note:'16 bars - 0:31'}),
+  tlSections([[1,8,'Intro','#7b858f'],[9,8,'Verse','#5b7ea8'],[17,8,'Chorus (sketch)','#c9573f','sketch']],bar),
+  tlTempo([[1,124]],[[1,'4/4',60]],bar,BARS),
+  tlChords([...V(1),...V(9),...ghost],bar,{key:'A minor',h:54,keys:[[1,32,'A minor']]}),
+  lane({name:'Drums',ty:'Group - hit grid',icon:'group',c:C.orange,h:84,disp:'hits',fold:false,hx:`<span class="btn sm sq">${icon('split',12)}</span>`,blocks:[L('Hats only',5,4,{art:'drum',v:2}),L('Beat',9,4,{art:'drum',linked:1,per:2}),L('Beat',13,4,{art:'drum',linked:1,per:2})]},bar),
+  lane({name:'Bass',ty:'Synth - contour',c:C.blue,h:64,disp:'contour',hx:hx('Shift'),blocks:[L('Bass',9,8,{art:'mono'})]},bar),
+  lane({name:'Pad',ty:'Simple synth',c:C.violet,h:46,hx:hx('Smart'),blocks:[L('Intro swell',1,8,{art:'chords'}),L('Verse',9,8,{art:'chords',per:4})]},bar),
+];
+// chord cells
+const KEY=[9,11,0,2,4,5,7],NN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const cell=(o)=>`<div class="ccell ${o.cls||''}">
+  ${o.edit?`<div class="cin">${o.n}<span class="caret"></span></div>`:`<div class="cn">${o.n}<small>${o.rn}</small>${o.cls==='out'?`<span style="margin-left:auto;align-self:center">${chip(icon('warn',10)+'outside key',null,'warn')}</span>`:''}</div>`}
+  <div class="row" style="gap:5px;white-space:nowrap"><span class="btn sm sq">${icon('minus',10)}</span><span class="mono" style="font-size:11.5px">${o.len||'2 bars'}</span><span class="btn sm sq">${icon('plus',10)}</span><span class="grow"></span><span class="dim" style="font-size:10.5px">${o.edit?'new':'bars '+o.at}</span></div>
+  <div class="dim" style="font-size:11px">${o.q}</div>
+  <div class="nts" style="margin-top:auto">${o.pc.map(p=>`<span class="nt ${KEY.includes(p)?'':'bad'}">${NN[p]}</span>`).join('')}</div>
+  ${miniKeys(o.pc,KEY,{kw:11.8,kh:88})}
+  ${o.edit?`<div class="menu" style="left:10px;top:52px;min-width:170px">
+    <div class="mi on"><b>Fmaj7</b><span class="sub" style="color:#fff">F A C E</span></div>
+    <div class="mi"><b>Fm7</b><span class="sub">F Ab C Eb</span></div>
+    <div class="mi"><b>F7</b><span class="sub">F A C Eb</span></div></div>`:''}
+</div>`;
+const li=(n,sub,on,ic)=>`<div class="li ${on?'on':''}">${icon(ic||'note',12)}<span>${n}</span><span class="sub">${sub}</span></div>`;
+const INKEY=[['i','Am'],['ii°','Bdim'],['III','C'],['iv','Dm'],['v','Em'],['VI','F'],['VII','G']];
+const dock=`<div class="dock" style="height:400px">
+ <div class="dcol" style="width:270px;border-right:1px solid var(--m4)">
+  <div class="dhead"><span class="ttl">Progressions</span><span class="grow"></span><span class="btn sm">${icon('save',12)}Save</span><span class="btn sm">${icon('folder',12)}Load</span></div>
+  <div style="padding:8px 8px 0">${field('<span class="dim">Search progressions</span>',{icon:'search',style:'width:100%'})}</div>
+  <div class="list" style="padding:4px 8px">
+   <div class="cap" style="padding:6px 8px 3px">Saved in this project</div>
+   ${li('Low Tide verse','Am F C G',false,'star')}${li('Low Tide chorus','F G Am E',true,'star')}
+   <div class="cap" style="padding:8px 8px 3px">Common progressions</div>
+   ${li('Minor pop','i - VI - III - VII')}${li('Four chords','I - V - vi - IV')}${li('Jazz turnaround','ii - V - I')}${li('Andalusian cadence','i - VII - VI - V')}${li('12-bar blues','I - IV - V')}${li('Fifties','I - vi - IV - V')}
+  </div></div>
+ <div class="dcol grow">
+  <div class="dhead"><span class="ttl">Chord progression editor</span>${field('Low Tide chorus',{w:150})}<span class="dim">8 bars</span><span class="sep"></span><span class="btn sm">${icon('play',11)}Play progression ${kbd('Space')}</span>${field('Soft keys (built in)',{icon:'out',dd:1,w:170})}<span class="grow"></span><span class="btn sm blue">${icon('grip',12)}Drag into song</span></div>
+  <div style="flex:1;padding:14px 14px 0;display:flex;gap:10px;align-items:stretch;min-height:0">
+   ${cell({n:'F',rn:'VI',at:'1 - 2',pc:[5,9,0],q:'F major triad'})}${cell({n:'G',rn:'VII',at:'3 - 4',pc:[7,11,2],q:'G major triad'})}${cell({n:'Am',rn:'i',at:'5 - 6',pc:[9,0,4],q:'A minor triad - home chord'})}${cell({n:'E',rn:'V',at:'7 - 8',pc:[4,8,11],cls:'out',q:'E major triad'})}${cell({n:'Fmaj7',edit:1,cls:'edit',pc:[5,9,0,4],len:'1 bar',q:'F major 7th'})}
+   <div class="ccell add" style="width:64px;padding:8px 4px">${icon('plus',18)}<span style="font-size:11px;text-align:center">Add<br>${kbd('Tab')}</span></div>
+   <div class="col grow" style="gap:10px;min-width:0;padding-left:6px">
+    <div class="card" style="padding:10px 12px"><h3 style="margin-bottom:5px;color:var(--warn)">${icon('warn',14)}E is outside A minor</h3><span class="dim">It uses G# where the key has G. (It would be inside A harmonic minor.) Patterns set to Smart will pick the scale that best fits E, and their blocks get a small warning mark so you can check them by ear.</span></div>
+    <div class="card" style="padding:10px 12px"><h3 style="margin-bottom:5px">${icon('lock',14)}Patterns lock to chords</h3><span class="dim">Drop this progression on the chord track. Patterns that follow chords lock to the chord they sit under: move a chord and they move with it.</span></div>
+   </div>
+  </div>
+  <div class="row" style="height:36px;padding:0 14px;gap:14px;flex:none"><span class="cap">Type chords by name</span><span class="dim">E major</span><span class="dim">C minor 7 or Cm7</span><span class="dim">F add6</span><span class="dim">G/B</span><span class="grow"></span><span class="dim">As numerals:</span><b class="mono">VI - VII - i - V</b></div>
+ </div>
+ <div class="dcol" style="width:300px;border-left:1px solid var(--m4)">
+  <div class="dhead"><span class="ttl">Key and scale</span><span class="grow"></span><span class="btn sm">${icon('plus',11)}Key change...</span></div>
+  <div style="padding:10px 12px;display:flex;flex-direction:column;gap:7px">
+   <div class="kv"><span>Key</span><span class="row">${field('A',{dd:1,w:52})}${field('Minor (Aeolian)',{dd:1,w:150})}</span></div>
+   <div style="display:grid;place-items:center;padding:4px 0">${miniKeys([9],KEY,{kw:16.8,kh:58})}</div>
+   <div class="nts" style="justify-content:center">${KEY.map((p,i)=>`<span class="nt ${i?'soft':''}">${NN[p]}</span>`).join('')}</div>
+   <span class="cap" style="margin-top:4px">Chords in this key <span class="dim" style="text-transform:none;letter-spacing:0;font-weight:300">- click to add</span></span>
+   <div class="inkey">${INKEY.map(c=>`<span><small>${c[0]}</small><b>${c[1]}</b></span>`).join('')}</div>
+   <div class="kv"><span>Show key on the chord track</span>${sw(true)}</div>
+   <div class="kv"><span>Scale lock in the pattern editor</span>${sw(false)}</div>
+   <div class="dim" style="font-size:10.5px;line-height:1.4">Chords need the normal 12-note tuning. Master tuning: A = 440.0 Hz.</div>
+  </div></div>
+</div>`;
+app({ws:'song',project:'Low Tide',title:'A10',
+ t:{playing:false,pos:'9.1.1',time:'0:15.5',bpm:'124.00',chord:'Am',cpu:9,head:.1,mL:0,mR:0,mode:'Song'},
+ body:songBar({zoom:'32 bars',right:`<span class="btn sm on">${icon('piano',12)}Chord editor ${kbd('C')}</span><span class="dim">3 lanes - 6 blocks</span>`})+
+ `<div class="wbody" style="flex-direction:column">${timeline({bar,rows,phead:9,
+   fill:`<span class="dim" style="position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center">Drop a module, pattern or sample here to add a lane</span>`,
+   fillh:`<span class="btn sm ghost" style="margin:0 auto">${icon('plus',12)}Add lane</span>`,
+   extra:cursor(1196,116,'hand')+tooltip(1218,140,'Drop "Low Tide chorus" at bar 17 - 8 bars')})}${dock}</div>`,
+ help:{ctx:'Chord progression editor',keys:[['Type','a chord name'],['Tab','next chord'],['+ / -','longer / shorter'],['Space','play progression'],['Drag','drop into the song'],['Ctrl+S','save progression']],tip:'Moving a chord in the song moves every pattern locked to it.'},
+ status:{msg:'Dragging "Low Tide chorus" to the chord track',undo:'Add chord E',midiOn:false}
+});
+</script></body></html>

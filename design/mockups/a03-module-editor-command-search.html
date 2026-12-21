@@ -1,0 +1,31 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="mod.css"><script src="ui.js"></script><script src="mod.js"></script></head><body><script>
+const mods=[
+ {id:'drum',x:330,y:170,name:'Drums',type:'source',sub:'Drum synth',c:C.orange,lvl:0,cpu:'0.3',knobs:[K('Tune',.4),K('Decay',.5),K('Punch',.6)]},
+ {id:'bass',x:330,y:370,name:'Bass',type:'source',sub:'Simple synth',c:C.blue,lvl:0,cpu:'0.4',knobs:[K('Cutoff',.4),K('Reso',.3),K('Glide',.1)]},
+ {id:'synth',x:330,y:570,name:'Synth',type:'source',sub:'Simple synth',c:C.violet,lvl:0,cpu:'0.4',sel:true,knobs:[K('Cutoff',.6),K('Attack',.2),K('Release',.5)]},
+ {id:'out',x:1330,y:350,name:'Main out',type:'sink',sub:'Scarlett 4i4 - Out 1+2',c:C.grey,lvl:0,cpu:'0.1',w:196,h:122,inY:62,body:`<div class="row" style="gap:10px">${vu2(0,0,52,7)}<div class="col" style="gap:2px"><span class="cap">Peak</span><b class="mono">-inf dB</b><span class="cap">Loudness</span><b class="mono">--.- LUFS</b></div></div>`},
+];
+const links=[{a:'drum',b:'out'},{a:'bass',b:'out'},{a:'synth',b:'out',sel:true}];
+const R=(ic,html,cat,key,on)=>`<div class="pr ${on?'on':''}"><span style="color:var(--ink3)">${icon(ic,15)}</span><span>${html}</span><span class="cat">${chip(cat)}</span>${key?kbd(key):'<span class="nokey">no key yet</span>'}</div>`;
+const pal=`<div class="palette">
+ <div class="pin">${icon('search',18)}<span>add rev<span class="caret"></span></span><span class="grow"></span><span class="dim" style="font-size:12px">7 of 318 actions</span></div>
+ <div style="padding:6px 0">
+ ${R('fx','<u>Add</u> module: <u>Rev</u>erb <span class="dim">- inserts on the selected link</span>','Module','Enter',true)}
+ ${R('sliders','<u>Add</u> module: <u>Rev</u>erb with preset "Large hall"','Preset','')}
+ ${R('sliders','<u>Add</u> module: <u>Rev</u>erb with preset "Tight room"','Preset','')}
+ ${R('fx','<u>Add</u> module: Pitch shifter <span class="dim">- has a <u>rev</u>erse mode</span>','Module','')}
+ ${R('wave','Sample editor: <u>Rev</u>erse selection','Sample editor','Ctrl+R')}
+ ${R('note','Pattern: <u>Rev</u>erse selected rows','Pattern','Ctrl+Shift+R')}
+ ${R('help','Help page: <u>Rev</u>erb <span class="dim">- what each parameter does</span>','Help','F1')}
+ </div>
+ <div class="pf"><span class="row" style="gap:5px">${kbd('Enter')}run</span><span class="row" style="gap:5px">${kbd('Up')}${kbd('Down')}choose</span><span class="row" style="gap:5px">${kbd('Ctrl+Enter')}give this action a key</span><span class="grow"></span><span class="row" style="gap:5px">${kbd('Esc')}close</span></div>
+</div>`;
+app({ws:'modules',project:'Untitled',title:'A03',searching:true,
+ t:{pos:'1.1.1',time:'0:00.0',bpm:'124.00',chord:'--',cpu:3,head:.05,mode:'Song'},
+ body:`<div class="wbar"><span class="ttl">Module editor</span>${seg(['Graph','Mixer'],0)}<span class="sep"></span><span class="btn sm">${icon('plus',12)}Add module ${kbd('Tab')}</span><span class="btn sm">${icon('group',12)}Group ${kbd('Ctrl+G')}</span><span class="btn sm">${icon('snow',12)}Freeze</span><span class="grow"></span><span class="dim">4 modules - 3 links</span><span class="sep"></span><span class="btn sm sq">${icon('minus',12)}</span><span class="mono">100%</span><span class="btn sm sq">${icon('plus',12)}</span><span class="btn sm">Fit</span></div>
+ <div class="wbody">${graph({mods,links,extra:minimap(mods,[4,4,170,100])+linkLegend()})}</div>`,
+ overlay:pal,
+ help:{ctx:'Command search',keys:[['Ctrl+K','open from anywhere'],['Type','what you want to do'],['Enter','run it'],['Ctrl+Enter','set its key'],['Esc','close']],tip:'Every action is listed here with its key. Change keys in Settings - Keys.'},
+ status:{msg:'New project from template: Starter kit',saved:'Not saved yet',dirty:true}
+});
+</script></body></html>

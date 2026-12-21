@@ -1,0 +1,55 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="song.css"><script src="ui.js"></script><script src="song.js"></script>
+<style>
+.recbar{position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--rec)}
+.reclab{position:absolute;right:6px;top:3px;height:15px;padding:0 7px;border-radius:8px;background:var(--rec);color:#fff;font:500 9.5px/15px Montserrat;display:flex;align-items:center;gap:4px}
+.tlrow.sub .tlh{background:var(--m2)}
+.tlrow.sub .blk{border-radius:3px;background:color-mix(in srgb,var(--c) 14%,var(--well))}
+.tlrow.sub .blk .bn{display:none}
+.tlrow.sub .blk svg.bc{top:0;height:100%}
+</style></head><body><script>
+const bar=21.2,BARS=80;
+const L=(n,s,l,x)=>Object.assign({n,s,l},x||{});
+const P=(s)=>[[s,2,'Dm','i'],[s+2,2,'Bb','VI'],[s+4,2,'F','III'],[s+6,2,'C','VII']];
+let chords=[];for(let s=1;s<=73;s+=8)chords.push(...P(s));
+const lp=(n,s,l,x)=>L(n,s,l,Object.assign({art:'wave',per:4},x||{}));
+const drums=[L('Hats',9,8,{art:'drum',v:2,per:4}),L('Beat #1',17,24,{art:'drum',per:4}),L('Beat #2',41,16,{art:'drum',v:1,per:4}),L('Fill',64,1,{art:'drum',v:3}),L('Beat #2',65,16,{art:'drum',v:1,per:4})];
+const bass=[L('Bass riff',21,20,{art:'mono',per:4}),L('Bass octaves',41,16,{art:'mono',per:2}),L('Bass riff',65,16,{art:'mono',per:4})];
+const keys=[L('Captured 21:14',27,14,{art:'chords',per:4,sel:true}),L('Stabs',41,16,{art:'notes',dens:9,per:4}),L('Captured 21:19',57,8,{art:'arp',per:8}),L('Arp line',65,16,{art:'arp',per:4})];
+const l1=[lp('Recording',1,4,{wk:'gtr',cls:'rec',seed:11}),lp('Gtr chords - take 1',5,52,{wk:'gtr',seed:11,hits:8}),lp('Gtr chords - take 1',65,16,{wk:'gtr',seed:11,hits:8})];
+const l2=[lp('Rec',9,4,{wk:'gtr',cls:'rec',seed:23,hits:11}),lp('Gtr lead - take 2',13,28,{wk:'gtr',seed:23,hits:11}),lp('Gtr lead - take 2',49,8,{wk:'gtr',seed:23,hits:11})];
+const l3=[lp('Beatbox - take 3',9,16,{wk:'drum',seed:5,per:2,hits:8}),lp('Beatbox - take 3',57,8,{wk:'drum',seed:5,per:2,hits:8})];
+const l4=[lp('Shaker - take 1',25,32,{wk:'drum',seed:41,per:1,hits:8}),lp('Shaker - take 1',65,16,{wk:'drum',seed:41,per:1,hits:8})];
+const l5=[lp('Rec',37,4,{wk:'vox',cls:'rec',seed:8,hits:3}),lp('Vox ooh - take 2',41,24,{wk:'vox',seed:8,hits:3,per:8}),lp('Vox ooh - take 2',73,8,{wk:'vox',seed:8,hits:3,per:8})];
+const clips=[lp('Gtr chords t1 - half speed',41,8,{wk:'gtr',seed:11,hits:4,per:8}),lp('Gtr lead t2 - reversed',65,16,{wk:'gtr',seed:29,hits:9,per:4})];
+const whole=(curve,cyc,ph)=>[L('',1,80,{art:'multi',bare:1,curves:[[curve,cyc,1,ph||0]]})];
+const sub=(n,curve,cyc,ph)=>lane({name:n,c:'#5f6f8a',h:30,indent:22,icon:'sliders',cls:'sub',ms:false,blocks:whole(curve,cyc,ph)},bar);
+const hx=(t)=>`<span class="chip" style="height:16px;padding:0 6px;font-size:10px">${t}</span>`;
+const slot=(n,nm,len,blocks)=>lane({name:`Loop ${n} - ${nm}`,ty:`Looper slot ${n} - ${len}`,c:C.orange,h:50,icon:'loop',blocks},bar);
+const rows=[
+  tlRuler({bars:BARS,bar,every:4,flags:[[1,'First loop'],[17,'Beat in'],[57,'Breakdown']],note:'137 bars - 5:42',html:`<span class="recbar"></span>`}),
+  tlSections([[1,16,'Intro','#7b858f','sketch'],[17,24,'Groove','#5b7ea8','sketch'],[41,16,'Lift','#b8961a','sketch'],[57,8,'Break','#2a9d99','sketch'],[65,16,'Drop','#c9573f','sketch']],bar),
+  tlTempo([[1,96.4,'set by the first loop'],[61,95.8,'nudged'],[65,96.4]],[[1,'4/4',196]],bar,BARS),
+  tlChords(chords,bar,{key:'D minor',keys:[[1,80,'D minor']]}),
+  lane({name:'Drums',ty:'Group - 3 modules',icon:'group',c:C.orange,h:46,fold:false,blocks:drums},bar),
+  lane({name:'Bass synth',ty:'Simple synth',c:C.blue,h:46,blocks:bass,hx:hx('Shift')},bar),
+  lane({name:'Keys',ty:'Simple synth',c:C.violet,h:46,blocks:keys,hx:hx('Smart')},bar),
+  slot(1,'Gtr chords','4 bars',l1),slot(2,'Gtr lead','4 bars',l2),slot(3,'Beatbox','2 bars',l3),slot(4,'Shaker','1 bar',l4),slot(5,'Vox ooh','8 bars',l5),
+  lane({name:'Clips',ty:'Clip player - kept loops',c:C.brown,h:60,blocks:clips},bar),
+  lane({name:'Controllers: Loop station',ty:'Recorded moves - 14 columns',c:'#5f6f8a',h:60,icon:'sliders',fold:false,ms:false,blocks:[L('Loop station - take 1 - 214 moves',1,80,{art:'multi',curves:[['hand',2.3,1,0],['steps',19,.55,1],['hold',9,.45,0],['hand',1.1,.5,2]]})]},bar),
+  sub('Loop 1 -> Dub echo','hold',7,1),
+  sub('Loop 2 -> Crushed','hold',5,0),
+  sub('Filter sweep cutoff','hand',7,1),
+  sub('Dub echo feedback','hand',4.3,3),
+];
+const ovb=(a)=>a.map(b=>[b.s,b.l]);
+const foot=[tlOverview([[C.orange,[...ovb(drums),[81,40],[125,8]]],[C.blue,[...ovb(bass),[81,32]]],[C.violet,[...ovb(keys),[81,24],[113,16]]],[C.orange,[...ovb(l1),[81,48]]],[C.brown,[...ovb(clips),[89,16],[121,16]]],['#5f6f8a',[[1,137]]]],137,[1,80])];
+app({ws:'song',project:'Friday set',title:'B10',projNote:'from Loop station',
+ t:{playing:false,pos:'27.1.1',time:'1:04.7',bpm:'96.40',key:'D min',chord:'Bb',cpu:11,head:.12,mL:0,mR:0,mode:'Song',link:'Link - 2 peers'},
+ body:songBar({zoom:'80 bars',right:`<span class="chip" style="background:color-mix(in srgb,var(--rec) 16%,var(--m0));color:var(--rec)"><span class="led rec"></span>Recorded performance - take 1</span><span class="dim">16 lanes - 31 blocks</span>`})+
+ `<div class="wbody">${timeline({bar,rows,foot,phead:27,
+   fillh:`<span class="btn sm ghost" style="margin:0 auto">${icon('plus',12)}Add lane</span>`,
+   extra:cursor(832,238)+blockPeek({x:846,y:262,w:300,h:84,b:{n:'Captured 21:14',l:4,art:'chords',c:C.violet},meta:'4 bars - MIDI capture',foot:'Launched live at bar 27, played 3.5 times'})})}</div>`,
+ help:{ctx:'Song editor - recorded performance',keys:[['Drag','move'],['Drag edge','trim or repeat'],['Ctrl+J','join blocks'],['U','make unique'],['Dbl-click section','rename'],['Enter','open pattern'],['Ctrl+Z','undo']],tip:'Everything you launched, looped and moved is now ordinary blocks.'},
+ status:{msg:'Performance recorded to timeline - 5:42 - 23 launches, 9 loops, 214 controller moves',kind:'ok',saved:'Autosaved just now',undo:'Record performance',midi:'Keystation 49, pad grid, foot pedal',audio:'ALSA - Scarlett 4i4 - 48 kHz - 128 samples - 2.7 ms'}
+});
+</script></body></html>

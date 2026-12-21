@@ -1,0 +1,12 @@
+# DSP + module API + effect modules review (helper report, condensed). No high-severity bug.
+F1 engine lib.rs:1811 + delay.rs:198, reverb.rs:468 (limiter, glitch, repeat): a fully bypassed module is not run and has no reset: delay lines keep the sound from before the bypass and play it when the bypass ends (old echoes/tail). Fix: run the module while bypassed (drop the condition; the dry mix already gives dry at share 1), or a RESET event. medium CONFIRMED
+F2 arp.rs:216 time to next note fixed in frames when a note fires: a tempo change mid-step is not applied; stays off the beat while keys held. Fix: rescale `until` when step changes. medium CONFIRMED
+F3 glitch.rs:85 result of pieces.follow thrown away: kept frames never reset on SONG_AT: pieces after a start/jump are sound from before; render differs from live. Fix: if events any SONG_AT { self.kept = 0 }. medium CONFIRMED
+F4 pieces.rs:41 Pieces counts the song place itself; not corrected from p.song.beat: after bypass, pieces off the beat. low
+F5 tape_stop.rs:72 stop takes tape share to 1 only when exactly 0: stop again within 2 ms of restart leaves dry sound playing. low
+F6 flanger.rs:81/71, chorus.rs:72, sine.rs:64, compressor.rs:90, multiband.rs:174 settings used raw per chunk: steps/clicks when moved or modulated. low
+F7 sound_in.rs:47 and noot-dsp lib.rs:84 (Wave::from_switch) switch position cut off (as usize) where UI rounds: column value 1.8 shows "Right" plays "Left". Fix: round. low CONFIRMED
+F8 noot-module-api host.rs:104 check: nothing a drop-in says of itself is checked (min > max panics clamp at compile.rs:1184; exponential min <= 0 NaN; TEXT part with no params panics outside guard lib.rs:1466). low PLAUSIBLE
+F9 noot-module-api lib.rs:1262 Asked::answer safe fn reads count frames from right[from..] by left.len() only: shorter right read past its end. Fix: assert_eq!(left.len(), right.len()) or min. low CONFIRMED (unsound; not reachable from built-ins)
+F10 non-finite sample from a native module passed on; only plugins cleaned (noot-plugins lib.rs:533-537). low PLAUSIBLE (= engine improvement I1)
+Improvements: P1 DelayLine write/tap use % by a non-constant length (85 divisions a frame in reverb). P2 strongest.rs:51 / wavetable.rs:45 Strongest::find works out 4096 cosines + FFT turns each call on the audio thread. P3 one-pole coefficient written out 6 times. P4 held keys list written four times (arp, chord, envelope, noise). P5 "not set until first sound" done six ways: one Glide type.

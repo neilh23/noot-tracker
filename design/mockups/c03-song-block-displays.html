@@ -1,0 +1,34 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="song.css"><script src="ui.js"></script><script src="song.js"></script></head><body><script>
+// every lane has its own display here, to show each choice side by side
+const A=lowTide({sel:false,lane:{
+ 'Break':{disp:'activity',ty:'Beat slicer - activity bar'},
+ 'Bass':{disp:'contour',h:64,ty:'Synth - contour'},
+ 'Pad':{disp:'roll',h:74,ty:'Synth - piano roll'},
+ 'Lead':{disp:'rhythm',h:52,ty:'Arp - rhythm strip'},
+ 'Perc':{ty:'Sample player - name'},
+ 'Vox':{ty:'Long file player - waveform'},
+ 'LFO 1':{ty:'Modulator - curve'}}});
+const row=(n,d,on)=>`<div class="mi ${on?'on':''}"><span style="width:14px;display:inline-grid;place-items:center">${on?icon('check',12):''}</span><b style="font-weight:${on?500:300}">${n}</b><span class="sub" ${on?'style="color:#fff"':''}>${d}</span></div>`;
+const menu=`<div class="menu" style="left:1052px;top:126px;width:372px">
+  <div class="cap" style="padding:6px 8px 4px">How pattern blocks are drawn - this project</div>
+  ${row('Name','just the name - the default',1)}${row('Rhythm strip','a tick for each note start')}${row('Hit grid','a row for each drum sound')}${row('Contour','one line that follows the tune')}${row('Mini piano roll','every note, by pitch and length')}${row('Activity bar','stronger where more is going on')}
+  <hr><div class="mi"><span style="width:14px"></span>Audio blocks<span class="sub row" style="gap:4px">Waveform ${icon('chevR',11)}</span></div>
+  <div class="mi"><span style="width:14px"></span>Modulator and controller blocks<span class="sub row" style="gap:4px">Curve ${icon('chevR',11)}</span></div>
+  <hr><div class="mi"><span style="width:14px"></span>Use this on every lane<span class="sub">5 lanes have their own</span></div>
+  <div class="mi dim"><span style="width:14px"></span>One lane only: right-click the lane name</div>
+  <div class="mi dim"><span style="width:14px"></span>For new projects: Settings - Look</div></div>`;
+const peek=blockPeek({x:1408,y:566,w:320,h:96,b:{n:'Conga 3:4',l:2,art:'notes',dens:5,per:1,c:C.yellow},meta:'1 bar, fit 3:4',foot:'3 beats played in the time of 4 - shown as a mini piano roll'})+cursor(1634,562);
+const lanepop=`<div class="menu" style="left:196px;top:372px;width:236px">
+  <div class="cap" style="padding:6px 8px 4px">Blocks on the Pad lane</div>
+  ${[['Same as the project (Name)',0],['Name',0],['Rhythm strip',0],['Hit grid',0],['Contour',0],['Mini piano roll',1],['Activity bar',0]].map(r=>`<div class="mi ${r[1]?'on':''}"><span style="width:14px;display:inline-grid;place-items:center">${r[1]?icon('check',12):''}</span>${r[0]}</div>`).join('')}</div>`;
+app({ws:'song',project:'Low Tide',title:'C03',
+ t:{playing:false,pos:'45.1.1',time:'1:25.2',bpm:'124.00',chord:'C',cpu:8,head:.1,mL:0,mR:0,mode:'Song'},
+ body:songBar({zoom:'64 bars',dispOpen:1,right:`<span class="dim">10 lanes - 59 blocks - 16 patterns</span>`})+
+ `<div class="wbody">${timeline({bar:A.bar,rows:A.rows,foot:A.foot,phead:45,
+   fillh:`<span class="btn sm ghost" style="margin:0 auto">${icon('plus',12)}Add lane</span>`,
+   extra:peek+lanepop})}</div>`,
+ overlay:menu,
+ help:{ctx:'Song editor - block display',keys:[['Up / Down','choose a display'],['Enter','use it'],['Right-click lane name','set one lane'],['Point at a block','see a bigger preview'],['Esc','close']],tip:'A block too small for its display falls back to a simpler one, down to the name alone.'},
+ status:{msg:'Pad lane: blocks shown as mini piano roll',undo:'Set lane block display',midiOn:false}
+});
+</script></body></html>

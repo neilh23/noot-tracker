@@ -1,0 +1,13 @@
+[package]
+name = "noot-music"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+noot-core.workspace = true
+serde.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

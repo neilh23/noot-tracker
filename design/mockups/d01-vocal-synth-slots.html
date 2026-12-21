@@ -1,0 +1,99 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="mod.css"><script src="ui.js"></script><script src="mod.js"></script><script src="vox.js"></script>
+<style>
+.insp{width:900px}
+.insp .ibody{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:8px 12px;gap:8px}
+.pcard{min-width:0}
+.vslot{display:grid;grid-template-columns:22px 62px minmax(0,1fr) 74px;gap:8px;align-items:center;min-height:24px;padding:0 8px;border-radius:6px;white-space:nowrap}
+.vslot.on{background:var(--sel2);box-shadow:0 0 0 1px var(--sel)}
+.vslot .n{font:500 12px var(--mono);color:var(--ink3)}
+.vslot .tx{font:400 13px var(--mono);overflow:hidden;text-overflow:ellipsis}
+.vslot .tx .mq{color:var(--accent)}
+.vslot .tx .mr{color:var(--ctl)}
+.vslot .tx .ms{color:var(--note)}
+.vslot .len{font:300 11px var(--mono);color:var(--ink2);text-align:right}
+.vslot.hd{min-height:20px;font:500 9.5px Montserrat;letter-spacing:.07em;text-transform:uppercase;color:var(--ink3)}
+.caret{display:inline-block;width:1.5px;height:15px;background:var(--sel);vertical-align:-3px;margin-left:1px}
+.wchip{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:11px;background:var(--well);border:1px solid var(--line2);font-size:12px}
+.wchip small{font:300 10.5px var(--mono);color:var(--ink3)}
+.wchip.q{border-color:var(--accent);background:var(--accent2)}
+.wchip.fix{border-color:var(--sel);background:var(--sel2)}
+.sayas{position:absolute;z-index:40;width:372px;background:var(--m0);border:1px solid var(--m5);border-radius:10px;box-shadow:inset 0 1px 0 var(--hi),0 10px 30px rgba(20,28,38,.32);padding:12px;display:flex;flex-direction:column;gap:8px}
+.snd{display:inline-grid;place-items:center;min-width:24px;height:20px;padding:0 5px;border-radius:5px;background:var(--well);border:1px solid var(--line2);font:400 11.5px var(--mono)}
+</style></head><body><script>
+const c=C.pink;
+const {mods,links}=voxGraph(c,{ov:0,harm:null});
+const mk=t=>t.replace(/(\[[^\]]*\])|(\([^)]*\))|(\/[^\/]*\/)/g,(m,a,b,d)=>`<span class="${a?'mq':b?'mr':'ms'}">${m}</span>`);
+const slot=(n,trk,text,len,on)=>`<div class="vslot ${on?'on':''}"><span class="n">${n}</span><span class="dim">${trk}</span><span class="tx">${text?mk(text):'<span class="dim" style="font-family:Montserrat;font-size:11.5px">empty - type words, or sounds between slashes</span>'}${on?'<span class="caret"></span>':''}</span><span class="len">${len}</span></div>`;
+const PH='He[C4:3]llo[E4:1], my[C4:2] name[G4:2] is[D4:1] [:3]Miku[E4-F4:3]';
+const slots=`<div class="pcard" style="grid-column:1/3"><div class="cap row"><span>Slots</span><span class="grow"></span><span style="text-transform:none;letter-spacing:0;font-weight:300">5 of 16 in use</span></div>
+ <div class="row" style="gap:14px"><span class="row" style="gap:6px"><span class="cap">Played</span>${seg(['Pitched','Fixed'],0)}</span><span class="dim" style="font-size:10.5px;flex:1">Pitched: each slot has a track, and a note sings it higher or lower by its distance from the root note.</span>
+  <span class="row" style="gap:6px"><span class="cap">Root note</span>${field('C-4',{w:62,mono:1})}</span><span class="row" style="gap:6px"><span class="cap">Step</span>${field('1/4',{unit:'beat',w:84,mono:1})}</span></div>
+ <div class="well" style="padding:4px;display:flex;flex-direction:column;gap:1px">
+  <div class="vslot hd"><span>No</span><span>Track</span><span>Text</span><span style="text-align:right">Length</span></div>
+  ${slot(1,'Track 1','Ooh(Aah)','held')}${slot(2,'Track 2','La','held')}${slot(3,'Track 3',PH,'16 steps',1)}${slot(4,'Track 4','All[E4:2] a[D4:1]round[C4](you)','3 + held')}${slot(5,'Track 5','/m m/','held')}${slot(6,'-','','')}
+ </div>
+ <div class="row" style="gap:16px;font-size:10.5px;color:var(--ink2)"><span><b style="color:var(--accent);font-family:var(--mono)">[C4:3]</b> pitch and steps of the letters before it</span><span><b style="color:var(--accent);font-family:var(--mono)">[E4-F4:3]</b> a slide</span><span><b style="color:var(--ctl);font-family:var(--mono)">(Aah)</b> sung when the key is let go</span><span><b style="color:var(--note);font-family:var(--mono)">/m ee/</b> sounds written directly</span><span><b style="font-family:var(--mono)">,</b> one step of silence</span></div></div>`;
+
+// the reading of slot 3 as a small piano roll: 18 steps, C4 to G4
+const W=846,H=136,L=38,stw=(W-L)/16,NOTES=['G4','F#4','F4','E4','D#4','D4','C#4','C4'],rh=H/8,ny=n=>NOTES.indexOf(n)*rh;
+const BL=[[0,3,'C4','He','h uh',.22],[3,4,'E4','llo','l oh',.5],[5,7,'C4','my','m eye',.3],[7,9,'G4','name','n ay m',.25],[9,10,'D4','is','i z',0]];
+let roll='';
+NOTES.forEach((n,i)=>{roll+=`<rect x="${L}" y="${i*rh}" width="${W-L}" height="${rh}" fill="${n.includes('#')?'var(--well2)':'var(--well)'}"/><text x="${L-6}" y="${i*rh+rh*.68}" text-anchor="end" font-size="10" font-family="Inconsolata,monospace" fill="var(--ink3)">${n}</text>`});
+for(let i=0;i<=16;i++)roll+=`<path d="M${L+i*stw} 0V${H}" stroke="${i%4===0?'var(--line2)':'var(--line)'}" stroke-width="${i%4===0?1.2:.7}"/>`;
+[[4,5],[10,13]].forEach(g=>{roll+=`<rect x="${L+g[0]*stw+1}" y="0" width="${(g[1]-g[0])*stw-2}" height="${H}" fill="var(--m3)" opacity=".55"/>`});
+roll+=`<text x="${L+11.5*stw}" y="${H/2+4}" text-anchor="middle" font-size="10.5" font-family="Montserrat" fill="var(--ink3)">space [:3]</text><text x="${L+4.5*stw}" y="${H/2+4}" text-anchor="middle" font-size="10.5" font-family="Montserrat" fill="var(--ink3)">comma</text>`;
+BL.forEach(b=>{const x=L+b[0]*stw+1,w=(b[1]-b[0])*stw-2,y=ny(b[2])+2;
+ roll+=`<rect x="${x}" y="${y}" width="${w}" height="${rh-4}" rx="4" fill="color-mix(in srgb,${c} 55%,#fff)" stroke="${c}" stroke-width="1.2"/>`;
+ if(b[5])roll+=`<rect x="${x}" y="${y}" width="${w*b[5]}" height="${rh-4}" rx="4" fill="${c}"/>`;
+ roll+=`<text x="${x+w/2}" y="${y+rh-7}" text-anchor="middle" font-size="12" font-weight="600" font-family="Montserrat" fill="#3a1028">${b[3]}</text>`});
+// Miku: two syllables sharing 3 steps, sliding from E4 to F4
+{const x0=L+13*stw+1,x1=L+16*stw-1,xm=(x0+x1)/2,y0=ny('E4')+2,y1=ny('F4')+2,h=rh-4;
+ roll+=`<path d="M${x0} ${y0}L${x1} ${y1}V${y1+h}L${x0} ${y0+h}Z" fill="color-mix(in srgb,${c} 55%,#fff)" stroke="${c}" stroke-width="1.2" stroke-linejoin="round"/>`;
+ roll+=`<path d="M${xm} ${(y0+y1)/2}v${h}" stroke="${c}" stroke-width="1.2" stroke-dasharray="3 2"/>`;
+ roll+=`<text x="${(x0+xm)/2}" y="${y0+h-7}" text-anchor="middle" font-size="12" font-weight="600" font-family="Montserrat" fill="#3a1028">Mi</text><text x="${(xm+x1)/2}" y="${y1+h-3}" text-anchor="middle" font-size="12" font-weight="600" font-family="Montserrat" fill="#3a1028">ku</text>`}
+let under='';
+[[0,3,'h uh'],[3,4,'l oh'],[5,7,'m eye'],[7,9,'n ay m'],[9,10,'i z'],[13,14.5,'m ee'],[14.5,16,'k oo']].forEach(b=>{under+=`<text x="${L+(b[0]+b[1])/2*stw}" y="13" text-anchor="middle" font-size="11.5" font-family="Inconsolata,monospace" fill="var(--ink2)">${b[2]}</text>`});
+let nums='';for(let i=0;i<=16;i+=2)nums+=`<text x="${L+i*stw-(i===16?2:0)}" y="11" text-anchor="${i===16?'end':'middle'}" font-size="9.5" font-family="Inconsolata,monospace" fill="var(--ink3)">${i}</text>`;
+const reading=`<div class="pcard" style="grid-column:1/3"><div class="cap row"><span>How slot 3 will be sung</span><span class="grow"></span><span style="text-transform:none;letter-spacing:0;font-weight:300">16 steps = 4 beats at 1/4 beat a step</span><span class="btn sm" style="text-transform:none;letter-spacing:0">${icon('play',10)}Hear it ${kbd('Ctrl+Space')}</span></div>
+ <div class="row" style="gap:6px"><span class="cap">Read as</span><span class="wchip">Hello<small>h uh - l oh</small></span><span class="wchip">my<small>m eye</small></span><span class="wchip">name<small>n ay m</small></span><span class="wchip">is<small>i z</small></span><span class="wchip fix">Miku<small>m ee - k oo</small>${icon('check',11)}</span></div>
+ <svg width="${W}" height="14" viewBox="0 0 ${W} 14" style="display:block">${nums}</svg>
+ <div class="well" style="padding:0;overflow:hidden;border-radius:6px"><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="display:block">${roll}</svg></div>
+ <svg width="${W}" height="18" viewBox="0 0 ${W} 18" style="display:block">${under}</svg>
+ <div class="row" style="gap:16px;font-size:10.5px;color:var(--ink2)"><span class="row" style="gap:5px"><i style="width:22px;height:11px;border-radius:3px;background:color-mix(in srgb,${c} 55%,#fff);border:1px solid ${c};display:inline-block"></i>one syllable: its vowel is held for the length</span><span class="row" style="gap:5px"><i style="width:10px;height:11px;border-radius:3px;background:${c};display:inline-block"></i>consonants stay short</span><span class="row" style="gap:5px"><i style="width:22px;height:11px;background:var(--m3);display:inline-block"></i>silence</span><span>a slanted block is a slide</span><span>a space between words is no gap</span></div></div>`;
+
+// what the two sliders do, on Ooh(Aah)
+const hw=404,hh=64;
+const hold=`<div class="pcard"><div class="cap row"><span>Holding and letting go - slot 1, Ooh(Aah)</span></div>
+ <svg width="${hw}" height="${hh}" viewBox="0 0 ${hw} ${hh}" style="display:block"><defs><linearGradient id="mg" x1="0" x2="1"><stop offset="0" stop-color="${c}"/><stop offset="1" stop-color="${C.violet}"/></linearGradient><linearGradient id="rg" x1="0" x2="1"><stop offset="0" stop-color="${C.violet}"/><stop offset="1" stop-color="${C.violet}" stop-opacity="0"/></linearGradient></defs>
+  <rect x="2" y="20" width="196" height="24" rx="4" fill="${c}"/><rect x="198" y="20" width="70" height="24" fill="url(#mg)"/><rect x="268" y="20" width="132" height="24" fill="url(#rg)"/>
+  <text x="100" y="36" text-anchor="middle" font-size="12" font-weight="600" font-family="Montserrat" fill="#fff">oo - held while the key is down</text><text x="318" y="36" text-anchor="middle" font-size="12" font-weight="600" font-family="Montserrat" fill="#fff">ah</text>
+  <path d="M198 8V56" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="3 2"/><text x="198" y="7" text-anchor="middle" font-size="9.5" font-family="Montserrat" fill="var(--ink2)">key let go</text>
+  <path d="M198 52h70" stroke="var(--ink2)" stroke-width="1"/><text x="233" y="63" text-anchor="middle" font-size="9.5" font-family="Montserrat" fill="var(--ink2)">Morph</text><path d="M198 58h202" stroke="var(--ink3)" stroke-width="0"/><text x="350" y="63" text-anchor="middle" font-size="9.5" font-family="Montserrat" fill="var(--ink2)">Release</text><path d="M268 52h132" stroke="var(--ink2)" stroke-width="1" stroke-dasharray="2 2"/></svg>
+ <div class="pbody" style="justify-content:flex-start;gap:14px">${param('Morph',.5,'400 ms',{color:c,tag:1})}${param('Release',.62,'1.2 s',{color:c})}<span class="col" style="gap:4px;padding-top:4px;flex:1"><span class="dim" style="font-size:10.5px"><b>Morph</b>: how long the mouth takes to move from one vowel to the next, here and inside every phrase.</span><span class="dim" style="font-size:10.5px"><b>Release</b>: how long the sound takes to die away after the key is let go.</span></span></div></div>`;
+const fixes=`<div class="pcard"><div class="cap row"><span>Words put right - kept with this project</span><span class="grow"></span><span class="btn sm sq ghost">${icon('plus',11)}</span></div>
+ <div class="kv"><span class="row"><b>Miku</b><span class="dim">by rule: m eye - k yoo</span></span><span class="row"><span class="snd">m ee</span><span class="snd">k oo</span></span></div>
+ <div class="kv"><span class="row"><b>noot</b><span class="dim">by rule: n uu t</span></span><span class="row"><span class="snd">n oo t</span></span></div>
+ <div class="dim" style="font-size:10.5px">A word that is not in the dictionary is read by spelling rules and marked with a "?". Click it to say how it should sound. The fix is used wherever the word is written.</div>
+ <div class="kv"><span>Dictionary</span><span class="mono dim">English - 134,000 words</span></div></div>`;
+const insp=`<div class="insp" style="--c:${c}">
+ <div class="ihead"><span style="color:${c}">${icon('mic',18)}</span><b style="font-size:15px">Miku</b>${chip('Vocal synth - source',c)}<span class="grow"></span>
+   <span class="cap">Voice</span><span class="btn sm sq">${icon('chevL',11)}</span>${field('Plain woman',{w:150,dd:1})}<span class="btn sm sq">${icon('chevR',11)}</span><span class="btn sm sq">${icon('save',12)}</span>
+   <span class="sep"></span><span class="bigbtn">M</span><span class="bigbtn">S</span><span class="bigbtn">B</span></div>
+ <div class="itabs"><span class="on">${icon('note',12)}Slots and words</span><span>${icon('mic',12)}Voice</span><span>${icon('sliders',12)}All parameters</span><span>${icon('help',12)}Help page</span><span>${icon('note',12)}Patterns (3)</span><span class="grow" style="flex:1"></span><span style="padding:0 4px">${icon('tag',12)}3 tagged for controllers</span></div>
+ <div class="ibody">${slots}${reading}${hold}${fixes}</div></div>`;
+const say=`<div class="sayas" style="left:628px;top:612px"><div class="row"><b style="font-size:13px">Say "Miku" as</b><span class="grow"></span><span class="btn sm sq ghost">${icon('x',11)}</span></div>
+ <div class="kv"><span>Read by rule as</span><span class="row" style="opacity:.6"><span class="snd">m eye</span><span class="snd">k yoo</span></span></div>
+ <div class="row">${field('m ee - k oo<span class="caret"></span>',{focus:1,mono:1,style:'flex:1;height:28px'})}<span class="btn sm">${icon('play',10)}Hear it</span></div>
+ <div class="dim" style="font-size:10.5px">Type the sounds with spaces between them, and a hyphen where a new syllable starts.</div>
+ <div class="row" style="gap:3px;flex-wrap:wrap"><span class="cap" style="width:100%">Vowels</span>${['ee','i','e','a','ah','aw','uu','oo','uh','er','ay','eye','oy','ow','oh'].map(v=>`<span class="snd" ${v==='ee'||v==='oo'?'style="background:var(--sel2);border-color:var(--sel)"':''}>${v}</span>`).join('')}</div>
+ <div class="row" style="gap:3px;flex-wrap:wrap"><span class="cap" style="width:100%">Consonants</span>${'p b t d k g f v th dh s z sh zh h ch j m n ng l r w y'.split(' ').map(v=>`<span class="snd" ${v==='m'||v==='k'?'style="background:var(--sel2);border-color:var(--sel)"':''}>${v}</span>`).join('')}</div>
+ <div class="row" style="justify-content:flex-end;gap:6px"><span class="btn sm">Use the rule</span><span class="btn sm acc">Keep ${kbd('Enter')}</span></div></div>${cursor(1498,556)}`;
+app({ws:'modules',project:'Paper Cranes',title:'D01',
+ t:{pos:'1.1.1',time:'0:00.0',bpm:'96.00',chord:'C',key:'C maj',cpu:6,head:.1,mL:.0,mR:.0,db:'-inf',mode:'Pattern',loop:true},
+ body:`<div class="wbar"><span class="ttl">Module editor</span>${seg(['Graph','Mixer'],0)}<span class="sep"></span><span class="btn sm">${icon('plus',12)}Add module ${kbd('Tab')}</span><span class="btn sm">${icon('group',12)}Group ${kbd('Ctrl+G')}</span><span class="grow"></span><span class="dim">5 modules - 5 links</span><span class="sep"></span><span class="btn sm on">${icon('expand',12)}Full view ${kbd('F')}</span><span class="btn sm sq">${icon('minus',12)}</span><span class="mono">100%</span><span class="btn sm sq">${icon('plus',12)}</span></div>
+ <div class="wbody">${graph({mods,links,extra:linkLegend()})}${insp}</div>`,
+ overlay:say,
+ help:{ctx:'Vocal synth - text of slot 3',keys:[['[ ]','pitch and length'],['( )','sung on letting go'],['/ /','sounds'],['Ctrl+Space','hear the slot'],['F1','help page']],tip:'A slot is read as a sentence first, so the "he" of "hello" is not the word "he". Then the marks are put back.'},
+ status:{msg:'Miku: "Miku" is now said as m ee - k oo',undo:'Put right the word Miku',midiOn:true}
+});
+</script></body></html>

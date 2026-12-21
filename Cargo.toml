@@ -1,0 +1,83 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+
+[workspace.dependencies]
+noot-core = { path = "crates/noot-core" }
+noot-doc = { path = "crates/noot-doc" }
+noot-dsp = { path = "crates/noot-dsp" }
+noot-module-api = { path = "crates/noot-module-api" }
+noot-modules = { path = "crates/noot-modules" }
+noot-music = { path = "crates/noot-music" }
+noot-sung = { path = "crates/noot-sung" }
+noot-engine = { path = "crates/noot-engine" }
+noot-io = { path = "crates/noot-io" }
+noot-plugins = { path = "crates/noot-plugins" }
+noot-storage = { path = "crates/noot-storage" }
+noot-render = { path = "crates/noot-render" }
+noot-app = { path = "crates/noot-app" }
+noot-ui = { path = "crates/noot-ui" }
+assert_no_alloc = "1.1.2"
+blake3 = "1.8"
+cc = "1"
+clap-sys = "0.6.0"
+oxrdf = "0.3"
+oxttl = "0.2.6"
+cpal = "0.18.2"
+claxon = "0.4.3"
+egui = "0.38.0"
+encoding_rs = "0.8.44"
+egui-wgpu = { version = "0.38.0", features = ["winit", "wayland", "x11"] }
+egui-winit = { version = "0.38.0", default-features = false, features = ["wayland", "x11"] }
+flate2 = "1.1.11"
+flacenc = { version = "0.5.1", default-features = false }
+hound = "3.5.1"
+libc = "0.2"
+libloading = "0.9.1"
+midir = "0.11.2"
+png = "0.18.1"
+pollster = "1.0.3"
+rtrb = "0.4.1"
+serde = { version = "1.0.228", features = ["derive", "rc"] }
+rusqlite = { version = "0.43.0", features = ["bundled"] }
+serde_json = "1.0.154"
+vorbis_rs = { version = "0.5.6", default-features = false }
+winit = "0.30.13"
+vst3 = "0.3"
+x11rb = "0.13.2"
+zbus = { version = "6.6.0", default-features = false, features = ["default-rt"] }
+
+# A build to give to others: `cargo build --profile dist -p noottracker`, which makes
+# `target/dist/noottracker`. A third smaller than a release build and no slower, but it
+# takes several minutes to build.
+[profile.dist]
+inherits = "release"
+strip = true
+lto = "fat"
+codegen-units = 1
+
+# Small code for what is not on the audio thread: the libraries, the screens, the project.
+[profile.dist.package."*"]
+opt-level = "s"
+[profile.dist.package.noot-ui]
+opt-level = "s"
+[profile.dist.package.noot-app]
+opt-level = "s"
+[profile.dist.package.noot-doc]
+opt-level = "s"
+[profile.dist.package.noot-storage]
+opt-level = "s"
+[profile.dist.package.noot-music]
+opt-level = "s"
+[profile.dist.package.noot-sung]
+opt-level = "s"
+[profile.dist.package.noot-render]
+opt-level = "s"
+[profile.dist.package.noottracker]
+opt-level = "s"

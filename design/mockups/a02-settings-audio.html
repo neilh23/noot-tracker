@@ -1,0 +1,6 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="misc.css"><script src="ui.js"></script><script src="misc.js"></script></head><body><script>
+settingsScreen({title:'A02 Settings - Audio',page:'Audio',sub:'Device, sample rate, buffer size, inputs and outputs',rows:'258px minmax(0,1fr) 212px',cards:pageAudio(),
+ app:{project:'Low Tide',t:{pos:'1.1.1',time:'0:00.0',bpm:'124.00',key:'A min',chord:'-',cpu:14,head:.2,mL:0,mR:0},
+  help:{ctx:'Settings - Audio',keys:[['Up / Down','move between pages'],['Tab','next setting'],['Enter','change'],['Ctrl+F','search settings'],['T','play test tone'],['F1 - F5','switch workspace']],tip:'Changing the buffer size restarts the sound card for a moment.'},
+  status:{msg:'Audio running: 48 kHz, 256 samples, 5.3 ms',kind:'ok',saved:'Saved 16:02'}}});
+</script></body></html>

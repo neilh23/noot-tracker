@@ -1,0 +1,88 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="song.css"><script src="ui.js"></script><script src="song.js"></script></head><body><script>
+const LW=224;BLOCK_DISP='rhythm'; // launcher slots use the same block display choice as the timeline: here the rhythm strip
+const art=(o)=>blockArt(Object.assign({s:1,l:o.len||4,n:o.n},o.a||{}),LW-18,o.ah||26,(LW-18)/(o.len||4));
+const FA={next:['next','next'],random:['dice','random'],stop:['stop','stop'],nextvar:['next','next variation'],randvar:['dice','random variation']};
+function slot(s,c){
+  if(!s)return `<div class="slot empty"></div>`;
+  if(s.state==='stopmark')return `<div class="slot empty" style="align-items:center;justify-content:center;color:var(--ink4)"><span class="row" style="gap:5px;font-size:10.5px">${icon('stop',10)}stops the lane</span></div>`;
+  if(s.state==='drop')return `<div class="slot drop" style="padding:8px 10px;gap:2px;color:var(--sel)"><span class="row" style="gap:6px">${icon('plus',14)}<b>Drop to add clip</b></span><span style="font-size:10.5px">starts looping at the next bar</span></div>`;
+  const st=s.state||'full';
+  return `<div class="slot ${st} ${s.sel?'selx':''}" style="--c:${c}">
+    <div class="st"><span class="pb">${icon(st==='playing'?'stop':'play',11)}</span><span class="col grow" style="gap:0;min-width:0"><span class="sn">${s.n}</span><span class="sm">${s.meta||'4 bars'}</span></span>${st==='queued'?`<span class="chip" style="background:var(--accent);color:#fff;height:17px">${icon('clock',10)}next bar</span>`:''}${st==='playing'?`<span style="--c:${c};line-height:0">${pie(s.cyc||.3,18)}</span>`:''}</div>
+    <div class="art">${art(s)}</div>
+    <div class="sf">${s.fa?`<span class="fa">x${s.fa[0]} ${icon(FA[s.fa[1]][0],9)} ${FA[s.fa[1]][1]}</span>`:'<span class="dim">loops until stopped</span>'}<span class="grow"></span>${st==='playing'?`<b>loop ${s.loop||1}</b>`:st==='queued'?'<b style="color:var(--accent)">in 2 beats</b>':s.linked?icon('link',10):''}</div>
+    ${st==='playing'?`<div class="prog"><i style="width:${(s.cyc||.3)*100}%"></i></div>`:''}</div>`;
+}
+const lanes=[
+ {n:'Drums',ty:'Group - 3 modules',c:C.orange,icon:'group'},{n:'Bass synth',ty:'Synth - Shift',c:C.blue},{n:'Keys',ty:'Synth - Smart',c:C.violet,target:1},{n:'Clips',ty:'Clip player - kept loops',c:C.brown},{n:'Controllers: Loop station',ty:'Recorded controller moves',c:'#5f6f8a',icon:'sliders',noms:1}];
+const D=(n,v,x)=>Object.assign({n,a:{art:'drum',v}},x||{});
+const W=(n,wk,seed,x)=>Object.assign({n,a:{art:'wave',wk,seed,hits:(x&&x.hits)||8}},x||{});
+const K=(n,curves,x)=>Object.assign({n,a:{art:'multi',curves},meta:'8 bars - 3 controllers',len:8},x||{});
+const scenes=[
+ {n:'Intro',slots:[D('Hats',2),null,{n:'Pad wash',a:{art:'chords'},meta:'8 bars',len:8},W('Gtr chords - take 1','gtr',11),K('Filter closed',[['down',1,1,0],['hand',.8,.5,1]])]},
+ {n:'Groove',state:'playing',slots:[D('Beat #1',0,{state:'playing',cyc:.375,loop:3,fa:[3,'nextvar']}),{n:'Bass riff',a:{art:'mono'},state:'playing',cyc:.375,loop:2,fa:[8,'next']},{n:'Captured 21:14',a:{art:'chords'},meta:'4 bars',state:'queued',sel:1,fa:[4,'next']},{state:'drop'},K('Echo throws',[['hold',6,1,0],['hand',1.4,.5,0]],{state:'playing',cyc:.68,loop:2})]},
+ {n:'Lift',slots:[D('Beat #2',1,{fa:[4,'randvar']}),{n:'Bass octaves',a:{art:'mono',per:2},meta:'2 bars',len:4},{n:'Stabs',a:{art:'notes',dens:9}},W('Gtr chords t1 - half speed','gtr',11,{meta:'8 bars - half speed',hits:4}),K('Filter open',[['ramp',1,1,0],['steps',5,.5,1]])]},
+ {n:'Break',slots:[{state:'stopmark'},{state:'stopmark'},null,W('Beatbox - take 3','drum',5,{meta:'2 bars',hits:8,fa:[4,'next']}),K('Crush sweep',[['hand',1.2,1,2],['down',1,.5,0]])]},
+ {n:'Drop',slots:[D('Beat #2',1,{linked:1}),{n:'Bass riff',a:{art:'mono'},linked:1},{n:'Riff 7/8',a:{art:'arp',per:.875,own:.875},meta:'7/8 - own length',fa:[8,'random']},W('Gtr lead t2 - reversed','gtr',29,{meta:'4 bars - reversed',hits:9}),K('All wide',[['hand',2,1,1],['hold',4,.5,0]])]},
+ {n:'Outro',slots:[D('Hats',2,{linked:1,fa:[4,'stop']}),{state:'stopmark'},{n:'Pad wash',a:{art:'chords'},meta:'8 bars',len:8,linked:1,fa:[2,'stop']},W('Gtr chords t1 - half speed','gtr',11,{meta:'8 bars - half speed',hits:4,linked:1}),K('Fade out',[['down',1,1,0]],{fa:[1,'stop']})]},
+ {n:'',add:1,slots:[null,null,null,null,null]},
+];
+const cn=(cls,cap,n,rn,x,w)=>`<div class="cnow ${cls}" style="flex:${w||1}"><span class="col" style="gap:1px"><span class="cap" ${cls==='now'?'style="color:var(--accent)"':''}>${cap}</span><span class="row" style="gap:6px;align-items:baseline"><b class="big">${n}</b><span class="dim" style="font-weight:500">${rn}</span></span></span>${x||''}</div>`;
+const strip=`<div class="cstrip">
+ <div class="cnow" style="width:168px;flex:none">${icon('piano',15)}<span class="col" style="gap:2px"><b>Chord track</b>${chip('Key: D minor',null,'blue')}</span></div>
+ ${cn('now','Now - bars 25 - 26','Dm','i',`<span class="grow"></span><span class="nts"><span class="nt">D</span><span class="nt">F</span><span class="nt">A</span></span><span class="pg" style="width:75%"></span>`,2.1)}
+ ${cn('','Next - bar 27','Bb','VI',`<span class="grow"></span><span class="nts"><span class="nt soft">Bb</span><span class="nt soft">D</span><span class="nt soft">F</span></span>`,1.5)}
+ ${cn('','Bar 29','F','III')}${cn('','Bar 31','C','VII')}${cn('','Bar 33','Dm','i')}${cn('','Bar 35','Bb','VI')}
+</div>`;
+const grid=`<div class="lgrid" style="grid-template-columns:168px repeat(5,minmax(0,1fr));grid-template-rows:46px repeat(7,minmax(0,1fr)) 34px">
+ <div class="row" style="padding:0 4px;gap:6px"><span class="cap grow">Scenes</span><span class="btn sm sq ghost">${icon('plus',12)}</span></div>
+ ${lanes.map(l=>`<div class="lhead" style="--c:${l.c}"><span style="color:color-mix(in srgb,var(--c) 70%,var(--ink))">${icon(l.icon||'wave',14)}</span><span class="col grow" style="gap:0;min-width:0"><span class="nm">${l.n}</span><span class="ty">${l.ty}</span></span>${l.target?`<span class="chip blue" style="height:16px;padding:0 6px;font-size:10px">${icon('keys',10)}MIDI</span>`:''}${l.noms?'':'<span class="msb"><i class="m">M</i><i class="s">S</i></span>'}</div>`).join('')}
+ ${scenes.map((sc,i)=>(sc.add?`<div class="scene" style="background:none;border-style:dashed;box-shadow:none;color:var(--ink3);justify-content:center">${icon('plus',13)}Add scene</div>`:`<div class="scene ${sc.state||''}"><span class="num">${i+1}</span><span class="col grow" style="gap:1px;min-width:0"><b style="font-size:13px">${sc.n}</b><span class="dim" style="font-size:10.5px">${sc.state==='playing'?'playing - 9 bars':sc.slots.filter(s=>s&&s.n).length+' patterns'}</span></span><span class="btn sq ${sc.state==='playing'?'green':''}" style="width:34px;height:34px;border-radius:50%">${icon('play',14)}</span></div>`)+sc.slots.map((s,j)=>slot(s,lanes[j].c)).join('')).join('')}
+ <div class="lstop" style="color:var(--rec);font-weight:500">${icon('stop',11)}Stop all</div>
+ ${lanes.map(()=>`<div class="lstop">${icon('stop',10)}Stop at next bar</div>`).join('')}
+</div>`;
+const insp=`<div class="side r" style="width:280px">
+ <div class="shead"><h4>Slot</h4>${chip('Keys',C.violet)}${chip('Scene 2 - Groove')}<span class="grow"></span><span class="btn sm sq ghost">${icon('x',12)}</span></div>
+ <div class="sbody" style="gap:11px">
+  <div class="sec"><span class="cap">Pattern</span>
+   ${field('Captured 21:14',{style:'width:100%;height:26px',icon:'note'})}
+   <div class="kv"><span>Length</span><span>4 bars - 4/4 - 4 rows per beat</span></div>
+   <div class="kv"><span>Source</span><span>MIDI capture, 21:14</span></div></div>
+  <div class="sec"><span class="cap">Launch</span>
+   <div class="kv"><span>Timing</span>${seg(['Bar','Beat','End of pattern'],0)}</div>
+   <div class="kv"><span>Starts</span><span class="chip" style="background:var(--accent);color:#fff">${icon('clock',10)}bar 27 - in 2 beats</span></div>
+   <div class="dim" style="font-size:10.5px">Starts on the song's bar, then runs at its own length and speed.</div></div>
+  <div class="sec"><span class="cap">Follow action</span>
+   <div class="kv"><span>After</span><span class="row">${field('4',{w:48,mono:1})}<span class="dim">loops of this pattern</span></span></div>
+   <span class="seg" style="display:grid;grid-template-columns:1fr 1fr">${['Next slot','Random slot','Next variation','Random variation','Stop','None'].map((t,i)=>`<span class="${i?'':'on'}" style="justify-content:center">${t}</span>`).join('')}</span>
+   <div class="dim" style="font-size:10.5px">The variation choices stay in this slot and step through the pattern's variations.</div></div>
+  <div class="sec"><span class="cap">Chords</span>
+   <div class="kv"><span>Follow</span>${seg(['Off','Lock','Shift','Smart'],3)}</div>
+   <div class="kv"><span>Reference chord</span>${field('Dm  (i)',{dd:1,w:96})}</div>
+   <div class="dim" style="font-size:10.5px">Dm was playing when this was captured. Under Bb, each note keeps its job in the chord.</div></div>
+  <div class="sec"><span class="cap">Cue (pre-listen)</span>
+   <div class="row"><span class="btn grow">${icon('phones',13)}Cue on headphones</span></div>
+   <div class="kv"><span>Cue output</span><span>Cue out - Out 3+4</span></div></div>
+  <div class="sec"><span class="cap">Hardware</span>
+   <div class="kv"><span class="row" style="gap:6px">${icon('midi',13)}Pad grid - row 2, pad 3</span><span class="btn sm">MIDI learn</span></div></div>
+  <span class="grow"></span>
+  <div class="row"><span class="btn grow">Open pattern ${kbd('Enter')}</span><span class="btn">${icon('trash',12)}Clear</span></div>
+ </div></div>`;
+const ghost=`<div class="dragghost panel" style="left:1262px;top:420px;width:214px;padding:6px 8px;--c:${C.brown};border-color:${C.brown}"><div class="row" style="gap:6px;white-space:nowrap">${icon('wave',13)}<b>Gtr lead - take 2</b><span class="grow"></span><span class="dim">4 bars</span></div><div style="margin-top:3px">${wave(23,196,26,'gtr',C.brown,11)}</div></div>${cursor(1250,410,'hand')}`;
+app({ws:'song',project:'Friday set',title:'B08',projNote:'from Loop station',
+ t:{playing:true,rec:true,pos:'26.3.1',time:'1:03.5',bpm:'96.40',key:'D min',chord:'Dm',cpu:38,head:.31,mL:.8,mR:.77,db:'-2.0',mode:'Song',link:'Link - 2 peers',cue:true},
+ browser:{q:'take',cat:'Samples',tags:[['looper',C.orange],['tonight',C.blue],['guitar',C.red]],items:[
+  {head:'Looper takes - kept in this project'},
+  {n:'Gtr chords - take 1',m:'4 bars',fav:1},{n:'Gtr lead - take 2',m:'4 bars',on:true,fav:1},{n:'Gtr lead - take 1',m:'4 bars'},
+  {n:'Beatbox - take 3',m:'2 bars',fav:1},{n:'Beatbox - take 2',m:'2 bars'},{n:'Beatbox - take 1',m:'2 bars'},{n:'Shaker - take 1',m:'1 bar'},
+  {head:'Captured patterns'},{n:'Keys - Captured 21:14',pv:false,icon:'note',c:C.violet,m:'4 bars'},{n:'Keys - Captured 21:09',pv:false,icon:'note',c:C.violet,m:'2 bars'},
+  {head:'Samples'},{n:'Take_five_brushes_96.wav',m:'4 bars'},{n:'Intake_breath_01.wav',m:'1.2 s'},
+  {head:'Saved groups'},{n:'Dub echo chain',pv:false,icon:'group',c:C.teal,m:'3 modules'},
+ ],preview:{n:'Gtr lead - take 2',len:'9.96 s',kind:'gtr',seed:23,hits:11,info:'96.4 BPM'}},
+ body:songBar({view:'Launcher',nozoom:1,tools:`<span class="row" style="gap:6px"><span class="dim">Launch timing</span>${seg(['Bar','Beat','End of pattern'],0)}</span><span class="row" style="gap:6px"><span class="dim">Blocks</span>${field('Rhythm strip',{icon:'eye',dd:1,w:128})}</span><span class="btn sm">Fill ${kbd('F')}</span><span class="btn sm red"><span class="led" style="background:#fff;box-shadow:none"></span>Recording performance to timeline</span><span class="mono dim">1:03</span>`,right:`<span class="dim">6 scenes - 5 lanes - 23 patterns</span>`})+
+ `<div class="wbody"><div class="lch">${strip}${grid}</div>${insp}</div>`,
+ overlay:ghost,
+ help:{ctx:'Launcher - slot queued',keys:[['Click / Enter','launch slot'],['Shift+Enter','launch scene'],['S','stop lane'],['Q','cue on headphones'],['F','hold for fills'],['Del','clear slot']],tip:'A launched pattern that follows chords fits the chord playing now.'},
+ status:{msg:'Recording performance - Captured 21:14 starts at bar 27',kind:'rec',saved:'Autosaved 1 min ago',midi:'Keystation 49, pad grid, foot pedal',midiOn:true,audio:'ALSA - Scarlett 4i4 - 48 kHz - 128 samples - 2.7 ms'}
+});
+</script></body></html>

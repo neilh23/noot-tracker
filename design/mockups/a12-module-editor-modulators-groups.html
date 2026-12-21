@@ -1,0 +1,47 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="mod.css"><script src="ui.js"></script><script src="mod.js"></script></head><body><script>
+const mods=[
+ {id:'kick',x:56,y:72,name:'Kick',type:'source',sub:'Drum synth',c:C.orange,lvl:.72,cpu:'0.8',knobs:[K('Tune',.3),K('Decay',.55),K('Punch',.7)]},
+ {id:'snare',x:56,y:190,name:'Snare',type:'source',sub:'Drum synth',c:C.orange,lvl:.4,cpu:'0.7',knobs:[K('Tune',.5),K('Snap',.4),K('Noise',.6)]},
+ {id:'hats',x:56,y:308,name:'Hats',type:'source',sub:'Sample player',c:C.yellow,lvl:.35,cpu:'0.5',knobs:[K('Vol',.6),K('Decay',.25),K('Pitch',.5,{bi:1})]},
+ {id:'dbus',x:320,y:190,name:'Drum bus',type:'effect',sub:'Compressor',c:C.orange,lvl:.7,cpu:'0.6',knobs:[K('Thresh',.45),K('Ratio',.3),K('Gain',.6)]},
+ {id:'bass',x:56,y:462,name:'Bass',type:'source',sub:'Simple synth',c:C.blue,lvl:.66,cpu:'2.1',knobs:[K('Cutoff',.35),K('Reso',.32),K('Glide',.2)]},
+ {id:'bcomp',x:320,y:462,name:'Bass comp',type:'effect',sub:'Compressor',c:C.blue,lvl:.6,cpu:'0.6',h:112,knobs:[K('Thresh',.3),K('Ratio',.6),K('Release',.4)],ports:[{side:'in',y:86,label:'SC',kind:'sc'}]},
+ {id:'pad',x:56,y:596,name:'Pad',type:'source',sub:'Simple synth',c:C.violet,lvl:.5,cpu:'3.4',knobs:[K('Attack',.75),K('Release',.8),K('Pan',.42,{bi:1,mod:[.3,.7,.42]})]},
+ {id:'filt',x:320,y:596,name:'Pad filter',type:'effect',sub:'Filter - low pass',c:C.violet,lvl:.46,cpu:'0.5',sel:true,knobs:[K('Cutoff',.52,{mod:[.28,.86,.7]}),K('Reso',.4),K('Drive',.2)]},
+ {id:'lfo',x:56,y:730,name:'LFO 1',type:'mod',sub:'LFO - 3 targets',c:C.pink,lvl:.7,cpu:'0.1',h:112,body:`<svg width="64" height="34" viewBox="0 0 64 34"><path d="M2 17C8 -3 18 -3 24 17S40 37 46 17 56 5 62 9" fill="none" stroke="${C.pink}" stroke-width="2"/><circle cx="40" cy="27" r="3" fill="${C.pink}"/></svg>${knob({size:28,v:.5,label:'Rate',text:'1 bar',color:C.pink})}`},
+ {id:'arp',x:640,y:56,name:'Arp',type:'effect',icon:'note',in:false,outKind:'note',sub:'Arpeggiator',c:C.green,lvl:.6,cpu:'0.1',knobs:[K('Rate',.5,{text:'1/16'}),K('Octs',.33,{text:'2'}),K('Gate',.6,{text:'60%'})],h:116},
+ {id:'lead',x:900,y:56,name:'Lead',type:'source',in:true,inKind:'note',sub:'Simple synth',c:C.green,lvl:.45,cpu:'2.6',knobs:[K('Cutoff',.6),K('Reso',.5),K('Decay',.3)]},
+ {id:'space',x:1110,y:540,name:'Space',type:'group',sub:'Group - 2 modules',c:C.teal,lvl:.3,cpu:'5.1',w:226,h:124,badge:`<span class="chip" style="height:15px;font-size:9px;margin-left:2px">closed</span>`,knobs:[K('Echo time',.375,{text:'3/16'}),K('Echo mix',.34,{text:'34%',mod:[.15,.55,.34]}),K('Verb size',.7,{text:'70%'})]},
+ {id:'mast',x:1390,y:256,name:'Master',type:'effect',sub:'Limiter',c:C.grey,lvl:.74,cpu:'0.4',knobs:[K('Ceiling',.9,{text:'-1.0 dB'}),K('Release',.4,{text:'80 ms'})],h:116},
+ {id:'out',x:1660,y:96,name:'Main out',type:'sink',sub:'Scarlett 4i4 - Out 1+2',c:C.grey,lvl:.74,cpu:'0.1',w:204,h:118,inY:60,body:`<div class="row" style="gap:10px">${vu2(.74,.7,48,7)}<div class="col" style="gap:1px"><span class="cap">Peak</span><b class="mono">-1.0 dB</b><span class="cap">Latency made up</span><b class="mono">2.1 ms</b></div></div>`},
+ {id:'loud',x:1660,y:262,name:'Loudness',type:'sink',icon:'eye',sub:'Visualiser',c:C.grey,lvl:.7,cpu:'0.2',w:204,h:118,inY:60,body:`<div class="col" style="gap:3px;width:100%"><div class="row"><span class="cap">Integrated</span><span class="grow"></span><b class="mono">-14.2 LUFS</b></div>${hbar(.72)}<div class="row"><span class="cap">Streaming target</span><span class="grow"></span><span class="mono dim">-14.0</span></div></div>`},
+ {id:'rec',x:1660,y:428,name:'Mix rec',type:'sink',icon:'file',sub:'Output to file',c:C.grey,lvl:0,cpu:'0.0',w:204,h:104,inY:54,body:`<div class="row" style="width:100%"><span class="led"></span><span class="col" style="gap:0"><b>Not recording</b><span class="dim" style="font-size:10px">low-tide-live.flac</span></span><span class="grow"></span><span class="btn sm">${icon('rec',10)}Start</span></div>`},
+];
+const links=[
+ {a:'kick',b:'dbus'},{a:'snare',b:'dbus'},{a:'hats',b:'dbus'},{a:'dbus',b:'mast'},
+ {a:'kick',b:'bcomp',by:86,label:'side-chain'},
+ {a:'bass',b:'bcomp'},{a:'bcomp',b:'mast'},
+ {a:'pad',b:'filt'},{a:'filt',b:'space'},{a:'filt',b:'mast'},
+  {a:'arp',b:'lead',kind:'note'},{a:'lead',b:'mast'},{a:'lead',b:'space',lim:true},
+ {a:'space',b:'mast'},{a:'mast',b:'out'},{a:'mast',b:'loud'},{a:'mast',b:'rec'},
+ {a:'lfo',b:'filt',kind:'ctl',bx:42,by:104,bdy:70,sel:true},
+ {a:'lfo',b:'space',kind:'ctl',bx:112,by:124,bdy:150},
+ {a:'lfo',b:'pad',kind:'ctl',bx:150,by:104,bdy:40,handle:false},
+];
+if(typeof module!=='undefined')module.exports={mods,links};else{
+const pop=`<div class="pop" style="left:560px;top:640px;width:330px">
+ <div class="row" style="margin-bottom:8px"><span style="color:var(--ctl)">${icon('sine',14)}</span><b>LFO 1 -> Pad filter: Cutoff</b><span class="grow"></span>${chip('Control')}</div>
+ <div class="kv"><span>Base value</span>${field('1.20',{unit:'kHz',w:92,mono:1})}</div>
+ <div class="kv"><span>Range</span><span class="row" style="gap:4px">${field('400',{unit:'Hz',w:80,mono:1})}<span class="dim">to</span>${field('4.00',{unit:'kHz',w:86,mono:1})}</span></div>
+ <div class="kv"><span>Multiplier</span><span class="row">${hfader(.75,110,'var(--ctl)')}${field('x 0.75',{w:66,mono:1})}</span></div>
+ <div class="kv"><span>Curve</span>${seg(['Linear','Exp','Log','S'],1)}</div>
+ <div class="kv"><span>LFO follows</span>${seg(['Song clock','Pattern beat'],0)}</div>
+ <div class="dim" style="font-size:10.500px;margin-top:6px">The same LFO moves Echo mix a little and Pad pan. Each link has its own range.</div></div>`;
+app({ws:'modules',project:'Low Tide',title:'A12',
+ t:{playing:true,pos:'37.2.3',time:'1:10.2',bpm:'126.00',chord:'G',cpu:27,head:.3,mL:.8,mR:.77,db:'-1.0',mode:'Song'},
+ body:`<div class="wbar"><span class="ttl">Module editor</span>${seg(['Graph','Mixer'],0)}<span class="sep"></span><span class="btn sm">${icon('plus',12)}Add module ${kbd('Tab')}</span><span class="btn sm">${icon('group',12)}Group ${kbd('Ctrl+G')}</span><span class="btn sm">${icon('snow',12)}Freeze</span><span class="sep"></span><span class="row dim">${icon('clock',13)}Timing lined up automatically (2.1 ms)</span><span class="grow"></span><span class="dim">19 modules - 24 links - 2 groups</span><span class="sep"></span><span class="btn sm sq">${icon('minus',12)}</span><span class="mono">100%</span><span class="btn sm sq">${icon('plus',12)}</span><span class="btn sm">Fit</span></div>
+ <div class="wbody">${graph({mods,links,groups:[{x:36,y:44,w:468,h:384,c:C.orange,name:'Drums',note:'- group, open - shows Kick tune, Hats decay, Bus gain outside'}],extra:pop+minimap(mods.concat([{x:56,y:900,c:C.brown},{x:320,y:900,c:C.pink},{x:640,y:900,c:C.teal},{x:900,y:1030,c:C.grey}]),[4,4,166,80],.086)+linkLegend('left:250px')})}</div>`,
+ help:{ctx:'Module editor - control link selected',keys:[['Drag','from a modulator to any knob'],['Right-click knob','link to modulator'],['Ctrl+G','group'],['Enter','open group / pattern'],['Del','remove link']],tip:'A ring around a knob shows a modulator or recording is moving it.'},
+ status:{msg:'Link Echo -> Pad filter not added: it would feed back. Put a delay module in the loop to allow it.',kind:'warn',undo:'Link LFO 1 -> Pad filter cutoff',midiOn:true}
+});}
+</script></body></html>

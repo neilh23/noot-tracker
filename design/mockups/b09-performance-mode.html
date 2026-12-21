@@ -1,0 +1,57 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="ctl.css"><script src="ui.js"></script><script src="ctl.js"></script></head><body><script>
+const E=()=>({st:'empty',bar:'press to record'});
+const slots=[
+ {n:'Gtr chords',st:'play',cyc:.31,bar:'bar 1.3 of 2',kind:'gtr',seed:11,hits:6,vol:.74,c:C.orange},
+ {n:'Gtr lead',st:'play',cyc:.66,beats:16,bar:'bar 3.3 of 4',half:true,kind:'gtr',seed:23,hits:9,vol:.6,c:C.yellow},
+ {n:'Beatbox',st:'play',cyc:.31,bar:'bar 1.3 of 2',kind:'drum',seed:5,hits:8,vol:.82,c:C.red},
+ {n:'Shaker',st:'play',cyc:.62,beats:4,bar:'beat 3 of 4',rev:true,kind:'drum',seed:8,hits:16,vol:.5,c:C.brown},
+ {n:'Vox ooh',st:'dub',cyc:.16,beats:16,bar:'layer 3 - bar 1.3',kind:'vox',seed:14,hits:7,vol:.7,c:C.pink,target:true},
+ E(),E(),E()];
+const mx=[[0,0,0,1],[0,1,.4,0],[0,0,1,.5],[0,.6,0,0],[0,0,0,1],[0,0,0,1],[0,0,0,1],[0,0,0,1]];
+const mode=(t)=>`<span class="chip" style="height:22px;padding:0 9px;font:600 12px Montserrat;background:var(--accent);color:#fff">${t}</span>`;
+function pslot(s,i){const e=s.st==='empty';
+ return `<div class="slot ${e?'empty':''} ${s.st==='dub'||s.st==='rec'?'lit':''}" style="--c:${e?'var(--m5)':s.c};--sc:${SCOL[s.st]}">
+  <div class="sh"><span class="sn">${i+1}</span><b>${e?'Empty':s.n}</b><span class="grow"></span>${s.target?`<span class="chip blue" style="height:22px;font-size:11.5px">${icon('pedal',13)}Pedal</span>`:''}</div>
+  ${slotRing(s,188,15,'var(--m2)')}
+  <span class="sstate">${SNAME[s.st]}</span>
+  <span class="row" style="gap:7px;height:22px"><span class="sbar">${s.bar}</span>${s.half?mode('1/2x'):''}${s.dbl?mode('2x'):''}${s.rev?mode('Rev'):''}</span>
+  <div class="swave">${slotWave(s,i,199,52)}</div>
+  <div class="row" style="gap:5px;align-self:stretch;${e?'opacity:.3':''}">${[['stop','Stop'],['undo','Undo'],['','Clear']].map(b=>`<span class="btn" style="flex:1;min-width:0;padding:0 2px;gap:4px;height:36px;font-size:13px">${b[0]?icon(b[0],11):''}${b[1]}</span>`).join('')}</div>
+  <div class="pvol" style="${e?'opacity:.3':''}"><i style="--v:${e?0:s.vol};--c:${e?'var(--m5)':s.c}"></i></div>
+ </div>`}
+const fed=(ci)=>slots.map((x,i)=>mx[i][ci]>0&&x.st!=='empty'?chip(`${i+1} ${x.n}`,x.c):null).filter(Boolean).join('');
+function pchain(o){return `<div class="lsp chain" style="--c:${o.c}"><div class="ch" style="height:30px"><span class="gi">${icon('group',19)}</span><b>${o.n}</b>${o.note?`<span class="chip c" style="--c:${C.yellow};height:22px;font-size:12px">${o.note}</span>`:''}<span class="grow"></span><span class="mono dim" style="font-size:13px">${o.db} dB</span></div>
+  <div class="col" style="gap:3px;margin-bottom:4px">${hbar(o.l,'','height:9px;border-radius:5px')}${hbar(o.r,'','height:9px;border-radius:5px')}</div>
+  <div class="col" style="flex:1;justify-content:space-around;align-items:center;min-height:0;gap:8px">${o.body}
+   <div class="row" style="gap:10px;align-self:stretch">${pbtn({t:'Mute',c:C.orange,style:'flex:1;height:66px'})}${pbtn({t:'Bypass',c:C.grey,style:'flex:1;height:66px'})}</div></div>
+  <div class="row" style="gap:6px;height:26px;margin-top:8px;white-space:nowrap;overflow:hidden;font-size:13px"><span class="cap" style="font-size:11px">Fed by</span>${o.fed||`<span class="dim">${o.none}</span>`}</div></div>`}
+const K=(t,v,text,c)=>kbox({t,v,text,c,size:100});
+document.body.className='dark';
+document.body.innerHTML=DEFS+`<div class="perf">
+ <div class="ptop">
+  <div class="logo"><span class="mark">${icon('wave',15)}</span></div>
+  <div class="pf"><small>Performance mode - view</small><b style="font:500 17px/1 Montserrat">Friday set - Loop station</b></div>
+  <div class="lcd" style="margin-left:10px"><div class="f"><small>Bar . beat</small><b>49.3</b></div><div class="f"><small>Tempo</small><b>96.40</b></div><div class="f"><small>Chord now</small><b>Dm</b></div><div class="f"><small>Key</small><b>D min</b></div><div class="f"><small>Time</small><b>2:00.7</b></div></div>
+  <span class="btn">Tap</span><span class="btn">${icon('minus',14)}Nudge</span><span class="btn">${icon('plus',14)}Nudge</span>
+  <span class="btn">${icon('phones',15)}Cue</span>
+  <span class="grow"></span>
+  <div class="stat" style="min-width:110px"><span class="cap"><span>CPU</span><span class="mono">27%</span></span>${hbar(.27)}</div>
+  <div class="stat" style="min-width:110px"><span class="cap"><span>Dropouts</span><span class="mono">0</span></span>${hbar(.3)}</div>
+  <span class="btn acc" style="font-weight:600;letter-spacing:.05em">${icon('lock',15)}LOCKED</span>
+  <span class="btn red panic">PANIC</span>
+  <span class="row dim" style="gap:6px;font-size:12px">${kbd('Esc')}exit</span>
+ </div>
+ <div class="pbody">
+  <div class="pslots">${slots.map(pslot).join('')}</div>
+  <div style="display:grid;grid-template-columns:540px 1fr 1fr 1fr 236px;gap:12px;min-height:0">
+   <div class="lsp" style="--c:${C.yellow}"><div class="cl"><span class="cn">Routing matrix</span><span class="grow"></span><span class="dim" style="font-size:12px">hardware pad grid mirrors this</span></div>
+    ${matrix({rows:slots.map(x=>({n:x.n,c:x.c,empty:x.st==='empty'})),cols:LS_COLS,v:mx,cut:[[2,2]],rw:146,hh:38,big:true})}</div>
+   ${pchain({n:'Dub echo',c:C.teal,note:'tail ringing out',db:'-18.4',l:.36,r:.31,none:'nothing now',body:`<div class="kn" style="align-self:stretch;flex:none">${K('Time',.375,'3/8 beat',C.teal)}${K('Feedback',.62,'62 %',C.teal)}${K('Mix',.45,'45 %',C.teal)}</div>`})}
+   ${pchain({n:'Filter sweep',c:C.blue,db:'-5.2',l:.72,r:.68,fed:fed(1),body:xy({w:330,h:238,px:.42,py:.68,c:C.blue,ds:44,touch:true,trail:'M88 78C80 70,72 66,66 58S54 44,50 38S44 34,42 32',corners:{tl:['Resonance','68 %'],br:['Cutoff','780 Hz']}})})}
+   ${pchain({n:'Crushed',c:C.pink,db:'-7.9',l:.6,r:.63,fed:fed(2),body:`<div class="kn" style="align-self:stretch;flex:none">${K('Bits',.38,'6 bit',C.pink)}${K('Rate',.42,'8 kHz',C.pink)}${K('Mix',.7,'70 %',C.pink)}</div>`})}
+   <div class="lsp" style="--c:${C.green}"><div class="cl"><span class="cn">Scenes</span><span class="grow"></span><span class="dim" style="font-size:12px">next bar</span></div>
+    <div class="row" style="gap:12px;flex:1;align-items:stretch;min-height:0"><div class="col grow" style="gap:8px">${pbtn({t:'Intro',c:C.green,style:'flex:1'})}${pbtn({t:'Groove',sub:'playing',on:true,c:C.green,style:'flex:1'})}${pbtn({t:'Lift',sub:'queued - 2 beats',cls:'queued',c:C.green,style:'flex:1'})}${pbtn({t:'Break',c:C.green,style:'flex:1'})}</div>
+     <div class="col" style="gap:6px;align-items:center"><span class="cap">Main</span><div class="row" style="gap:4px;flex:1;align-items:stretch">${vu(.8,372,16)}${vu(.76,372,16)}</div><span class="mono" style="font-size:13px">-4.2</span></div></div></div>
+  </div>
+ </div></div>`;
+</script></body></html>

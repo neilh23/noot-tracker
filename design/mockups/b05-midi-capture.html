@@ -1,0 +1,51 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="pat.css"><link rel="stylesheet" href="mod.css"><script src="ui.js"></script><script src="pat.js"></script></head><body><script>
+const c=C.violet,cb2=C.blue;
+const N={k:'note',l:'Note'},V={k:'vol',l:'Vol'},D={k:'dly',l:'Dly'},FX={k:'fx',l:'Fx'};
+const K={0:['D-4','F-4','A-4','58','03'],3:['','','A-4','40','12'],4:['F-4','A-4','D-5','5A','01'],6:['OFF','OFF','OFF'],7:['C-5','','','48','0E'],8:['D-4','F-4','A-4','60','05'],10:['E-5','','','44','09'],11:['D-5','','','4C','02'],12:['OFF','OFF','OFF','','04'],14:['A-4','','','3E','0B'],
+ 16:['D-4','F-4','A-4','5C','02'],19:['','','A-4','42','10'],20:['F-4','A-4','D-5','58','03'],22:['OFF','OFF','OFF'],23:['C-5','','','46','0D'],24:['D-4','G-4','A-4','5E','06'],26:['F-5','','','48','08'],27:['E-5','','','4A','01'],28:['D-5','','','50','03'],30:['OFF','OFF','OFF','','02']};
+const B={0:['D-2','68','02'],6:['D-2','50','0A'],8:['OFF'],10:['A-1','5A','04'],12:['C-2','5C','01'],14:['D-2','60','07'],16:['D-2','66','03'],22:['D-2','4E','0C'],24:['OFF'],26:['F-2','58','05'],28:['E-2','5A','02'],30:['D-2','62','06']};
+const gk=pgrid({cols:[N,N,N,V,D,FX],data:K,from:0,to:33,rpb:4,rh:24,fs:15,play:10,cur:[10,4],groups:[{name:'Keys',note:'Captured 21:14 - take 3',n:6,c,icon:'wave'}]});
+const gb=pgrid({cols:[N,V,D,FX],data:B,from:0,to:33,rpb:4,rh:24,fs:15,play:10,rn:false,groups:[{name:'Bass synth',note:'21:14',n:4,c:cb2,icon:'wave'}]});
+const gut=`<div class="cgut"><div style="height:48px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:5px" class="cap">Song</div>
+ <div class="cc ref" style="top:50px;height:${16*24-4}px">Dm<small>ref.</small></div><div class="cc" style="top:${50+16*24}px;height:${16*24-4}px">Dm<small>held</small></div></div>`;
+const left=`<div class="side" style="width:232px"><div class="sbody">
+ ${patList('Keys - patterns',[{n:'Captured 21:14',m:'4 bars',c,on:1},{n:'Captured 21:09',m:'2 bars',c},{n:'Lift chords',m:'4 bars - 2 variations',c},{n:'Lift chords #1',m:'original',c,v:1},{n:'Lift chords #2',m:'4 cells differ',c,v:1},{n:'Intro keys',m:'8 bars',c}])}
+ <div class="sec"><span class="cap">Takes of this pattern</span>
+  ${[['Take 3','just now',1],['Take 2','1 loop ago',0],['Take 1','2 loops ago',0]].map(t=>`<div class="li ${t[2]?'on':''}" style="height:28px"><span class="rb ${t[2]?'on':''}"></span><span>${t[0]}</span><span class="sub">${t[1]}</span></div>`).join('')}
+  <div class="dim" style="font-size:10.500px">With New take, each time round is kept. Pick the best one later.</div></div>
+ <div class="sec"><span class="cap">Loop record</span>
+  ${[['Replace','each time round replaces what was there',0],['Overdub','each time round adds to what is there',0],['New take','each time round is kept as its own take',1]].map(t=>`<div class="row" style="align-items:flex-start;gap:8px;padding:4px 6px;border-radius:6px;${t[2]?'background:var(--sel2)':''}"><span class="rb ${t[2]?'on':''}" style="margin-top:1px"></span><span class="col" style="gap:0"><b>${t[0]}</b><span class="dim" style="font-size:10.500px">${t[1]}</span></span></div>`).join('')}</div>
+ <div class="sec"><span class="cap">Columns shown</span>${ck(1,'Note columns',stepper('3',30))}${ck(1,'Volume')}${ck(1,'Delay')}${ck(1,'Effect columns',stepper('1',30))}${ck(0,'Chance')}${ck(0,'Condition')}</div>
+</div></div>`;
+const right=`<div class="col" style="flex:1;min-width:0;padding:14px;gap:12px;background:var(--m1);border-left:1px solid var(--line2);display:grid;grid-template-columns:1fr 1fr;align-content:start">
+ <div class="card" style="grid-column:1/3"><h3>${icon('target',15)}Always remembering what you play<span class="grow"></span><span class="dim" style="font-weight:300">last 16 bars are kept, recording or not</span></h3>
+  <div style="position:relative;height:44px;border-radius:6px;background:var(--well);border:1px solid var(--m4);overflow:hidden">
+   ${(()=>{const r=rng(11);let s='';for(let i=0;i<150;i++){const x=r()*100,yy=6+r()*30,w=.4+r()*1.600;s+=`<i style="position:absolute;left:${x.toFixed(1)}%;top:${yy.toFixed(0)}px;width:${w.toFixed(1)}%;height:3px;border-radius:2px;background:${x>75?c:'var(--m5)'};opacity:${x>75?1:.6}"></i>`}return s})()}
+   <span style="position:absolute;left:75%;right:0;top:0;bottom:0;background:color-mix(in srgb,${c} 16%,transparent);border-left:2px solid ${c}"></span>${[25,50,75].map(x=>`<span style="position:absolute;left:${x}%;top:0;bottom:0;border-left:1px dashed var(--line2)"></span>`).join('')}</div>
+  <div class="row" style="margin-top:6px"><span class="dim mono">bar 11</span><span class="grow"></span><span class="dim">Length guessed from your playing:</span>${seg(['2 bars','4 bars','8 bars'],1)}<span class="dim mono">bar 26</span></div></div>
+ <div class="card"><h3>Timing</h3>
+  <div class="kv">${seg(['Keep feel','Snap to rows'],0)}</div>
+  <div class="dim" style="font-size:11px;margin:6px 0">Each note goes on the nearest row. The small difference stays in the delay column, so the feel is not lost.</div>
+  <div class="kv"><span>Notes captured</span><span class="mono">43</span></div><div class="kv"><span>Average offset</span><span class="mono">+11 ms</span></div><div class="kv"><span>Converted to pattern time</span><span class="mono dim">1:1, no speed ratio</span></div></div>
+ <div class="card"><h3>Follows chords</h3>
+  <div class="kv"><span>Keys</span>${field('Smart',{w:100,dd:1})}</div><div class="kv"><span>Bass synth</span>${field('Shift',{w:100,dd:1})}</div>
+  <div class="kv"><span>Reference chord</span><b>Dm</b></div>
+  <div class="dim" style="font-size:11px;margin-top:6px">Dm was playing when you pressed Capture, so it became the reference chord. Launch it under Bb or C and it will fit.</div></div>
+ <div class="card on" style="grid-column:1/3"><h3>${icon('grid',15)}Next: straight into the launcher</h3>
+  <div class="kv"><span>Slot</span><span class="row">${chip('Keys',c)}${chip('Bass synth',cb2)}<span class="dim">in scene</span>${field('3 - Lift',{w:110,dd:1})}</span></div>
+  <div class="kv"><span>Starts looping</span><span class="row"><b>at the next bar</b><span class="mono dim">bar 27 - in 2 beats</span></span></div>
+  <div class="row" style="margin-top:8px"><span class="btn blue lg">${icon('play',13)}Send to launcher ${kbd('Enter')}</span><span class="btn lg">${icon('phones',13)}Cue first</span><span class="grow"></span><span class="btn lg">Keep editing</span><span class="btn lg">${icon('undo',13)}Undo capture</span></div></div>
+ <div class="card" style="grid-column:1/3"><h3>${icon('keys',15)}Keyboard: Keystation 49<span class="grow"></span>${chip('Split','','blue')}<span class="dim" style="font-weight:300">change target with Pedal 2</span></h3>
+  <div style="position:relative;height:72px">${miniKeys({oct:5,w:1090,h:50})}<span class="zone" style="left:0;width:436px;height:50px;--c:${cb2}"></span><span class="zone" style="left:438px;width:652px;height:50px;--c:${c}"></span>
+   <span style="position:absolute;left:0;top:55px;width:436px;text-align:center;font-weight:500;color:${cb2}">C1 - B2: Bass synth</span><span style="position:absolute;left:438px;top:55px;width:652px;text-align:center;font-weight:500;color:${c}">C3 - C6: Keys</span></div></div>
+ <div class="card" style="grid-column:1/3"><h3>Play something else<span class="grow"></span><span class="dim" style="font-weight:300">the keyboard plays whichever module is selected</span></h3>
+  <div class="row" style="gap:8px">${[['Keys + Bass synth','split',c,1],['Keys','whole keyboard',c,0],['Keys + Pad shimmer','layered',C.teal,0],['Drums','pads on C1 - D#2',C.orange,0],['Bass synth','whole keyboard',cb2,0]].map(t=>`<div class="tgt ${t[3]?'on':''}" style="--c:${t[2]}"><b>${t[0]}</b><span class="dim">${t[1]}</span></div>`).join('')}</div></div>
+</div>`;
+app({ws:'pattern',project:'Friday set',title:'B07',
+ t:{playing:true,pos:'26.3.1',time:'1:03.5',bpm:'96.40',key:'D min',chord:'Dm',cpu:31,head:.34,mL:.76,mR:.72,db:'-2.8',mode:'Song',capture:true,link:'Link: 2 peers'},
+ body:`<style>.tgt{flex:1;display:flex;flex-direction:column;gap:2px;padding:9px 11px;border-radius:8px;border:1px solid var(--m4);border-top:3px solid var(--c);background:var(--m1);box-shadow:inset 0 1px 0 var(--hi),0 1px 2px var(--lo);white-space:nowrap}.tgt.on{background:color-mix(in srgb,var(--c) 16%,var(--m0));border-color:var(--c);box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 30%,transparent)}.tgt .dim{font-size:10.500px}</style><div class="wbar"><span class="ttl">Pattern editor</span>${chip('Keys',c)}<span class="dim">+</span>${chip('Bass synth',cb2)}${field('Captured 21:14',{w:160,dd:1})}${seg(['Tracker','Piano roll'],0)}${seg(['As written','As heard'],0)}<span class="sep"></span><span class="btn sm on">Follow</span><span class="grow"></span><span class="row" style="gap:5px"><span class="dim">Loop record</span>${seg(['Replace','Overdub','New take'],2)}</span><span class="sep"></span><span class="mono dim">take 3 of 3</span></div>
+ <div class="wbody">${left}<div class="pr" style="flex:none"><div class="banner">${icon('target',15)}<b>Captured the last 4 bars you played.</b><span>Nothing was lost because record was off.</span></div><div style="flex:1;min-height:0;display:flex;overflow:hidden">${gut}${gk.html}<div style="border-left:1px solid var(--m4)"></div>${gb.html}</div></div>${right}</div>`,
+ help:{ctx:'Pattern editor - captured pattern',keys:[['Ctrl+Shift+C','capture what you just played'],['Enter','send to launcher slot'],['Q','snap fully to rows'],['T','next take'],['Ctrl+Z','undo capture'],['Pedal 2','change keyboard target']],tip:'Capture never moves modules or links, so it also works in Lock mode.'},
+ status:{msg:'Captured 4 bars from Keys and Bass synth - 43 notes',kind:'ok',audio:'ALSA - Scarlett 4i4 - 48 kHz - 128 samples - 2.7 ms',midi:'Keystation 49, pad grid, foot pedal',midiOn:true,saved:'Autosaved 1 min ago'}
+});
+</script></body></html>

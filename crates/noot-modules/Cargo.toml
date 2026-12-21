@@ -1,0 +1,13 @@
+[package]
+name = "noot-modules"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+noot-module-api.workspace = true
+noot-dsp.workspace = true
+
+[dev-dependencies]
+noot-sung.workspace = true

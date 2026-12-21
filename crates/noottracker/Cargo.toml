@@ -1,0 +1,22 @@
+[package]
+name = "noottracker"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+noot-app.workspace = true
+noot-module-api = { workspace = true, features = ["loader"] }
+noot-modules.workspace = true
+noot-plugins.workspace = true
+noot-io.workspace = true
+noot-ui.workspace = true
+assert_no_alloc.workspace = true
+
+[dev-dependencies]
+noot-app.workspace = true
+hound.workspace = true
+noot-test-plugin = { path = "../test-plugin" }
+noot-sine = { path = "../dropin-sine" }
+noot-tremolo = { path = "../dropin-tremolo" }

@@ -1,0 +1,29 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="ctl.css"><script src="ui.js"></script><script src="ctl.js"></script></head><body><script>
+const E=(i)=>({st:'empty',midi:'Pad '+(i+1)});
+const state={
+ slots:[
+  {n:'Gtr chords',st:'play',cyc:.31,bar:'bar 1.3 of 2',kind:'gtr',seed:11,hits:6,midi:'Pad 1',vol:.74,db:'-2.5',c:C.orange},
+  {n:'Gtr lead',st:'play',cyc:.66,beats:16,bar:'bar 3.3 of 4',half:true,kind:'gtr',seed:23,hits:9,midi:'Pad 2',vol:.6,db:'-6.0',c:C.yellow},
+  {n:'Beatbox',st:'play',cyc:.31,bar:'bar 1.3 of 2',kind:'drum',seed:5,hits:8,midi:'Pad 3',vol:.82,db:'-1.0',c:C.red},
+  {n:'Shaker',st:'play',cyc:.62,beats:4,bar:'beat 3 of 4',rev:true,kind:'drum',seed:8,hits:16,midi:'Pad 4',vol:.5,db:'-9.0',c:C.brown},
+  {n:'Vox ooh',st:'dub',cyc:.16,beats:16,bar:'layer 3 - bar 1.3',kind:'vox',seed:14,hits:7,midi:'Pad 5',vol:.7,db:'-3.5',c:C.pink,target:true},
+  E(5),E(6),E(7)],
+ matrix:[[0,0,0,1],[0,1,.4,0],[0,0,1,.5],[0,.6,0,0],[0,0,0,1],[0,0,0,1],[0,0,0,1],[0,0,0,1]],
+ cut:[[2,2]],
+ chains:{dub:{time:.375,timeT:'3/8 beat',fb:.62,fbT:'62 %',ghost:.3,mix:.45,mixT:'45 %',l:.36,r:.31,note:'tail ringing out',none:'nothing now - Vox ooh was moved to Dry 2 bars ago',lv:.72,lvT:'-3.0 dB'},
+   filt:{x:.42,y:.68,xt:'Cutoff 780 Hz',yt:'Resonance 68 %',l:.72,r:.68,touch:true,trail:'M88 78C80 70,72 66,66 58S54 44,50 38S44 34,42 32',lv:.8,lvT:'-1.5 dB'},
+   crush:{bits:.38,bitsT:'6 bit',rate:.42,rateT:'8 kHz',mix:.7,mixT:'70 %',l:.6,r:.63,lv:.66,lvT:'-4.5 dB'}},
+ tempo:{cap:'Tempo - from first loop',bpm:'96.40',v:.46},
+ input:{l:.2,r:.17,db:'-28.1',mon:true,len:'2 bars'},
+ snaps:['Clean','Dubby','Filtered','Smash'],snapOn:2,scenes:['Intro','Groove','Lift','Break'],sceneOn:1,sceneQ:2,
+ out:{l:.8,r:.76,db:'-4.2',rec:'02:04'},pedalTarget:'Slot 5 - Vox ooh'
+};
+app({ws:'controllers',project:'Friday set',title:'B06',
+ t:{playing:true,pos:'49.3.1',time:'2:00.7',bpm:'96.40',key:'D min',chord:'Dm',cpu:27,head:.32,mL:.8,mR:.76,db:'-4.2',mode:'Song',lock:true,metro:true},
+ body:`<div class="wbar"><span class="ttl">Controller editor</span>${viewTabs(['Loop station','Keys + launch'],0)}<span class="sep"></span><span class="btn sm" style="opacity:.5">${icon('grid',12)}Edit layout</span><span class="btn sm">${icon('midi',12)}MIDI learn ${kbd('L')}</span><span class="sep"></span><span class="btn sm red">${icon('rec',11)}Record moves - armed</span>${seg(['Overwrite','Add','Touch'],2)}<span class="chip">into lane "Controllers: Loop station"</span><span class="grow"></span><span class="chip"><span class="led on"></span>Pad grid 8x8 - lights follow the screen</span><span class="chip"><span class="led on"></span>Foot pedal</span><span class="sep"></span><span class="btn sm">${icon('expand',12)}Performance mode ${kbd('F12')}</span></div>
+ <div class="wbody">${loopStation(state)}</div>`,
+ overlay:tooltip(598,676,'Soft takeover: hardware knob has not caught up yet')+cursor(690,744),
+ help:{ctx:'Controller editor - Loop station view (locked)',keys:[['1 - 8','record / play / overdub a slot'],['Shift+1 - 8','stop slot'],['U','undo last overdub'],['Matrix pad','send loop to chain'],['Shift+pad','set level'],['F12','performance mode']],tip:'Lock mode is on: only controllers, launch buttons and loopers respond.'},
+ status:{kind:'warn',msg:'Foot pedal was unplugged and is back - its mappings were restored. Nothing was interrupted.',midi:'Keystation 49, pad grid, foot pedal',midiOn:true,saved:'Autosaved 1 min ago',audio:'ALSA - Scarlett 4i4 - 48 kHz - 128 samples - 2.7 ms'}
+});
+</script></body></html>

@@ -1,0 +1,68 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="pat.css"><script src="ui.js"></script><script src="pat.js"></script>
+<style>
+.pc.syl{color:#b03f7f;font:500 12px Montserrat;justify-content:flex-start;padding-left:4px}
+.fxl{display:grid;grid-template-columns:34px 1fr;gap:3px 8px;font-size:11px}
+.fxl b{font:500 12px var(--mono);color:#b0500f}
+.hrow{display:grid;grid-template-columns:30px 30px 1fr;gap:2px 8px;font-size:11px;align-items:center}
+.hrow b{font:500 12px var(--mono);color:#7448bd}
+.sstrip{display:flex;gap:2px;height:30px}
+.sstrip span{display:grid;place-items:center;border-radius:5px;font:500 11.5px Montserrat;background:color-mix(in srgb,var(--c) 30%,var(--well));border:1px solid color-mix(in srgb,var(--c) 55%,var(--m4));min-width:0;overflow:hidden;white-space:nowrap}
+.sstrip span.sp{background:var(--m3);border-color:transparent}
+.sstrip span.on{background:var(--c);border-color:var(--c);color:#fff;box-shadow:0 0 0 2px var(--accent)}
+.sstrip span.done{opacity:.55}
+</style></head><body><script>
+CWID.syl=5;EMP.syl='';
+const c=C.pink;
+const trk=()=>[{k:'note',l:'Note'},{k:'syl',l:'Sung'},{k:'vol',l:'Vol'},{k:'fx',l:'Fx'}];
+const cols=[...trk(),{k:'gap'},...trk(),{k:'gap'},...trk(),{k:'gap'},{k:'par',l:'Harmonic',ch:5},{k:'par',l:'Open',ch:4}];
+const T1={0:['C-3','oo','60'],16:['D-3','','','L00'],24:['C-3','','','L00'],30:['OFF','ah']};
+const T2={0:['G-4','la','50'],2:['A-4','la','50'],4:['C-5','la','54'],7:['OFF'],28:['E-4','la','48'],30:['G-4','la','4C']};
+const T3={8:['C-4','He','58'],11:['','llo'],13:['','my'],15:['','name'],17:['','is'],21:['','Mi'],22:['','ku']};
+const P={0:['08','30'],4:['09'],8:['0A'],12:['0C'],14:['0A'],16:['09','30'],17:['','38'],18:['','40'],19:['','48'],20:['08','50'],21:['','58'],22:['06','60'],23:['','68'],24:['08','70'],28:['09'],30:['0A']};
+const data=pmerge([{at:0,rows:T1},{at:5,rows:T2},{at:10,rows:T3},{at:15,rows:P}]);
+const g=pgrid({cols,data,from:0,to:32,rpb:4,rh:24,fs:15,cur:[12,15],play:13,sel:[16,24,16,16],
+ groups:[{name:'1',note:'Ooh(Aah)',n:4,c,icon:'mic'},{name:'',n:1,c:'transparent'},{name:'2',note:'La',n:4,c,icon:'mic'},{name:'',n:1,c:'transparent'},{name:'3',note:'Hello, my name is Miku',n:4,c,icon:'mic'},{name:'',n:1,c:'transparent'},{name:'Miku',note:'settings',n:2,c:C.grey,icon:'sliders'}]});
+const PIECES=[['He',3,'C4'],['llo',1,'E4'],['',1],['my',2,'C4'],['name',2,'G4'],['is',1,'D4'],['',3],['Miku',3,'E4 to F4']];
+const helper=`<div class="col" style="width:470px;flex:none;padding:14px;gap:12px;border-left:1px solid var(--line2);background:var(--m1)">
+ <div class="row"><b style="font-size:13px">Being sung</b>${chip('at row 13','','blue')}<span class="grow"></span><span class="btn sm sq ghost">${icon('x',11)}</span></div>
+ <div class="card"><div class="row" style="margin-bottom:6px"><span class="cap">Track 1 - slot 1</span><b class="mono">Ooh<span style="color:var(--ctl)">(Aah)</span></b><span class="grow"></span>${chip('held since row 00',c)}</div>
+  <div class="kv"><span>Sound</span><b class="mono">oo</b></div><div class="kv"><span>Note</span><b class="mono">C-3</b></div><div class="kv"><span>Whistle</span><b class="mono">12th overtone, G6</b></div>
+  <div class="dim" style="font-size:10.500px;margin-top:4px">The note-off at row 30 lets go: the slot moves to "ah" and dies away.</div></div>
+ <div class="card"><div class="row"><span class="cap">Track 2 - slot 2</span><b class="mono">La</b><span class="grow"></span><span class="dim">silent since row 07</span></div></div>
+ <div class="card" style="--c:${c}"><div class="row" style="margin-bottom:8px"><span class="cap">Track 3 - slot 3</span><span class="grow"></span>${chip('step 5 of 16',c)}</div>
+  <div class="sstrip">${PIECES.map((p,i)=>`<span class="${p[0]?'':'sp'} ${i===3?'on':i<3?'done':''}" style="flex:${p[1]}">${p[0]}</span>`).join('')}</div>
+  <div class="kv" style="margin-top:8px"><span>Sound</span><b class="mono">m eye</b></div><div class="kv"><span>Note</span><b class="mono">C-4</b></div><div class="dim" style="font-size:10.500px">As written: the note at row 08 is the root note.</div>
+  <div class="dim" style="font-size:10.500px;margin-top:4px">One note at row 08 sings all 16 steps. It needs no note-off: every piece has a length.</div></div>
+ <div class="card"><div class="cap" style="margin-bottom:6px">Played a tone higher</div><div class="dim" style="font-size:11px">A D-4 at row 08 would sing the same slot with every pitch a tone up: D4, F#4, D4, A4, E4, and the slide from F#4 to G4.</div></div>
+</div>`;
+const left=`<div class="side" style="width:250px"><div class="sbody">
+ ${patList('Miku - patterns',[{n:'Drone',m:'2 bars',c,on:1},{n:'Verse words',m:'4 bars',c},{n:'Chops',m:'1 bar',c}])}
+ <div class="sec"><span class="cap">Tracks and their slots<span class="grow"></span><span class="btn sm sq ghost">${icon('plus',11)}</span></span>
+  <div class="kv"><span>Track 1</span>${field('1 Ooh(Aah)',{w:150,dd:1,mono:1})}</div><div class="kv"><span>Track 2</span>${field('2 La',{w:150,dd:1,mono:1})}</div><div class="kv"><span>Track 3</span>${field('3 Hello, my n...',{w:150,dd:1,mono:1})}</div>
+  <div class="dim" style="font-size:10.500px">Pitched: a track sings one slot. Two tracks can be given the same slot, for harmony.</div></div>
+ <div class="sec"><span class="cap">Columns shown</span>${ck(1,'Sung (what the slot sings there)')}${ck(1,'Volume')}${ck(0,'Pan')}${ck(0,'Delay')}${ck(1,'Effect columns',stepper('1',30))}</div>
+ <div class="sec"><span class="cap">Parameter columns<span class="grow"></span><span class="btn sm sq ghost">${icon('plus',11)}</span></span>${ck(1,'Miku: Harmonic')}${ck(1,'Miku: Open')}${ck(0,'Miku: Front')}${ck(0,'Miku: Morph')}</div>
+</div></div>`;
+const props=`<div class="side r" style="width:330px"><div class="shead"><h4>Vocal synth</h4>${chip('Miku',c)}<span class="grow"></span><span class="btn sm">${icon('expand',11)}Full view</span></div><div class="sbody">
+ <div class="sec"><span class="cap">Played</span>
+  <div class="kv"><span>Slots are</span>${seg(['Pitched','Fixed'],0)}</div><div class="kv"><span>Root note</span>${field('C-4',{w:70,mono:1})}</div><div class="kv"><span>Step</span>${field('1/4',{unit:'beat',w:96,mono:1})}</div>
+  <div class="dim" style="font-size:10.500px">A note at the root sings the slot as written. Any other note moves all of it up or down.</div></div>
+ <div class="sec"><span class="cap">Track 3 - slot 3</span>
+  <div class="well" style="padding:6px 8px;font:400 12px var(--mono);line-height:1.5;white-space:normal;word-break:break-all">He<span style="color:var(--accent)">[C4:3]</span>llo<span style="color:var(--accent)">[E4:1]</span>, my<span style="color:var(--accent)">[C4:2]</span> name<span style="color:var(--accent)">[G4:2]</span> is<span style="color:var(--accent)">[D4:1]</span> <span style="color:var(--accent)">[:3]</span>Miku<span style="color:var(--accent)">[E4-F4:3]</span></div>
+  <div class="kv"><span>Length</span><span class="mono">16 steps, rows 08 to 23</span></div>
+  <div class="dim" style="font-size:10.500px">One note sings the whole slot. The Sung column shows, dimmed, where each syllable falls. It is not typed.</div></div>
+ <div class="sec"><span class="cap">Overtone tune - Harmonic column</span>
+  <div class="hrow"><b>06</b><span class="mono">G5</span><span class="dim">over the drone on C-3</span><b>08</b><span class="mono">C6</span><span></span><b>09</b><span class="mono">D6</span><span></span><b>0A</b><span class="mono">E6</span><span></span><b>0C</b><span class="mono">G6</span><span class="dim">at the cursor</span></div>
+  <div class="dim" style="font-size:10.500px">When the drone slides to D-3 at row 16, every overtone moves up a tone with it.</div></div>
+ <div class="sec"><span class="cap">Effects this module adds</span>
+  <div class="fxl"><b>L00</b><span>Slide: glide to this note. The sound that is held carries on, and the slot does not start again.</span></div></div>
+ <div class="sec"><span class="cap">Timing</span><div class="kv"><span>Length</span>${field('2',{unit:'bars',w:96,mono:1})}</div><div class="kv"><span>Rows per beat</span>${stepper('4',40)}</div></div>
+</div></div>`;
+app({ws:'pattern',project:'Paper Cranes',title:'D03',
+ t:{playing:true,pos:'1.4.2',time:'0:02.0',bpm:'96.00',chord:'C',key:'C maj',cpu:11,head:.14,mL:.6,mR:.56,db:'-7.4',mode:'Pattern',loop:true},
+ body:`<div class="wbar"><span class="ttl">Pattern editor</span>${chip('Miku',c)}${field('Drone',{w:150,dd:1})}<span class="btn sm">${icon('plus',11)}Variation</span>${seg(['Tracker','Piano roll'],0)}<span class="sep"></span><span class="btn sm on">Follow</span><span class="row" style="gap:5px"><span class="dim">Edit step</span>${stepper('2',30)}</span><span class="row" style="gap:5px"><span class="dim">Octave</span>${stepper('4',30)}</span><span class="grow"></span><span class="mono dim">row 12 of 32</span></div>
+ <div class="wbody">${left}<div class="pr"><div style="flex:1;min-height:0;display:flex;overflow:hidden"><div style="flex:1;min-width:0;overflow:hidden;display:flex;justify-content:flex-start">${g.html}</div>${helper}</div></div>${props}</div>`,
+ help:{ctx:'Pattern editor - parameter column: Miku, Harmonic',keys:[['0 - 9, A - F','type a value'],['.','empty the cell'],['Ctrl+I','fill between first and last row'],['Alt+E','list of effects'],['Tab','next track']],tip:'Harmonic 0C is the 12th overtone: G6 over a drone on C-3.'},
+ status:{msg:'Miku - Drone: Harmonic 0C at row 12',undo:'Type a value',midiOn:true}
+});
+</script></body></html>

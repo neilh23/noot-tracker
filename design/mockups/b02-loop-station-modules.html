@@ -1,0 +1,43 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="mod.css"><script src="ui.js"></script><script src="mod.js"></script></head><body><script>
+const SLOTS=['Slot 1','Slot 2','Slot 3','Slot 4','Slot 5','Slot 6','Slot 7','Slot 8'];
+const LY=150,RY=i=>44+i*27+13; // looper / matrix row centre, relative to module top
+const slotBody=`<div class="col" style="gap:8px;width:100%;padding-top:4px">${SLOTS.map((n,i)=>`<div class="slotrow" style="--c:${C.orange}"><span class="n">${i+1}</span><span class="dim" style="width:42px">empty</span><span class="bar"></span><span class="led"></span></div>`).join('')}</div>`;
+const matBody=`<div class="mgrid" style="grid-template-columns:22px repeat(4,34px);--c:${C.yellow};row-gap:10px;padding-top:2px"><span></span><span>ECHO</span><span>FILT</span><span>CRSH</span><span>DRY</span>${SLOTS.map((n,i)=>`<span>${i+1}</span>${[0,1,2,3].map(j=>`<i class="${j===3?'on':''}" style="width:34px"></i>`).join('')}`).join('')}</div>`;
+const chain=(id,y,name,c,ks)=>({id,x:1110,y,name,type:'group',sub:'Effect chain - group',c,lvl:0,cpu:'1.2',w:226,h:112,badge:`<span class="chip" style="height:15px;font-size:9px;margin-left:2px">closed</span>`,knobs:ks});
+const mods=[
+ {id:'gtr',x:56,y:150,name:'Guitar in',type:'source',icon:'mic',sub:'Sound card input - In 1',c:C.red,lvl:.5,cpu:'0.1',w:190,body:`<div class="row" style="width:100%;gap:8px">${vu(.5,44,7)}<div class="col" style="gap:3px"><div class="row" style="gap:5px">${sw(true)}<span>Monitor</span></div><span class="dim" style="font-size:10px">Latency allowed for: 5.3 ms</span></div></div>`},
+ {id:'mic',x:56,y:290,name:'Mic in',type:'source',icon:'mic',sub:'Sound card input - In 2',c:C.red,lvl:.1,cpu:'0.1',w:190,body:`<div class="row" style="width:100%;gap:8px">${vu(.1,44,7)}<div class="col" style="gap:3px"><div class="row" style="gap:5px">${sw(true)}<span>Monitor</span></div><span class="dim" style="font-size:10px">Latency allowed for: 5.3 ms</span></div></div>`},
+ {id:'loop',x:340,y:LY,name:'Looper',type:'source',in:true,inY:RY(1),icon:'loop',sub:'8 slots - length set by first loop',c:C.orange,lvl:0,cpu:'0.2',w:250,h:290,outY:-999,body:slotBody,ports:SLOTS.map((n,i)=>({side:'out',y:RY(i)+2}))},
+ {id:'mat',x:700,y:LY,name:'Routing matrix',type:'effect',in:false,out:false,icon:'grid',sub:'8 in - 4 out - fades 10 ms',c:C.yellow,lvl:0,cpu:'0.2',w:280,h:290,body:`<div style="width:100%;padding-left:6px">${matBody}</div>`,ports:SLOTS.map((n,i)=>({side:'in',y:RY(i)+2})).concat([{side:'out',y:70,label:'Echo'},{side:'out',y:128,label:'Filter'},{side:'out',y:186,label:'Crush'},{side:'out',y:250,label:'Dry'}])},
+ chain('echo',24,'Dub echo',C.teal,[K('Time',.375,{text:'3/16'}),K('Fback',.6,{text:'60%'}),K('Mix',.5,{text:'50%'})]),
+ chain('filt',148,'Filter sweep',C.blue,[K('Cutoff',.5,{text:'1.2 kHz'}),K('Reso',.4,{text:'40%'}),K('LFO',.2,{text:'1 bar'})]),
+ chain('crsh',272,'Crushed',C.pink,[K('Bits',.4,{text:'8 bit'}),K('Rate',.5,{text:'11 kHz'}),K('Mix',.6,{text:'60%'})]),
+ {id:'keys',w:236,x:700,y:500,name:'Keys',type:'source',in:true,inKind:'note',sub:'Simple synth',c:C.violet,lvl:0,cpu:'0.4',sel:true,badge:`<span class="chip blue" style="height:15px;font-size:9px;margin-left:2px">${icon('keys',10)}C3 - C6</span>`,knobs:[K('Cutoff',.6),K('Attack',.2),K('Release',.5)]},
+ {id:'bsyn',w:236,x:700,y:628,name:'Bass synth',type:'source',in:true,inKind:'note',sub:'Simple synth',c:C.blue,lvl:0,cpu:'0.4',badge:`<span class="chip blue" style="height:15px;font-size:9px;margin-left:2px">${icon('keys',10)}C1 - B2</span>`,knobs:[K('Cutoff',.35),K('Reso',.3),K('Glide',.2)]},
+ {id:'drm',w:236,x:700,y:756,name:'Drums',type:'group',in:false,sub:'Group - 3 modules',c:C.orange,lvl:0,cpu:'0.9',badge:`<span class="chip" style="height:15px;font-size:9px;margin-left:2px">closed</span>`,knobs:[K('Kick',.7),K('Snare',.6),K('Hats',.5)]},
+ {id:'mast',x:1420,y:470,name:'Master',type:'effect',sub:'Limiter',c:C.grey,lvl:0,cpu:'0.4',h:116,knobs:[K('Ceiling',.9,{text:'-1.0 dB'}),K('Release',.4,{text:'80 ms'})]},
+ {id:'out',x:1680,y:330,name:'Main out',type:'sink',sub:'Scarlett 4i4 - Out 1+2',c:C.grey,lvl:0,cpu:'0.1',w:204,h:112,inY:58,body:`<div class="row" style="gap:10px;width:100%">${vu2(0,0,44,7)}<div class="col" style="gap:1px"><span class="cap">To the audience</span><b class="mono">-inf dB</b></div></div>`},
+ {id:'cue',x:1680,y:150,name:'Cue out',type:'sink',icon:'phones',in:false,sub:'Scarlett 4i4 - Out 3+4',c:C.grey,lvl:0,cpu:'0.1',w:204,h:112,body:`<div class="col" style="gap:3px;width:100%"><b>Headphones only</b><span class="dim" style="font-size:10.500px">Pre-listen loops and patterns before the audience hears them</span></div>`},
+ {id:'rec',x:1680,y:510,name:'Session rec',type:'sink',icon:'file',sub:'Output to file',c:C.grey,lvl:0,cpu:'0.0',w:204,h:104,inY:54,body:`<div class="row" style="width:100%"><span class="led"></span><span class="col" style="gap:0"><b>Ready</b><span class="dim" style="font-size:10px">friday-set.flac</span></span><span class="grow"></span><span class="btn sm">${icon('rec',10)}Start</span></div>`},
+];
+const links=[{a:'gtr',b:'loop'},{a:'mic',b:'loop'}]
+ .concat(SLOTS.map((n,i)=>({a:'loop',b:'mat',ay:RY(i)+2,by:RY(i)+2,handle:false,w:1.800})))
+ .concat([{a:'mat',b:'echo',ay:70},{a:'mat',b:'filt',ay:128},{a:'mat',b:'crsh',ay:186},{a:'mat',b:'mast',ay:250,label:'dry'},
+ {a:'echo',b:'mast'},{a:'filt',b:'mast'},{a:'crsh',b:'mast'},{a:'keys',b:'mast'},{a:'bsyn',b:'mast'},{a:'drm',b:'mast'},{a:'mast',b:'out'},{a:'mast',b:'rec'}]);
+if(typeof module!=='undefined')module.exports={mods,links};else{
+const kb=`<div class="kbcard" style="left:56px;top:520px;width:560px">
+ <div class="row" style="margin-bottom:10px">${icon('keys',16)}<b style="font-size:13px">MIDI keyboard - Keystation 49</b><span class="grow"></span>${chip('plays the selected module','','blue')}</div>
+ <div class="row" style="gap:8px;margin-bottom:10px"><span class="cap">Mode</span>${seg(['Selected module','Split','Layer'],1)}<span class="grow"></span><span class="dim">Change target with</span>${chip('Pedal 2')}${chip('Pad 16')}</div>
+ <div style="position:relative;height:74px">${miniKeys({oct:5,w:536,h:56})}
+   <span class="zone" style="left:0;width:214px;height:56px;--c:${C.blue}"></span><span class="zone" style="left:216px;width:320px;height:56px;--c:${C.violet}"></span>
+   <span style="position:absolute;left:0;top:60px;width:214px;text-align:center;font-weight:500;color:${C.blue}">C1 - B2: Bass synth</span><span style="position:absolute;left:216px;top:60px;width:320px;text-align:center;font-weight:500;color:${C.violet}">C3 - C6: Keys</span></div>
+ <div class="kv" style="margin-top:8px"><span>Remember what I play, ready for Capture</span><span class="row"><span class="mono dim">last 16 bars</span>${sw(true)}</span></div>
+ <div class="kv"><span>Timing of recorded notes</span>${seg(['Keep feel (delay column)','Snap to rows'],0)}</div></div>`;
+app({ws:'modules',project:'Friday set',title:'B02',
+ t:{pos:'1.1.1',time:'0:00.0',bpm:'120.00',key:'D min',chord:'--',cpu:5,head:.06,mode:'Song'},
+ body:`<div class="wbar"><span class="ttl">Module editor</span>${seg(['Graph','Mixer'],0)}<span class="sep"></span><span class="btn sm">${icon('plus',12)}Add module ${kbd('Tab')}</span><span class="btn sm">${icon('group',12)}Group ${kbd('Ctrl+G')}</span><span class="btn sm">${icon('snow',12)}Freeze</span><span class="sep"></span>${chip('Template: Loop station','','blue')}<span class="grow"></span><span class="dim">14 modules - 22 links - 4 groups</span><span class="sep"></span><span class="btn sm sq">${icon('minus',12)}</span><span class="mono">100%</span><span class="btn sm sq">${icon('plus',12)}</span><span class="btn sm">Fit</span></div>
+ <div class="wbody">${graph({mods,links,extra:kb+minimap(mods,[4,4,170,84],.086)+linkLegend('left:auto;right:216px')})}</div>`,
+ help:{ctx:'Module editor - Loop station template',keys:[['Enter','open a chain or the looper'],['Drag port','rewire'],['Tab','add an effect to a chain'],['F4','open the matching controller view'],['Ctrl+L','MIDI learn']],tip:'The looper and the routing matrix are normal modules. Change the template to suit.'},
+ status:{msg:'New project from template: Loop station - tempo will be set by the first loop',saved:'Not saved yet',audio:'ALSA - Scarlett 4i4 - 48 kHz - 128 samples - 2.7 ms',midi:'Keystation 49, pad grid, foot pedal',midiOn:true}
+});}
+</script></body></html>

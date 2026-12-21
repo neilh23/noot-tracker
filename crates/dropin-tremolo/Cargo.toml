@@ -1,0 +1,17 @@
+[package]
+name = "noot-tremolo"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+noot-module-api.workspace = true
+
+[dev-dependencies]
+noot-doc.workspace = true
+noot-engine.workspace = true
+noot-modules.workspace = true

@@ -1,0 +1,61 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="misc.css"><script src="ui.js"></script><script src="misc.js"></script>
+<style>
+.scrim{background:rgba(28,36,46,.45)}
+.om{display:grid;grid-template-columns:minmax(0,1fr) 470px}
+.om>div{padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-height:0}
+.om>div+div{border-left:1px solid var(--m4);background:var(--m0)}
+.ft{display:grid;grid-template-columns:minmax(0,1.3fr) 110px 150px minmax(0,1.5fr);column-gap:0;align-items:center;background:var(--well);border:1px solid var(--m4);border-radius:8px;box-shadow:inset 0 1px 3px var(--lo);padding:4px 10px}
+.ft>*{min-height:36px;padding-right:12px;display:flex;align-items:center;gap:7px;border-bottom:1px solid var(--line);white-space:nowrap;min-width:0}
+.ft>.h{min-height:24px;font-size:9.5px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);border-bottom-color:var(--line2)}
+.ft>.sel{background:var(--sel2)}
+.ft>.sel.a{border-radius:6px 0 0 6px;margin-left:-6px;padding-left:6px}
+.ft>.sel.z{border-radius:0 6px 6px 0;margin-right:-6px}
+.ft>.full{grid-column:1/5;min-height:0;padding:7px 10px;margin:0 -4px 4px;border:1px solid var(--warn);border-radius:6px;background:var(--warn2);white-space:normal;align-items:flex-start;line-height:1.45}
+.ft>.no{color:var(--ink3)}
+.up{display:grid;grid-template-columns:18px minmax(0,1fr);gap:8px 8px;align-items:start}
+.up small{display:block;font-size:10.5px;color:var(--ink3);line-height:1.4}
+</style></head><body><script>
+const fmt=(n,cur)=>`<span class="mono">format ${n}</span>`;
+const row=(n,when,f,by,note,cls,ic,c)=>{const k=cls||'';return `<span class="${k} a" style="gap:9px"><span style="color:${c||'var(--ink3)'}">${icon(ic||'note',14)}</span><b style="font-weight:${k==='sel'?500:300}">${n}</b></span><span class="${k} dim">${when}</span><span class="${k}">${fmt(f)}<span class="dim">by ${by}</span></span><span class="${k} z">${note}</span>`};
+const ok=`<span style="color:var(--ok)">${icon('check',14)}</span>`,wn=`<span style="color:var(--warn)">${icon('warn',14)}</span>`;
+const modal=`<div class="scrim"></div><div class="modal" style="width:1290px">
+ <div class="mhead">${icon('folder',16)}Open project<span class="dim" style="font-weight:300;font-size:12px">~/NootTracker/</span><span class="grow"></span>${chip('noot 0.8 - reads save formats 1 to 5, writes format 5')}<span class="btn sm sq ghost">${icon('x',13)}</span></div>
+ <div class="om"><div>
+  <div class="row">${field('<span class="dim">Search projects</span>',{icon:'search',w:240})}<span class="grow"></span><span class="dim">6 projects in this folder</span><span class="btn sm">Browse...</span></div>
+  <div class="ft"><span class="h">Project</span><span class="h">Last saved</span><span class="h">Save format</span><span class="h">When opened</span>
+   ${row('Friday set','today 21:40',5,'0.8',`${ok}<span class="dim">opens as it is</span>`,'','loop',C.orange)}
+   ${row('Low Tide','Tue 24 Nov',4,'0.6',`${chip('brought up to date as it opens','','blue')}`,'sel','note',C.violet)}
+   ${row('Glasshouse','Sun 22 Nov',5,'0.8',`${ok}<span class="dim">opens as it is</span>`,'','note',C.teal)}
+   ${row('Night Bus (from Sam)','Fri 20 Nov',6,'0.9',`${chip(icon('warn',10)+'newer than this version','','warn')}`,'no','note',C.pink)}
+   <span class="full">${wn}<span><b style="font-weight:500">This project cannot be opened here.</b> It was saved in format 6, and noot 0.8 reads up to format 5. It needs noot 0.9 or later. The file has not been opened or changed.</span></span>
+   ${row('Kite Song','Mon 16 Nov',4,'0.6',`<span class="dim">brought up to date as it opens</span>`,'','note',C.yellow)}
+   ${row('Tape Hiss Study','Sat 14 Mar',2,'0.3',`<span class="dim">brought up to date as it opens</span>`,'','wave',C.brown)}
+  </div>
+  <div class="note">The save format number is not the noot version. It only goes up when the format changes in a way older versions cannot read. A file in any older format can always be opened.</div>
+  <span class="grow"></span>
+  <div class="card" style="padding:10px 12px"><div class="row" style="gap:8px">${ok}<b style="font-weight:500">Presets, saved groups, chord progressions, templates, hardware setups and settings</b></div>
+   <div class="note" style="margin-top:4px">Each has its own format number and is brought up to date the same way. 212 presets and 4 hardware setups from older versions are ready to use.</div></div>
+ </div><div>
+  <div class="row" style="gap:10px"><span style="width:34px;height:34px;border-radius:8px;display:grid;place-items:center;background:color-mix(in srgb,${C.violet} 20%,var(--m0));border:1px solid color-mix(in srgb,${C.violet} 55%,var(--m3));color:${C.violet}">${icon('note',16)}</span><span><b style="font-size:14px;font-weight:500">Low Tide</b><div class="dim">64 bars - 124 BPM - A minor - 171 MB</div></span><span class="grow"></span><span class="col" style="gap:1px;align-items:flex-end"><span class="mono">format 4</span><span class="dim" style="font-size:10.5px">saved by NootTracker 0.6</span></span></div>
+  <div class="card" style="display:flex;flex-direction:column;gap:9px"><h3 style="margin:0">Opening brings it up to date: format 4 to 5</h3>
+   <div class="up">
+    ${ok}<span><b style="font-weight:500">The project</b><small>19 modules, 24 links, 16 patterns, the song and its chord track.</small></span>
+    ${ok}<span><b style="font-weight:500">3 snapshots</b><small>Brought up to date with the project.</small></span>
+    ${wn}<span><b style="font-weight:500">Undo history: 1 574 of 1 616 steps</b><small>42 steps cannot be carried over. They stay in the backup of the old file.</small></span>
+    ${ok}<span><b style="font-weight:500">Module settings</b><small>Each module's settings have their own version. Simple synth: version 2 to 3. Echo, Reverb, Drum synth: no change. TAL-Chorus-LX (plugin): its own data is passed on untouched.</small></span>
+   </div></div>
+  <div class="card" style="display:flex;flex-direction:column;gap:6px"><h3 style="margin:0">${icon('lock',14)}Nothing on disk changes when it opens</h3>
+   <div class="dim">The old file is left exactly as it is. The first time you save, it is kept beside the new one as a backup:</div>
+   <div class="row" style="gap:8px">${field('Low Tide.format-4.backup',{icon:'file',mono:1,style:'flex:1'})}</div></div>
+  <span class="grow"></span>
+ </div></div>
+ <div class="mfoot"><span class="dim">Every release is checked against test files saved in every past format.</span><span class="grow"></span><span class="btn lg">Cancel ${kbd('Esc')}</span><span class="btn lg acc">Open Low Tide ${kbd('Enter')}</span></div>
+</div>`;
+app({ws:'modules',project:'No project open',dirty:false,title:'C01',
+ t:{pos:'1.1.1',time:'0:00.0',bpm:'120.00',key:'-',chord:'-',cpu:1,head:.04,mL:0,mR:0},
+ body:`<div class="wbar"><span class="ttl">Module editor</span>${seg(['Graph','Mixer'],0)}<span class="grow"></span><span class="dim">No modules yet</span></div><div class="wbody"><div class="graph"></div></div>`,
+ overlay:modal,
+ help:{ctx:'Open project',keys:[['Up / Down','choose a project'],['Enter','open'],['Type','search'],['Esc','cancel']],tip:'Opening an older project never changes the file on disk.'},
+ status:{msg:'No project open',saved:'Nothing to save yet',midiOn:false}
+});
+</script></body></html>

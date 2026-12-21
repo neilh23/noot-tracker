@@ -1,0 +1,40 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="misc.css"><script src="ui.js"></script><script src="misc.js"></script></head><body><script>
+const MO=['Main out','',C.grey];
+const S=[
+ {grp:1,icon:'group',name:'Drums',type:'Group - 3 + bus',c:C.orange,knobs:[{v:.62,label:'Kick'},{v:.4,label:'Snare'},{v:.3,label:'Hats'}],to:[['Main out','0.0',C.grey]],pan:.5,pt:'C',v:.76,l:.78,r:.74,db:'-1.2',cpu:'2.0'},
+ {child:1,name:'Kick',type:'Drum synth',c:C.orange,knobs:[{v:.3,label:'Tune'},{v:.55,label:'Decay'},{v:.7,label:'Punch'}],to:[['Drums','0.0',C.orange],['Comp (SC)','-6.0',C.blue]],pan:.5,pt:'C',v:.8,l:.8,r:.8,db:'0.0',cpu:'0.8'},
+ {child:1,name:'Snare',type:'Drum synth',c:C.orange,knobs:[{v:.5,label:'Tune'},{v:.4,label:'Snap'},{v:.6,label:'Noise'}],to:[['Drums','-2.0',C.orange],['Reverb','-14.0',C.teal]],pan:.46,pt:'L 8',v:.72,l:.52,r:.47,db:'-3.5',cpu:'0.7'},
+ {child:1,name:'Hats',type:'Sample player',c:C.yellow,knobs:[{v:.6,label:'Vol'},{v:.25,label:'Decay'},{v:.5,label:'Pitch',bi:1}],to:[['Drums','-4.5',C.orange,'G']],pan:.62,pt:'R 24',v:.6,l:.3,r:.42,db:'-9.0',cpu:'0.5'},
+ {name:'Break',type:'Beat slicer',c:C.brown,knobs:[{v:.5,label:'Pitch',bi:1},{v:.35,label:'Stut'},{v:.7,label:'Gate'}],to:[['Main out','-6.0',C.grey],['Echo','-12.0',C.teal,'G','shut']],pan:.5,pt:'C',v:.64,l:.5,r:.55,db:'-7.5',cpu:'1.1'},
+ {name:'Bass',type:'Simple synth',c:C.blue,sel:1,knobs:[{v:.35,label:'Cutoff'},{v:.5,label:'Reso'},{v:.2,label:'Glide'}],to:[['Bass comp','0.0',C.blue,'C']],pan:.5,pt:'C',v:.78,l:.7,r:.7,db:'-0.6',cpu:'2.1'},
+ {name:'Bass comp',icon:'fx',type:'Compressor',c:C.blue,knobs:[{v:.45,label:'Thresh'},{v:.6,label:'Ratio'},{v:.55,label:'Gain'}],to:[['Main out','-2.0',C.grey]],pan:.5,pt:'C',v:.74,l:.62,r:.62,db:'-2.4',cpu:'0.6'},
+ {name:'Pad',type:'Simple synth',c:C.violet,knobs:[{v:.6,label:'Cut',mod:[.42,.8,.66]},{v:.75,label:'Att'},{v:.8,label:'Rel'}],to:[['Main out','-4.0',C.grey],['Reverb','-8.0',C.teal]],pan:.4,pt:'L 20',v:.66,l:.48,r:.4,db:'-6.8',cpu:'3.4'},
+ {name:'Lead',type:'Simple synth',c:C.green,knobs:[{v:.7,label:'Cutoff'},{v:.3,label:'Glide'},{v:.45,label:'Drive'}],to:[['Main out','-5.0',C.grey],['Echo','-10.0',C.teal]],pan:.6,pt:'R 18',v:.62,l:.36,r:.46,db:'-8.1',cpu:'2.6'},
+ {name:'Vox',type:'Long file player',c:C.pink,mute:1,knobs:[{v:.5,label:'Gain'},{v:.5,label:'Pitch',bi:1},{v:.3,label:'Fade'}],to:[['Main out','-3.0',C.grey],['Reverb','-9.0',C.teal]],pan:.5,pt:'C',v:.7,l:0,r:0,db:'-4.0',cpu:'0.3'},
+ {name:'Echo',icon:'fx',type:'Echo / delay',c:C.teal,knobs:[{v:.375,label:'Time'},{v:.45,label:'Fback'},{v:.3,label:'Mix'}],to:[['Main out','-6.0',C.grey]],pan:.5,pt:'C',v:.58,l:.3,r:.34,db:'-10.2',cpu:'0.9'},
+ {name:'Reverb',icon:'fx',type:'Reverb',c:C.teal,knobs:[{v:.7,label:'Size'},{v:.5,label:'Damp'},{v:.25,label:'Mix'}],to:[['Main out','-5.0',C.grey,'GL']],pan:.5,pt:'C',v:.6,l:.32,r:.3,db:'-9.4',cpu:'4.2'},
+];
+const strips=`<div class="sgroup" style="--c:${C.orange}">${S.slice(0,4).map(strip).join('')}</div>${S.slice(4).map(strip).join('')}`;
+const master=strip({w:132,icon:'out',name:'Main out',type:'Scarlett 4i4 - Out 1+2',c:C.grey,knobs:[{v:.5,label:'Width'},{v:.8,label:'Limit'},{v:.0,label:'Dim'}],to:[['Sound card','Out 1+2',C.grey]],pan:.5,pt:'C',v:.8,l:.84,r:.8,db:'-3.1',cpu:'0.1'});
+const viz=`<div class="viz">
+ <div class="vcard"><span class="cap">Loudness<span>target: streaming, -14 LUFS</span></span>
+   <div class="row" style="align-items:baseline;gap:6px"><span class="big">-14.2</span><span class="dim">LUFS integrated</span><span class="grow"></span>${chip('on target','','blue')}</div>
+   ${lufsBar('Momentary',-11.5,-14)}${lufsBar('Short term',-12.8,-14)}${lufsBar('Integrated',-14.2,-14)}
+   <div class="row" style="gap:8px"><span class="dim">True peak</span><b class="mono">-1.0 dBTP</b><span class="grow"></span><span class="dim">Range</span><b class="mono">6.4 LU</b></div></div>
+ <div class="vcard"><span class="cap">Spectrum<span>Main out</span></span>${spectrum(264,150,7)}<div class="row mono dim" style="justify-content:space-between;font-size:9px"><span>20</span><span>100</span><span>500</span><span>1k</span><span>5k</span><span>20k Hz</span></div></div>
+ <div class="vcard"><span class="cap">Stereo / phase<span>correlation +0.72</span></span><div class="row" style="gap:10px;align-items:stretch">${gonio(150,5)}<div class="col grow" style="gap:6px;justify-content:center">
+   <span class="dim" style="white-space:nowrap;font-size:11px">Mono compatible</span><span style="position:relative;display:block">${hbar(0,'plain')}<span style="position:absolute;left:50%;top:-2px;bottom:-2px;border-left:1px solid var(--ink4)"></span><span style="position:absolute;left:86%;top:-3px;width:5px;height:12px;border-radius:2px;background:var(--ok);margin-left:-2px"></span></span>
+   <div class="row mono dim" style="justify-content:space-between;font-size:9px"><span>-1</span><span>0</span><span>+1</span></div>
+   <span class="dim" style="margin-top:4px">Width</span>${hbar(.46,'plain')}</div></div></div>
+ <div class="vcard"><span class="cap">Scope<span>20 ms</span></span>${scope(264,72,11)}</div>
+ <div class="vcard"><span class="cap">Level<span>peak hold 2 s</span></span><div class="defs" style="grid-template-columns:auto 1fr auto;gap:6px 10px"><span class="dim">Peak L</span>${hbar(.84)}<b class="mono">-3.1 dB</b><span class="dim">Peak R</span>${hbar(.8)}<b class="mono">-3.4 dB</b><span class="dim">RMS</span>${hbar(.52,'plain')}<b class="mono">-15.2 dB</b></div></div>
+ <div class="vcard" style="flex-direction:row;align-items:center;gap:10px"><span class="lamp"></span><div class="grow"><b>No clipping</b><div class="note">0 clips since play started at 16:38</div></div><span class="btn sm">Reset</span></div>
+</div>`;
+app({ws:'modules',project:'Low Tide',title:'A13 Mixer view',
+ t:{playing:true,pos:'35.2.3',time:'1:06.4',bpm:'124.00',chord:'G',cpu:19,head:.24,mL:.84,mR:.8,db:'-3.1',mode:'Song'},
+ body:`<div class="wbar"><span class="ttl">Module editor</span>${seg(['Graph','Mixer'],1)}<span class="sep"></span><span class="dim">Show</span><span class="row" style="gap:6px">${cb(1)}Sources ${cb(1)}Effects ${cb(1)}Sinks ${cb(0)}Modulators</span><span class="sep"></span><span class="btn sm on">${icon('group',12)}Open groups</span><span class="btn sm">${icon('eye',12)}Key controls</span><span class="grow"></span><span class="dim">13 strips - same modules as the graph, drawn as a mixing desk</span><span class="sep"></span>${seg(['Narrow','Wide'],1)}</div>
+ <div class="wbody"><div class="mx"><div class="mx-strips">${strips}</div><div class="mx-master">${master}${viz}</div></div></div>${tooltip(924,228,'Link Pad -> Reverb: -8.0 dB, pan C, gate off, limiter off. This changes the link only, not the Pad fader','')}${cursor(906,206)}`,
+ help:{ctx:'Mixer view - Bass',keys:[['Left / Right','next strip'],['Up / Down','fader'],['Shift+drag','fine'],['Double-click','type a value in dB'],['M / S / B','mute, solo, bypass'],['Enter','open pattern'],['F2','back to the graph']],tip:'Each link has its own volume and pan. G, L, C: its gate, limiter or compressor is on.'},
+ status:{msg:'Vox muted',undo:'Mute Vox',midiOn:true}
+});
+</script></body></html>

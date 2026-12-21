@@ -1,0 +1,88 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="song.css"><script src="ui.js"></script><script src="song.js"></script>
+<style>
+.scrim{background:rgba(28,36,46,.5)}
+.hm{display:grid;grid-template-columns:500px minmax(0,1fr)}
+.hm>div{padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-height:0}
+.hm>div+div{border-left:1px solid var(--m4);background:var(--m0)}
+.hl{display:flex;flex-direction:column;background:var(--well);border:1px solid var(--m4);border-radius:8px;box-shadow:inset 0 1px 3px var(--lo);padding:5px}
+.hl .day{padding:7px 8px 3px}
+.hl .st{display:flex;align-items:center;gap:8px;height:24px;padding:0 8px;border-radius:5px;white-space:nowrap}
+.hl .st .tm{width:38px;font:300 10.5px var(--mono);color:var(--ink3);flex:none}
+.hl .st.now{background:var(--accent2);font-weight:500}
+.hl .st.redo{color:var(--ink4)}
+.hl .st.gone{color:var(--ink4);text-decoration:line-through;text-decoration-color:var(--rec)}
+.hl .more{display:flex;align-items:center;gap:8px;height:24px;padding:0 8px 0 54px;color:var(--ink3);font-size:11px;white-space:nowrap}
+.hl .more.gone{text-decoration:line-through;text-decoration-color:var(--rec)}
+.hl .more span:last-child,.hl .st span:last-child{margin-left:auto}
+.hl .snap{display:flex;align-items:center;gap:8px;height:30px;margin:3px 0;padding:0 8px;border-radius:6px;border:1px solid var(--m4);background:var(--m0);box-shadow:inset 0 1px 0 var(--hi),0 1px 1px var(--lo);white-space:nowrap}
+.hl .snap .fl{width:16px;height:16px;border-radius:4px;display:grid;place-items:center;background:var(--sel);color:#fff;flex:none}
+.hl .snap.on{border-color:var(--sel);box-shadow:0 0 0 2px var(--sel2)}
+.hl .snap small{margin-left:auto;font:300 10.5px var(--mono);color:var(--ink3)}
+.hl .cut{display:flex;align-items:center;gap:8px;height:20px;color:var(--rec);font:500 9.5px Montserrat;letter-spacing:.06em;text-transform:uppercase}
+.hl .cut::before,.hl .cut::after{content:"";flex:1;border-top:1.5px dashed var(--rec)}
+.dr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 14px;align-items:center}
+.dr .mono{text-align:right}
+.est{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.est div{padding:8px 10px;border-radius:7px;background:var(--well);border:1px solid var(--line2)}
+.est b{display:block;font:500 15px/1.2 var(--mono)}
+</style></head><body><script>
+const A=lowTide({sel:false});
+const st=(t,d,cls,x)=>`<div class="st ${cls||''}"><span class="tm">${t}</span>${cls==='now'?icon('chevR',11):''}<span>${d}</span><span class="dim">${x||''}</span></div>`;
+const snap=(n,when,size,on)=>`<div class="snap ${on?'on':''}"><span class="fl">${icon('star',10)}</span><b style="font-weight:500">${n}</b><span class="dim">snapshot</span><small>${when} - ${size}</small></div>`;
+const more=(t,x,cls)=>`<div class="more ${cls||''}"><span>${t}</span><span class="mono">${x}</span></div>`;
+const list=`<div class="hl">
+  <span class="cap day">Today - 3 December</span>
+  ${st('16:54','Trim block Verse #1','redo','redo')}
+  ${st('16:52','Move block Verse #1','now','you are here')}
+  ${st('16:51','Add key change: B minor at bar 53, chords moved too')}
+  ${st('16:49','New variation: Verse #2 (6 overwrites, 4 left out)')}
+  ${st('16:47','Set block display: Name')}
+  ${snap('Before the key change','today 16:45','0.4 MB')}
+  ${st('16:31','Went back to snapshot "Rough mix"','','a step like any other')}
+  ${more('38 more steps today','1.1 MB')}
+  <span class="cap day">24 November</span>
+  ${snap('Rough mix','24 Nov 21:14','2.1 MB',1)}
+  <div class="cut">history before this point would be dropped</div>
+  ${more('412 steps - 13 to 24 Nov','3.2 MB + 21 MB samples','gone')}
+  ${snap('Before I changed the chorus','12 Nov 19:02','61 MB')}
+  ${more('1 162 steps - 28 Oct to 12 Nov','5.8 MB + 36 MB samples','gone')}
+  ${snap('First arrangement','2 Nov 22:40','18 MB')}
+  ${st('28 Oct','Project created from template "Starter kit"','gone')}
+</div>`;
+const modal=`<div class="scrim"></div><div class="modal" style="width:1180px">
+ <div class="mhead">${icon('undo',16)}Project history<span class="dim" style="font-weight:300;font-size:12px">Low Tide - undo steps and snapshots are saved in the project</span><span class="grow"></span>${chip('History: 148 MB of a 171 MB project')}<span class="btn sm sq ghost">${icon('x',13)}</span></div>
+ <div class="hm"><div>
+  <div class="row"><span class="cap">Every step, newest first</span><span class="grow"></span>${field('<span class="dim">Search history</span>',{icon:'search',w:170})}<span class="btn sm">${icon('plus',11)}Snapshot here...</span></div>
+  ${list}
+  <div class="dim" style="font-size:10.5px;line-height:1.45">Click a step to go to it. Going back to a snapshot is a step too: it can be undone, and nothing made after the snapshot is lost.</div>
+ </div><div>
+  <div class="row" style="gap:10px"><span style="width:22px;height:22px;border-radius:6px;display:grid;place-items:center;background:var(--sel);color:#fff">${icon('star',12)}</span>${field('Rough mix',{w:230,style:'height:28px;font-weight:500'})}<span class="dim" style="white-space:nowrap">24 Nov, 21:14 - 2.1 MB</span><span class="grow"></span><span class="btn">${icon('undo',12)}Go back to this snapshot</span><span class="btn">${icon('trash',12)}Delete snapshot...</span></div>
+  <div class="card" style="border-color:var(--warn);background:color-mix(in srgb,var(--warn2) 60%,var(--m0));display:flex;flex-direction:column;gap:9px">
+   <h3 style="margin:0;color:var(--warn)">${icon('warn',15)}Drop all history before "Rough mix"</h3>
+   <div>Undo will then step back only as far as Rough mix. <b style="font-weight:500">This cannot be undone.</b></div>
+   <span class="cap">What goes</span>
+   <div class="dr"><span>1 574 undo steps from before 24 November</span><span class="mono">9 MB</span>
+    <span>Samples kept only so those steps could be undone <span class="dim">- 2 deleted takes, 5 earlier versions of edited samples</span></span><span class="mono">57 MB</span></div>
+   <span class="cap">What stays</span>
+   <div class="dr"><span>Everything from Rough mix onwards <span class="dim">- 44 steps, 2 snapshots</span></span><span class="mono">3 MB</span>
+    <span class="row">${cb(1)}Keep snapshot <b style="font-weight:500">Before I changed the chorus</b> <span class="dim">- with the 3 vocal takes it needs</span></span><span class="mono">61 MB</span>
+    <span class="row">${cb(1)}Keep snapshot <b style="font-weight:500">First arrangement</b></span><span class="mono">18 MB</span></div>
+   <div class="dim" style="font-size:10.5px">Older snapshots are kept unless you untick them. Each can still be gone back to as a whole, but the steps between them are gone.</div>
+   <div class="est"><div><span class="cap">Frees</span><b>66 MB</b><span class="dim">145 MB with both unticked</span></div><div><span class="cap">History after</span><b>82 MB</b><span class="dim">was 148 MB</span></div><div><span class="cap">Project after</span><b>105 MB</b><span class="dim">was 171 MB</span></div></div>
+   <div class="row"><span class="dim grow">History is never dropped automatically.</span><span class="btn red">Drop 1 574 steps...</span></div></div>
+  <div class="card" style="display:flex;flex-direction:column;gap:7px">
+   <h3 style="margin:0">${icon('save',15)}Save a copy without history</h3>
+   <div class="dim">For sharing. The history holds things that were deleted, so leave it out of a copy you give away. This project is left alone.</div>
+   <div class="row" style="gap:14px"><span class="row">${cb(1)}Include the 4 snapshots</span><span class="dim">copy: 104 MB - 23 MB without snapshots</span><span class="grow"></span><span class="btn">Save a copy...</span></div></div>
+ </div></div>
+ <div class="mfoot"><span class="dim">Saving stays quick however long the history is. Autosave and crash recovery keep the history too.</span><span class="grow"></span><span class="btn lg">Close ${kbd('Esc')}</span></div>
+</div>`;
+app({ws:'song',project:'Low Tide',title:'C06',
+ t:{playing:false,pos:'9.1.1',time:'0:15.5',bpm:'124.00',chord:'Am',cpu:6,head:.08,mL:0,mR:0,mode:'Song'},
+ body:songBar({zoom:'64 bars',right:`<span class="dim">10 lanes - 59 blocks - 16 patterns</span>`})+
+ `<div class="wbody">${timeline({bar:A.bar,rows:A.rows,foot:A.foot,phead:9,fillh:`<span class="btn sm ghost" style="margin:0 auto">${icon('plus',12)}Add lane</span>`})}</div>`,
+ overlay:modal,
+ help:{ctx:'Project history',keys:[['Up / Down','move through the steps'],['Enter','go to this step'],['Ctrl+Z / Ctrl+Shift+Z','undo / redo'],['S','snapshot here'],['Del','delete snapshot'],['Esc','close']],tip:'Close the project, open it next week, and undo still works from where you left it.'},
+ status:{msg:'History: 1 618 steps, 4 snapshots, 148 MB',saved:'Autosaved 2 min ago',undo:'Move block Verse #1'}
+});
+</script></body></html>

@@ -1,0 +1,78 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="ctl.css"><script src="ui.js"></script><script src="ctl.js"></script></head><body><script>
+const tp=(on,n,v,x)=>`<div class="tp ${on?'on':'off'}">${cb(on)}<span>${n}</span>${x||''}<span class="tv">${v}</span></div>`;
+const th=(n,c,t)=>`<div class="tph" style="--c:${c}"><i></i>${n}<span>${t}</span></div>`;
+const lfo=`<span class="chip c" style="--c:${C.pink};height:15px;padding:0 5px;font-size:9.5px">LFO 1</span>`;
+const left=`<div class="side" style="width:250px"><div class="shead"><h4>Tagged parameters</h4><span class="grow"></span><span class="chip">19 of 26 placed</span></div>
+ <div class="sbody" style="gap:6px">${field('<span class="dim">Filter parameters</span>',{icon:'search',style:'width:100%;height:26px'})}
+ <div class="dim" style="font-size:10.5px;line-height:1.35">Drag a parameter onto the desk to make a controller. Tag more with right-click > Add to controller editor.</div>
+ <div class="well grow" style="padding:4px 5px;overflow:hidden">
+  ${th('Drums',C.orange,'group')}${tp(1,'Level','-2.5 dB')}${tp(1,'Kick mute','off')}${tp(0,'Kick punch','70 %')}${tp(0,'Hats decay','120 ms')}
+  ${th('Break',C.brown,'Beat slicer')}${tp(1,'Stutter (beat repeat)','1/8')}
+  ${th('Bass',C.blue,'Simple synth')}${tp(1,'Level','-4.0 dB')}${tp(1,'Filter cutoff','420 Hz')}${tp(1,'Glide','40 ms')}
+  ${th('Pad',C.violet,'Simple synth')}${tp(1,'Level','-7.5 dB')}${tp(1,'Filter cutoff','1.8 kHz',lfo)}${tp(0,'Attack','350 ms')}
+  ${th('Lead',C.green,'Simple synth')}${tp(1,'Level','-9.0 dB')}${tp(0,'Arp rate','1/16')}
+  ${th('Vox',C.pink,'Long file player')}${tp(1,'Level','-5.5 dB')}
+  ${th('Echo',C.teal,'Echo / delay')}${tp(1,'Time','3/16')}${tp(1,'Feedback','45 %')}${tp(0,'Mix','30 %')}
+  ${th('Reverb',C.teal,'Reverb')}${tp(1,'Mix','25 %')}${tp(1,'Size','3.2 s')}
+  ${th('Main out',C.grey,'Sound card output')}${tp(1,'Level','-3.1 dB')}${tp(1,'Tape stop','off')}
+ </div></div></div>`;
+const T=C.teal;
+const desk=`
+ ${divider(20,14,566,'Levels')}
+ ${cSlider({x:20,y:44,w:86,h:330,label:'Drums',c:C.orange,v:.74,l:.72,r:.68,text:'-2.5 dB',midi:'CC 1'})}
+ ${cSlider({x:114,y:44,w:86,h:330,label:'Bass',c:C.blue,v:.68,l:.66,r:.66,text:'-4.0 dB',midi:'CC 2'})}
+ ${cSlider({x:208,y:44,w:86,h:330,label:'Pad',c:C.violet,v:.55,l:.48,r:.52,text:'-7.5 dB',midi:'CC 3',touch:true})}
+ ${cSlider({x:302,y:44,w:86,h:330,label:'Lead',c:C.green,v:.5,l:.36,r:.4,text:'-9.0 dB',midi:'CC 4'})}
+ ${cSlider({x:396,y:44,w:86,h:330,label:'Vox',c:C.pink,v:.62,l:.3,r:.28,text:'-5.5 dB',midi:'CC 5'})}
+ ${cMeter({x:490,y:44,w:96,h:330,label:'Main out',c:C.grey,l:.8,r:.77,text:'-3.1 dB'})}
+ ${divider(610,14,352,'Tone')}
+ ${cKnob({x:610,y:44,w:112,h:161,label:'Pad cutoff',c:C.violet,v:.52,mod:[.3,.76,.63],text:'1.8 kHz',midi:'CC 16'})}
+ ${cKnob({x:730,y:44,w:112,h:161,label:'Bass cutoff',c:C.blue,v:.35,text:'420 Hz',midi:'CC 17'})}
+ ${cKnob({x:850,y:44,w:112,h:161,label:'Bass glide',c:C.blue,v:.2,text:'40 ms',midi:'CC 18'})}
+ ${cKnob({x:610,y:213,w:112,h:161,label:'Echo time',c:T,v:.375,text:'3/16 beat',midi:'CC 19'})}
+ ${cKnob({x:730,y:213,w:112,h:161,label:'Echo fback',c:T,v:.45,text:'45 %',midi:'CC 22'})}
+ ${cKnob({x:850,y:213,w:112,h:161,label:'Reverb size',c:T,v:.7,text:'3.2 s',midi:'CC 23'})}
+ ${divider(990,14,368,'Space')}
+ ${ctl({x:990,y:44,w:368,h:330,label:'Space',c:T,sel:true,midi:'CC 20 / 21',hx:'<span class="dim" style="font-size:10.5px">viewport</span>'},xy({w:348,h:286,px:.62,py:.44,c:T,touch:true,trail:'M22 82C30 78,36 70,44 66S54 62,58 58S60 56,62 56',corners:{tl:['Reverb','Reverb mix 60 %'],tr:['Wash','Reverb 60 % + Echo 85 %'],bl:['Dry','Reverb 5 % - Echo 0 %'],br:['Echo','Echo fback 85 %']}}))}
+ ${divider(20,392,420,'Blend')}
+ ${ctl({x:20,y:422,w:420,h:132,label:'Pad <-> Lead',c:C.violet,midi:'CC 8',hx:'<span class="dim" style="font-size:10.5px">cross-fader</span>'},xfade(.36,C.violet,C.green)+`<div class="row" style="align-self:stretch;white-space:nowrap">${chip('Pad level 0 dB',C.violet)}<span class="grow" style="text-align:center" ><span class="mono">64 : 36</span></span>${chip('Lead level 0 dB',C.green)}</div>`)}
+ ${ctl({x:20,y:566,w:420,h:178,label:'Snapshots',c:C.grey,hx:`<span class="grow"></span><span class="dim">Fade</span>${field('2 bars',{dd:1,w:78})}`},`<div class="row" style="gap:8px;align-self:stretch;flex:1;align-items:stretch">${pbtn({t:'1',sub:'Verse mix',c:C.blue,style:'flex:1'})}${pbtn({t:'2',sub:'Build',c:C.blue,style:'flex:1'})}${pbtn({t:'3',sub:'Chorus wide',on:true,c:C.blue,style:'flex:1'})}${pbtn({t:'4',sub:'Outro',c:C.blue,style:'flex:1'})}</div><span class="csub">Jumps or fades every controller in this view. Shift+click saves.</span>`)}
+ ${divider(460,392,300,'Section')}
+ ${ctl({x:460,y:422,w:300,h:322,label:'Song section',c:C.orange,midi:'CC 30',hx:'<span class="dim" style="font-size:10.5px">3-way switch</span>'},`<div class="row" style="gap:10px;align-self:stretch;flex:1;align-items:stretch;padding-top:4px">${lever(2,3,270,C.orange)}<div class="col grow" style="gap:6px"><div class="spos"><b>Verse</b><span>Drums -2.5 dB - Pad -12 dB<br>Echo fback 30 %</span></div><div class="spos"><b>Break</b><span>Kick muted - Pad 0 dB<br>Reverb mix 45 %</span></div><div class="spos on"><b>Chorus</b><span>Drums 0 dB - Lead -3 dB<br>Echo fback 55 % - Reverb 25 %</span></div></div></div>`)}
+ ${divider(780,392,290,'Perform')}
+ ${ctl({x:780,y:422,w:140,h:155,label:'Fill',c:C.orange,midi:'Pad 1'},pbtn({t:'Fill',sub:'held - "Fill" notes play',on:true,c:C.orange,style:'align-self:stretch;flex:1'}))}
+ ${ctl({x:930,y:422,w:140,h:155,label:'Stutter',c:C.brown,midi:'Pad 2'},pbtn({t:'Stutter',sub:'hold - 1/8',c:C.brown,style:'align-self:stretch;flex:1'}))}
+ ${ctl({x:780,y:589,w:140,h:155,label:'Tape stop',c:C.grey,midi:'Pad 3'},pbtn({t:'Tape stop',sub:'toggle',c:C.grey,style:'align-self:stretch;flex:1'}))}
+ ${ctl({x:930,y:589,w:140,h:155,label:'Kick mute',c:C.orange,midi:'Pad 4'},pbtn({t:'Kick mute',sub:'toggle',c:C.orange,style:'align-self:stretch;flex:1'}))}
+ ${divider(1090,392,268,'Tempo')}
+ ${ctl({x:1090,y:422,w:268,h:322,label:'Tempo',c:C.grey,midi:'CC 14',bstyle:'gap:12px'},`<div class="bpm"><small>Song tempo</small><b>124.00<i>BPM</i></b></div><div class="row" style="gap:6px;align-self:stretch"><span class="btn lg grow">Tap</span><span class="btn lg" style="padding:0 10px">${icon('minus',13)}Nudge</span><span class="btn lg" style="padding:0 10px">${icon('plus',13)}Nudge</span></div>${knob({size:96,v:.457,color:C.grey})}<span class="csub">Knob range 60 - 200 BPM</span>`)}
+ ${cursor(846,520,'hand')}`;
+const curve=(d,c,t)=>`<svg viewBox="0 0 100 20" preserveAspectRatio="none"><path d="${d}" fill="none" stroke="${c}" stroke-width="1.8" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>${t||''}</svg>`;
+const rec=`<div class="recstrip"><div class="rh"><span class="led rec"></span><b>Recording moves</b><span class="dim">into lane</span>${chip('Controllers: Mix',C.grey)}<span class="dim">in the song editor - one column per controller - Touch mode only writes while a controller is held</span><span class="grow"></span><span class="mono dim">bars 33 - 40</span><span class="btn sm">Show in song editor</span></div>
+ <div style="position:relative">
+ <div class="rlane" style="--c:${T}"><span class="rl">Space X</span><span class="rg">${curve('M0 14L12 14L18 12L26 9L34 8L44 6L53 5',T)}</span></div>
+ <div class="rlane" style="--c:${T}"><span class="rl">Space Y</span><span class="rg">${curve('M0 16L12 16L20 13L28 12L38 10L46 9L53 9',T)}</span></div>
+ <div class="rlane" style="--c:${C.violet}"><span class="rl">Pad level</span><span class="rg">${curve('M0 6L30 6L36 8L42 10L48 11L53 11',C.violet)}</span></div>
+ <div class="rlane" style="--c:${C.orange};border-bottom:0"><span class="rl">Fill</span><span class="rg">${curve('M0 17L23.5 17L23.5 4L25 4L25 17L48.5 17L48.5 4L53 4',C.orange)}</span></div>
+ <span style="position:absolute;top:0;bottom:0;left:calc(150px + (100% - 150px)*.53);border-left:2px solid var(--accent)"></span></div></div>`;
+const kv=(a,b)=>`<div class="kv"><span>${a}</span>${b}</div>`;
+const corner=(n,p1,v1,p2,v2)=>`<div class="corner"><b style="font-size:11.5px">${n}</b>${kv(p1,field(v1,{w:70,mono:1}))}${kv(p2,field(v2,{w:70,mono:1}))}</div>`;
+const crv=(d)=>`<svg class="crv" viewBox="0 0 34 20"><path d="${d}" fill="none" stroke="var(--sel)" stroke-width="1.6"/></svg>`;
+const right=`<div class="side r" style="width:292px"><div class="shead"><h4>Controller</h4><span class="grow"></span>${chip('Viewport (X/Y pad)',T)}</div>
+ <div class="sbody" style="gap:9px">
+ <div class="sec"><span class="cap">General</span>${kv('Name',field('Space',{w:150}))}${kv('Colour',`<span class="swc">${[C.red,C.orange,C.yellow,C.green,C.teal,C.blue,C.violet,C.pink].map(c=>`<i class="${c===T?'on':''}" style="--c:${c}"></i>`).join('')}</span>`)}${kv('Size',`<span class="row" style="gap:5px">${field('368',{w:58,mono:1})}<span class="dim">x</span>${field('330',{w:58,mono:1})}</span>`)}</div>
+ <div class="sec"><span class="cap">Corners - the dot blends between them</span>
+  <div style="display:grid;grid-template-columns:1fr;gap:5px">${corner('Top left - Reverb','Reverb mix','60 %','Echo feedback','0 %')}${corner('Top right - Wash','Reverb mix','60 %','Echo feedback','85 %')}${corner('Bottom left - Dry','Reverb mix','5 %','Echo feedback','0 %')}${corner('Bottom right - Echo','Reverb mix','5 %','Echo feedback','85 %')}</div>
+  <span class="btn sm" style="align-self:flex-start">${icon('plus',11)}Add parameter to a corner</span></div>
+ <div class="sec"><span class="cap">Axes</span>${kv('X axis curve',`<span class="row" style="gap:6px">${crv('M2 18L32 2')}${field('Linear',{dd:1,w:96})}</span>`)}${kv('Y axis curve',`<span class="row" style="gap:6px">${crv('M2 18C16 17,28 12,32 2')}${field('Slow start',{dd:1,w:96})}</span>`)}</div>
+ <div class="sec"><span class="cap">MIDI</span>${kv('X axis',`<span class="row" style="gap:6px"><span class="mono">CC 20 - ch 1</span><span class="btn sm">Learn</span></span>`)}${kv('Y axis',`<span class="row" style="gap:6px"><span class="mono">CC 21 - ch 1</span><span class="btn sm">Learn</span></span>`)}${kv('Soft takeover',sw(true))}${kv('Send values back to hardware',sw(true))}</div>
+ <div class="sec"><span class="cap">Recording</span>${kv('When recording moves',field('Touch',{dd:1,w:110}))}</div>
+ </div></div>`;
+app({ws:'controllers',project:'Low Tide',title:'A14',
+ t:{playing:true,rec:true,pos:'37.2.1',time:'1:10.2',bpm:'124.00',chord:'F',cpu:31,head:.28,mL:.8,mR:.77,db:'-3.1',mode:'Song',loop:true},
+ body:`<div class="wbar"><span class="ttl">Controller editor</span>${viewTabs(['Mix','Build-up'],0)}<span class="sep"></span><span class="btn sm on">${icon('grid',12)}Edit layout ${kbd('E')}</span><span class="chip">${icon('magnet',10)}Snap 20 px</span><span class="btn sm">${icon('midi',12)}MIDI learn ${kbd('L')}</span><span class="sep"></span><span class="btn sm red">${icon('rec',11)}Recording moves</span>${seg(['Overwrite','Add','Touch'],2)}<span class="grow"></span><span class="chip"><span class="led on"></span>nanoKONTROL-style desk - setup "Studio desk"</span><span class="sep"></span><span class="btn sm">${icon('expand',12)}Performance mode ${kbd('F12')}</span></div>
+ <div class="wbody">${left}<div style="flex:1;min-width:0;display:flex;flex-direction:column"><div class="desk metal edit">${desk}</div>${rec}</div>${right}</div>`,
+ help:{ctx:'Controller editor - layout edit, viewport selected',keys:[['Drag','move'],['Drag handle','resize'],['Ctrl+D','duplicate'],['L','MIDI learn'],['R','record moves'],['1 - 9','switch view'],['F12','performance mode']],tip:'Viewport corners each hold parameter values. The dot blends between them.'},
+ status:{kind:'rec',msg:'Recording controller moves into "Controllers: Mix" (Touch) - bar 37',undo:'Resize controller',midi:'Studio desk',midiOn:true}
+});
+</script></body></html>

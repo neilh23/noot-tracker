@@ -1,0 +1,18 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="song.css"><script src="ui.js"></script><script src="song.js"></script></head><body><script>
+// Full-screen editing (F11): only the editing area is left. Toolbars, side panels, help, status and the transport bar are hidden.
+// With the room, every lane here shows more than its name.
+const A=lowTide({playing:true,lane:{
+ 'Drums':{h:112},
+ 'Break':{disp:'activity',h:62},
+ 'Bass':{disp:'contour',h:92},
+ 'Pad':{disp:'roll',h:104},
+ 'Lead':{disp:'roll',h:104},
+ 'Perc':{disp:'rhythm',h:62},
+ 'Vox':{h:118},'LFO 1':{h:78},'Controllers: Mix':{h:84}}});
+const hint=`<div class="fsbar" style="left:236px;transform:none;bottom:46px">${icon('expand',13)}<b>Full-screen editing</b>${kbd('F11')}or${kbd('Esc')}to go back<span style="opacity:.5">|</span>${kbd('Space')}play / stop${kbd('Ctrl+K')}command search${kbd('F1 - F5')}workspace</div>`;
+const warn=`<div class="fsbar warn" style="left:auto;right:16px;transform:none;bottom:46px">${icon('warn',13)}<b>Audio dropout at bar 30</b><span>CPU 96 % for a moment - 1 dropout this session</span></div>`;
+app({full:true,title:'C05',
+ body:`<div class="wbody">${timeline({bar:A.bar,rows:A.rows,foot:A.foot,phead:31.5,loop:[29,37],
+   fillh:`<span class="btn sm ghost" style="margin:0 auto">${icon('plus',12)}Add lane</span>`,
+   extra:hint+warn})}</div>`});
+</script></body></html>

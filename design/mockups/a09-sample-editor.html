@@ -1,0 +1,47 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="misc.css"><script src="ui.js"></script><script src="misc.js"></script></head><body><script>
+// graph strip: the canvas stays where it was, panned to the module whose full view is open
+const mods=[
+ {id:'break',x:96,y:34,name:'Break',type:'source',sub:'Beat slicer',c:C.brown,sel:true,lvl:.55,cpu:'1.1',knobs:[{v:.5,label:'Pitch',bi:1},{v:.35,label:'Stutter'},{v:.7,label:'Gate'}]},
+ {id:'echo',x:700,y:-72,name:'Echo',type:'effect',sub:'Echo / delay',c:C.teal,lvl:.3,cpu:'0.9',knobs:[{v:.375,label:'Time'},{v:.45,label:'Fback'},{v:.3,label:'Mix'}]},
+ {id:'out',x:1300,y:24,name:'Main out',type:'sink',sub:'Scarlett 4i4 - Out 1+2',c:C.grey,lvl:.74,cpu:'0.1',w:190,h:120,inY:60,body:`<div class="row" style="gap:10px">${vu2(.74,.7,50,7)}<div class="col" style="gap:2px"><span class="cap">Peak</span><b class="mono">-3.1 dB</b><span class="cap">Loudness</span><b class="mono">-14.2 LUFS</b></div></div>`},
+];
+const mm=[[60,40,C.orange],[60,170,C.orange],[60,300,C.yellow],[60,560,C.brown],[60,690,C.blue],[60,820,C.violet],[60,950,C.green],[360,170,C.orange],[400,690,C.blue],[700,454,C.teal],[700,860,C.teal],[1300,540,C.grey]].map(m=>({x:m[0],y:m[1],c:m[2]}));
+const gs=`<div class="gstrip" style="height:168px">${graph({mods,links:[{a:'break',b:'out',label:'-6.0 dB'},{a:'break',b:'echo',label:'-12 dB'},{a:'echo',b:'out'}],extra:minimap(mm,[8,51,164,15])})}</div>`;
+
+const NOTES=['C-3','C#3','D-3','D#3','E-3','F-3','F#3','G-3','G#3','A-3','A#3','B-3','C-4','C#4','D-4','D#4'];
+const pads=`<div class="pads">${BREAK.map((b,i)=>`<div class="pad ${i===6?'on rev':''} ${i===2?'hit':''}"><span class="pt">${i+1}<span>${NOTES[i]}</span></span>${wave(20+i,56,22,'drum',`color-mix(in srgb,${C.brown} 60%,var(--ink))`,1)}</div>`).join('')}</div>`;
+const cmd=(c,t)=>`<div class="row" style="gap:10px;min-height:21px"><span class="mono" style="color:#b0500f;width:34px">${c}</span><span class="dim" style="color:var(--ink2)">${t}</span></div>`;
+const left=`<div class="dcol" style="width:306px;flex:none">
+  <h4>Slices <span class="dim">16 slices, played as notes</span><span class="grow"></span><span class="btn sm">${icon('play',9)}Audition</span></h4>${pads}
+  <div class="col" style="gap:3px">
+   <div class="kv"><span>Slice by</span>${seg(['Drum hits','Grid','By hand'],0)}</div>
+   <div class="kv"><span>First slice plays on</span>${field('C-3',{w:74,mono:1,dd:1})}</div>
+   <div class="kv"><span>Each note plays</span>${seg(['One shot','While held'],0)}</div>
+   <div class="kv"><span>Stretch slices to the song tempo</span>${sw(true)}</div>
+   <div class="kv"><span>A new slice cuts the last one</span>${sw(true)}</div></div>
+  <div class="sec" style="gap:2px"><span class="cap">Per-note effects in the pattern editor</span>
+   ${cmd('S0x','Stutter: retrigger the slice x times in the row')}${cmd('E0x','Repeat the slice x times, then stop')}${cmd('R00','Reverse: play the slice backwards')}${cmd('Oxx','Offset: start partway into the slice')}</div>
+  <span class="grow"></span>
+  <div class="row" style="gap:6px"><span class="btn sm grow">${icon('note',11)}Pattern from slices</span><span class="btn sm grow">To sample player</span></div></div>`;
+const ed=sampleEditor({w:1284,ch:240,c:C.brown,name:'Dusty_break_124.wav',sub:'slot A-01',seed:41,path:breakPath,beats:8,secs:'3.871 s',
+  slices:BREAK.map(b=>b[0]/32),selSlice:6,sel:[4/32,7/32],loop:[0,1],xf:34,play:.166,zc:[7/32,'Selection end snapped to a zero crossing',424],found:'16 found',tool:0,
+  info:['44.1 kHz','16 bit','stereo','3.871 s (2 bars)','Tempo guessed: 124.0 BPM','Root note: none (drums)','Selection: 1.2.1 to 1.2.4, 0.363 s','6 edits, all can be undone']});
+const env=`<svg width="278" height="56" viewBox="0 0 278 56" style="display:block"><rect width="278" height="56" rx="6" fill="var(--well)" stroke="var(--line2)"/><path d="M6 50L22 8L74 14C120 20 150 44 272 50" fill="none" stroke="${C.brown}" stroke-width="2"/><path d="M6 50L22 8L74 14C120 20 150 44 272 50Z" fill="${C.brown}" opacity=".12"/><circle cx="22" cy="8" r="3.500" fill="var(--m0)" stroke="${C.brown}" stroke-width="1.500"/><circle cx="74" cy="14" r="3.500" fill="var(--m0)" stroke="${C.brown}" stroke-width="1.500"/></svg>`;
+const right=`<div class="dcol" style="width:304px;flex:none">
+  <h4>Slice 7 ${chip('F#3',C.brown)}<span class="grow"></span><span class="btn sm sq">${icon('chevL',11)}</span><span class="btn sm sq">${icon('chevR',11)}</span></h4>
+  <div class="col" style="gap:3px"><div class="kv"><span>Starts at</span><span class="mono">1.4.1 <span class="dim">1.452 s</span></span></div><div class="kv"><span>Length</span><span class="mono">0.242 s <span class="dim">1/8 note</span></span></div></div>
+  <div class="row" style="justify-content:space-between">${knob({v:.62,size:34,label:'Gain',text:'-2.0 dB',color:C.brown,tag:1})}${knob({v:.5,size:34,bi:1,label:'Pitch',text:'0 st',color:C.brown})}${knob({v:.4,size:34,bi:1,label:'Pan',text:'L 12',color:C.brown})}${knob({v:.05,size:34,label:'Attack',text:'2 ms',color:C.brown})}${knob({v:.55,size:34,label:'Decay',text:'180 ms',color:C.brown})}</div>
+  ${env}
+  <div class="col" style="gap:3px"><div class="kv"><span>Reverse this slice</span>${sw(true)}</div><div class="kv"><span>Stutter</span>${seg(['Off','1/16','1/32','1/64'],0)}</div><div class="kv"><span>Repeat</span>${field('x 1',{w:74,mono:1,dd:1})}</div><div class="kv"><span>Fade the ends, so it never clicks</span>${sw(true)}</div><div class="kv"><span>Used in patterns</span><span class="row" style="gap:4px">${chip('Break A',C.brown)}${chip('Fill',C.brown)}</span></div></div>
+  <span class="grow"></span>
+  <h4>Sample history <span class="dim">undo for this sample</span></h4>
+  ${histList([['Load Dusty_break_124.wav','16:21'],['Change rate to 44.1 kHz, 16 bit','16:21'],['Normalise to -0.3 dB','16:21'],['Trim to 2 bars','16:22'],['Find slices automatically (16)','16:22'],['Move slice 7 marker','16:23'],['Set loop points, 12 ms crossfade','16:23'],['Fade out last 40 ms','16:24']],6)}</div>`;
+app({ws:'modules',project:'Low Tide',title:'A09 Sample editor, opened from the beat slicer',
+ t:{playing:true,pos:'5.2.2',time:'0:08.4',bpm:'124.00',chord:'C',cpu:16,head:.2,mL:.72,mR:.7,db:'-3.1',mode:'Pattern',loop:true},
+ body:`<div class="wbar"><span class="ttl">Module editor</span>${seg(['Graph','Mixer'],0)}<span class="sep"></span>${crumbs(['Modules','Break (Beat slicer)','Sample editor'])}<span class="grow"></span><span class="dim">The sample editor opens inside any module that uses samples</span><span class="sep"></span><span class="btn sm sq">${icon('minus',12)}</span><span class="mono">100%</span><span class="btn sm sq">${icon('plus',12)}</span></div>
+ ${gs}<div class="dock">${dockHead({c:C.brown,name:'Break',type:'Beat slicer',preset:'Dusty 124 - chopped',extra:`<span class="sep" style="margin:10px 2px"></span><span class="cap">Loop</span>${field('Dusty_break_124.wav',{icon:'wave',w:200,dd:1})}<span class="btn sm">${icon('folder',12)}Load...</span>`})}
+ <div class="dbody">${left}<div class="dcol grow" style="align-items:center">${ed}</div>${right}</div></div>`,
+ help:{ctx:'Sample editor - selection',keys:[['Drag','select'],['Ctrl+T','trim to selection'],['Ctrl+R','reverse'],['N','normalise'],['L','loop the selection'],['M','add a slice marker'],['Z','snap to zero crossings'],['Space','play selection'],['Ctrl+Z','undo']],tip:'Same editor in every module that uses samples.'},
+ status:{msg:'Loop points set: 1.1.1 to end, 12 ms crossfade',undo:'Set loop points',midiOn:true}
+});
+</script></body></html>

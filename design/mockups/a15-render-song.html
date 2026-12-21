@@ -1,0 +1,78 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="song.css"><script src="ui.js"></script><script src="song.js"></script>
+<style>
+.rm{display:grid;grid-template-columns:1fr 1fr;gap:0}
+.rm>div{padding:16px 18px;display:flex;flex-direction:column;gap:14px}
+.rm>div+div{border-left:1px solid var(--m4);background:var(--m0)}
+.opt{display:flex;align-items:center;gap:9px;min-height:26px}
+.opt .d{margin-left:auto;color:var(--ink3);white-space:nowrap}
+.opt.on b{color:var(--ink)}
+.stem{display:flex;align-items:center;gap:8px;height:27px;padding:0 8px;border-radius:5px}
+.stem:nth-child(odd){background:var(--well2)}
+.stem .s8{width:9px;height:9px;border-radius:3px;background:var(--c);flex:none}
+.stem .f{margin-left:auto;color:var(--ink3);font-size:11px}
+.scrim{background:rgba(28,36,46,.5)}
+.est{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.est div{padding:8px 10px;border-radius:7px;background:var(--well);border:1px solid var(--line2)}
+.est b{display:block;font:500 15px/1.2 var(--mono)}
+.kv.sub{padding-left:18px;position:relative}
+.kv.sub::before{content:"";position:absolute;left:5px;top:0;height:13px;width:8px;border-left:1.5px solid var(--m5);border-bottom:1.5px solid var(--m5);border-radius:0 0 0 4px}
+</style></head><body><script>
+const A=lowTide({playing:false,sel:false});
+const rb=(on)=>`<span class="rb ${on?'on':''}"></span>`;
+const opt=(on,t,d,ctl)=>`<div class="opt ${on?'on':''}">${ctl||rb(on)}<b style="font-weight:${on?600:500}">${t}</b><span class="d">${d||''}</span></div>`;
+const stem=(on,n,c,f)=>`<div class="stem" style="--c:${c}">${cb(on)}<span class="s8"></span><span>${n}</span><span class="f">${on?f:'-'}</span></div>`;
+const modal=`<div class="scrim"></div><div class="modal" style="width:940px">
+ <div class="mhead">${icon('file',16)}Render song<span class="dim" style="font-weight:300;font-size:12px">Low Tide - 64 bars - 2:03 at 124 / 126 BPM</span><span class="grow"></span><span class="btn sm sq ghost">${icon('x',13)}</span></div>
+ <div class="rm"><div>
+  <div class="sec"><span class="cap">Range</span>
+   ${opt(true,'Whole song','bars 1 - 64 - 2:03')}
+   ${opt(false,'Selection','no blocks selected')}
+   ${opt(false,'Loop region','Chorus, bars 29 - 36 - 0:15')}</div>
+  <div class="sec"><span class="cap">Format</span>
+   <div class="kv"><span>File type</span>${seg(['.wav','.flac','.ogg'],0)}</div>
+   <div class="kv"><span>Sample rate</span>${field('48 000',{unit:'Hz',dd:1,w:120,mono:1})}</div>
+   <div class="kv"><span>Bit depth</span>${seg(['16 bit','24 bit','32 bit float'],1)}</div>
+   <div class="kv"><span>Dither <span class="dim">(for 16 and 24 bit)</span></span><span class="row">${field('Triangular',{dd:1,w:120})}${sw(true)}</span></div>
+   <div class="kv"><span>Normalise <span class="dim">(as loud as possible without clipping)</span></span><span class="row dim">off ${sw(false)}</span></div></div>
+  <div class="sec"><span class="cap">Speed</span>
+   ${opt(true,'Faster than real time','about 6x on this machine')}
+   ${opt(false,'Real time','for plugins that need it')}
+   <div class="dim" style="font-size:11px">No plugin in this song has asked for real time.</div></div>
+  <div class="sec"><span class="cap">Start and end</span>
+   <div class="kv"><span>Let effect tails ring out at the end</span><span class="row">${field('up to 8.0',{unit:'s',w:104,mono:1})}${sw(true)}</span></div>
+   <div class="kv sub"><span>With fade-out <span class="dim">(fades to silence over those 8.0 s)</span></span>${sw(true)}</div>
+   <div class="kv"><span>Trim silence from the end <span class="dim">(stems are all cut at the same point)</span></span>${sw(true)}</div>
+   <div class="kv"><span>Seamless loop <span class="dim">(mix the tail of the end into the start)</span></span><span class="row dim">off ${sw(false)}</span></div></div>
+ </div><div>
+  <div class="sec"><span class="cap">Output files</span>
+   ${opt(false,'One file','the full mix')}
+   ${opt(true,'Stems','each module or group to its own file')}
+   <div class="well" style="padding:4px;margin-top:2px">
+    ${stem(true,'Drums <span class="dim">(group)</span>',C.orange,'Low Tide - Drums.wav')}
+    ${stem(true,'Break',C.brown,'Low Tide - Break.wav')}
+    ${stem(true,'Bass',C.blue,'Low Tide - Bass.wav')}
+    ${stem(true,'Pad',C.violet,'Low Tide - Pad.wav')}
+    ${stem(true,'Lead',C.green,'Low Tide - Lead.wav')}
+    ${stem(true,'Perc',C.yellow,'Low Tide - Perc.wav')}
+    ${stem(true,'Vox',C.pink,'Low Tide - Vox.wav')}
+    ${stem(false,'Echo <span class="dim">(effect only)</span>',C.teal,'')}
+    ${stem(false,'Reverb <span class="dim">(effect only)</span>',C.teal,'')}
+    ${stem(true,'Full mix as well',C.grey,'Low Tide - Mix.wav')}
+   </div>
+   <div class="dim" style="font-size:11px">Chance, random modulators and glitch make the same choices in every pass, so the stems add up to the full mix.</div></div>
+  <div class="sec"><span class="cap">Destination</span>
+   <div class="row">${field('renders/low-tide-v3/',{icon:'folder',mono:1,style:'flex:1'})}<span class="btn">Browse</span></div>
+   <div class="dim" style="font-size:11px">Inside the project folder. File names: {project} - {module}</div></div>
+  <div class="est"><div><span class="cap">Files</span><b>8</b><span class="dim">up to 2:11 each, less if trimmed</span></div><div><span class="cap">Size</span><b>up to 302 MB</b><span class="dim">24 bit - 48 kHz - stereo</span></div><div><span class="cap">Time</span><b>~ 2:55</b><span class="dim">8 passes at 6x</span></div></div>
+ </div></div>
+ <div class="mfoot"><span class="btn ghost">${icon('wave',13)}Render selection to sample slot</span><span class="btn ghost">${icon('midi',13)}Export MIDI file</span><span class="grow"></span><span class="btn lg">Cancel ${kbd('Esc')}</span><span class="btn lg acc">Render 8 files ${kbd('Enter')}</span></div>
+</div>`;
+app({ws:'song',project:'Low Tide',title:'A15',dirty:false,
+ t:{playing:false,pos:'1.1.1',time:'0:00.0',bpm:'124.00',chord:'Am',cpu:6,head:.08,mL:0,mR:0,mode:'Song'},
+ body:songBar({zoom:'64 bars',right:`<span class="dim">10 lanes - 59 blocks - 16 patterns</span>`})+
+ `<div class="wbody">${timeline({bar:A.bar,rows:A.rows,foot:A.foot,phead:1,fillh:`<span class="btn sm ghost" style="margin:0 auto">${icon('plus',12)}Add lane</span>`})}</div>`,
+ overlay:modal,
+ help:{ctx:'Render song',keys:[['Enter','render'],['Esc','cancel'],['Tab','next setting'],['Ctrl+Shift+R','render again with the same settings']],tip:'To record what you hear live instead, add an Output to file module.'},
+ status:{msg:'Saved Low Tide',kind:'ok',saved:'Saved just now',undo:'Move block Verse #1'}
+});
+</script></body></html>

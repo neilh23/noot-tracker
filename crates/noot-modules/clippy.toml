@@ -1,0 +1,27 @@
+# What real-time code may not use (ARCHITECTURE section 3): the allocator, locks, waiting, and
+# calls into the system. Code in this crate that runs on a normal thread, to set things up,
+# says so with #[allow(clippy::disallowed_methods)] and the like.
+disallowed-methods = [
+    { path = "std::vec::Vec::push", reason = "may allocate" },
+    { path = "std::vec::Vec::with_capacity", reason = "allocates" },
+    { path = "std::vec::Vec::extend_from_slice", reason = "may allocate" },
+    { path = "std::boxed::Box::new", reason = "allocates" },
+    { path = "std::string::ToString::to_string", reason = "allocates" },
+    { path = "std::thread::sleep", reason = "waits" },
+    { path = "std::time::Instant::now", reason = "may call into the system" },
+]
+disallowed-types = [
+    { path = "std::sync::Mutex", reason = "the audio thread may never wait for a lock" },
+    { path = "std::sync::RwLock", reason = "the audio thread may never wait for a lock" },
+    { path = "std::sync::Condvar", reason = "waits" },
+    { path = "std::sync::mpsc::Sender", reason = "allocates, and its receiver can wait" },
+]
+disallowed-macros = [
+    { path = "std::vec", reason = "allocates" },
+    { path = "std::format", reason = "allocates" },
+    { path = "std::print", reason = "calls into the system" },
+    { path = "std::println", reason = "calls into the system" },
+    { path = "std::eprint", reason = "calls into the system" },
+    { path = "std::eprintln", reason = "calls into the system" },
+    { path = "std::dbg", reason = "calls into the system" },
+]

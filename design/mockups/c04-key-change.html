@@ -1,0 +1,63 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="song.css"><script src="ui.js"></script><script src="song.js"></script>
+<style>
+.kc{position:absolute;z-index:30;left:424px;top:118px;width:1176px;background:var(--m0);border:1px solid var(--m5);border-radius:11px;box-shadow:inset 0 1px 0 var(--hi),0 14px 40px rgba(20,28,38,.34)}
+.kc .kh{display:flex;align-items:center;gap:10px;height:42px;padding:0 14px;border-bottom:1px solid var(--m4);font-size:13.5px;font-weight:500}
+.kc .kb{display:grid;grid-template-columns:minmax(0,1fr) 318px;gap:0}
+.kc .kb>div{padding:12px 14px;display:flex;flex-direction:column;gap:9px}
+.kc .kb>div+div{border-left:1px solid var(--m4);background:var(--m1);border-radius:0 0 11px 0}
+.kc .kf{display:flex;align-items:center;gap:10px;padding:10px 14px;border-top:1px solid var(--m4);background:var(--m2);border-radius:0 0 11px 11px}
+.fam{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.fam>div{border:1px solid var(--m4);border-radius:8px;background:var(--well);padding:5px}
+.fam .cap{padding:4px 6px 5px;display:block}
+.fam .sc{display:flex;align-items:baseline;gap:6px;height:25px;padding:0 7px;border-radius:5px;white-space:nowrap}
+.fam .sc small{margin-left:auto;font-size:10px;color:var(--ink3)}
+.fam .sc.on{background:var(--sel);color:#fff;font-weight:500}
+.fam .sc.on small{color:#fff}
+.fam .sc.was{box-shadow:inset 0 0 0 1px var(--m5)}
+.homes{display:flex;gap:3px}
+.homes span{width:30px;height:26px;display:grid;place-items:center;border-radius:6px;border:1px solid var(--m4);background:linear-gradient(var(--cap1),var(--cap2));font-weight:300}
+.homes span.on{background:var(--sel);border-color:var(--sel);color:#fff;font-weight:500}
+.homes span.was{box-shadow:inset 0 -3px 0 var(--ink4)}
+.mv{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.mv .chd{position:static;height:24px;font-size:12px;padding:0 7px}
+.kca{position:absolute;z-index:31;left:1602px;top:101px;width:0;border-left:2px solid var(--sel);height:17px}
+</style></head><body><script>
+const A=lowTide({sel:false});
+const S=(n,alt,on,was)=>`<div class="sc ${on?'on':''} ${was?'was':''}">${n}${alt?`<small>${alt}</small>`:''}</div>`;
+const NN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],KEYB=[11,1,2,4,6,7,9];
+const INKEY=[['i','Bm'],['ii°','C#dim'],['III','D'],['iv','Em'],['v','F#m'],['VI','G'],['VII','A']];
+const kc=`<span class="kca"></span><div class="kc">
+ <div class="kh">${icon('piano',15)}Key change at bar 53<span class="dim" style="font-weight:300">start of Chorus 2</span><span class="grow"></span><span class="dim" style="font-weight:300;font-size:12px">Now: A minor</span>${icon('next',13)}<b style="color:var(--sel)">B minor</b><span class="btn sm sq ghost">${icon('x',13)}</span></div>
+ <div class="kb"><div>
+  <div class="row" style="gap:10px"><span class="cap" style="width:74px">Home note</span><span class="homes">${NN.map((n,i)=>`<span class="${i===11?'on':i===9?'was':''}">${n}</span>`).join('')}</span><span class="grow"></span>${field('<span class="dim">Search scales, any name</span>',{icon:'search',w:220})}</div>
+  <div class="row" style="gap:10px;align-items:flex-start"><span class="cap" style="width:74px;padding-top:9px">Scale</span><div class="fam grow">
+   <div><span class="cap">The major scale and its modes</span>${S('Major','Ionian')}${S('Dorian')}${S('Phrygian')}${S('Lydian')}${S('Mixolydian')}${S('Minor','Aeolian, natural minor',1)}${S('Locrian')}</div>
+   <div><span class="cap">The harmonic minor and its modes</span>${S('Harmonic minor')}${S('Locrian natural 6')}${S('Ionian #5','Ionian augmented')}${S('Dorian #4','Ukrainian Dorian')}${S('Phrygian dominant')}${S('Lydian #2')}${S('Altered diminished','Super Locrian bb7')}</div>
+   <div><span class="cap">The melodic minor and its modes</span>${S('Melodic minor','same up and down')}${S('Dorian b2')}${S('Lydian augmented')}${S('Lydian dominant','Overtone')}${S('Mixolydian b6','Aeolian dominant')}${S('Locrian #2')}${S('Altered','Super Locrian')}</div></div></div>
+  <div class="row" style="gap:10px"><span class="cap" style="width:74px">Change</span>${seg(['Home note only','Scale only','Both'],0)}<span class="dim">A minor to B minor: the same scale, up 2 semitones</span></div>
+ </div><div>
+  <span class="cap">Notes of B minor</span>
+  <div style="display:grid;place-items:center">${miniKeys([11],KEYB,{kw:19,kh:54})}</div>
+  <div class="nts" style="justify-content:center">${KEYB.map((p,i)=>`<span class="nt ${i?'soft':''}">${NN[p]}</span>`).join('')}</div>
+  <span class="cap" style="margin-top:4px">Chords in this key</span>
+  <div class="inkey">${INKEY.map(c=>`<span><small>${c[0]}</small><b style="font-size:10.5px">${c[1]}</b></span>`).join('')}</div>
+  <div class="dim" style="font-size:10.5px;line-height:1.4">Shown on the transport as "B min". The chord track shows the full name from bar 53 on.</div>
+ </div></div>
+ <div class="kf"><span class="row" style="gap:8px">${sw(true)}<b>Move the chords too</b></span>
+  <span class="mv"><span class="dim">bars 53 - 64:</span><span class="chd">F</span><span class="chd">G</span><span class="chd">Am</span><span class="chd out">E</span>${icon('next',13)}<span class="chd now">G</span><span class="chd now">A</span><span class="chd now">Bm</span><span class="chd out">F#</span></span>
+  <span class="grow"></span><span class="btn lg">Cancel ${kbd('Esc')}</span><span class="btn lg acc">Add key change ${kbd('Enter')}</span></div>
+</div>`;
+const note=`<div class="pop" style="left:424px;top:596px;width:1176px;display:flex;gap:22px;padding:10px 14px">
+ <span class="row" style="gap:8px;flex:1;align-items:flex-start"><span style="color:var(--sel)">${icon('note',14)}</span><span><b>Follows the chords</b><br><span class="dim">Bass (Shift), Pad and Lead (Smart) go up with the chords.</span></span></span>
+ <span class="row" style="gap:8px;flex:1;align-items:flex-start"><span style="color:var(--ink3)">${icon('lock',14)}</span><span><b>Not touched</b><br><span class="dim">Drums, Break, Perc and Vox are set to Off. A key change never moves notes by itself.</span></span></span>
+ <span class="row" style="gap:8px;flex:1;align-items:flex-start"><span style="color:var(--warn)">${icon('warn',14)}</span><span><b>Check by ear</b><br><span class="dim">F# major is outside B minor, as E was outside A minor. The blocks under it keep their mark.</span></span></span></div>`;
+app({ws:'song',project:'Low Tide',title:'C04',
+ t:{playing:false,pos:'53.1.1',time:'1:40.6',bpm:'126.00',key:'B min',chord:'G',cpu:8,head:.1,mL:0,mR:0,mode:'Song'},
+ body:songBar({zoom:'64 bars',right:`<span class="dim">10 lanes - 59 blocks - 16 patterns</span>`})+
+ `<div class="wbody">${timeline({bar:A.bar,rows:A.rows,foot:A.foot,phead:53,
+   fillh:`<span class="btn sm ghost" style="margin:0 auto">${icon('plus',12)}Add lane</span>`,
+   extra:kc+note})}</div>`,
+ help:{ctx:'Song editor - key change',keys:[['Left / Right','home note'],['Up / Down','scale'],['Type','search scales by any name'],['M','move the chords too'],['Enter','add key change'],['Esc','cancel']],tip:'A key change sits on the chord track. Moving or copying a section takes it along.'},
+ status:{msg:'Adding a key change at bar 53: A minor to B minor, chords moved up 2 semitones',undo:'Copy section Chorus',midiOn:false}
+});
+</script></body></html>

@@ -1,0 +1,72 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="mod.css"><script src="ui.js"></script><script src="mod.js"></script><script src="vox.js"></script>
+<style>
+.insp{width:900px}
+.insp .ibody{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.pcard{min-width:0}
+.hchip{display:inline-flex;flex-direction:column;align-items:center;min-width:38px;padding:3px 6px;border-radius:6px;background:var(--well);border:1px solid var(--line2);font:500 12px var(--mono);line-height:1.15}
+.hchip small{font:300 10px Montserrat;color:var(--ink3)}
+.hchip.on{background:var(--accent);border-color:var(--accent);color:#fff}.hchip.on small{color:#fff}
+.hchip.off{opacity:.5}
+</style></head><body><script>
+const c=C.pink;
+const {mods,links}=voxGraph(c,{ov:.7,harm:'9',lvl:.62,size:.8,effort:.85,morph:.75,morphText:'900ms',lfoTo:106});
+
+// ---- the mouth pad: Front left to right, Open bottom to top ----
+const P=226,pad=18,S=P-2*pad,px=f=>pad+f*S,py=o=>P-pad-o*S;
+const V=[['ee',.93,.07],['i',.88,.3],['e',.8,.5],['a',.82,.86],['ah',.45,.95],['aw',.14,.66],['oh',.13,.42],['uu',.24,.32],['oo',.07,.07],['uh',.5,.52]];
+const wr=[.07,.07],now=[.6,.2],lo=[.38,.2],hi=[.82,.2];
+let mp=`<rect x="${pad}" y="${pad}" width="${S}" height="${S}" rx="8" fill="var(--well)" stroke="var(--m4)"/>`;
+for(let i=1;i<4;i++)mp+=`<path d="M${px(i/4)} ${pad}V${P-pad}M${pad} ${py(i/4)}H${P-pad}" stroke="var(--line)" stroke-width=".8"/>`;
+V.forEach(v=>{mp+=`<text x="${px(v[1])}" y="${py(v[2])+4}" text-anchor="middle" font-size="12" font-family="Inconsolata,monospace" fill="var(--ink3)">${v[0]}</text>`});
+mp+=`<path d="M${px(lo[0])} ${py(lo[1])}H${px(hi[0])}" stroke="var(--ctl)" stroke-width="5" stroke-linecap="round" opacity=".35"/>`;
+mp+=`<circle cx="${px(wr[0])}" cy="${py(wr[1])}" r="11" fill="none" stroke="${c}" stroke-width="1.6" stroke-dasharray="3 2"/>`;
+mp+=`<path d="M${px(wr[0])+12} ${py(wr[1])-3}L${px(now[0])-10} ${py(now[1])+2}" stroke="${c}" stroke-width="1.4" stroke-dasharray="4 3"/>`;
+mp+=`<circle cx="${px(now[0])}" cy="${py(now[1])}" r="9" fill="${c}" stroke="#fff" stroke-width="2"/>`;
+mp+=`<text x="${P/2}" y="${P-3}" text-anchor="middle" font-size="9.5" font-family="Montserrat" fill="var(--ink3)" letter-spacing=".06em">BACK  -  FRONT</text>`;
+mp+=`<text transform="translate(10 ${P/2}) rotate(-90)" text-anchor="middle" font-size="9.5" font-family="Montserrat" fill="var(--ink3)" letter-spacing=".06em">CLOSED  -  OPEN</text>`;
+const mouth=`<div class="pcard"><div class="cap row"><span>The mouth</span><span class="grow"></span><span style="text-transform:none;letter-spacing:0;font-weight:300">added to whatever is being sung</span></div>
+ <div class="row" style="align-items:flex-start;gap:8px"><svg width="${P}" height="${P}" viewBox="0 0 ${P} ${P}" style="display:block;flex:none">${mp}</svg>
+  <div class="col" style="gap:6px;flex:1"><div class="pbody">${param('Open',.56,'+0.13',{color:c,bi:1,tag:1})}${param('Front',.76,'+0.53',{color:c,bi:1,tag:1,mod:[.66,.88,.76]})}</div><div class="pbody">${param('Round',.7,'+0.40',{color:c,bi:1})}${param('Nasal',.15,'15 %',{color:c})}</div>
+   <div class="col" style="gap:5px;font-size:10.5px;color:var(--ink2)"><span class="row" style="gap:6px"><svg width="16" height="16"><circle cx="8" cy="8" r="6" fill="none" stroke="${c}" stroke-width="1.5" stroke-dasharray="3 2"/></svg>as written: "oo"</span><span class="row" style="gap:6px"><svg width="16" height="16"><circle cx="8" cy="8" r="6" fill="${c}"/></svg>the mouth now: drag it</span><span class="row" style="gap:6px"><svg width="16" height="16"><path d="M2 8h12" stroke="var(--ctl)" stroke-width="5" stroke-linecap="round" opacity=".4"/></svg>the LFO moves it here</span></div></div></div></div>`;
+
+// ---- the overtones of the drone, and the peak that picks one out ----
+const SW=396,SH=146,n0=1,n1=16,bx=n=>14+(n-n0)*(SW-28)/(n1-n0),harm=9;
+const env=n=>(.85*Math.exp(-Math.pow((n-2.6)/1.7,2))+1.0*Math.exp(-Math.pow((n-harm)/.5,2))+.09)/Math.pow(n,.22);
+let sp='';
+let cur='';for(let x=n0;x<=n1;x+=.1){cur+=`${x===n0?'M':'L'}${bx(x).toFixed(1)} ${(SH-18-env(x)*(SH-34)).toFixed(1)}`}
+sp+=`<path d="${cur}L${bx(n1)} ${SH-18}L${bx(n0)} ${SH-18}Z" fill="color-mix(in srgb,${c} 14%,transparent)" stroke="${c}" stroke-width="1.4"/>`;
+for(let n=n0;n<=n1;n++){const h=env(n)*(SH-34),on=n===harm;
+ sp+=`<path d="M${bx(n)} ${SH-18}V${SH-18-h}" stroke="${on?'var(--accent)':'var(--ink2)'}" stroke-width="${on?5:3}" stroke-linecap="round"/><text x="${bx(n)}" y="${SH-5}" text-anchor="middle" font-size="9.5" font-family="Inconsolata,monospace" fill="${on?'var(--accent)':'var(--ink3)'}" font-weight="${on?700:400}">${n}</text>`}
+sp+=`<text x="${bx(harm)+10}" y="14" font-size="10.5" font-family="Montserrat" font-weight="600" fill="var(--accent)">9th overtone: D6, the whistle</text><text x="${bx(1)-4}" y="14" font-size="10.5" font-family="Montserrat" fill="var(--ink2)">the drone, C-3</text>`;
+const hc=(n,note,cls)=>`<span class="hchip ${cls||''}">${n}<small>${note}</small></span>`;
+const over=`<div class="pcard"><div class="cap row"><span>Overtone</span><span class="grow"></span><span style="text-transform:none;letter-spacing:0;font-weight:300">the whistle above the note, as in throat singing</span></div>
+ <div class="well" style="padding:4px 2px 0;border-radius:6px"><svg width="${SW}" height="${SH}" viewBox="0 0 ${SW} ${SH}" style="display:block">${sp}</svg></div>
+ <div class="pbody" style="justify-content:flex-start;gap:10px">${param('Overtone',.7,'70 %',{color:c,tag:1})}${param('Harmonic',.42,'9 - D6',{color:c,hot:1,mod:[.17,.67,.42]})}
+  <span class="col" style="gap:5px;flex:1;padding-top:4px"><span class="dim" style="font-size:10.5px">The low note stays put. Moving Harmonic plays the tune.</span><span class="dim" style="font-size:10.5px">7 and 11 sit between the notes of the usual scales.</span></span></div>
+ <div class="row" style="gap:4px"><span class="cap" style="margin-right:4px">Harmonic is on</span>${hc(6,'G5')}${hc(7,'A#5',' off')}${hc(8,'C6')}${hc(9,'D6','on')}${hc(10,'E6')}${hc(11,'F#6','off')}${hc(12,'G6')}${hc(13,'A6')}</div></div>`;
+
+const who=`<div class="pcard" style="grid-column:1/3"><div class="cap row"><span>Who is singing</span><span class="grow"></span><span style="text-transform:none;letter-spacing:0;font-weight:300">Size: the length of the throat, from a child to a giant. It leaves the pitch alone.</span></div>
+ <div class="pbody">${param('Size',.8,'large',{color:c})}${param('Effort',.85,'pressed',{color:c})}${param('Breath',.08,'8 %',{color:c})}${param('Growl',0,'off',{color:c})}<span class="sep" style="height:58px"></span>${param('Vibrato',.06,'6 ct',{color:c})}${param('Vib speed',.5,'5.5 Hz',{color:c})}${param('Drift',.3,'30 %',{color:c})}${param('Glide',.4,'120 ms',{color:c})}
+  <span class="col" style="gap:3px;padding-top:2px;flex:1;min-width:0;font-size:10.5px;color:var(--ink2)"><span><b>Effort</b>: soft and airy, plain, or pressed and buzzy.</span><span><b>Growl</b>: a rough second buzz an octave below.</span><span><b>Drift</b>: keeps a held note from being dead straight.</span></span></div></div>`;
+const timing=`<div class="pcard"><div class="cap row"><span>Timing</span></div>
+ <div class="pbody">${param('Morph',.75,'900 ms',{color:c,tag:1})}${param('Release',.62,'1.2 s',{color:c})}${param('Consonants',.5,'50 %',{color:c})}${param('Voices',.15,'2',{color:c})}<span class="col" style="gap:5px;padding-top:4px"><span class="cap">Step</span>${field('1/4',{unit:'beat',w:86,mono:1})}<span class="dim" style="font-size:10.5px;width:92px">the length of one step of the marks</span></span></div></div>`;
+const moving=`<div class="pcard"><div class="cap row"><span>What is moving these settings</span></div>
+ <div class="kv"><span class="row">${icon('note',13)}<b>Harmonic</b> pattern column in "Drone"</span><span class="mono dim">6 to 12</span></div>
+ <div class="kv"><span class="row">${icon('sine',13)}<b>Front</b> LFO "Slow mouth"</span><span class="mono dim">+0.10 to +0.95</span></div>
+ <div class="kv"><span class="row">${icon('sliders',13)}<b>Open</b>, <b>Front</b> viewport "Mouth"</span><span class="row">${chip('CC 16','','blue')}${chip('CC 17','','blue')}</span></div>
+ <div class="kv"><span class="row">${icon('sliders',13)}<b>Morph</b> controller "Slur" in view Live</span><span class="mono dim">40 ms to 2 s</span></div></div>`;
+const insp=`<div class="insp" style="--c:${c}">
+ <div class="ihead"><span style="color:${c}">${icon('mic',18)}</span><b style="font-size:15px">Miku</b>${chip('Vocal synth - source',c)}<span class="grow"></span>
+   <span class="cap">Voice</span><span class="btn sm sq">${icon('chevL',11)}</span>${field('Sygyt',{w:150,dd:1})}<span class="btn sm sq">${icon('chevR',11)}</span><span class="btn sm sq">${icon('save',12)}</span>
+   <span class="sep"></span><span class="bigbtn">M</span><span class="bigbtn">S</span><span class="bigbtn">B</span></div>
+ <div class="itabs"><span>${icon('note',12)}Slots and words</span><span class="on">${icon('mic',12)}Voice</span><span>${icon('sliders',12)}All parameters</span><span>${icon('help',12)}Help page</span><span>${icon('note',12)}Patterns (3)</span><span class="grow" style="flex:1"></span><span style="padding:0 4px">${icon('tag',12)}4 tagged for controllers</span></div>
+ <div class="ibody"><div class="pcard" style="grid-column:1/3;flex-direction:row;align-items:center;gap:12px;padding:7px 10px"><span class="cap">Singing now</span><b class="mono" style="font-size:13px">slot 1</b><span class="mono" style="font-size:13px">Ooh<span style="color:var(--ctl)">(Aah)</span></span><span class="sep"></span><span class="cap">Note</span><b class="mono">C-3</b><span class="cap">Sound</span><b class="mono">oo</b><span class="dim">pulled towards "ee"</span><span class="grow"></span>${vu2(.62,.58,22,6)}<span class="col" style="gap:0"><span class="cap">Peak</span><b class="mono">-7.4 dB</b></span><span class="col" style="gap:0"><span class="cap">CPU</span><b class="mono">1.6 %</b></span></div>
+ ${who}${mouth}${over}${timing}${moving}</div></div>`;
+app({ws:'modules',project:'Paper Cranes',title:'D02',
+ t:{playing:true,pos:'3.2.1',time:'0:05.6',bpm:'96.00',chord:'C',key:'C maj',cpu:11,head:.14,mL:.6,mR:.56,db:'-7.4',mode:'Pattern',loop:true},
+ body:`<div class="wbar"><span class="ttl">Module editor</span>${seg(['Graph','Mixer'],0)}<span class="sep"></span><span class="btn sm">${icon('plus',12)}Add module ${kbd('Tab')}</span><span class="btn sm">${icon('group',12)}Group ${kbd('Ctrl+G')}</span><span class="grow"></span><span class="dim">5 modules - 5 links</span><span class="sep"></span><span class="btn sm on">${icon('expand',12)}Full view ${kbd('F')}</span><span class="btn sm sq">${icon('minus',12)}</span><span class="mono">100%</span><span class="btn sm sq">${icon('plus',12)}</span></div>
+ <div class="wbody">${graph({mods,links,extra:linkLegend()})}${insp}</div>`,
+ help:{ctx:'Vocal synth - Harmonic',keys:[['Drag','change'],['Shift+drag','fine'],['Enter','type an exact value'],['Right-click','modulate, control, MIDI learn'],['T','tag for controllers'],['F1','help page']],tip:'Harmonic: which overtone of the note the mouth picks out. It lands on whole overtones.'},
+ status:{msg:'Miku: Harmonic 9 (D6)',undo:'Change Miku overtone',midiOn:true}
+});
+</script></body></html>

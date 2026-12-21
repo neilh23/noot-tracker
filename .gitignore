@@ -1,0 +1,14 @@
+# What cargo builds.
+/target/
+
+# Settings of tools on one machine.
+/.claude/
+
+# Private files that are not part of the project.
+/NHHOLS
+/resume
+
+# Working notes of the author. What they asked for is in REQUIREMENTS.md.
+/NOTES*.md
+/REVIEW_COMMENTS.md
+/VOCAL_SYNTH.md

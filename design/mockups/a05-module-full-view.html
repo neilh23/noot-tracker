@@ -1,0 +1,51 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="mod.css"><script src="ui.js"></script><script src="mod.js"></script></head><body><script>
+const {mods,links}=ltEarly([50,330,630,1010],'bass');
+mods.find(m=>m.id==='out').x=1030;
+const c=C.blue;
+const wsel=(on)=>seg(['Sine','Saw','Square','Tri'],on);
+const insp=`<div class="insp" style="--c:${c}">
+ <div class="ihead"><span style="color:${c}">${icon('wave',18)}</span><b style="font-size:15px">Bass</b>${chip('Simple synth - source',c)}<span class="grow"></span>
+   <span class="cap">Preset</span><span class="btn sm sq">${icon('chevL',11)}</span>${field('Sub bass 2',{w:150,dd:1})}<span class="btn sm sq">${icon('chevR',11)}</span><span class="btn sm sq">${icon('save',12)}</span>
+   <span class="sep"></span><span class="bigbtn">M</span><span class="bigbtn">S</span><span class="bigbtn">B</span></div>
+ <div class="itabs"><span class="on">${icon('sliders',12)}All parameters</span><span>${icon('help',12)}Help page</span><span>${icon('note',12)}Patterns (4)</span><span>${icon('undo',12)}History</span><span class="grow" style="flex:1"></span><span style="padding:0 4px">${icon('tag',12)}5 tagged for controllers</span></div>
+ <div class="ibody">
+  ${pcard('Oscillator 1',`${param('Level',.78,'-3.0 dB',{color:c})}${param('Octave',.25,'-1',{color:c,bi:1})}${param('Detune',.56,'+7 ct',{color:c,bi:1})}${param('Width',.5,'50 %',{color:c})}`,wsel(1))}
+  ${pcard('Oscillator 2',`${param('Level',.55,'-9.0 dB',{color:c})}${param('Octave',.5,'0',{color:c,bi:1})}${param('Detune',.44,'-5 ct',{color:c,bi:1})}${param('Width',.3,'30 %',{color:c})}`,wsel(2))}
+  ${pcard('Filter',`${param('Cutoff',.35,'320 Hz',{color:c,tag:1,hot:1})}${param('Reso',.32,'32 %',{color:c,tag:1})}${param('Env amt',.7,'+24 st',{color:c,bi:1})}${param('Key track',.5,'50 %',{color:c})}`,seg(['Low','High','Band'],0))}
+  ${pcard('Glide and voices',`${param('Glide',.2,'1/16',{color:c,tag:1})}${param('Voices',.05,'1',{color:c})}<span class="col" style="gap:5px;padding-top:4px"><span class="cap">Glide time in</span>${seg(['ms','Beats'],1)}<span class="cap" style="margin-top:2px">When voices run out</span>${field('Steal oldest',{dd:1,w:124})}</span>`)}
+  ${pcard('Amp envelope',`<span class="col" style="gap:6px;width:100%"><span class="well" style="padding:3px 6px;border-radius:6px">${envGraph(.05,.5,.6,.35,c)}</span><span class="pbody">${param('Attack',.04,'2 ms',{color:c})}${param('Decay',.45,'180 ms',{color:c})}${param('Sustain',.7,'-6.0 dB',{color:c})}${param('Release',.35,'120 ms',{color:c})}</span></span>`)}
+  ${pcard('Filter envelope',`<span class="col" style="gap:6px;width:100%"><span class="well" style="padding:3px 6px;border-radius:6px">${envGraph(0,.62,.22,.28,c)}</span><span class="pbody">${param('Attack',0,'0 ms',{color:c})}${param('Decay',.55,'240 ms',{color:c})}${param('Sustain',.2,'20 %',{color:c})}${param('Release',.28,'90 ms',{color:c})}</span></span>`)}
+  ${pcard('Output',`${param('Volume',.66,'-4.5 dB',{color:c,tag:1})}${param('Pan',.5,'C',{color:c,bi:1})}${param('Width',.0,'mono',{color:c})}<span class="row" style="gap:6px;padding-top:6px">${vu2(.66,.62,58,7)}<span class="col" style="gap:1px"><span class="cap">Peak</span><b class="mono">-6.2 dB</b><span class="cap">CPU</span><b class="mono">2.1 %</b></span></span>`)}
+  ${pcard('Tuning and smoothing',`<span class="col" style="gap:5px;width:100%"><div class="kv"><span>Tuning</span>${field('Follow project',{dd:1,w:150})}</div><div class="kv"><span class="dim">Project tuning</span><span class="mono">12-note, A = 440.0 Hz</span></div><div class="kv"><span>Smooth parameter jumps</span>${sw(true)}</div><div class="kv"><span>Follow chords by default</span>${field('Shift',{dd:1,w:96})}</div></span>`)}
+  <div class="pcard" style="grid-column:1/3"><div class="cap row"><span>What is moving these parameters</span><span class="grow"></span><span style="text-transform:none;letter-spacing:0;font-weight:300">Knobs show a moving ring while something else is changing them</span></div>
+   <div class="kv"><span class="row">${icon('note',13)}<b>Cutoff</b> pattern column in "Bass #1", "Bass #2"</span><span class="mono dim">180 Hz - 2.4 kHz</span></div>
+   <div class="kv"><span class="row">${icon('sliders',13)}<b>Volume</b> controller "Bass level" in view Mix</span><span class="row">${chip('CC 22','','blue')}<span class="mono dim">-inf - 0.0 dB</span></span></div>
+   <div class="kv"><span class="row">${icon('sliders',13)}<b>Reso</b> viewport "Filter pad" (Y axis) in view Mix</span><span class="mono dim">10 - 80 %</span></div></div>
+ </div></div>`;
+const menu=`<div class="menu" style="left:1288px;top:486px;width:262px">
+  <div class="mi" style="font-weight:500">Cutoff<span class="sub mono">320 Hz</span></div><hr>
+  <div class="mi">Type a value...${kbd('Enter')}</div>
+  <div class="mi">Reset to default (1.2 kHz)${kbd('Dbl-click')}</div><hr>
+  <div class="mi on">${icon('sine',13)}Link to a modulator<span class="sub" style="color:#fff">${icon('chevR',11)}</span></div>
+  <div class="mi">${icon('sliders',13)}Add to controller editor<span class="sub">${icon('chevR',11)}</span></div>
+  <div class="mi">${icon('midi',13)}MIDI learn${kbd('Ctrl+L')}</div>
+  <div class="mi">${icon('tag',13)}Tagged for controllers<span class="sub" style="color:var(--sel)">${icon('check',12)}</span></div><hr>
+  <div class="mi">${icon('note',13)}Automate in pattern (add column)</div>
+  <div class="mi">${icon('eye',13)}Show in small view<span class="sub" style="color:var(--sel)">${icon('check',12)}</span></div>
+  <div class="mi">${icon('help',13)}What does Cutoff do?${kbd('F1')}</div></div>
+ <div class="menu" style="left:1554px;top:566px;width:214px">
+  <div class="mi on">${icon('plus',13)}New LFO</div>
+  <div class="mi">${icon('plus',13)}New envelope follower</div>
+  <div class="mi">${icon('plus',13)}New random</div>
+  <div class="mi">${icon('plus',13)}New step sequencer</div>
+  <div class="mi">${icon('plus',13)}More modulators...</div><hr>
+  <div class="mi dim">No modulators in this project yet</div></div>${cursor(1640,584)}`;
+app({ws:'modules',project:'Low Tide',title:'A05',
+ t:{playing:true,pos:'2.3.1',time:'0:02.9',bpm:'124.00',chord:'Am',cpu:15,head:.2,mL:.7,mR:.66,db:'-3.4',mode:'Pattern',loop:true},
+ body:`<div class="wbar"><span class="ttl">Module editor</span>${seg(['Graph','Mixer'],0)}<span class="sep"></span><span class="btn sm">${icon('plus',12)}Add module ${kbd('Tab')}</span><span class="btn sm">${icon('group',12)}Group ${kbd('Ctrl+G')}</span><span class="btn sm">${icon('snow',12)}Freeze</span><span class="grow"></span><span class="dim">9 modules - 10 links</span><span class="sep"></span><span class="btn sm on">${icon('expand',12)}Full view ${kbd('F')}</span><span class="btn sm sq">${icon('minus',12)}</span><span class="mono">100%</span><span class="btn sm sq">${icon('plus',12)}</span></div>
+ <div class="wbody">${graph({mods,links,extra:linkLegend()})}${insp}</div>`,
+ overlay:menu,
+ help:{ctx:'Bass - Cutoff (filter)',keys:[['Drag','change'],['Shift+drag','fine'],['Enter','type an exact value'],['Right-click','modulate, control, MIDI learn'],['T','tag for controllers'],['F1','module help page']],tip:'Cutoff: sounds above this pitch are turned down. Lower is darker.'},
+ status:{msg:'Bass: Cutoff 320 Hz',undo:'Change Bass cutoff',midiOn:true}
+});
+</script></body></html>

@@ -1,0 +1,52 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="mod.css"><script src="ui.js"></script><script src="mod.js"></script>
+<style>
+.gl{display:grid;grid-template-columns:86px minmax(0,1fr);gap:7px 10px;align-items:center;width:100%}
+.gl .lane{display:grid;grid-template-columns:repeat(16,1fr);gap:2px;height:34px}
+.gl .lane span{border-radius:4px;display:grid;place-items:center;font:500 10px var(--mono);background:color-mix(in srgb,var(--c) 22%,var(--well));border:1px solid color-mix(in srgb,var(--c) 45%,var(--m4));color:var(--ink2)}
+.gl .lane span.mv{background:var(--c);border-color:color-mix(in srgb,var(--c) 70%,#000);color:#fff}
+.gl .lane span.now{box-shadow:0 0 0 2px var(--accent)}
+.gl .bt{display:grid;grid-template-columns:repeat(4,1fr);font:300 10px var(--mono);color:var(--ink3)}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
+.cmp>div{padding:8px 10px;border-radius:7px;background:var(--well);border:1px solid var(--line2);display:flex;flex-direction:column;gap:5px}
+.cmp .lane{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;height:20px}
+.cmp .lane span{border-radius:3px;display:grid;place-items:center;font:500 9px var(--mono);background:color-mix(in srgb,var(--c) 22%,var(--well));border:1px solid color-mix(in srgb,var(--c) 45%,var(--m4))}
+.cmp .lane span.mv{background:var(--c);color:#fff}
+</style></head><body><script>
+const {mods,links}=ltEarly([50,330,630,1010],'');
+const c=C.brown;
+mods.find(m=>m.id==='out').x=1030;
+mods.push({id:'glitch',x:630,y:176,name:'Glitch',type:'effect',sub:'Glitch',c,lvl:.6,cpu:'0.4',sel:true,h:118,knobs:[K('Buffer',.5,{text:'2 beats'}),K('Piece',.25,{text:'1/16'}),K('Chance',.35,{text:'35 %',mod:[.0,.8,.35]})]});
+const li=links.findIndex(l=>l.a==='dbus'&&l.b==='out');links.splice(li,1,{a:'dbus',b:'glitch'},{a:'glitch',b:'out'});
+// 2 beats of sound cut into 1/16 pieces: 8 pieces per buffer, two buffers shown. Out: about a third are swapped for another piece from the buffer.
+const IN=[1,2,3,4,5,6,7,8,1,2,3,4,5,6,7,8],OUT=[1,2,6,4,5,3,7,8,1,7,3,4,2,6,7,5],PL=11;
+const lane=(a,cmp)=>`<div class="lane" style="--c:${c}">${a.map((n,i)=>`<span class="${cmp&&n!==IN[i]?'mv':''} ${i===PL?'now':''}">${n}</span>`).join('')}</div>`;
+const insp=`<div class="insp" style="--c:${c}">
+ <div class="ihead"><span style="color:${c}">${icon('fx',18)}</span><b style="font-size:15px">Glitch</b>${chip('Glitch - effect',c)}<span class="grow"></span>
+   <span class="cap">Preset</span><span class="btn sm sq">${icon('chevL',11)}</span>${field('Light scramble',{w:150,dd:1})}<span class="btn sm sq">${icon('chevR',11)}</span><span class="btn sm sq">${icon('save',12)}</span>
+   <span class="sep"></span><span class="bigbtn">M</span><span class="bigbtn">S</span><span class="bigbtn">B</span></div>
+ <div class="itabs"><span class="on">${icon('sliders',12)}All parameters</span><span>${icon('help',12)}Help page</span><span>${icon('undo',12)}History</span><span class="grow" style="flex:1"></span><span style="padding:0 4px">${icon('tag',12)}1 tagged for controllers</span></div>
+ <div class="ibody">
+  ${pcard('Buffer',`${param('Length',.5,'2 beats',{color:c})}<span class="col" style="gap:5px;padding-top:4px;flex:1"><span class="cap">How far back it can reach for pieces</span>${seg(['Beats','Milliseconds'],0)}<span class="dim" style="font-size:10.5px">In beats, pieces line up with the song clock, so the glitches stay in time.</span></span>`)}
+  ${pcard('Pieces',`${param('Size',.25,'1/16',{color:c})}${param('Chance',.35,'35 %',{color:c,tag:1,hot:1,mod:[0,.8,.35]})}<span class="col" style="gap:4px;padding-top:4px;flex:1"><span class="cap">Chance</span><span class="dim" style="font-size:10.5px">How likely each piece is to be swapped. 0 %: the sound passes through untouched. 100 %: every piece is moved.</span></span>`)}
+  <div class="pcard" style="grid-column:1/3"><div class="cap row"><span>What it is doing now</span><span class="grow"></span><span style="text-transform:none;letter-spacing:0;font-weight:300">5 of the last 16 pieces were moved - every join has a very short fade, so it never clicks</span></div>
+   <div class="gl"><span></span><div class="bt"><span>beat 3.1</span><span>3.2</span><span>3.3</span><span>3.4</span></div>
+    <span class="cap">Coming in</span>${lane(IN)}
+    <span class="cap">Going out</span>${lane(OUT,1)}</div>
+   <div class="row" style="gap:16px;font-size:11px"><span class="row" style="gap:5px"><i style="width:14px;height:12px;border-radius:3px;background:color-mix(in srgb,${c} 22%,var(--well));border:1px solid color-mix(in srgb,${c} 45%,var(--m4));display:inline-block"></i>played as it came in</span><span class="row" style="gap:5px"><i style="width:14px;height:12px;border-radius:3px;background:${c};display:inline-block"></i>swapped for another piece from the buffer</span><span class="row" style="gap:5px"><i style="width:14px;height:12px;border-radius:3px;box-shadow:0 0 0 2px var(--accent);display:inline-block"></i>playing now</span></div></div>
+  <div class="pcard" style="grid-column:1/3"><div class="cap row"><span>Not the same as beat repeat</span></div>
+   <div class="cmp"><div><b style="font-weight:500">Beat repeat</b><div class="lane" style="--c:${C.teal}">${[1,2,3,3,3,3,7,8].map((n,i)=>`<span class="${i>2&&i<6?'mv':''}">${n}</span>`).join('')}</div><span class="dim" style="font-size:10.5px">Plays the newest piece again and again, in time.</span></div>
+    <div><b style="font-weight:500">Glitch</b><div class="lane" style="--c:${c}">${[1,2,6,4,5,3,7,8].map((n,i)=>`<span class="${i===2||i===5?'mv':''}">${n}</span>`).join('')}</div><span class="dim" style="font-size:10.5px">Moves pieces around at random, by chance.</span></div></div></div>
+  ${pcard('Output',`${param('Volume',.7,'0.0 dB',{color:c})}<span class="row" style="gap:6px;padding-top:6px">${vu2(.6,.57,58,7)}<span class="col" style="gap:1px"><span class="cap">Peak</span><b class="mono">-4.0 dB</b><span class="cap">CPU</span><b class="mono">0.4 %</b></span></span><span class="col" style="gap:5px;padding-top:4px"><span class="cap">Extra delay</span><b class="mono">none</b><span class="dim" style="font-size:10.5px">It only looks back.</span></span>`)}
+  ${pcard('In a render',`<span class="col" style="gap:5px;width:100%"><div class="kv"><span>Same choices in every pass</span>${icon('check',14)}</div><span class="dim" style="font-size:10.5px">Rendering stems makes the same swaps in each stem as in the full mix, so the stems add up.</span></span>`)}
+  <div class="pcard" style="grid-column:1/3"><div class="cap row"><span>What is moving these parameters</span><span class="grow"></span><span style="text-transform:none;letter-spacing:0;font-weight:300">Bring the glitching in and out while playing</span></div>
+   <div class="kv"><span class="row">${icon('sliders',13)}<b>Chance</b> controller "Glitch amount" in view Build-up</span><span class="row">${chip('CC 24','','blue')}<span class="mono dim">0 - 80 %</span></span></div>
+   <div class="kv"><span class="row">${icon('note',13)}<b>Chance</b> pattern column in "Fill"</span><span class="mono dim">up to 100 % in the last bar</span></div></div>
+ </div></div>`;
+app({ws:'modules',project:'Low Tide',title:'C08',
+ t:{playing:true,pos:'3.3.4',time:'0:05.6',bpm:'124.00',chord:'Am',cpu:16,head:.2,mL:.7,mR:.66,db:'-3.4',mode:'Pattern',loop:true},
+ body:`<div class="wbar"><span class="ttl">Module editor</span>${seg(['Graph','Mixer'],0)}<span class="sep"></span><span class="btn sm">${icon('plus',12)}Add module ${kbd('Tab')}</span><span class="btn sm">${icon('group',12)}Group ${kbd('Ctrl+G')}</span><span class="btn sm">${icon('snow',12)}Freeze</span><span class="grow"></span><span class="dim">10 modules - 11 links</span><span class="sep"></span><span class="btn sm on">${icon('expand',12)}Full view ${kbd('F')}</span><span class="btn sm sq">${icon('minus',12)}</span><span class="mono">100%</span><span class="btn sm sq">${icon('plus',12)}</span></div>
+ <div class="wbody">${graph({mods,links,extra:linkLegend()})}${insp}</div>`,
+ help:{ctx:'Glitch - Chance',keys:[['Drag','change'],['Shift+drag','fine'],['Enter','type an exact value'],['Right-click','modulate, control, MIDI learn'],['T','tag for controllers'],['F1','module help page']],tip:'Chance: how likely each piece is to be swapped for another one from the buffer.'},
+ status:{msg:'Glitch: Chance 35 %',undo:'Insert Glitch after Drum bus',midiOn:true}
+});
+</script></body></html>

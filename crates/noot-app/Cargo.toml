@@ -1,0 +1,28 @@
+[package]
+name = "noot-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+noot-core.workspace = true
+noot-doc.workspace = true
+noot-engine.workspace = true
+noot-io.workspace = true
+noot-module-api.workspace = true
+noot-music.workspace = true
+noot-plugins.workspace = true
+noot-render.workspace = true
+noot-storage.workspace = true
+noot-sung.workspace = true
+assert_no_alloc.workspace = true
+hound.workspace = true
+rtrb.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+noot-modules.workspace = true
+noot-test-plugin = { path = "../test-plugin" }
+midir.workspace = true

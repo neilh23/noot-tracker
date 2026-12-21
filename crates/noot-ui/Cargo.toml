@@ -1,0 +1,28 @@
+[package]
+name = "noot-ui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+noot-core.workspace = true
+noot-app.workspace = true
+noot-doc.workspace = true
+noot-dsp.workspace = true
+noot-module-api.workspace = true
+noot-music.workspace = true
+noot-sung.workspace = true
+egui.workspace = true
+egui-wgpu.workspace = true
+egui-winit.workspace = true
+winit.workspace = true
+pollster.workspace = true
+
+[dev-dependencies]
+noot-engine.workspace = true
+noot-modules.workspace = true
+noot-plugins.workspace = true
+noot-storage.workspace = true
+hound.workspace = true
+png.workspace = true

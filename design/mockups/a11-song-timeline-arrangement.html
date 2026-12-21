@@ -1,0 +1,22 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="song.css"><script src="ui.js"></script><script src="song.js"></script></head><body><script>
+const A=lowTide({playing:true});
+const pop=`<div class="pop" style="left:438px;top:346px;width:310px;padding:8px 10px">
+  <div class="ptl" style="white-space:nowrap;margin-bottom:4px"><span style="width:10px;height:10px;border-radius:3px;background:${C.violet}"></span><b>Verse #1</b><span class="dim">4 bars, played twice</span><span class="grow"></span><span class="btn sm">Open ${kbd('Enter')}</span></div>
+  <div class="kv"><span>Variation</span><span class="row" style="gap:6px">${seg(['#1','#2'],0)}<span class="btn sm">${icon('plus',11)}New variation ${kbd('V')}</span></span></div>
+  <div class="kv"><span>Variation order</span>${field('<span class="dim">one per repeat, e.g. 1 2</span>',{w:168})}</div>
+  <div class="kv"><span>${chip(icon('link',10)+'3 linked copies')}</span><span class="btn sm">Make unique ${kbd('U')}</span></div>
+  <div class="kv"><span>Chords</span>${seg(['Off','Lock','Shift','Smart'],'Smart')}</div>
+  <div class="kv"><span>Reference</span><span class="row" style="gap:4px">${field('Am  (i)',{dd:1,w:84})}${field('A min',{dd:1,w:76})}</span></div>
+  <div class="kv"><span>Restart on bar</span><span class="row dim">off ${sw(false)}</span></div>
+</div>`;
+const peek=blockPeek({x:1296,y:258,w:300,h:92,b:{n:'Bass #2',l:8,art:'mono',c:C.blue},meta:'8 bars - variation of Bass',foot:'11 cells differ from Bass #1 - drawn as written'})+cursor(1672,264);
+app({ws:'song',project:'Low Tide',title:'A11',
+ t:{playing:true,loop:true,pos:'31.3.1',time:'0:58.9',bpm:'126.00',chord:'G',cpu:31,head:.34,mL:.78,mR:.74,db:'-2.4',mode:'Song',link:'Link - 1 peer'},
+ body:songBar({loopOn:true,zoom:'64 bars',right:`<span class="dim">10 lanes - 59 blocks - 16 patterns</span>`})+
+ `<div class="wbody">${timeline({bar:A.bar,rows:A.rows,foot:A.foot,phead:31.5,loop:[29,37],
+   fillh:`<span class="btn sm ghost" style="margin:0 auto">${icon('plus',12)}Add lane</span>`,
+   extra:pop+peek})}</div>`,
+ help:{ctx:'Song editor - block selected',keys:[['Drag','move'],['Ctrl+Drag','copy'],['Drag edge','resize / repeat'],['Alt+Drag edge','set fit ratio'],['V','new variation'],['U','make unique'],['Enter','open pattern'],['L','loop selection']],tip:'Blocks show their name by default. Point at one to see inside it.'},
+ status:{msg:'Looping Chorus, bars 29 - 36',undo:'Move block Verse #1',midiOn:false}
+});
+</script></body></html>

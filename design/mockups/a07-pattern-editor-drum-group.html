@@ -1,0 +1,63 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="pat.css"><script src="ui.js"></script><script src="pat.js"></script></head><body><script>
+const BH=96; // one beat is 96px tall in every panel, so rows line up by time
+const panel=(name,sub,c,rpb,cols,data,extra)=>{const rows=rpb*8;const g=pgrid(Object.assign({cols,data,from:0,to:Math.ceil(rows+rpb*0.4),rpb,rh:BH/rpb,fs:rpb>=6?12.500:14},extra||{}));
+  return `<div style="flex:none;border-right:1px solid var(--m4);width:${g.width+1}px"><div class="ttitle2" style="--c:${c}"><span style="color:color-mix(in srgb,${c} 70%,var(--ink))">${icon(sub==='Compressor'?'fx':'wave',13)}</span><b>${name}</b><span class="grow"></span>${chip(rpb+(rpb===1?' row':' rows')+' / beat',c)}</div>${g.html}</div>`};
+const N={k:'note',l:'Note'},V={k:'vol',l:'Vol'},CH={k:'chn',l:'Chn'},CN={k:'cnd',l:'Cond'},FX={k:'fx',l:'Fx'},D={k:'dly',l:'Dly'},IN={k:'inst',l:'Smp'},PA={k:'pan',l:'Pan'};
+const kick={},snare={},hats={},bus={};
+[0,2,4,6,8,10,12,14].forEach(r=>kick[r]=['C-2',r%4===0?'7F':'70']);kick[7]=['C-2','50','50'];kick[15]=['C-2','60','','FIL'];kick[13]=['C-2','48','25'];
+[4,12,20,28].forEach(r=>snare[r]=['D-2','70']);snare[15]=['D-2','30','10','25'];snare[23]=['D-2','28','','50'];snare[30]=['D-2','50','','','2:2'];snare[31]=['D-2','60','','','FIL','R03'];
+for(let r=0;r<48;r+=3)hats[r]=['F#3','01',r%6===0?'50':'38'];
+hats[9]=['A#3','02','48','40','75'];hats[33]=['A#3','02','48','40','','1ST'];hats[20]=['F#3','01','30'];hats[22]=['F#3','01','34'];hats[44]=['F#3','01','30','','50'];hats[46]=['F#3','01','38','','','FIL'];hats[47]=['F#3','01','40','','','FIL','B00'];
+bus[0]=['40','60'];bus[4]=['38','66'];bus[7]=['30','70'];
+const beats=`<div style="width:58px;flex:none;border-right:1px solid var(--m4);background:var(--m1)"><div style="height:${34+22}px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:5px" class="cap">Bar.beat</div>
+ ${Array.from({length:9},(_,i)=>`<div style="height:${i===8?BH*.4:BH}px;border-top:1px solid ${i%4===0?'var(--m5)':'var(--line2)'};padding:5px 8px;font:${i%4===0?600:500} 12px var(--mono);color:${i%4===0?'var(--ink)':'var(--ink3)'};text-align:right;${i===2?'background:var(--accent2)':''}">${Math.floor(i/4)+1}.${i%4+1}</div>`).join('')}</div>`;
+const c=C.orange;
+const left=`<div class="side" style="width:226px"><div class="sbody">
+ ${patList('Drums - group patterns',[{n:'Beat',m:'2 bars - 2 variations',c},{n:'Beat #1',m:'original',c,v:1,on:1},{n:'Beat #2',m:'9 cells differ',c,v:1},{n:'Fill',m:'1 bar',c},{n:'Half-time break',m:'4 bars',c},{n:'Build roll',m:'4 bars',c}])}
+ <div class="sec"><span class="cap">Inside the group</span>
+  ${[['Kick','Drum synth',C.orange,1],['Snare','Drum synth',C.orange,1],['Hats','Sample player',C.yellow,1],['Drum bus','Compressor',C.orange,1]].map(m=>`<div class="ckrow">${cb(m[3])}<span class="li" style="--c:${m[2]};padding:0;gap:6px"><span class="sw8"></span>${m[0]}</span><span class="n">${m[1]}</span></div>`).join('')}
+  <div class="dim" style="font-size:10.500px">One combined pattern in the song by default. Split out in the song editor to give each module its own lane.</div></div>
+ <div class="sec"><span class="cap">Selection tools</span>
+  <div class="kv"><span>Transpose</span><span class="row" style="gap:3px"><span class="btn sm">-12</span><span class="btn sm">-1</span><span class="btn sm">+1</span><span class="btn sm">+12</span></span></div>
+  <div class="kv"><span>Stretch / squash</span><span class="row" style="gap:3px"><span class="btn sm">x 0.5</span><span class="btn sm">x 2</span></span></div>
+  <div class="kv"><span>Fill between rows</span><span class="btn sm">Interpolate ${kbd('Ctrl+I')}</span></div>
+  <div class="kv"><span>Paste without overwriting</span><span class="btn sm">Paste mix</span></div></div>
+</div></div>`;
+const right=`<div class="col" style="flex:1;min-width:0;padding:14px;gap:12px;background:var(--m1);display:grid;grid-template-columns:1fr 1fr;align-content:start">
+ <div class="card" style="grid-column:1/3;border-color:var(--warn);background:var(--warn2)"><div class="row" style="margin-bottom:6px;color:var(--warn)">${icon('warn',15)}<b>Hats: change from 6 to 4 rows per beat?</b></div>
+  <div>7 notes sit on rows that do not exist at 4 rows per beat. Choose what happens to them before anything changes.</div>
+  <div class="row" style="margin-top:10px"><span class="btn blue">Move to nearest row, keep the offset in the delay column</span><span class="btn">Drop those 7 notes</span><span class="grow"></span><span class="btn">Keep 6</span></div></div>
+ <div class="card"><h3>Rows per beat</h3>
+  ${[['Kick','2','eighth notes'],['Snare','4','sixteenths'],['Hats','6','sixteenth triplets'],['Drum bus','1','one row per beat']].map(r=>`<div class="kv"><span>${r[0]} <span class="dim">- ${r[2]}</span></span>${stepper(r[1],34)}</div>`).join('')}
+  <div class="dim" style="font-size:10.500px;margin-top:6px">Each pattern has one rows-per-beat setting. Panels are lined up by time, so fewer rows per beat means taller rows.</div></div>
+ <div class="card"><h3>Swing and groove</h3>
+  <div class="kv"><span>Applies to</span>${seg(['This pattern','Whole song'],0)}</div>
+  <div class="row" style="justify-content:space-around;padding:6px 0">${knob({v:.58,size:44,label:'Swing',text:'58 %',color:c})}${knob({v:.3,size:44,label:'Timing',text:'+/- 6 ms',color:c})}${knob({v:.4,size:44,label:'Volume',text:'+/- 8 %',color:c})}</div>
+  <div class="kv"><span>Groove</span>${field('MPC 58 swing',{w:140,dd:1})}</div>
+  <div class="kv"><span>Humanise selection</span><span class="btn sm">Apply ${kbd('Ctrl+H')}</span></div></div>
+ <div class="card"><h3>Chance column</h3>
+  <div class="kv"><span class="row"><b class="mono" style="color:#b23a84;width:34px">75</b>plays 3 times out of 4</span></div><div class="kv"><span class="row"><b class="mono" style="color:#b23a84;width:34px">50</b>plays half the time</span></div><div class="kv"><span class="row"><b class="mono" style="color:#b23a84;width:34px">25</b>an occasional extra hit</span></div>
+  <div class="dim" style="font-size:10.500px;margin-top:6px">Good for drums that never sound quite the same twice.</div></div>
+ <div class="card"><h3>Condition column</h3>
+  <div class="kv"><span class="row"><b class="mono" style="color:#8a6412;width:34px">1ST</b>only the first time round</span></div><div class="kv"><span class="row"><b class="mono" style="color:#8a6412;width:34px">2:2</b>every 2nd time round</span></div><div class="kv"><span class="row"><b class="mono" style="color:#8a6412;width:34px">3:4</b>the 3rd of every 4 loops</span></div><div class="kv"><span class="row"><b class="mono" style="color:#8a6412;width:34px">FIL</b>only while Fill is held</span></div>
+  <div class="dim" style="font-size:10.500px;margin-top:6px">Counts this pattern's own loops.</div></div>
+ <div class="card" style="grid-column:1/3"><h3>Beat #1 at a glance <span class="dim" style="font-weight:300">- 2 bars, every hit at its real time</span><span class="grow"></span><span class="row dim" style="font-weight:300;gap:12px"><span class="row" style="gap:4px"><i style="width:10px;height:10px;border-radius:2px;background:${C.orange};display:inline-block"></i>always</span><span class="row" style="gap:4px"><i style="width:10px;height:10px;border-radius:2px;background:${C.orange};opacity:.4;display:inline-block"></i>chance</span><span class="row" style="gap:4px"><i style="width:10px;height:10px;border-radius:2px;border:1.500px solid ${C.orange};display:inline-block"></i>condition</span></span></h3>
+  ${(()=>{const W=716,LH=30,x0=58,gw=W-x0;let g='';const lanes=[['Kick',2,kick,C.orange],['Snare',4,snare,C.orange],['Hats',6,hats,C.yellow]];
+   for(let b=0;b<=8;b++)g+=`<path d="M${x0+b*gw/8} 0V${LH*3}" stroke="${b%4===0?'var(--m5)':'var(--line2)'}" stroke-width="1"/>`;
+   lanes.forEach((l,i)=>{g+=`<text x="0" y="${i*LH+19}" font-size="11.500" font-weight="500" fill="var(--ink2)" font-family="Montserrat">${l[0]}</text><path d="M${x0} ${i*LH+LH}H${W}" stroke="var(--line)"/>`;
+    Object.keys(l[2]).forEach(r=>{const d=l[2][r],x=x0+(r/(l[1]*8))*gw,ch=d.some(v=>/^(75|50|25)$/.test(v||'')&&d.indexOf(v)>1),cn=d.some(v=>/FIL|2:2|1ST/.test(v||''));
+     g+=`<rect x="${x.toFixed(1)}" y="${i*LH+7}" width="${Math.min(13,Math.max(7,gw/(l[1]*8)-3)).toFixed(1)}" height="${LH-14}" rx="3" fill="${cn?'none':l[3]}" stroke="${l[3]}" stroke-width="1.500" opacity="${ch&&!cn?.4:1}"/>`})});
+   return `<svg width="${W}" height="${LH*3+2}" viewBox="0 0 ${W} ${LH*3+2}" style="display:block">${g}</svg>`})()}</div>
+ <div class="card" style="grid-column:1/3"><h3>In the song</h3>
+  <div class="kv"><span class="row">${icon('link',12)}<b>Beat #1</b> is used 9 times on the Drums lane, and Beat #2 5 times</span><span class="btn sm">Show in song ${kbd('F1')}</span></div>
+  <div class="kv"><span>Drums follows chords</span><span class="row">${chip('Off')}<span class="dim">drum modules default to Off</span></span></div></div>
+</div>`;
+app({ws:'pattern',project:'Low Tide',title:'A07',
+ t:{playing:true,pos:'1.3.2',time:'0:01.2',bpm:'124.00',chord:'Am',cpu:15,head:.2,mL:.7,mR:.68,db:'-4.2',mode:'Pattern',loop:true},
+ body:`<style>.ttitle2{display:flex;align-items:center;gap:7px;height:34px;padding:0 9px;background:color-mix(in srgb,var(--c) 16%,var(--m1));border-top:3px solid var(--c);border-bottom:1px solid var(--line2);white-space:nowrap;font-size:12px}</style>
+ <div class="wbar"><span class="ttl">Pattern editor</span>${chip(icon('group',11)+'Drums - group',c)}${field('Beat #1',{w:150,dd:1})}<span class="btn sm">${icon('plus',11)}Variation</span>${seg(['Tracker','Piano roll'],0)}<span class="sep"></span><span class="row dim">${icon('clock',13)}4 patterns side by side, lined up by time</span><span class="sep"></span><span class="btn sm on">Follow</span><span class="row" style="gap:5px"><span class="dim">Edit step</span>${stepper('1',30)}</span><span class="grow"></span><span class="btn sm" style="border-color:${c}">Fill (hold) ${kbd('F')}</span><span class="row" style="gap:5px"><span class="dim">Loop record</span>${seg(['Replace','Overdub','New take'],1)}</span></div>
+ <div class="wbody">${left}<div style="display:flex;background:var(--well);overflow:hidden;flex:none">${beats}${panel('Kick','Drum synth',C.orange,2,[N,V,CH,CN,FX],kick,{play:5})}${panel('Snare','Drum synth',C.orange,4,[N,V,D,CH,CN,FX],snare,{play:10,cur:[12,0]})}${panel('Hats','Sample player',C.yellow,6,[N,IN,V,PA,CH,CN,FX],hats,{play:15})}${panel('Drum bus','Compressor',C.orange,1,[{k:'par',l:'Thresh',ch:7},{k:'par',l:'Gain',ch:7}],bus,{play:2})}</div>${right}</div>`,
+ help:{ctx:'Pattern editor - group view',keys:[['Tab','next pattern in the group'],['Z - M','enter notes'],['F (hold)','Fill: plays rows marked FIL'],['Ctrl+H','humanise'],['Ctrl+Shift+V','paste mix'],['Enter','play from cursor']],tip:'Chance and condition make a short loop sound different each time round.'},
+ status:{msg:'Hats - Beat #1: 6 rows per beat (sixteenth triplets)',undo:'Enter note D-2',midiOn:true}
+});
+</script></body></html>

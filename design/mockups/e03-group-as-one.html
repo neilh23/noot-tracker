@@ -1,0 +1,61 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="mod.css"><script src="ui.js"></script><script src="mod.js"></script>
+<style>
+.insp{width:620px}
+.insp .ibody{grid-template-columns:minmax(0,1fr)}
+.small{font-size:10.5px;color:var(--ink3);line-height:1.35}
+.prow2{display:grid;grid-template-columns:12px 84px 100px 1fr 26px;gap:8px;align-items:center;min-height:30px;padding:0 8px;border-radius:6px}
+.prow2.on{background:var(--sel2);box-shadow:0 0 0 1px var(--sel)}
+.prow2 small{color:var(--ink3);font-size:10.5px}
+.plr{display:grid;grid-template-columns:10px 1fr auto auto;gap:8px;align-items:center;min-height:26px;padding:0 8px;border-radius:5px}
+.plr.on{background:var(--sel2)}
+.frame{position:absolute;border:1.5px dashed var(--m5);border-radius:14px;background:color-mix(in srgb,var(--c) 7%,transparent)}
+.frame b{position:absolute;left:12px;top:-11px;background:var(--m0);border:1px solid var(--m5);border-radius:6px;padding:2px 8px;font-size:11.5px;font-weight:500}
+</style></head><body><script>
+const c=C.violet;
+const mods=[
+ {id:'pad',x:70,y:120,w:236,h:124,name:'Big pad',type:'group',icon:'group',sub:'Group - plays its own part',c,lvl:.6,cpu:'7.4',sel:true,
+  knobs:[K('Cutoff',.55),K('Attack',.7),K('Choir',.4),K('Level',.62)]},
+ {id:'lead',x:70,y:330,name:'Lead',type:'source',sub:'FM synth',c:C.blue,lvl:.4,cpu:'2.2',knobs:[K('Bright',.6),K('Decay',.5),K('Level',.6)]},
+ {id:'duck',x:70,y:520,name:'Duck',type:'mod',sub:'Plays the part of Kick',c:C.orange,lvl:.5,cpu:'0.1',h:112,
+  body:`<svg width="64" height="34" viewBox="0 0 64 34"><path d="M2 4V30L14 24L34 22L62 4" fill="none" stroke="${C.orange}" stroke-width="2" stroke-linejoin="round"/></svg>${knob({v:.6,size:28,color:C.orange,label:'Release',text:'300ms'})}`},
+ {id:'drums',x:70,y:720,w:236,h:124,name:'Drums',type:'group',icon:'group',sub:'Group - each plays its own part',c:C.green,lvl:.7,cpu:'3.0',knobs:[K('Kick',.7),K('Snare',.6),K('Hats',.5),K('Level',.7)]},
+ {id:'lp',x:470,y:170,name:'Pad filter',type:'effect',sub:'Filter',c:C.teal,lvl:.5,cpu:'0.3',knobs:[K('Cutoff',.7,{mod:[.3,.7,.5]}),K('Reso',.2),K('Mix',1)]},
+ {id:'out',x:900,y:420,name:'Main out',type:'sink',sub:'Scarlett 4i4 - Out 1+2',c:C.grey,lvl:.6,cpu:'0.1',w:196,h:122,inY:62,
+  body:`<div class="row" style="gap:10px">${vu2(.6,.56,52,7)}<div class="col" style="gap:2px"><span class="cap">Peak</span><b class="mono">-4.8 dB</b><span class="cap">Loudness</span><b class="mono">-15.1 LUFS</b></div></div>`},
+];
+const links=[{a:'pad',b:'lp'},{a:'lp',b:'out'},{a:'lead',b:'out'},{a:'drums',b:'out'},{a:'duck',b:'lp',kind:'ctl',bx:46,by:104,bdy:70}];
+const menu=`<div class="menu" style="left:1560px;top:506px;width:262px">
+ <div class="mi"><span class="cap">Choir plays the part of</span></div>
+ <div class="mi on">${icon('check',12)}Big pad <span class="sub" style="color:#fff">this group</span></div>
+ <div class="mi"><span style="width:12px"></span>itself <span class="sub">a part of its own</span></div><hr>
+ <div class="mi"><span style="width:12px"></span>Lead <span class="sub">FM synth</span></div>
+ <div class="mi"><span style="width:12px"></span>Drums: Kick <span class="sub">sample player</span></div>
+ <div class="mi"><span style="width:12px"></span>Drums: Snare <span class="sub">sample player</span></div><hr>
+ <div class="mi"><span style="width:12px"></span>nothing <span class="sub">only its note links</span></div></div>`;
+const row=(col,n,kind,by,on,sub)=>`<div class="prow2 ${on?'on':''}"><span class="sw8" style="width:10px;height:10px;border-radius:3px;background:${col}"></span><b style="font-weight:500">${n}</b><small>${kind}</small><span class="row" style="gap:6px"><span class="dim" style="white-space:nowrap">plays the part of</span>${field(by,{dd:1,style:'flex:1'})}</span><span class="btn sm sq ghost">${icon('expand',11)}</span></div>`;
+const pl=(n,m,on)=>`<div class="plr ${on?'on':''}"><span class="sw8" style="width:8px;height:8px;border-radius:2px;background:${c}"></span><span>${n}</span><small class="dim">${m}</small><span class="row" style="gap:4px"><span class="btn sm">Copy to...</span><span class="btn sm">Move to...</span></span></div>`;
+const insp=`<div class="insp" style="--c:${c}">
+ <div class="ihead"><span style="color:${c}">${icon('group',18)}</span><b style="font-size:15px">Big pad</b>${chip('Group of 4 modules',c)}<span class="grow"></span><span class="cap">Preset</span>${field('Big pad',{w:130,dd:1})}<span class="btn sm sq">${icon('save',12)}</span><span class="sep"></span><span class="bigbtn">M</span><span class="bigbtn">S</span><span class="bigbtn">B</span></div>
+ <div class="itabs"><span class="on">${icon('group',12)}Group</span><span>${icon('sliders',12)}Knobs on the outside</span><span>${icon('note',12)}Patterns (3)</span></div>
+ <div class="ibody">
+  <div class="pcard"><div class="cap row"><span>Its sound</span><span class="grow"></span><span style="text-transform:none;letter-spacing:0;font-weight:300">as on any module</span></div>
+   <div class="pbody">${param('Cutoff',.55,'1.8 kHz',{color:c,tag:1})}${param('Attack',.7,'420 ms',{color:c})}${param('Choir',.4,'-8 dB',{color:c})}${param('Level',.62,'0 dB',{color:c})}${param('Pan',.5,'middle',{color:c,bi:1})}<span class="col" style="gap:5px;padding-top:6px;width:150px"><span class="small">The first three belong to modules inside. Level, pan, mute, solo and bypass are for the group as a whole.</span></span></div></div>
+  <div class="pcard"><div class="cap row"><span>Who plays what</span><span class="grow"></span><span class="btn sm" style="text-transform:none;letter-spacing:0">All play the part of Big pad</span></div>
+   <div class="col" style="gap:2px">${row(C.blue,'Saw pad','Simple synth','Big pad')}${row(C.yellow,'String','Plucked string','Big pad')}${row(C.pink,'Choir','Vocal synth','Big pad',1)}${row(C.orange,'Swell','ADSR envelope','Big pad')}</div>
+   <div class="small">A <b>part</b> is the patterns of one module or group, and its lane in the song. A module plays its own part, or the part of another. One that plays the part of another has no patterns to show, so it is not in the list of the pattern editor and has no lane.</div></div>
+  <div class="pcard"><div class="cap row"><span>The part of Big pad</span><span class="grow"></span><span class="btn sm sq ghost">${icon('plus',11)}</span></div>
+   <div class="col" style="gap:2px">${pl('Verse chords','4 bars, used 3 times',1)}${pl('Chorus chords','4 bars, used 2 times')}${pl('Swell in','2 bars, used once')}</div>
+   <div class="small">"Copy to" and "Move to" list every part of the project. A pattern that is moved takes its blocks in the song with it.</div></div>
+  <div class="pcard"><div class="cap row"><span>When this group was made</span></div><div class="small">Only Saw pad had patterns, so its patterns became the part of the group, and the other three play it as well. If two or more of them had patterns, each would have kept its own part. One undo puts it all back.</div></div>
+ </div></div>`;
+const listbox=`<div class="pop" style="left:930px;top:745px;width:330px;padding:12px"><div class="row"><b style="font-size:12.5px">In the pattern editor</b><span class="grow"></span><span class="dim" style="font-size:10.5px">the list of parts</span></div>
+ <div class="list" style="margin-top:6px"><div class="li" style="background:var(--sel2);--c:${c}"><span class="sw8"></span><b style="font-weight:500">Big pad</b><span class="sub">group, 3 patterns</span></div><div class="li" style="--c:${C.blue}"><span class="sw8"></span>Lead<span class="sub">2 patterns</span></div><div class="li" style="--c:${C.green}"><span class="sw8"></span>Drums<span class="sub">group</span></div><div class="li" style="--c:${C.green};padding-left:24px"><span class="sw8"></span>Kick<span class="sub">3 patterns</span></div><div class="li" style="--c:${C.green};padding-left:24px"><span class="sw8"></span>Snare<span class="sub">3 patterns</span></div><div class="li" style="--c:${C.green};padding-left:24px"><span class="sw8"></span>Hats<span class="sub">2 patterns</span></div></div></div>`;
+app({ws:'modules',project:'Paper Cranes',title:'E03',
+ t:{playing:true,pos:'3.1.1',time:'0:05.0',bpm:'96.00',chord:'Am',key:'A min',cpu:14,head:.18,mL:.6,mR:.58,db:'-4.8',mode:'Pattern',loop:true},
+ body:`<div class="wbar"><span class="ttl">Module editor</span>${seg(['Graph','Mixer'],0)}<span class="sep"></span><span class="btn sm">${icon('plus',12)}Add module ${kbd('Tab')}</span><span class="btn sm">${icon('group',12)}Group ${kbd('Ctrl+G')}</span><span class="grow"></span><span class="dim">Draft for review</span><span class="sep"></span><span class="btn sm on">${icon('expand',12)}Full view ${kbd('F')}</span></div>
+ <div class="wbody">${graph({mods,links})}${insp}</div>`,
+ overlay:menu+listbox,
+ help:{ctx:'Group - Big pad',keys:[['Z - M, Q - I','play the group'],['Enter','open its pattern'],['Double click','open the group'],['Ctrl+Shift+G','ungroup']],tip:'The keys, a MIDI keyboard and recording go to the part of the group.'},
+ status:{msg:'Big pad: the patterns of Saw pad are now the patterns of the group',undo:'Make the group Big pad',midiOn:true}
+});
+</script></body></html>

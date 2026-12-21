@@ -1,0 +1,84 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="pat.css"><script src="ui.js"></script><script src="pat.js"></script><script src="tune.js"></script>
+<style>
+.pc.was{color:var(--ink3);font:400 12px var(--mono);justify-content:flex-start;padding-left:4px}
+.fxl{display:grid;grid-template-columns:34px 1fr;gap:3px 8px;font-size:11px}
+.fxl b{font:500 12px var(--mono);color:#b0500f}
+.small{font-size:10.5px;color:var(--ink3);line-height:1.35}
+.vl{flex:none;border-left:1px solid var(--line2);background:var(--m1)}
+.vl .vh{height:24px;display:flex;align-items:center;gap:14px;padding:0 10px;font-size:10.5px;color:var(--ink2);border-bottom:1px solid var(--line2);white-space:nowrap;overflow:hidden}
+</style></head><body><script>
+CWID.was=4;EMP.was='';
+const c=C.pink,c2=C.violet;
+// the recording, half a beat in each two rows: 32 rows are 8 beats (its first two bars)
+const RPB=4,ROWS=32,RH=24;
+const cols=[{k:'note',l:'Note'},{k:'was',l:'Was'},{k:'vol',l:'Vol'},{k:'fx',l:'Fx'},{k:'gap'},{k:'note',l:'Note'},{k:'vol',l:'Vol'},{k:'fx',l:'Fx'},{k:'gap'},{k:'par',l:'Speed',ch:4},{k:'par',l:'Size',ch:4}];
+// what the pattern has it sing: row, note
+const LEAD=[[0,57],[4,60],[8,64],[12,67],[16,65],[19,64],[22,60],[26,57]],OFF1=31;
+const HARM=[[8,60],[12,64],[16,60],[22,55]],OFF2=31;
+const tn=n=>{const s=noteName(n);return s.includes('#')?s:s[0]+'-'+s.slice(1)};
+const T1={};LEAD.forEach(([r,n])=>{T1[r]=[tn(n),'','60']});T1[19][3]='G20';T1[31]=['OFF'];
+SUNG.forEach(n=>{const r=Math.round(n[0]*RPB);if(r<ROWS){T1[r]=T1[r]||[];T1[r][1]=tn(Math.round(n[2]))}});
+const T2={};HARM.forEach(([r,n])=>{T2[r]=[tn(n),'38']});T2[31]=['OFF'];
+const P={0:['30','80'],8:['10'],16:['00'],22:['30'],24:['','84'],26:['','90'],28:['','98']};
+const g=pgrid({cols,data:pmerge([{at:0,rows:T1},{at:5,rows:T2},{at:9,rows:P}]),from:0,to:ROWS,rpb:RPB,rh:RH,fs:15,cur:[12,0],play:17,
+ groups:[{name:'1',note:'Lead',n:4,c,icon:'mic'},{name:'',n:1,c:'transparent'},{name:'2',note:'Harmony',n:3,c:c2,icon:'mic'},{name:'',n:1,c:'transparent'},{name:'Verse voice',note:'',n:2,c:C.grey,icon:'sliders'}]});
+
+// ---- the voice beside the rows: time goes down as in the pattern, pitch goes from left to right ----
+const W=901,H=ROWS*RH,LOW=54,HIGH=68,pw=W/(HIGH-LOW+1);
+const X=p=>(p-LOW+.5)*pw,Y=t=>t*RPB*RH,KEY=[9,11,0,2,4,5,7];
+let s='';
+for(let n=LOW;n<=HIGH;n++){const k=KEY.includes(n%12);s+=`<rect x="${X(n)-pw/2}" y="0" width="${pw}" height="${H}" fill="${k?'var(--well)':'var(--m3)'}" opacity="${k?1:.5}"/><path d="M${X(n)-pw/2} 0V${H}" stroke="var(--line)" stroke-width=".7"/>`}
+for(let r=0;r<=ROWS;r+=4)s+=`<path d="M0 ${r*RH}H${W}" stroke="${r%16?'var(--line2)':'var(--m5)'}" stroke-width="${r%16?.8:1.2}"/>`;
+NOPITCH.forEach(g=>{if(g[0]<8)s+=`<rect x="0" y="${Y(g[0])}" width="${W}" height="${(Math.min(8,g[1])-g[0])*RPB*RH}" fill="url(#np)"/>`});
+// the notes of the pattern, as steps that the voice is pulled to
+const held=(list,off)=>list.map(([r,n],i)=>[r/RPB,(list[i+1]?list[i+1][0]:off)/RPB,n]);
+held(HARM,OFF2).forEach(h=>{s+=`<rect x="${X(h[2])-pw/2+2}" y="${Y(h[0])+1}" width="${pw-4}" height="${(h[1]-h[0])*RPB*RH-2}" rx="4" fill="color-mix(in srgb,${c2} 14%,transparent)" stroke="${c2}" stroke-width="1" stroke-dasharray="3 2"/>`});
+held(LEAD,OFF1).forEach(h=>{s+=`<rect x="${X(h[2])-pw/2+2}" y="${Y(h[0])+1}" width="${pw-4}" height="${(h[1]-h[0])*RPB*RH-2}" rx="4" fill="color-mix(in srgb,${c} 16%,transparent)" stroke="${c}" stroke-width="1.2"/>`});
+const speedAt=t=>{let v=48;[[0,48],[2,16],[4,0],[5.5,48]].forEach(([a,x])=>{if(t>=a)v=x});return v/255*.9};
+// the pitch as it was sung, and as it is pulled to the notes of a track
+function drawn(track,col,wide){
+ let out='';const hs=held(track,track===LEAD?OFF1:OFF2);
+ SUNG.filter(n=>n[0]<8).forEach(n=>{let d='',now=null;
+  for(let t=n[0];t<=Math.min(n[1],7.75);t+=.02){const h=hs.find(h=>t>=h[0]&&t<h[1]);if(track!==LEAD&&!h){now=null;continue}
+   const want=h?h[2]+(h[2]===64&&Math.abs(h[0]-4.75)<.01?-Math.exp(-(t-h[0])*4)*-1:0):n[2];const sp=speedAt(t);
+   if(now==null)now=want-.5;now+=(want-now)*(sp<.01?1:Math.min(1,.02/(sp*.35)));
+   const wob=bend(n,t,{slide:0,drift:.2,vib:Math.min(1,sp*3.5)});d+=`${d?'L':'M'}${X(now+wob).toFixed(1)} ${Y(t).toFixed(1)}`}
+  if(d)out+=`<path d="${d}" fill="none" stroke="${col}" stroke-width="${wide}" stroke-linejoin="round" stroke-linecap="round"/>`});
+ return out}
+SUNG.filter(n=>n[0]<8).forEach(n=>{let d='';for(let t=n[0];t<=n[1];t+=.03)d+=`${d?'L':'M'}${X(n[2]+bend(n,t)).toFixed(1)} ${Y(t).toFixed(1)}`;s+=`<path d="${d}" fill="none" stroke="var(--ink4)" stroke-width="1.5" stroke-dasharray="4 3"/>`});
+s+=drawn(HARM,c2,2)+drawn(LEAD,c,3);
+s+=`<rect x="0" y="${17*RH}" width="${W}" height="${RH}" fill="color-mix(in srgb,var(--accent) 16%,transparent)"/><path d="M0 ${17.4*RH}H${W}" stroke="var(--accent)" stroke-width="1.5"/>`;
+s+=`<rect x="0" y="${12*RH}" width="${W}" height="${RH}" fill="none" stroke="var(--sel)" stroke-width="1"/>`;
+const names=`<svg width="${W}" height="25" viewBox="0 0 ${W} 25" style="display:block;background:var(--m1)">${[...Array(HIGH-LOW+1).keys()].map(i=>{const n=LOW+i,k=KEY.includes(n%12);return `<text x="${X(n)}" y="16" text-anchor="middle" font-size="11" font-family="Inconsolata,monospace" fill="${k?'var(--ink)':'var(--ink4)'}">${noteName(n)}</text>`}).join('')}</svg>`;
+const voice=`<div class="vl" style="width:${W+1}px"><div class="vh"><b style="font-size:11.5px;font-weight:600">What is sung, row by row</b>
+ <span class="row" style="gap:5px"><svg width="20" height="8"><path d="M0 4H20" stroke="var(--ink4)" stroke-width="1.5" stroke-dasharray="4 3"/></svg>recorded</span><span class="row" style="gap:5px"><svg width="20" height="8"><path d="M0 4H20" stroke="${c}" stroke-width="3"/></svg>track 1</span><span class="row" style="gap:5px"><svg width="20" height="8"><path d="M0 4H20" stroke="${c2}" stroke-width="2"/></svg>track 2</span><span class="grow"></span>${icon('x',11)}</div>
+ ${names}<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="display:block"><defs><pattern id="np" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V7" stroke="var(--m5)" stroke-width="1.4" opacity=".45"/></pattern></defs>${s}</svg></div>`;
+const left=`<div class="side" style="width:250px"><div class="sbody">
+ ${patList('Verse voice - patterns',[{n:'New tune',m:'2 bars',c,on:1},{n:'Hard steps',m:'2 bars',c},{n:'Harmony only',m:'4 bars',c}])}
+ <div class="sec"><span class="cap">Tracks</span><div class="small">Each track is one voice. Track 2 sings the same recording at its own notes, for harmony.</div></div>
+ <div class="sec"><span class="cap">Columns shown</span>${ck(1,'Was (as it was sung)')}${ck(1,'Volume')}${ck(0,'Pan')}${ck(1,'Effect columns',stepper('1',30))}</div>
+ <div class="sec"><span class="cap">Parameter columns<span class="grow"></span><span class="btn sm sq ghost">${icon('plus',11)}</span></span>${ck(1,'Verse voice: Speed')}${ck(1,'Verse voice: Size')}${ck(0,'Verse voice: Vibrato')}${ck(0,'Verse voice: Breath')}</div>
+ <div class="sec"><span class="cap">Start from what was sung</span><span class="btn sm">${icon('note',11)}Fill track 1 from the recording</span><div class="small">Writes the notes that were found, put on the key. Then change the ones you want.</div></div>
+</div></div>`;
+const props=`<div class="side r" style="width:330px"><div class="shead"><h4>Voice tuner</h4>${chip('Verse voice',c)}<span class="grow"></span><span class="btn sm">${icon('expand',11)}Full view</span></div><div class="sbody">
+ <div class="sec"><span class="cap">Tuned by</span><div class="row">${seg(['The notes drawn','A pattern'],1)}</div>
+  <div class="small">The recording plays along, and each note says which pitch it has from there on. The words and their timing are those of the recording.</div></div>
+ <div class="sec"><span class="cap">The recording</span>
+  <div class="kv"><span>Starts</span>${seg(['With the pattern','On a note'],0)}</div>
+  <div class="kv"><span>From bar</span>${field('1',{w:70,mono:1})}</div>
+  <div class="small">With the pattern: row 00 is the start of the recording, and playing from any row plays the right place in it. On a note: the first note after a note-off starts it from the top.</div></div>
+ <div class="sec"><span class="cap">Where no note is held</span><div class="row">${seg(['As sung','Nearest in key','Silent'],2)}</div><div class="small">Silent is set here: rows 31 on are quiet.</div></div>
+ <div class="sec"><span class="cap">How it is pulled to a note</span>
+  <div class="row" style="justify-content:space-between;align-items:flex-start">${knob({v:0,size:42,label:'Speed',text:'0 ms',color:c,tag:1,mod:[0,.3,0]})}${knob({v:.8,size:42,label:'Vibrato',text:'80 %',color:c})}${knob({v:.1,size:42,label:'Drift',text:'10 %',color:c})}${knob({v:.52,size:42,label:'Size',text:'+2 %',color:c,bi:1,tag:1})}</div>
+  <div class="small"><b>Speed</b>: how long the voice takes to get to a new note. 0 ms is the hard, stepped sound that autotune is known for. 80 ms or more sounds sung.</div></div>
+ <div class="sec"><span class="cap">Effects this module adds</span><div class="fxl"><b>Gxx</b><span>Glide: slide to this note over xx ticks.</span><b>Oxx</b><span>Jump: go on from bar xx of the recording.</span><b>L00</b><span>Let go: from here on as it was sung.</span></div></div>
+ <div class="sec"><span class="cap">Played by hand</span><div class="small">While it plays, the note keys or a MIDI keyboard tune it in the same way. Record writes what you play into the track.</div></div>
+</div></div>`;
+app({ws:'pattern',project:'Paper Cranes',title:'E02',
+ t:{playing:true,pos:'2.1.2',time:'0:02.7',bpm:'96.00',chord:'F',key:'A min',cpu:13,head:.16,mL:.6,mR:.56,db:'-6.4',mode:'Pattern',loop:true},
+ body:`<div class="wbar"><span class="ttl">Pattern editor</span>${chip('Verse voice',c)}${field('New tune',{w:150,dd:1})}<span class="btn sm">${icon('plus',11)}Variation</span>${seg(['Tracker','Piano roll'],0)}<span class="sep"></span><span class="btn sm on">Follow</span><span class="row" style="gap:5px"><span class="dim">Edit step</span>${stepper('2',30)}</span><span class="row" style="gap:5px"><span class="dim">Octave</span>${stepper('4',30)}</span><span class="grow"></span><span class="dim">Draft for review: nothing of this is built</span><span class="sep"></span><span class="mono dim">row 12 of 32</span></div>
+ <div class="wbody">${left}<div class="pr"><div style="flex:1;min-height:0;display:flex;overflow:hidden"><div style="flex:none">${g.html}</div>${voice}</div></div>${props}</div>`,
+ help:{ctx:'Pattern editor - track 1, note',keys:[['Z - M, Q - I','type a note'],['Tab','next track'],['Alt+E','list of effects'],['Ctrl+T','transpose'],['Space','play']],tip:'It was sung as E-4 here. The note has it sing G-4.'},
+ status:{msg:'Verse voice - New tune: G-4 at row 12',undo:'Type a note',midiOn:true}
+});
+</script></body></html>

@@ -1,0 +1,451 @@
+# noot
+
+A modular music studio with a tracker at its heart. Modules (synths, samplers, effects, modulators) are wired together on a floor, played from tracker patterns, and arranged on a song timeline with a chord track.
+
+![The module editor: modules wired together on the floor. The dashed lines are an LFO that moves three knobs](docs/images/lfo.png)
+
+The project name is NootTracker. The program calls itself noot. It is written in Rust, for Linux, with a first build for Windows.
+
+| To read | What it is |
+|---|---|
+| [docs/MANUAL.md](docs/MANUAL.md) | The manual: how to use the program, by subject, with pictures |
+| [docs/TOUR.md](docs/TOUR.md) | A tour of everything, step by step |
+| [docs/REFERENCE.md](docs/REFERENCE.md) | Every module with its settings, every effect, every command and key. Written by the program |
+| [REQUIREMENTS.md](REQUIREMENTS.md) | What the program must do |
+| [design/](design/README.md) | How it is built, and the screen mockups |
+| [design/IMPLEMENTATION_PLAN.md](design/IMPLEMENTATION_PLAN.md) | What is built so far, package by package, with the limits of each |
+
+## What it looks like
+
+**Patterns.** A tracker grid for each module: notes, volume, up to four effects on a note, columns that move any knob, variations that follow their original, and chords that patterns follow.
+
+![The pattern editor](docs/images/pattern.png)
+
+**The song.** Lanes of blocks, with a chord track and keys. A block can play a pattern in another metre than the song, or fitted to another length.
+
+![The song editor](docs/images/song.png)
+
+**Voices.** VocalNoot sings the words you type, with a voice that is worked out and not recorded. UtaNoot sings with a UTAU voice bank. AutoNoot tunes a recording of a voice.
+
+![VocalNoot, with the words of a slot and how they will be sung](docs/images/vocal.png)
+
+**Playing live.** A desk of controllers of your own, MIDI learn, a launcher for patterns, a looper, and a lock for the stage.
+
+![The controller editor](docs/images/controllers.png)
+
+**Samples.** A browser, a sample editor with slices, a beat slicer, a granular synth, a clip player that keeps loops in time, and a recorder that puts what it hears into a sample slot.
+
+![The sample editor](docs/images/sample-editor.png)
+
+There is a dark look too.
+
+![The pattern editor in the dark look](docs/images/dark.png)
+
+## Status
+
+Work in progress, and usable: a song can be written, recorded and rendered with the modules that come with the program. Stages 0 to 5 of the [plan](design/IMPLEMENTATION_PLAN.md) are done, and most of Stage 6. What is not done, and the limits of what is, are under [What is still to do](#what-is-still-to-do).
+
+Three things to know before you start:
+
+- Much of the sound was set by measuring, and some of it has not been listened to yet: the bowed strings since the setting "player" was added, UtaNoot with a Japanese bank, and the sample recorder.
+- It hosts CLAP, LV2, VST3 and LADSPA plugins on Linux. The real plugins that were tried were run without a sound card, and nobody has listened to them: see the limits below.
+- The program for Windows has been tried under Wine only, never on a Windows machine, and it hosts no plugins.
+
+What works today:
+
+| Area | What is there |
+|---|---|
+| Module editor | Add, wire, mute, solo and bypass modules. Links with volume, pan, gate and limiter or compressor (with makeup gain). Note links. Control links from modulators to any knob: drag from the port of a modulator onto a knob, or right click a knob and "Add an LFO here"; the panel of a modulator lists what it moves. Right click a source and "Add an arpeggiator". Groups, nested, saved for other projects: a group is one box unless it or something in it is selected, it can be kept open (double click), and it moves as one thing. A group is played as one module: it has patterns of its own, and the panel of the group says whose patterns each module in it plays. Any module can play the patterns of another. The patterns of the modules in a group can be put together into patterns of the group. A group has level, pan, mute, solo and bypass like a module. Mixer view. Full view of a module (double click), with the parts that suit it: envelopes whose corners are dragged, the bands of an equaliser as sliders with the curve they add up to, what a modulator puts out as it moves, a meter, the arrangement of an FM synth, the lines of words of a VocalNoot with how each will be sung, its mouth as a dot that is dragged, and its overtones. Presets that come with a module, chosen in its full view. Module help. The list for adding a module and the browser show the modules in groups by what they do. |
+| Modules | Simple synth, drum synth (kick, snare, two hats, clap, three toms, rimshot and cowbell), organ (nine drawbars, a click, percussion and a turning speaker), chip synth (pulse, triangle and noise, with a fast arpeggio), noise source (white, pink and crackle, through a filter), sample player, beat slicer, SF2 player (instruments out of SoundFont files), long file player (a long wav file played from the disk, placed in the song by its blocks), clip player (eight loops that keep to the tempo, with their pitch kept or not), granular synth (clouds of small pieces of a sample), AutoNoot (a recording of a voice with its notes put on new pitches, by hand or by a pattern, in layers, with jumps to places in it), plucked string and tuned percussion (both worked out from models, not recordings), piano (a grand piano worked out in the same way: hammers, two or three strings to a key, a board, dampers and a pedal), bowed strings (a violin, a viola, a cello or a double bass, worked out in the same way: a bow that grips a string and lets it slip, the body of each instrument, vibrato, slides and plucked notes), acid synth (a bass synth with slide and accent on a note), FM synth (four operators in eight arrangements), VocalNoot (sings the words typed into its slots, as lines with their own tune or one syllable for each note of a track, with a breath at each comma, and with a mouth that can be moved while a note is held), UtaNoot (sings typed words with a recorded voice from a UTAU voice bank, Japanese or English, and is used like VocalNoot), sine, MIDI out. Arpeggiator and chord generator (note effects: they turn held notes into a run, or each note into a chord, and play any source along a note link). Delay (with characters that are switched on: tape, digital, dub, duck, reverse), reverb (room, chamber, hall, plate, spring, cloud, shimmer, bloom), filter, distortion, fuzz, overdrive, six-band EQ, compressor (with a key input for side-chain), multi-band compressor, limiter, chorus, flanger, phaser, ring modulator, pitch shifter, bit crusher, stereo width, gate, mixer, splitter. Live effects, each with a switch or a chance to play: beat repeat, glitch, tape stop. LFO (sine, triangle, saw, square, pulse, random), ADSR envelope (started by notes, with an inverse switch for ducking), step sequencer, drawn curve, envelope follower (peaks, RMS or the strongest tone), level gate, note to value, MIDI CC, maths. Sound card in, sound card out. Sample recorder (records what comes into it into a sample slot of another module, by a switch that a pattern can flick). Looper (eight slots, with layers, half and double speed, and backwards) and routing matrix (eight sounds to four places, in a grid). |
+| Pattern editor | Tracker grid with note, volume, effect, pan, delay, fine tune, chance and condition columns. One to four effect columns for each track, so a note can have several effects. "+ Track" after the last track adds one. Parameter columns. Variations with ghost notes. "As written" and "as heard". Chord helper and scale lock. Lines view. Copy, paste, transpose, fill, stretch, humanise. A selection dragged with the mouse, with the pattern held still and a slow scroll at its edges. A list of the effects that can be typed, with what each number means. A Sung column in the tracks of a VocalNoot, which shows the syllable that is sung on each row. Beside the pattern of an AutoNoot, the pitch that was recorded and the pitch that is heard. A track can be played by one module of a group only. Right click a pattern in the list to copy or move it to another module or group. Mute, solo and bypass for the module of the pattern. Notes recorded as they are played, with their timing. Effects for every module: delay, cut, retrigger and set panning. An effect letter that the module does not have is not taken, and one that is there all the same is drawn struck through. A drag up or down on the number of a volume or an effect turns it. The numbers of the panel can be typed, and the rows to the beat are halved and doubled. |
+| Song editor | Lanes of blocks, sections, tempo changes, loop, time signature, block displays. Chord track, keys and key changes, chord progression editor with the circle of fifths. Patterns that follow the chords. One lane for a group. The blocks of a long file player draw the wave of the file. Polymeter and fit: a block shows where its pattern starts again and after how many bars it lines up with the song, it can start its pattern again on the bar, and a pattern can be fitted to other beats of the song (three against four). |
+| Samples | Sample editor (trim, cut, paste, fades with a length, reverse, normalise, gain, rate, bits, loop with crossfade, slice markers found with a sensitivity slider, slices selected and edited one by one, reset to the sound as loaded). Browser with search, favourites, tags, preview, presets and saved groups. |
+| Recording | Notes, round and round, with a pattern for each take if wanted. Capture: what was just played becomes a pattern, though nothing was recording. The keys can be split between modules, or play several at once. Sound from the sound card, or from any module, recorded with the song: each recording is a long file player with a block in its place, moved back by the measured delay of the input. Each time round a loop is a take, and punch keeps only what is inside the loop. Straight into a slot of a sample player. All that is heard, to a file. With a sample recorder, into a sample slot of a sample player, clip player, beat slicer, granular synth, wavetable synth or AutoNoot, while the song plays. |
+| Loops | Loops recorded on the beat into the slots of a looper, the first of which can set the tempo. Every loop is kept in the project as a take, and goes on from there as a sample. The Loop station template has all of it wired up, with a view to play it from. |
+| Launcher | The second view of the song editor: patterns started and stopped by hand, on the bar, in slots and in scenes. What happens after a number of times round can be set (the next slot, a random one, another variation, stop). With record on, what was started becomes blocks in the song. A slot, a scene or a pattern can be listened to on headphones first. |
+| Controllers | Controller pages, MIDI learn, recorded moves, performance mode. The slots of a looper, the grid of a routing matrix, the scenes and slots of the launcher and the tempo as controllers. A learned knob catches up with its value before it moves it, and values are sent back to the hardware. MIDI in and out, and MIDI clock: another machine can set the tempo and start and stop the program, or the other way round. |
+| On stage | A lock that stops every change but the moves of controllers, a panic button that stops every note, a tempo nudge, and a line on the settings page that says whether everything is loaded. |
+| Plugins | CLAP, LV2, VST3 and LADSPA plugins as modules. Those of the first three kinds have their own windows. A LADSPA effect with one channel is run once for each side, so a stereo sound stays stereo. They are looked for in the usual folders and in folders of your own, when the program starts. What a plugin keeps is in the project, in undo and in presets. A plugin that crashes is turned off, and can be started again from its panel. From then on it runs in a process of its own, where it cannot harm the program. Any plugin can be put there with "In its own process" in its panel. |
+| Files | Project files with full undo history inside, snapshots, upgrade from every older save format. Render to wav, flac or ogg, as one file or in stems, with dither, normalise, tail, fade and trim. Freeze: a recording of a module is played in its place, to spare the processor. Import and export of MIDI files. |
+
+## Requirements
+
+- Linux. Sound goes out and comes in through ALSA (PipeWire and PulseAudio are reached through their ALSA devices).
+- A graphics card with a Vulkan or OpenGL driver.
+- Rust, installed with [rustup](https://rustup.rs). The toolchain is pinned in `rust-toolchain.toml` (1.100.1 with rustfmt and clippy), and rustup fetches it on the first build.
+- A C compiler, `pkg-config` and the ALSA development files. On Debian or Ubuntu:
+
+  ```sh
+  sudo apt install build-essential pkg-config libasound2-dev
+  ```
+
+- For the full check only: `cargo install cargo-deny`.
+
+## Building
+
+```sh
+cargo build --release -p noottracker
+```
+
+The program is then `target/release/noottracker`. A debug build (`cargo build -p noottracker`) also works, and stops with "memory allocation failed" if the audio callback ever allocates: use the release build for music.
+
+The `target` folder gets large (tens of GB once the tests have been built in both profiles), and the tests that write project files are slow on an exFAT disk. To keep it on another disk:
+
+```sh
+export CARGO_TARGET_DIR=~/noot-target
+```
+
+### For Windows (a first attempt)
+
+A program for Windows can be built on Linux. It has been tried under Wine only, never on a Windows machine, and it hosts no plugins: see the limits below. It needs the Rust target for Windows and the MinGW compiler:
+
+```sh
+rustup target add x86_64-pc-windows-gnu
+sudo apt install gcc-mingw-w64-x86-64-posix
+cargo build --release --target x86_64-pc-windows-gnu -p noottracker
+```
+
+The program is then `target/x86_64-pc-windows-gnu/release/noottracker.exe`. It needs no other file beside it. On Windows, start it with `--config` and a folder for its settings: with no folder named, it keeps them in a folder `noot` in the folder it is started from.
+
+### Passing it on
+
+The program is one file for each system. Everything it needs is inside it: the modules, the presets, the word list of VocalNoot, the help. There is no installer, and no folder has to be beside it.
+
+The build profile `dist` makes a smaller file for handing to others:
+
+```sh
+cargo build --profile dist -p noottracker
+cargo build --profile dist --target x86_64-pc-windows-gnu -p noottracker
+```
+
+The programs are then `target/dist/noottracker` and `target/x86_64-pc-windows-gnu/dist/noottracker.exe`. Measured on 2026-12-21:
+
+| | Release build | `dist` build | `dist`, packed |
+|---|---|---|---|
+| Linux | 40.0 MB | 25.7 MB | 7.8 MB (xz), 10.3 MB (gzip) |
+| Windows | 46.6 MB | 22.2 MB | 8.9 MB (zip), 6.8 MB (xz) |
+
+- What makes it smaller: the names for debugging are taken out, all the code is joined before it is made small (link time optimisation), and what does not run on the audio thread is built for size and not for speed. The code that makes sound is built for speed as before.
+- It does the same: a render of a test song gives the same file, byte for byte, as the release build, and takes no longer (22 to 26 seconds against 24 to 29). A render with the Windows `dist` program under Wine gives the same file as the Linux program.
+- The build takes longer: two to three minutes on this machine, against one and a half.
+- The Linux program needs glibc 2.35 or newer (Ubuntu 22.04, Debian 12 and later) and the ALSA library (`libasound.so.2`), which a desktop has. It asks for nothing else. This holds for a build that is made on Debian 13, as here: a build that is made on a newer system can need a newer glibc.
+- The Windows program asks only for libraries that are part of Windows.
+- One file that runs on both systems was looked at and is not done. Linux and Windows start a program from different kinds of file. The tools that glue two programs into one file make a file that virus scanners and some systems refuse, and the file would be twice the size.
+- Packing the program so that it unpacks itself when it starts (UPX) was looked at and is not done: virus scanners on Windows often take such a file for a threat, and it starts slower. Pack the download instead (xz, zip).
+- A crash of a module is caught and the module is turned off. A build setting that would make the file a little smaller (`panic = "abort"`) takes that away, so it is not used.
+
+## Running
+
+```sh
+target/release/noottracker                 # the start screen: a new project or a recent one
+target/release/noottracker song.noot       # opens a project
+target/release/noottracker --help
+```
+
+| Option | What it does |
+|---|---|
+| `--list-devices` | Lists the sound card outputs and stops |
+| `--list-modules` | Lists the files of the modules folder with their modules, and stops |
+| `--list-plugins` | Lists the plugin files with their plugins, or why they are not used, and stops |
+| `--config DIR` | Where settings, presets and saved groups are kept. The default is `noot` in the user's configuration folder (`~/.config/noot`). Use another folder to try things without touching your settings |
+| `--module FILE` | Also offers the modules of a drop-in module file |
+| `--seconds S` | Stops after S seconds |
+| `--no-window` | Plays the project with no window until Enter is pressed, then says how it went |
+| `--render FILE` | Writes the song of the project to a .wav, .flac or .ogg file instead of playing it |
+| `--stems` | With `--render`: a file for each module that makes a sound, or for each group, in a folder |
+
+The sound card output and input, the block size, the sample rate and the MIDI ports are chosen on the Settings tab.
+
+## First steps
+
+1. Start the program. On the start screen pick "Starter kit", type a name and press Enter.
+2. **Modules tab (F2).** Click "Synth" and play it with the typing keys: Z to M and Q to I are two octaves, and `[` and `]` change the octave. Tab adds a module. Drag from the port on the right edge of a module onto another module to link them: a source needs a path to "Main out" to be heard.
+3. **Pattern tab (F3).** Click a pattern in the list at the left and type notes with the same keys. Space plays it. A right click on an effect column (or Alt+E) lists the effects that can be typed there.
+4. **Song tab (F4).** A double click on a lane puts a block of the module's pattern there. F6, then Space, plays the song.
+5. **Save and render.** Save writes a `.noot` file. Render writes the song to a wav, flac or ogg file.
+
+From here, the [manual](docs/MANUAL.md) goes through each part of the program, and the [tour](docs/TOUR.md) tries everything once.
+
+Two things to know everywhere:
+
+- **Ctrl+K** searches every command by name.
+- The strip at the bottom of the window lists the keys for wherever you are. F1 makes it bigger or puts it away.
+
+### Keys worth knowing
+
+| Key | What it does |
+|---|---|
+| Space | Play or stop |
+| F6 / F7 | Play the song / play patterns |
+| Shift+Space | Play from the cursor |
+| Shift+F6 | Song editor: the launcher, or back to the timeline |
+| Enter / Shift+Enter / S | Launcher: start the slot / start its scene / stop its lane |
+| H | Launcher: listen to the slot on the headphones, or stop listening |
+| F8 | Metronome |
+| F10 | Record: notes into the pattern in the editor (pattern mode), sound or moves with the song (song mode) |
+| Ctrl+F10 | Record all that is heard to a file |
+| Ctrl+Shift+F10 | Capture: a pattern of what was just played on the keys |
+| Ctrl+Z / Ctrl+Shift+Z | Undo / redo |
+| Ctrl+K | Command search |
+| Ctrl+B | Browser |
+| F9 / F12 | Controllers / performance mode |
+| F11 | The editor fills the window |
+| Tab | Module editor: add a module. Pattern editor: next track |
+| Alt+M / Alt+S / Alt+B | Mute, solo, bypass the selected module. Pattern editor: the module of the pattern |
+| Enter | Module editor: open the pattern of the selected module |
+| Insert / Delete / `.` | Pattern editor: put a row in / take a row out / empty the cell |
+| Alt+E | Pattern editor: the list of effects, with the cursor on an effect |
+| Ctrl+G / Ctrl+Shift+G | Group what is picked (Shift and a click picks one more) / ungroup |
+| Alt+V | New variation of the pattern |
+| Alt+C / Alt+L | Chord helper / scale lock |
+| Ctrl+D / Ctrl+U | Song editor: duplicate a block / make it unique |
+| Alt and a drag of the end of a block | Song editor: fit the pattern to the new length of the block |
+
+## Files
+
+- A project is one `.noot` file (SQLite inside). It holds the song, its samples (unless the project keeps them in a folder beside it) and the whole undo history. The save format has a version number, now 43. Recordings are wav files in a folder beside the project. A file in any older format is upgraded when it is opened, and a file from a newer version of the program is refused with a message that says which version it needs.
+- Presets (`.nootpreset`) and saved groups (`.nootgroup`) are kept in the `presets` and `groups` folders of the settings folder. The presets that come with a module are not files.
+- Earlier versions had a Random modulator. A project, a preset or a saved group that holds one opens with an LFO of the random shape in its place, set to do the same.
+- Earlier versions had a reverb with no types. A reverb in an older project, preset or saved group opens as a hall with its character at 0, which is the sound it had. A new reverb is a hall with its character half way up, so it has first reflections that the old one did not.
+- The file a sample was loaded from is never changed.
+
+VocalNoot has a list of English words and how they are said built in. It was made from the CMU Pronouncing Dictionary (Copyright 1995-2014 Carnegie Mellon University, Copyright 2014-2015 Alpha Cephei Inc.), which may be passed on under a two-clause BSD licence. Its notice is in [crates/noot-sung/data/LICENSE](crates/noot-sung/data/LICENSE), and has to go with any copy of the program that is passed on.
+
+## Tests and checks
+
+```sh
+./check.sh
+```
+
+runs everything a change has to pass: format check, clippy with warnings as errors (and the list of what real-time code may not use), the tests in debug and in release, and the licence check. It takes 25 to 40 minutes when `target` is on a slow disk.
+
+One test file at a time (the name is that of a file in a `tests` folder):
+
+```sh
+cargo test --workspace --test slicer
+```
+
+Screens are tested without a window: the tests in `crates/noot-ui/tests` draw the real screens off screen, and click and type on them. To look at a screen as a picture:
+
+```sh
+cargo run --release -p noot-ui --example toolkit-check -- shots /tmp/shots sample
+cargo run --release -p noot-ui --example toolkit-check -- shots /tmp/shots sample 1280 720
+```
+
+writes `sample-light.png` and `sample-dark.png`, at 1920 by 1080 or at the size that is named. The names of the cases are in `crates/noot-ui/examples/toolkit-check.rs`. The pictures of the manual are made like this: `docs/images/make.sh` makes them all again.
+
+To list the text that does not fit its place, on every screen, at two sizes of the window and with long names:
+
+```sh
+cargo run --release -p noot-ui --example toolkit-check -- fit
+```
+
+`docs/REFERENCE.md` is written by a test from the lists of the program, and the test fails when the page is out of date. To write it again:
+
+```sh
+WRITE_REFERENCE=1 cargo test -p noot-app --test reference
+```
+
+Every save format ever written has a file in `crates/noot-storage/tests/corpus`, and a test opens each of them.
+
+## Layout
+
+| Crate | What it is |
+|---|---|
+| `noot-core` | Ticks, tempo arithmetic, tuning, ids |
+| `noot-doc` | The document: an immutable project, changed only by operations that can be undone |
+| `noot-music` | Scales, keys, chords, transposing |
+| `noot-sung` | Reads a line of words as VocalNoot will sing it: words to sounds, syllables, marks. Reads it for a voice bank too: which pieces of the bank each note is sung with |
+| `noot-dsp` | Oscillators, filters, envelopes and other sound building blocks |
+| `noot-module-api` | The interface every module is written against, as a C ABI with a safe Rust layer |
+| `noot-modules` | The built-in modules |
+| `noot-engine` | The real-time engine: compiles a document into a plan and plays it |
+| `noot-io` | Sound card, in and out, and MIDI |
+| `noot-storage` | The project file, its format versions and upgrades, sample files, UTAU voice banks |
+| `noot-render` | Writing a song to a sound file |
+| `noot-app` | Everything the program does, as actions on a state, with no screen |
+| `noot-plugins` | Hosts CLAP, LV2, VST3 and LADSPA plugins, with a guard against a crash and a process of its own for a plugin |
+| `noot-ui` | The screens (egui) |
+| `noottracker` | The program: window, sound card, command line |
+| `dropin-tremolo` | An example of a module of your own, built as a file of its own |
+| `dropin-sine` | The built-in sine as a file of its own, for the tests |
+| `test-plugin` | A plugin in each of the three formats, for the tests |
+
+A module in a file of its own goes into the modules folder: `modules` in the folder for settings. The Settings tab shows the folder and what is in it. [design/MODULES.md](design/MODULES.md) tells how to write one. To try a file without the folder:
+
+```sh
+cargo build --release -p noot-tremolo
+target/release/noottracker --module target/release/libnoot_tremolo.so
+```
+
+## What is still to do
+
+In the order of the plan. The sizes and the details are in [design/IMPLEMENTATION_PLAN.md](design/IMPLEMENTATION_PLAN.md).
+
+### Rest of Stage 4 - make it musical
+
+What the first week of testing asked for (requirements section 19, "Notes merged on 2026-12-09") is done: S4.13, keys and editors, S4.14, slices, S4.15, recording notes, S4.16, full views and modulators made clear, S4.17, new effects and effect types, and S4.18, the SF2 player. So is S4.27, the small faults from the notes of 2026-12-11 (a solo that switched off the modulators of what it left on, the pattern that scrolled too fast while a selection was dragged, groups that are one box unless selected). The fault of the first note, an LFO that did not move a knob until the project was loaded again, was not made to happen again: see the limits of S4.27 in the plan.
+
+What the notes of 2026-12-10 asked for (requirements section 19) is done as well. S4.19, groups played as one sound: a switch on a group of sources, between each on its own tracks and all of them played together by one pattern (S4.28, below, has taken its place). S4.20, the plucked string and the tuned percussion: two new sources worked out from models (guitars, harps and basses; marimba, xylophone, vibraphone, glockenspiel, celesta and tubular bells). S4.21, the acid synth and the arpeggiator: a bass synth with one oscillator and a filter that rings, where a note of the pattern can slide (effect G) and be accented (effect A), and an arpeggiator that plays any source. A right click on a source offers "Add an arpeggiator". S4.22, the FM synth: four sine waves that bend each other's pitch, joined in one of eight arrangements that the full view draws, with presets for an electric piano, a bell, a bass, brass and an organ. S4.23, VocalNoot: it sings the words typed into its slots, with marks for pitch and length, and has a mouth that can be moved while a note is held, as a throat singer does. The design is in [VOCAL_SYNTH.md](VOCAL_SYNTH.md), with mockups D01 to D04 in [design/mockups/index.html](design/mockups/index.html). S4.24, a note for each syllable: a slot of VocalNoot can be set so that the pattern has the tune and the slot has only the words. S4.25, the small sources: an organ, a chip synth, a noise source, and a clap, three toms, a rimshot and a cowbell for the drum synth. S4.26, the wavetable synth: a tone read from a table of wave shapes, with a position that moves through the table and an envelope for it, six tables that come with the program, a table cut from any sound file, and up to seven copies of the tone a little out of tune.
+
+Of the stage as it was planned, S4.10 is done as well: the long file player, which plays a long wav file from the disk in its place in the song, with the wave of the file drawn in its blocks. So is S4.11, polymeter and fit: blocks that show where their pattern starts again and when it lines up with the bars, restart on the bar, a fit that is typed or dragged, and the cycle indicator. So is S4.12, the second set of modulators and note effects: ADSR envelope, step sequencer, drawn curve, MIDI CC, maths, note to value and the chord generator, and two more ways for the envelope follower to read a sound.
+
+What the notes of 2026-12-13 asked for (requirements section 19): the two controllers came with S4.12 (the ADSR envelope with its inverse switch, and the follower). S4.28, parts, is done: a group has patterns of its own and is played as one module, every module that takes notes can be told whose patterns it plays, and patterns can be moved and copied. The voice tuner ("autotune") is AutoNoot, in Stage 6 (S6.15 to S6.17), and so are level, pan, mute and solo for a group (S6.13) and putting patterns together (S6.14).
+
+Nothing of the stage is left. Its "done when" list is met, by tests: see the end of Stage 4 in the [plan](design/IMPLEMENTATION_PLAN.md).
+
+### Limits of what is done that a tester will notice
+
+Each package in the plan lists its limits. The ones most likely to be met:
+
+- The SF2 player does not read the modulators of a SoundFont file, and the pitch wheel and the sustain pedal do nothing to it. It has no chorus or reverb of its own: link it to those effects. Its sound has not been compared by ear with another player.
+- The list of instruments marks the one that is loaded by its name. On another machine, load the SoundFont file again before choosing another instrument.
+- A beat slicer has no pads view and no settings for each slice, does not stretch slices to the tempo, and has no "Pattern from slices".
+- A beat slicer in a project saved before today keeps its first slice on C-3: set "first note" to 60 for C-4. A slice lights up in the sample editor while its key is held, not for as long as it sounds.
+- A group is put into another group, and taken out, by a button in its panel and not by dragging. The meter of a group is an estimate, worked out from the meters of its modules.
+- A module with a pan whose link has a pan too sounds a little different from before: the two are added now.
+- Patterns are put together only where that does not change what is heard. Where it would (a different swing, lines drawn in a pattern, variations played in turn), the status line says why it was not done.
+- AutoNoot was tested by its numbers on a few words of a real speaker, and has been tried by ear once. Its jumps and the layers beside its own notes have not been heard yet. All layers are at the same place in the recording. It is for one voice at a time: chords in a recording are not taken apart. In a song with changes of key, its page with the notes shows them in the key of the first block that plays it (in pattern mode: in the key that the song starts in). Cutting the recording in the sample editor does not move what was done to its notes by hand.
+- The plucked string and the tuned percussion read most of their settings when a note starts. Turning a knob changes the next note, not the ones that are ringing. The ring time and the box of the string, and the motor of the vibraphone, are heard at once.
+- The notes for an arpeggiator go in a pattern of the arpeggiator, or are played to it from the keys. The patterns its source already has still play the source as before. The run starts when the first key goes down, not on the bar line, and it does not follow swing.
+- A slide or an accent cannot be put on a note of an arpeggiator's run: the arpeggiator does not pass on the effect of a note.
+- On the acid synth, a note that slides and is accented is G01 or A01: a number that is not 00 on either effect means both. The synth has no presets, and has not been compared by ear with the original.
+- The FM synth is as bright at the top of the keyboard as at the bottom, and a hard bend on a high note gives rough tones that are not in tune with it. Its presets have not been tuned by ear.
+- VocalNoot sings English only, and its voice has not been tuned by ear: how well the words can be made out is the first thing to test. A word the dictionary does not have is read by its spelling, which often guesses names wrong: put it right in the full view.
+- The breaths of VocalNoot were listened to once, and then made brighter and shorter. That second version and the "hiss" knob have not been listened to: how loud they are and how they sound was set by figures. A project from before has "breaths" at nothing, so its commas are silent as they were and are no syllables: turn the knob up to have breaths. A breath by a note or by `B` is always about a fifth of a second long, unless the next note of the track ends it. On a high note with a shut vowel ("see" on C5) an "s" is still louder than its vowel: turn "hiss" down further there.
+- On VocalNoot the effect for a slide is `G`, not the `L` of mockup D03. A word that is put right is heard once its field is left. The dot of the mouth pad does not move with the vowel that is being sung. The Sung column does not follow the delay of a note or swing, and does not show a line that runs on from the pattern before. There is no "Hear it" button: the note keys sing the slot that the full view shows.
+- Where a slot of VocalNoot is sung a note for each syllable, the Sung column shows what is heard when the pattern is played from its top. Played from a row part of the way down, the first note that is heard sings the first syllable. What a track does after the last syllable is one switch for the whole module. A note key pressed in the pattern editor sings the syllable that a note in the row of the cursor sings. Where that note slides, the key sings the syllable that is held there, from its start, and a line goes on from it. While notes are recorded, and outside the pattern editor, the keys sing the syllables in turn.
+- The piano sounded too much like a plucked string when it was first listened to. What was changed for that (S6.29) was found and set by figures against recordings of single notes of one real grand piano. Listened to again on 2026-12-21, it "sounds very good". If it is too much like a plucked string for you, turn "sing" up, "lid" down or "hardness" down, and "knock" up for more of the blow. Known from the figures: from middle C to the C above it, the overtones start 4 to 8 dB stronger next to the first tone than on the real piano, so these keys stay a little brighter. Soft and medium notes are brighter than the real ones between 3 and 6 kHz. The low and middle keys still die away a little sooner than the real ones in their first half second (the C below middle C by 10 dB, the real one by 5), and the first tone of the low keys is stronger.
+- The piano has no pedal that is half down, no soft pedal and no middle pedal. The strings that sing along with the pedal down are one ring for the whole piano, not a string for each key: a key that is held down without the pedal does not sing along with other notes.
+- The piano reads the felt, the unison, the stretch, the ring, the width, "sing" and "lid" when a key is struck. Turning those knobs changes the next note. The pedal, the resonance, the body, the knock and the volume are heard at once.
+- The sustain pedal of a MIDI keyboard does not move the pedal of the piano by itself: it has to learn it once ("MIDI learn" on the name of the switch). No pattern column moves the pedal.
+- The bowed strings were listened to once (2026-12-21, see the next line), and not since they were changed. Their strings, bodies and levels were set by figures against recordings of single notes of real instruments, all played loud (bowed: 95 notes of a cello, 53 of a double bass, 39 of a viola and 37 of a violin; plucked: 97 of a cello and two or three of each of the others). How they sound is the first thing to try. Known from the figures: pitch is within about 5 cents over the range of each instrument, and up to 8 cents flat with the bow at the bridge and pressed hard. A few of the highest notes of the violin (above about 1200 Hz) have a faint false tone under them (29 to 34 dB under the note) when the vibrato is off.
+- The bowed strings sounded "a little synthetic" when they were listened to (2026-12-21). The setting "player" was added for that, and set by figures against the recordings: in a real held note the level moves by about 0.4 dB over a second or so and by 0.3 dB a few times a second, and the pitch by about a cent. Before, the model moved by 0.02 dB and 0.2 cents. With "player" in the middle it moves as the recordings do (0.4 dB, 0.3 dB, 0.6 to 0.9 cents), a vibrato is 6 % uneven in speed and 13 % in depth, and no two strokes swell or land alike. Nobody has listened to it since. At 0 the module sounds as it did.
+- A bowed note starts in the clean movement of a string that is already bowed, and swells from nothing. With a player the hair scratches a little more as a stroke starts, but there is no bite, and the bow does not change direction in a long note. A plucked note dies away at one rate: a real one falls fast at first and then slowly, so the end of a plucked note is too short. The recordings have no soft notes, so how the tone changes from soft to loud, and with the place and the pressure of the bow, was set by judgement and not by figures.
+- The bowed strings read the place of the bow and "play" when a note starts. Another instrument that is chosen stops the notes that sound. Only a note at the pitch of the lowest string is played on an open string: every other note has a finger on it. No more than 8 notes sound at once, and nothing is done to make a chord sound like several players.
+- The program for Windows has never run on a Windows machine. Under Wine on Linux it starts and draws its window, lists the sound card outputs, and renders a song to the same file as the Linux program, or very nearly: see S6.28 in the plan. Not tried at all: sound that is heard, sound in, MIDI, drop-in module files, and anything that is done with the mouse or the keys. It hosts no plugins: a plugin file is listed with the reason. It does not ask Windows for a higher priority for the audio thread. It does not know the folders of Windows: the settings are in a folder `noot` in the folder it is started from unless `--config` names one, and the file lists start at the top of the drive.
+- UtaNoot was listened to with its English settings (2026-12-21): it "sounds good so far". With a Japanese bank nobody has listened to it. It was checked by figures with two banks, "Meaty-chan CV+VV" (Japanese) and "Teto English": each note of a test line is at its pitch and on its step, the levels are even and there are no clicks. How clear the words are and how the joins between pieces sound is still the thing to test.
+- UtaNoot holds a long note by going forwards and back through the held part of the recording at half speed. That part is a quarter to half a second long in most banks, so a very long note may be heard to waver.
+- UtaNoot on an English bank builds each word from the pieces the bank has. Where a join was not recorded it uses the nearest pieces, and a consonant can come out weak or twice. A line of fast notes leaves out the start of some pieces. A piece can always be named by hand between slashes.
+- UtaNoot reads Japanese (kana and Latin letters, no kanji) and English. A bank whose names are in neither is sung by the names of its pieces only. A bank with names in ARPAbet (Arpasing) is read by the same code as the English bank that was tried, but no such bank was tried.
+- English words on a Japanese bank (UtaNoot, language "English") are rough, and nobody has listened to them. Japanese has five vowels, so "cat", "cut" and "cart" are all sung with "a". A consonant with no vowel after it gets a short vowel of its own: "street" is "su to ri to". "th" is sung as "s" or "z", and "l" as "r" unless the bank has an "l". An "r" after a vowel is not sung. A bank with more syllables ("ti", "fa", "she", "kyu", "vu") gives nearer words than a plain one. Japanese syllables on an English bank (language "Japanese") are sung with the English sounds that are nearest, and were only read with one bank, not listened to.
+- In the words of a line, "di", "ti", "tu", "du" and "la" in Latin letters are the Japanese syllables "ji", "chi", "tsu", "zu" and "ra". The other sounds that some banks have under those names are sung when they are typed in kana ("でぃ") or by name between slashes (`/di/`), and English words use them where they fit.
+- A voice bank is not kept in the project or in a saved group: the project names its folder or zip file, and a module from a saved group must be given its bank again. If the bank is moved, the module is silent and the Settings tab says that it is missing.
+- In about a tenth of the pieces of the bank that was sung at three pitches, the pitch finder reads the recording an octave low. The note that is sung is still right, as measured, but such a piece may sound a little rougher than the others.
+- A drum synth in a project that was saved before S4.25 opens as a kit of four drums, so that its notes play as they did: then C sharp is still a kick. Set its "kit" to "ten drums" for the clap, the toms, the rimshot and the cowbell.
+- The organ, the chip synth, the noise source and the six new drums have not been tuned by ear. The chip synth has one voice: for a tune over a chord, use two. With the speaker of the organ on, the pan of a note does nothing. The drawbars take any value, not only whole steps.
+- The wavetable synth, its tables and its presets have not been tuned by ear. A sound file that is used as a table is always cut into pieces of 2048 frames, and a table cannot be drawn in the program. Its full view lights the shape of the newest note only.
+- The long file player plays wav files only, and only while the song plays: not in pattern mode, and not from the note keys. The file plays at its own speed, whatever the tempo is. The project keeps the path of the file as it was given, so on another machine the file is loaded into the slot again. After a jump to a far place in the song there is about a hundredth of a second of silence before the file comes in. It has been tested by its numbers, and not yet by ear.
+- A fit is a setting of the pattern: every block of the pattern is fitted alike, and a fit that is typed leaves the blocks at the length they had. Lines drawn in the pattern are stretched with it. An LFO or a delay that keeps time with the tempo follows the beat of the song, not the beat of a fitted pattern, and so do the metronome and the count-in. The fit and "Start again on the bar" cannot be set for the block of a group. Polymeter and fit have been tested by their numbers, and not yet by ear.
+- The strongest tone that the envelope follower reads is the loudest one, which is not always the note that is heard, and it is about a twelfth of a second late. The chord generator plays the chord it is set to, and does not follow the key of the song. The new modulators have been tested by their numbers, and not yet by ear.
+- The live effects have been tested by their numbers, and not yet by ear. Two glitches with the same length of piece make the same choices at the same place in the song.
+- Sound in, recording, the looper and the routing matrix have been tested by their numbers, over a virtual sound card and without one. No instrument or microphone was recorded, and nobody has listened to them: how loops line up with a real player is the first thing to test.
+- A loop is 60 seconds at most. It follows a change of tempo by playing faster or slower, so its pitch changes too: to keep the pitch, put the loop in a clip player (the menu of the slot). Where the song jumps to a place inside a bar, the loops play on as they were. The echo of one square of the routing matrix cannot be cut off: it rings out.
+- In the launcher a long audio file or a loop of the looper cannot be a slot, and the loop of the song is not used: after the last chord of the chord track there are no chords. A recorded performance takes the place of the old blocks of the lanes it played, and leaves the others. The launcher has been tested by its numbers, and not yet by ear.
+- The delay of the sound card input can be one block more after some starts. Measure it again on the Settings tab if recordings lie late.
+- On the headphones a slot, a scene or a pattern can be listened to, but not a loop of the looper, a long audio file or the preview of the browser. "Outputs 3 and 4" needs a sound card that offers exactly four outputs. No such card has been tried: the headphones have been tested by their numbers.
+- Stems add up to the song, but for an effect on the whole mix that bends or squeezes the sound (distortion, compressor, limiter): it works on each file by itself.
+- A frozen module is heard in the song only: not in pattern mode, the launcher, or from the note keys. Nothing that would change its sound can be changed until it is unfrozen, and that includes the tempo. The recordings stay in the folder of the project when a module is unfrozen.
+- Several processor cores are off until you choose them on the Settings tab. They have been tried for seconds at a time on one machine, and not through a long set. A render uses one core for each file.
+- Plugins were tested with small plugins made for the tests. Real ones were run in the engine on 2026-12-21, with a sine or a note going in and no sound card: all 109 LADSPA plugins of the SWH set, 105 LV2 plugins of the x42 set (44 more give no sound and were not run), the seven ZynAddSubFX effects and its synth, one CLAP effect and one VST3 effect. All started, and none gave a number that is not one. Their windows were not opened this time, and none has been heard yet: that is the first thing to test. Save your project before you try a new plugin.
+- ZynAddSubFX gets ready in a thread of its own after it starts. A render that starts at once after the project is opened can miss its first notes: played from the sound card there is time enough.
+- A LADSPA plugin with one channel is run twice, once for each side. A plugin that cannot run twice at once is wrong on one side: of the 109 that were tried, the impulse convolver of the SWH set. LADSPA has no word for what a setting is measured in, so a setting shows the bare number, but for frequencies that a plugin gives as a share of the frames a second, which are shown in Hz.
+- A module that is bypassed still runs, so that its echo or reverb holds nothing old when the bypass ends. It still uses processor time: freeze a module to spare the processor.
+- A plugin that is not in a process of its own can still end the program, if it crashes in a thread of its own or spoils the memory of the program. One that hangs stops the program. In a process of its own, it stops the sound for two seconds and is then turned off.
+- The windows of LV2 plugins are shown if they are made for X11 or open by themselves, and not if they are made with GTK or Qt. MIDI controllers and the presets that come with a plugin are not passed on.
+- A drop-in module that writes to memory that is not its own can bring the program down: only loading a file is tried in a separate process. A new build of a file is used from the next start of the program. Only the modules of this project have been tried as files.
+- The MIDI clock has been tested with made-up pulses and through the MIDI of the system, and not yet with a real machine. The clock of every MIDI input that is listened to is followed, so only one of them should send one. A file that is played from the disk keeps its own speed, and jumps back to its place when the tempo of the clock has led the song half a second away from it.
+- Of a MIDI file only the notes, the tempos, the time signatures and the names of the tracks are read and written. Every track that is imported is played by a simple synth, or by a drum synth for channel 10: choose another module for it by hand. No file of another program has been tried yet.
+- The multi-band compressor has three bands and no key input. It has been tested by its numbers, and not yet by ear.
+- The granular synth plays one sample, with eight notes of up to 16 pieces each. It has been tested by its numbers, and its presets have not been tuned by ear.
+- The clip player works out the beats of a clip as 1, 2, 4, 8 and so on: set any other number by hand. A hit can be moved by up to a hundredth of a second when a clip is stretched, and a big stretch smears drums. It has been tested by its numbers, and not yet by ear.
+- The parts of a combined pattern beside the one in the editor are read only.
+- A saved group takes its samples with it, but not its patterns, its loops or its long files.
+- The types of the reverb and the characters of the delay were built to what can be measured, and have not been tuned by ear yet. Cloud, shimmer and bloom are best guesses.
+- In the full view of a delay the switches of the characters come first and all the knobs after them: the knobs of a character are not beside its switch.
+- The ducking of the delay and the carrier of the ring modulator use their second input when their switch says so, not by themselves when something is linked to it.
+- The pitch shifter gives the sound back 25 ms late, and a low note that is moved a long way wavers a little.
+- Recording notes works in pattern mode only, into one pattern (with the keys split, use Capture), and takes the tempo of the project and straight rows: with swing, or with a tempo that changes, notes are written a little off. A sound card that holds sound back for longer than one of its blocks records a little late: the snap window on the Settings tab covers some of that.
+- An effect is chosen from the list of effects with the mouse, and the help area does not list them.
+- Which module the note keys play is not saved with the project: after a load, select the module again.
+- There is no piano roll: "as heard" is shown in the tracker.
+- A pattern has four effect columns at the most, and the number is for all its tracks. Two effects of the same kind in one row both act, and which of them wins is not defined.
+- A sample recorder holds two minutes at the most. The recording arrives a moment after the switch goes off: about an eighth of its length. The switch flicked by hand is a block of the sound card late, and from a pattern column it is exact. Nobody has listened to it yet.
+- A module of a project from before 2026-12-19 keeps the way its slots were sung: press "All slots" on a VocalNoot or a UtaNoot to have every slot sing a note for each syllable.
+- Text was checked for fit at 1920 by 1080 and at 1366 by 768, at 100 %. In a window under about 1470 points wide the transport leaves out "Lock", "Panic" and "KEYS PLAY" (they keep their keys), and under about 1320 the processor meter. A window under about 1150 points wide loses buttons at the right. A long name that you give is cut off with no mark that it is cut.
+
+### Small faults that the review found and that are not put right yet
+
+The code was reviewed on 2026-12-20 and 21. The faults that matter were put right. These were left: each is small, or needs a damaged file or an unusual set-up to be met. The notes of the review, with the place of each in the code and ideas for improvements, are in `design/review`.
+
+Plugins:
+
+- A plugin in a process of its own that hangs while a large state is sent to it can hang the program.
+- A plugin whose list of ports and settings is longer than about 128 KiB of text cannot be put in a process of its own.
+- If one plugin of a CLAP or VST3 file cannot be made, none of the plugins of that file is listed.
+- A plugin whose folder has a file in it that cannot be read (a link that leads nowhere) is not listed.
+- A plugin in a process of its own that does not answer can leave values that are not numbers in its settings.
+- A plugin in a process of its own that crashed keeps a little memory until the program ends.
+- Looking for plugins does not end if a plugin starts a program of its own that keeps running.
+
+Samples, files and the command line:
+
+- In the sample editor, a paste over a selection that is the whole sample is refused.
+- Nothing bounds the length of a MIDI file that is imported: a damaged file can use up the memory.
+- The readers of voice banks and SoundFont files trust the sizes that a file gives: a damaged file can use a lot of memory.
+- A damaged project file of a save format below 24 can end the program while it is upgraded.
+- An argument on the command line that is not UTF-8 ends the program with an error of Rust, not with a message.
+- `--render` ends with the code 0 also when nothing was rendered or samples were missing.
+
+Modules and sound:
+
+- The first note of a new simple synth, FM synth, wavetable synth, granular synth or AutoNoot fades in over 20 ms.
+- A note of the SF2 player starts 32 frames late where its zone has no delay.
+- A plucked string with the longest ring time may never go quite silent.
+- The flanger, the chorus, the sine, the compressor and the multi-band compressor take their settings once a chunk: a setting that is moved fast can be heard to step.
+- A switch that a pattern column sets to a value between two positions can show one position and play the other.
+- After a bypass, the pieces of a live effect (glitch, stutter and the like) can be off the beat. A tape stop that is asked for within 2 ms of a restart leaves the dry sound playing.
+- A loop that is closed on the beat after less than a quarter of a beat may get no length. This was found by reading and could not be made to happen.
+- A sample that is not a number from a module is passed on to the next module: only what comes from plugins is cleaned.
+- What a drop-in module says of itself is not checked: one that says a least value above its greatest can end the program. One function of the module interface (`Asked::answer`) trusts that the left and the right side are as long as each other.
+- In the words of a sung line, letters straight after a closing slash are added to the sounds before it and those sounds are lost: `/m ee/ku` is sung as "m".
+
+Screens and keys:
+
+- Changing the rows to the beat moves each note to its new row, but leaves delays and the numbers of `Q`, `C` and `S` as they are. They are parts of a row, so their timing changes with the length of a row.
+- A command whose key is held down runs again and again: a switch flips for as long as its key is held.
+- On a keyboard that is not laid out like a US one, a key with no command can run the command of the key at the same place on a US keyboard: Ctrl+Y on a German keyboard is Undo.
+- Esc that gives up a text field also runs the command of Esc.
+- The tempo field is dragged and stepped from the tempo of the project, not from the tempo it shows after a change of tempo in the song.
+- After "Fit" in the song editor, "-" can zoom in.
+- A click on the sign of a fine tune puts the cursor in the column to its left.
+- A marker that is dragged jumps to the pointer, and a drag to the right of the last section takes the last marker.
+- In the sample editor, places in a sample of more than about 16.7 million frames (six minutes) are drawn a little off.
+
+### Stage 6 - open it up
+
+- Plugins: listened to, and their windows tried again (the rest of S6.3).
+- Sync: left out for now, as asked on 2026-12-18: the JACK backend, JACK transport and Ableton Link.
+- The piano listened to again, after it was made less like a plucked string by figures (S6.29), and its sound put right by ear.
+- The bowed strings (S6.27, and the "player" of S6.43) listened to again, and their sound put right by ear.
+- The program for Windows (S6.28) tried on a Windows machine, and made to use the folders of Windows. Plugins on Windows: the hosts, the guard against a crash and the windows of plugins are written for Linux only.
+- The language choice of UtaNoot (S6.32) listened to: English lyrics on a Japanese bank, and how clear the words are.
+
+### Later
+
+Piano roll view, touch screens, import of old tracker files, macOS, MPE, other tunings, other scales as keys.
+
+## Licence
+
+Copyright 2026 Neil Duff-Howie.
+
+NootTracker's own code is under the Apache License, version 2.0. The full text is in the file `LICENSE`, and the copyright line is in the file `NOTICE`. In short: you may use it, change it and pass it on, also in a product of your own, as long as you keep the licence and its notices with it and say what you changed. It comes with no warranty.
+
+What comes with it from others:
+
+- The fonts Montserrat and Inconsolata, under the SIL Open Font License. Their notices are in `crates/noot-ui/fonts`.
+- The list of English words that VocalNoot and UtaNoot sing from, made from the CMU Pronouncing Dictionary. Its notice is in `crates/noot-sung/data/LICENSE`.
+- The Rust libraries it is built from. Each has one of the licences that `deny.toml` allows (MIT, Apache 2.0, BSD, ISC, Zlib, Unicode), and `cargo deny check licenses` checks that. All of them may be passed on with a program under Apache 2.0.
+- The plugin formats. What the program knows of CLAP and VST3 comes from two of those Rust libraries (`clap-sys` and `vst3`, both under MIT or Apache 2.0). The hosts of LV2 and LADSPA plugins were written from the descriptions of the formats, and have no code of their header files.
+
+No sample, SoundFont file, plugin or voice bank comes with the program.

@@ -1,0 +1,66 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="pat.css"><script src="ui.js"></script><script src="pat.js"></script></head><body><script>
+const c=C.violet;
+const cols=[{k:'note',l:'Note'},{k:'note',l:'Note'},{k:'note',l:'Note'},{k:'vol',l:'Vol'},{k:'dly',l:'Dly'},{k:'fx',l:'Fx 1'},{k:'fx',l:'Fx 2'},{k:'gap'},
+ {k:'note',l:'Note'},{k:'vol',l:'Vol'},{k:'pan',l:'Pan'},{k:'dly',l:'Dly'},{k:'fin',l:'Fine'},{k:'fx',l:'Fx 1'},{k:'chn',l:'Chn'},{k:'cnd',l:'Cond'},{k:'gap'},
+ {k:'par',l:'Cutoff',ch:4},{k:'par',l:'Reso',ch:4}];
+const ch=(a,b,c2,v,x)=>[a,b,c2,v,'',x||''];
+const T1={0:ch('A-3','C-4','E-4','60'),6:ch('OFF','OFF','OFF'),8:ch('A-3','C-4','E-4','50'),14:ch('OFF','OFF','OFF'),16:ch('A-3','C-4','E-4','60'),22:ch('OFF','OFF','OFF'),24:ch('C-4','E-4','A-4','58'),28:ch('A-3','D-4','E-4','48','A05')};
+const T2={0:['E-5','50'],3:['D-5','44','','20'],4:['C-5','50'],6:['A-4','46','','','+08'],8:['E-5','52'],10:['D-5','46'],12:['C-5','50','','','','V46'],14:['OFF'],16:['E-5','54','30'],19:['D-5','44','','20'],20:['C-5','50'],22:['A-4','46'],24:['G-4','40','50','','','','50'],26:['A-4','48','','','','','','2:2'],28:['C-5','50'],29:['D-5','3C','','','','','25']};
+const P={0:['40','20'],8:['50'],16:['60'],17:['62'],18:['64'],19:['66'],20:['68'],21:['6A'],22:['6C'],23:['6E'],24:['70','28']};
+const data=pmerge([{at:0,rows:T1},{at:8,rows:T2},{at:17,rows:P}]);
+const g=pgrid({cols,data,from:0,to:30,rpb:4,rh:24,fs:15,cur:[20,8],play:9,sel:[16,24,17,17],
+ groups:[{name:'Track 1',note:'chords',n:7,c,icon:'note'},{name:'',n:1,c:'transparent'},{name:'Track 2',note:'top line',n:8,c,icon:'note'},{name:'',n:1,c:'transparent'},{name:'Pad filter',n:2,c:C.grey,icon:'sliders'}]});
+const gut=`<div class="cgut"><div style="height:48px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:5px" class="cap">Song</div>
+ <div class="cc ref" style="top:${48+2}px;height:${16*24-4}px">Am<small>bar 9</small><small>ref.</small></div><div class="cc" style="top:${48+16*24+2}px;height:${14*24-4}px">F<small>bar 10</small></div></div>`;
+// typing keyboard: lower row = octave 4, upper row = octave 5
+const WN=['C','D','E','F','G','A','B'],WK=['Z','X','C','V','B','N','M'],WK2=['Q','W','E','R','T','Y','U'];
+const BN=[['C#',0,'S','2'],['D#',1,'D','3'],['F#',3,'G','5'],['G#',4,'H','6'],['A#',5,'J','7']];
+const strong=['A','C','E'],light=['B','D','F','G'];
+function tkeys(keys,bk,y){let s='';const kw=65;
+  WN.forEach((n,i)=>{s+=`<span class="tk w ${strong.includes(n)?'s':light.includes(n)?'l':''}" style="left:${i*kw}px;top:${y}px;width:${kw-4}px;height:84px">${n}<small>${keys[i]}</small></span>`});
+  BN.forEach(b=>{s+=`<span class="tk b" style="left:${(b[1]+1)*kw-23}px;top:${y}px;width:42px;height:50px;z-index:2">${b[0]}<small>${b[bk]}</small></span>`});return s}
+const helper=`<div class="col" style="width:500px;flex:none;padding:14px;gap:12px;border-left:1px solid var(--line2);background:var(--m1)">
+ <div class="row"><b style="font-size:13px">Chord helper</b>${chip('Smart: writing against the reference chord','','blue')}<span class="grow"></span><span class="btn sm sq ghost">${icon('x',11)}</span></div>
+ <div class="card"><div class="row" style="margin-bottom:8px"><span class="cap">Reference chord</span><b style="font-size:15px">Am</b><span class="grow"></span><span class="tone s">A</span><span class="tone s">C</span><span class="tone s">E</span></div>
+  <div class="row"><span class="cap">Reference key</span><b>A minor</b><span class="grow"></span><span class="tone l">B</span><span class="tone l">D</span><span class="tone l">F</span><span class="tone l">G</span></div></div>
+ <div class="card"><div class="row" style="margin-bottom:8px"><span class="cap">Typing keys - octave 5</span><span class="grow"></span><span class="dim">upper row</span></div><div style="position:relative;height:84px;width:455px">${tkeys(WK2,3,0)}</div>
+  <div class="row" style="margin:12px 0 8px"><span class="cap">Typing keys - octave 4</span><span class="grow"></span><span class="dim">lower row</span></div><div style="position:relative;height:84px;width:455px">${tkeys(WK,2,0)}</div>
+  <div class="row" style="margin-top:10px;gap:14px"><span class="row" style="gap:5px"><span class="tone s" style="min-width:16px;height:14px"></span>in the chord</span><span class="row" style="gap:5px"><span class="tone l" style="min-width:16px;height:14px"></span>in the key</span><span class="grow"></span><span class="row" style="gap:6px">${sw(true)}Scale lock</span></div></div>
+ <div class="card"><div class="cap" style="margin-bottom:6px">At the cursor - row 20, Track 2</div>
+  <div class="kv"><span>You typed</span><b class="mono">C-5</b></div><div class="kv"><span>Its job in Am</span><b>the third</b></div>
+  <div class="kv"><span>Heard at bar 10, under F</span><b class="mono">A-4 <span class="dim" style="font-weight:300">(third of F)</span></b></div>
+  <div class="dim" style="font-size:10.500px;margin-top:4px">Switch to "As heard" to see the whole pattern after the chords have changed it. Editing is done in "As written".</div></div>
+
+ <div class="card"><div class="row" style="margin-bottom:6px"><span class="cap">Top line as heard - verse 1, bars 9 to 12</span></div>
+  ${[['9','Am','E-5 D-5 C-5 A-4','as written'],['10','F','C-5 B-4 A-4 F-4',''],['11','C','G-5 F-5 E-5 C-5',''],['12','G','D-5 C-5 B-4 G-4','']].map(r=>`<div class="kv"><span class="row" style="gap:8px"><span class="mono dim" style="width:16px">${r[0]}</span><b style="width:26px">${r[1]}</b></span><span class="mono">${r[2]}</span><span class="dim" style="width:66px;text-align:right;font-size:10.500px">${r[3]}</span></div>`).join('')}</div>
+</div>`;
+const left=`<div class="side" style="width:232px"><div class="sbody">
+ ${patList('Pad - patterns',[{n:'Intro swell',m:'8 bars',c},{n:'Verse',m:'4 bars - 2 variations',c},{n:'Verse #1',m:'original',c,v:1,on:1},{n:'Verse #2',m:'10 cells differ',c,v:1},{n:'Chorus',m:'8 bars',c},{n:'Break chords',m:'2 bars',c}])}
+ <div class="sec"><span class="cap">Columns shown</span>
+  ${ck(1,'Note columns',stepper('3',30))}${ck(0,'Instrument / sample')}${ck(1,'Volume')}${ck(1,'Pan')}${ck(1,'Delay')}${ck(1,'Fine tune (cents)')}${ck(1,'Effect columns',stepper('1',30))}${ck(1,'Chance')}${ck(1,'Condition')}</div>
+ <div class="sec"><span class="cap">Parameter columns<span class="grow"></span><span class="btn sm sq ghost">${icon('plus',11)}</span></span>${ck(1,'Pad filter: Cutoff')}${ck(1,'Pad filter: Resonance')}${ck(0,'Pad: Attack')}</div>
+</div></div>`;
+const opt=(on,name,desc)=>`<div class="row" style="align-items:flex-start;gap:8px;padding:5px 7px;border-radius:6px;${on?'background:var(--sel2)':''}"><span class="rb ${on?'on':''}" style="margin-top:1px"></span><span class="col" style="gap:1px"><b>${name}</b><span class="dim" style="font-size:10.500px">${desc}</span></span></div>`;
+const props=`<div class="side r" style="width:318px"><div class="shead"><h4>Pattern</h4>${chip('Verse #1',c)}<span class="grow"></span><span class="dim">used 6 times</span></div><div class="sbody">
+ <div class="sec"><span class="cap">Timing</span>
+  <div class="kv"><span>Length</span>${field('4',{unit:'bars',w:96,mono:1})}</div><div class="kv"><span>Time signature</span>${field('4 / 4',{w:96,mono:1})}</div>
+  <div class="kv"><span>Rows per beat</span>${stepper('4',40)}</div><div class="dim" style="font-size:10.500px;margin-top:-3px">Any whole number: 3 for triplets, 5 for quintuplets.</div>
+  <div class="kv"><span>Fit (speed ratio)</span>${field('off - 1:1',{w:96,dd:1})}</div><div class="kv"><span>Restart on song bar</span>${sw(false)}</div>
+  <div class="kv"><span>Swing</span><span class="row">${hfader(.54,70)}${field('54',{unit:'%',w:58,mono:1})}</span></div><div class="kv"><span>Groove</span>${field('None',{w:96,dd:1})}</div></div>
+ <div class="sec"><span class="cap">Follow chords</span>
+  ${opt(0,'Off','Never moves or changes pitch')}${opt(0,'Lock only','Moves with the chords, pitch stays')}${opt(0,'Shift','Whole pattern moves by the root distance')}${opt(1,'Smart','Each note keeps its job in the chord')}
+  <div class="kv"><span>Reference chord and key</span><span class="row">${field('Am',{w:64,dd:1})}<span class="dim">A minor</span></span></div><div class="kv"><span>Keep notes close</span>${sw(true)}</div>
+  <div class="kv"><span>Own mappings</span><span class="row">${chip('under G: F for E')}<span class="btn sm sq">${icon('plus',10)}</span></span></div>
+  <div class="kv"><span>Pinned notes (never changed)</span><span class="mono">0</span></div></div>
+ <div class="sec"><span class="cap">In the song</span>
+  <div class="kv"><span>Verse 1 - bars 9 to 12</span><span class="mono dim">Am F C G</span></div><div class="kv"><span>Verse 1 - bars 13 to 16</span><span class="row dim">${icon('link',11)}linked</span></div><div class="kv"><span>Verse 2 - bars 49 to 56</span><span class="row dim">${icon('link',11)}linked x2</span></div></div>
+</div></div>`;
+app({ws:'pattern',project:'Low Tide',title:'A06',
+ t:{playing:true,pos:'9.3.2',time:'0:16.0',bpm:'124.00',chord:'Am',cpu:16,head:.2,mL:.6,mR:.58,db:'-6.0',mode:'Pattern',loop:true},
+ body:`<div class="wbar"><span class="ttl">Pattern editor</span>${chip('Pad',c)}${field('Verse #1',{w:150,dd:1})}<span class="btn sm">${icon('plus',11)}Variation</span>${seg(['Tracker','Piano roll'],0)}${seg(['As written','As heard'],0)}<span class="sep"></span><span class="btn sm on">Follow</span><span class="row" style="gap:5px"><span class="dim">Edit step</span>${stepper('2',30)}</span><span class="row" style="gap:5px"><span class="dim">Octave</span>${stepper('4',30)}</span><span class="grow"></span><span class="row" style="gap:5px"><span class="dim">Loop record</span>${seg(['Replace','Overdub','New take'],1)}</span><span class="sep"></span><span class="mono dim">row 20 of 64</span></div>
+ <div class="wbody">${left}<div class="pr"><div style="flex:1;min-height:0;display:flex;overflow:hidden">${gut}<div style="flex:1;min-width:0;overflow:hidden;display:flex;justify-content:flex-start">${g.html}</div>${helper}</div></div>${props}</div>`,
+ help:{big:true,ctx:'Pattern editor - note column',html:`<div class="col grow" style="gap:8px"><span class="keys">${[['Z - M, Q - U','play and enter notes'],['1','note off'],['Shift+1','note cut'],['Ctrl+Up / Down','transpose selection'],['Ctrl+I','fill between first and last row'],['Ctrl+Shift+V','paste mix'],['Ctrl+H','humanise'],['Tab','next track']].map(k=>`<span class="k">${kbd(k[0])}${k[1]}</span>`).join('')}</span>
+  <div class="row" style="align-items:flex-start;gap:16px"><span class="cap" style="padding-top:2px;white-space:nowrap">Effect commands</span><div class="helpcols">${FXHELP.map(f=>`<span><b>${f[0]}</b>${f[1]}</span>`).join('')}</div></div></div>`},
+ status:{msg:'Pad - Verse #1: Cutoff filled from 60 to 70 over 9 rows',undo:'Fill values',midiOn:true}
+});
+</script></body></html>
