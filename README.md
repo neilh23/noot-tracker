@@ -53,6 +53,22 @@ Three things to know before you start:
 - It hosts CLAP, LV2, VST3 and LADSPA plugins on Linux. The real plugins that were tried were run without a sound card, and nobody listened to them: see the limits below.
 - The program for Windows was tried under Wine only, never on a Windows machine, and it hosts no plugins.
 
+## Download
+
+The program, already built, as one file for each system:
+
+| System | File | Size |
+|---|---|---|
+| Linux, x86-64 | [noot-linux-x86_64.tar.xz](downloads/noot-linux-x86_64.tar.xz?raw=true) | 7.8 MB |
+| Windows, x86-64 | [noot-windows-x86_64.zip](downloads/noot-windows-x86_64.zip?raw=true) | 9.0 MB |
+
+Unpack the file and start the program that is in it. Nothing is installed. Beside the program are a short note, the licence, and the licences of what is inside the program from others.
+
+- **Linux:** `tar xf noot-linux-x86_64.tar.xz`, then `noot-linux-x86_64/noottracker`. The program needs glibc 2.35 or newer (Ubuntu 22.04, Debian 12 and later), the ALSA library, and a graphics card with a Vulkan or OpenGL driver.
+- **Windows:** unpack the zip file and start `noottracker.exe`. The program was tried under Wine only, never on a Windows machine, and it hosts no plugins. With no folder named, it keeps its settings in a folder `noot` in the folder it is started from.
+- Both were built on 2026-12-21 from the source of commit `899ed93`. A later change to the source is not in them until they are made again: see [Passing it on](#passing-it-on).
+- The two files were unpacked and tried on the machine that built them: each prints its help and renders a test song to the same file as the release build, and the Linux program opens its window. Nobody tried them on another machine yet.
+
 ## What works
 
 ### Module editor
@@ -244,13 +260,23 @@ The programs are then `target/dist/noottracker` and `target/x86_64-pc-windows-gn
 
 | | Release build | `dist` build | `dist`, packed |
 |---|---|---|---|
-| Linux | 40.0 MB | 25.7 MB | 7.8 MB (xz), 10.3 MB (gzip) |
-| Windows | 46.6 MB | 22.2 MB | 8.9 MB (zip), 6.8 MB (xz) |
+| Linux | 40.2 MB | 25.8 MB | 7.8 MB (xz), 10.3 MB (gzip) |
+| Windows | 46.6 MB | 22.3 MB | 8.9 MB (zip), 6.8 MB (xz) |
+
+The release build for Windows was measured before the woodwind, the brass and the timpani were added. The other figures are with them.
+
+The two files under [Download](#download) are made by one script, from the top folder of the project:
+
+```sh
+sh downloads/make.sh
+```
+
+It builds both programs with the profile `dist`, and packs each with `downloads/README.txt`, the licence, the notice and a file `THIRD-PARTY.txt`: the licences of the fonts, of the word list and of the Rust libraries (collected by `downloads/third-party.py` from the packages on the build machine). The script keeps the names of the folders of the build machine out of the programs. A plain build holds several hundred of them, with the name of the user in each, in the messages for a crash. The script stops if it finds one.
 
 - What makes it smaller: the names for debugging are taken out. All the code is joined before it is made small (link time optimisation). What does not run on the audio thread is built for size and not for speed. The code that makes sound is built for speed as before.
 - It does the same: a render of a test song gives the same file, byte for byte, as the release build, and takes no longer (22 to 26 seconds against 24 to 29). A render with the Windows `dist` program under Wine gives the same file as the Linux program.
 - The build takes longer: two to three minutes on this machine, against one and a half.
-- The Linux program needs glibc 2.35 or newer (Ubuntu 22.04, Debian 12 and later) and the ALSA library (`libasound.so.2`), which a desktop has. It asks for nothing else. This holds for a build that is made on Debian 13, as here: a build that is made on a newer system can need a newer glibc.
+- The Linux program needs glibc 2.35 or newer (Ubuntu 22.04, Debian 12 and later) and the ALSA library (`libasound.so.2`), which a desktop has. It asks for nothing else. (It names two functions of glibc 2.39 as well, but only weakly: it starts without them.) This holds for a build that is made on Debian 13, as here: a build that is made on a newer system can need a newer glibc.
 - The Windows program asks only for libraries that are part of Windows.
 - One file that runs on both systems was looked at and is not done. Linux and Windows start a program from different kinds of file. The tools that join two programs into one file make a file that virus scanners and some systems refuse, and that file is twice the size.
 - Packing the program so that it unpacks itself when it starts (UPX) was looked at and is not done: virus scanners on Windows often take such a file for a threat, and it starts slower. Pack the download instead (xz, zip).
@@ -393,6 +419,8 @@ Every save format ever written has a file in `crates/noot-storage/tests/corpus`,
 | `dropin-tremolo` | An example of a module of your own, built as a file of its own |
 | `dropin-sine` | The built-in sine as a file of its own, for the tests |
 | `test-plugin` | A plugin in each of the four formats, for the tests |
+
+Beside the crates: `docs` holds the manual, the tour, the reference and their pictures, `design` holds how the program is built, `assets` holds the logo, and `downloads` holds the two packed programs and the script that makes them.
 
 A module in a file of its own goes into the modules folder: `modules` in the folder for settings. The Settings tab shows the folder and what is in it. [design/MODULES.md](design/MODULES.md) tells how to write one. To try a file without the folder:
 

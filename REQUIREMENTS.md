@@ -1457,7 +1457,7 @@ Some things must be right from Stage 1, even though the features that use them c
 - What the answers of 2026-12-17 asked for (section 19): level, pan, mute, solo and bypass for a group, pans that are added, putting parts together, tracks played by one module, makeup gain on the compressor of a link, and AutoNoot.
 - What was asked for on 2026-12-18 (section 19): breaths for VocalNoot, and then UtaNoot. After that a piano, bowed strings, and an attempt at a build for Windows. JACK and Ableton Link are left out for now.
 - What was asked for on 2026-12-21 (section 19): the answers to the review, the effects, the numbers of the pattern panel, LADSPA effects, and bowed strings that sound more real.
-- What was asked for later on 2026-12-21: the output of a group (section 5), and woodwind, brass and timpani (section 7).
+- What was asked for later on 2026-12-21: the output of a group (section 5), woodwind, brass and timpani (section 7), and the programs for Linux and for Windows as files that can be downloaded from the README.
 
 **Later / maybe**
 - Piano roll view.
