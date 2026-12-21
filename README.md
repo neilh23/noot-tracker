@@ -1,5 +1,7 @@
 # noot
 
+<img src="assets/logo.svg" alt="The logo of noot: a penguin that wears headphones" width="160">
+
 A modular music studio with a tracker at its heart. Modules (synths, samplers, effects, modulators) are linked together on a floor, played from tracker patterns, and arranged on a song timeline with a chord track.
 
 ![The module editor: modules linked together on the floor. The dashed lines are an LFO that moves three knobs](docs/images/lfo.png)
