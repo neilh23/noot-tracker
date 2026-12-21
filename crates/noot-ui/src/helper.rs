@@ -122,7 +122,7 @@ pub fn show(ui: &mut Ui, app: &mut App, theme: &Theme, pattern: &Pattern, panel:
     let octave = app.view.octave;
     for (n, (row, first, up)) in [("upper row", 12, 1), ("lower row", 0, 0)].into_iter().enumerate() {
         let top = 156.0 + n as f32 * 100.0;
-        let heading = format!("TYPING KEYS - OCTAVE {}", octave + up);
+        let heading = format!("NOTE KEYS - OCTAVE {}", octave + up);
         text(&painter, at(left + 12.0, top), Align2::LEFT_CENTER, &heading, CAPS, theme.ink[2]);
         text(&painter, at(right - 12.0, top), Align2::RIGHT_CENTER, row, SMALL, theme.ink[2]);
         let keys = Rect::from_min_size(at(left + 12.0, top + 12.0), vec2(right - left - 24.0, 72.0));

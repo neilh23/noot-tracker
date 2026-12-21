@@ -37,8 +37,7 @@ impl Module for Flanger {
             Param::new("mix", "", 0.0, 1.0, 0.5),
         ]);
     const HELP: Help = Help::new(
-        "A sweeping, hollow sound like a jet passing: a copy of the sound a very short time late is mixed with \
-         it, and the time sweeps.",
+        "A sweeping, hollow sound like a jet passing: a copy of the sound a short time late is mixed with it, and the time sweeps.",
         &[
             Str::new("How fast the sweep goes back and forth."),
             Str::new("How far the sweep goes: at 1, from the delay time down to nothing."),

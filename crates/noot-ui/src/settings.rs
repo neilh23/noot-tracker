@@ -154,7 +154,7 @@ pub fn show(
             app.run(Action::SetAudio(AudioSettings { cores: CORES[cores].0, ..wanted.clone() }));
         }
         let beside = at(y) + vec2(540.0, 0.0);
-        let words = "more of them help with a big project: a small one is made by one";
+        let words = "more of them help with a big project: one is enough for a small project";
         text(ui.painter(), beside, Align2::LEFT_CENTER, words, BODY, theme.ink[2]);
 
         y += 34.0;
@@ -174,7 +174,7 @@ pub fn show(
             y += 20.0;
         }
         if state.dropouts > 0 {
-            let advice = "The sound has dropped out at this block size on this machine. A larger block is safer.";
+            let advice = "The sound dropped out at this block size on this machine. A larger block is safer.";
             text(ui.painter(), at(y), Align2::LEFT_CENTER, advice, BODY, theme.rec);
             y += 20.0;
         }
@@ -219,7 +219,7 @@ pub fn show(
         heading(ui, y, "MIDI IN");
         y += 16.0;
         if inputs.is_empty() {
-            note(ui, y + 12.0, "No MIDI input was found. Plug one in, and open this page again.");
+            note(ui, y + 12.0, "No MIDI input was found. Plug one in, and open this tab again.");
             y += 28.0;
         }
         for (i, input) in inputs.iter().enumerate() {
@@ -269,7 +269,7 @@ pub fn show(
         heading(ui, y, "MIDI OUT");
         y += 16.0;
         if outputs.is_empty() {
-            note(ui, y + 12.0, "No MIDI output was found. Plug one in, and open this page again.");
+            note(ui, y + 12.0, "No MIDI output was found. Plug one in, and open this tab again.");
             y += 28.0;
         }
         for (i, output) in outputs.iter().enumerate() {
@@ -544,7 +544,7 @@ pub fn show(
         y += 50.0;
         heading(ui, y, "KEYS");
         let reset = Rect::from_min_size(at(y - 12.0) + vec2(160.0, 0.0), vec2(150.0, 24.0));
-        if theme::button(ui, Id::unique("reset keys"), reset, "Every key as it came", false, theme).clicked() {
+        if theme::button(ui, Id::unique("reset keys"), reset, "Reset every key", false, theme).clicked() {
             app.run(Action::ResetKeys);
         }
         y += 30.0;

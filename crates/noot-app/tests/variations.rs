@@ -215,7 +215,7 @@ fn a_variation_can_be_made_a_pattern_of_its_own() {
     studio.run(Action::EnterNote(12));
     studio.run(Action::MakeVariationUnique);
     assert_eq!(names(&studio), ["Beat", "Beat 2"]);
-    assert_eq!(studio.app.status, "Beat #2 is now Beat 2, a pattern of its own: it follows Beat no longer");
+    assert_eq!(studio.app.status, "Beat #2 is now Beat 2, a pattern of its own: it no longer follows Beat");
     assert_eq!(cell(&studio, variation, 3).over, 0);
 
     studio.run(Action::SelectPattern(original));

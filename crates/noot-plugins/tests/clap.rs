@@ -253,12 +253,12 @@ fn a_plugin_that_crashes_is_turned_off_and_the_rest_plays_on() {
     rig.edit(|e| e.change_module(crashes, |m| m.params[2] = 1.0)).unwrap();
     for _ in 0..2 {
         assert!((loudest(&rig.hear(48_000)) - 0.5).abs() < 0.01, "the sine is heard all along");
-        assert_eq!(rig.plugin(crashes).failed().as_deref(), Some("it has crashed"));
+        assert_eq!(rig.plugin(crashes).failed().as_deref(), Some("it crashed"));
     }
     assert!(rig.controller.failed(crashes));
     let plugin = rig.plugin(crashes);
     assert_eq!((plugin.text(0, 1.0), plugin.has_window()), (None, false), "it is not asked anything any more");
-    assert_eq!(plugin.open_window("").unwrap_err(), "it has crashed");
+    assert_eq!(plugin.open_window("").unwrap_err(), "it crashed");
 
     // Another one of the same kind works.
     let next = rig.edit(|e| {

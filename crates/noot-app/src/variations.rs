@@ -190,7 +190,7 @@ impl App {
                 let (was, name) = (self.pattern_name(&pattern), names.find(|name| !taken(name)).unwrap());
                 if self.edit(&format!("Make {was} a pattern of its own"), |e| e.make_real(pattern.id, &name)) {
                     self.status =
-                        format!("{was} is now {name}, a pattern of its own: it follows {} no longer", pattern.name);
+                        format!("{was} is now {name}, a pattern of its own: it no longer follows {}", pattern.name);
                 }
             }
             ClearOverwrites => self.clear_overwrites(),

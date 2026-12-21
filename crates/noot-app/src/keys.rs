@@ -85,7 +85,7 @@ impl App {
             SetKey { command, key } => self.set_key(command, key),
             ResetKeys => {
                 self.settings.keys.clear();
-                self.status = "Every key is as it came".into();
+                self.status = "Every command has the key it came with".into();
             }
             // Where the user has got to is not a setting.
             ShowHelpPage(kind) => return self.view.help_page = kind.filter(|kind| self.descriptor(kind).is_some()),

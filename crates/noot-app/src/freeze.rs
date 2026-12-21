@@ -143,7 +143,7 @@ impl App {
             next.modules.iter().any(|m| m.plays == Plays::Part(now.id)) || !same_sound(&self.doc, next, was.id)
         };
         let module = frozen.into_iter().find(changed)?;
-        Some(format!("{} is frozen, and that would change its sound. Unfreeze it first", module.name))
+        Some(format!("{} is frozen, and that changes its sound. Unfreeze it first", module.name))
     }
 
     /// The project as it is played while something in it is frozen: in the place of a frozen

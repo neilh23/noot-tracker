@@ -252,7 +252,7 @@ impl App {
                 let Some(snapshot) = self.snapshot(id) else { return };
                 self.dialog = Some(Dialog {
                     title: format!("Delete the snapshot {}?", snapshot.name),
-                    text: "It can then no longer be gone back to. The steps of the history stay as they are. \
+                    text: "After that you cannot go back to it. The steps of the history stay as they are. \
                            This cannot be undone."
                         .into(),
                     choices: vec![
@@ -322,8 +322,11 @@ impl App {
             1 => " 1 older snapshot goes with it.".into(),
             n => format!(" {n} older snapshots go with it."),
         };
-        let saved =
-            if self.file.is_some() { " The project is saved at once, so that the room comes back." } else { "" };
+        let saved = if self.file.is_some() {
+            " The project is saved at once, so that the disk space is free again."
+        } else {
+            ""
+        };
         self.dialog = Some(Dialog {
             title: format!("Drop all history before {name}?"),
             text: format!(

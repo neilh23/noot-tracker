@@ -22,13 +22,13 @@ fn modules(display: &Display) -> Vec<String> {
 #[test]
 fn new_in_the_top_bar_opens_the_start_screen_with_the_starter_kit_chosen() {
     let display = starting();
-    for text in ["RECENT PROJECTS", "No project has been saved or opened yet.", "NEW PROJECT", "WHAT IS IN IT"] {
+    for text in ["RECENT PROJECTS", "No project was saved or opened yet.", "NEW PROJECT", "WHAT IS IN IT"] {
         assert!(display.shows(text), "{text}");
     }
     for template in ["Empty", "Starter kit", "Tracker classic"] {
         assert!(display.shows(template), "{template}");
     }
-    assert!(display.shows("Drums, bass and a synth, already wired to the output."));
+    assert!(display.shows("Drums, bass and a synth, already linked to the output."));
     // The picture of the starter kit, and what it says about it.
     assert!(display.shows("Drums") && display.shows("Bass") && display.shows("Synth"));
     assert!(display.shows("Tempo 124, 4/4 time, 4 rows to the beat"));
@@ -92,7 +92,7 @@ fn a_recent_project_is_opened_with_a_click() {
 
     display.click_on("New");
     (0..30).for_each(|_| display.settle());
-    assert!(!display.shows("No project has been saved or opened yet."));
+    assert!(!display.shows("No project was saved or opened yet."));
     display.click_on("Kept");
     display.app.wait();
     display.settle();

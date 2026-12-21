@@ -306,7 +306,7 @@ impl Module for Bowed {
             Str::new("How uneven the hair of the bow is: the hiss under the tone."),
             Str::new("How loud the module is."),
             Str::new(
-                "How far the player is from a machine. A hand cannot keep anything quite still: the speed and the weight of the bow wander a little, the pitch is never dead on, the finger does not shake at one fixed speed and depth, and no two strokes start the same way. At 0 every note is played exactly alike.",
+                "How far the player is from a machine. A hand cannot keep anything fully still. The speed and the weight of the bow wander a little, and the pitch is never exact. The finger does not shake at one fixed speed and depth, and no two strokes start the same way. At 0 every note is played exactly alike.",
             ),
         ],
     );

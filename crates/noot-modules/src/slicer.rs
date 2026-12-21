@@ -86,7 +86,7 @@ impl Module for Slicer {
         ])
         .sample_slots(1);
     const HELP: Help = Help::new(
-        "Plays the slices of a drum loop as notes. Load a loop, open it in the sample editor and put in slice markers, by hand or found from the drum hits: each note from the first note up plays one slice. In the pattern editor the effect S0x plays the note x times in its row, E0x plays the slice x times over, R00 plays it backwards and Oxx starts it xx 256ths of the way in.",
+        "Plays the slices of a drum loop as notes. Load a loop, open it in the sample editor and put in slice markers, by hand or found from the drum hits: each note from the first note up plays one slice. In the pattern editor the effect S0x plays the note x times in its row, and E0x plays the slice x times over. R00 plays it backwards, and Oxx starts it xx 256ths of the way in.",
         &[
             Str::new("The note that plays the first slice. The next note up plays the second, and so on."),
             Str::new("Plays every slice higher or lower, and so faster or slower."),

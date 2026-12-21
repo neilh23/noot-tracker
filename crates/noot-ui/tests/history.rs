@@ -81,7 +81,7 @@ fn a_snapshot_is_named_and_taken_and_is_then_in_the_list_and_chosen() {
     for text in ["Go back to this snapshot", "Delete snapshot...", "Drop all history before Rough mix"] {
         assert!(display.shows(text), "{text}");
     }
-    assert!(display.shows("history before this point would be dropped"));
+    assert!(display.shows("the history before this point will be dropped"));
     assert!(display.shows("Name of a new snapshot"), "the field is empty for the next one");
 }
 

@@ -430,7 +430,7 @@ fn a_pattern_is_not_made_longer_than_the_most_rows_there_can_be() {
     studio.run(Action::SetRows(1000));
     studio.run(Action::SetRowsPerBeat(2));
     assert_eq!(studio.app.pattern().unwrap().rows_per_beat, 1);
-    assert_eq!(studio.app.status, "At 2 rows to the beat this pattern would be 2000 rows long, and 1024 is the most");
+    assert_eq!(studio.app.status, "At 2 rows to the beat this pattern is 2000 rows long, and 1024 is the most");
 }
 
 // ---- Tools that work on the selection
@@ -486,7 +486,7 @@ fn no_note_is_typed_or_moved_past_the_ends_of_the_range() {
     assert_eq!(notes_at(&studio), [(0, 120), (1, 121)]);
     studio.keys(&["Ctrl+Shift+Up"]);
     assert_eq!(notes_at(&studio), [(0, 120), (1, 121)], "neither note moves, so the tune is the same");
-    assert_eq!(studio.app.status, "That would take a note past the lowest or the highest note there is");
+    assert_eq!(studio.app.status, "That takes a note past the lowest or the highest note there is");
 
     studio.app.view.octave = 8;
     studio.run(Action::SetCursor { cursor: at(4, 0, 0), select: false });

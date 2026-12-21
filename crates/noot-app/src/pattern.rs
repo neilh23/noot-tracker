@@ -516,7 +516,7 @@ impl App {
         let (changed, moved, lost) = pattern.with_rows_per_beat(rows_per_beat);
         if changed.rows > MAX_ROWS {
             self.status = format!(
-                "At {rows_per_beat} rows to the beat this pattern would be {} rows long, and {MAX_ROWS} is the most",
+                "At {rows_per_beat} rows to the beat this pattern is {} rows long, and {MAX_ROWS} is the most",
                 changed.rows
             );
             return;
@@ -883,7 +883,7 @@ impl App {
     /// in the pattern is left out. With `mix`, only into cells that are empty.
     fn paste(&mut self, mix: bool) {
         let (Some(clip), Some(pattern)) = (&self.clip, self.pattern().cloned()) else {
-            self.status = "Nothing has been copied".into();
+            self.status = "There is nothing to paste: nothing was copied".into();
             return;
         };
         let cursor = self.view.cursor;
@@ -960,7 +960,7 @@ impl App {
         // All the notes move or none does: one that stopped at the end would change the tune.
         let fits = |cell: &(u32, Cell)| matches!(cell.1.note, Note::On(0..=127));
         if !writes.iter().all(|(_, cells)| cells.iter().all(fits)) {
-            self.status = "That would take a note past the lowest or the highest note there is".into();
+            self.status = "That takes a note past the lowest or the highest note there is".into();
             return;
         }
         self.rewrite(&format!("Transpose by {by:+}"), writes);

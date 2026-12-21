@@ -153,7 +153,7 @@ fn list(ui: &mut Ui, app: &App, theme: &Theme, state: &mut State, sizes: &Sizes,
                     response.clicked().then_some(Action::SelectSnapshot(Some(snapshot.id)))
                 }
                 Row::Dropped => {
-                    let note = "history before this point would be dropped";
+                    let note = "the history before this point will be dropped";
                     text(painter, name, Align2::LEFT_CENTER, note, SMALL, theme.rec);
                     None
                 }
@@ -236,7 +236,7 @@ fn details(ui: &mut Ui, app: &App, theme: &Theme, state: &mut State, sizes: &Siz
     ui.label(quiet(
         theme,
         "For sharing. The history holds things that were deleted, so leave it out of a copy you give away. \
-         This project is left alone.",
+         This project is not changed.",
     ));
     let mut with = !app.view.history.copy_without_snapshots && !snapshots.is_empty();
     let include = format!("Include the {}", counted(snapshots.len(), "snapshot"));
@@ -264,7 +264,7 @@ fn drop_card(ui: &mut Ui, app: &App, theme: &Theme, sizes: &Sizes, snapshot: &Sn
     ui.add_space(4.0);
     ui.label(heading(theme, "WHAT GOES"));
     line(ui, theme, &counted(dropping.steps, "undo step"), dropping.steps_size);
-    line(ui, theme, "Samples kept only so that those steps could be undone", dropping.samples);
+    line(ui, theme, "Samples kept only so that those steps can be undone", dropping.samples);
     ui.add_space(4.0);
     ui.label(heading(theme, "WHAT STAYS"));
     let (steps, kept) = (counted(dropping.stays_steps, "step"), counted(dropping.stays_snapshots, "snapshot"));
@@ -284,8 +284,7 @@ fn drop_card(ui: &mut Ui, app: &App, theme: &Theme, sizes: &Sizes, snapshot: &Sn
     if !older.is_empty() {
         ui.label(quiet(
             theme,
-            "Older snapshots are kept unless you untick them. Each can still be gone back to as a whole, but the \
-             steps between them are gone.",
+            "Older snapshots are kept unless you untick them. You can still go back to each as a whole, but the steps between them are gone.",
         ));
     }
     ui.add_space(6.0);

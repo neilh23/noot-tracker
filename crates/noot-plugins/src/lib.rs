@@ -456,7 +456,7 @@ impl Live {
 
     /// Why it does not run, if it does not.
     pub fn failed(&self) -> Option<String> {
-        let crashed = self.crashed.load(Relaxed).then(|| "it has crashed".into());
+        let crashed = self.crashed.load(Relaxed).then(|| "it crashed".into());
         crashed.or_else(|| self.failed.borrow().clone())
     }
 

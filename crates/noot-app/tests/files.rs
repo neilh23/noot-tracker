@@ -191,7 +191,7 @@ fn history_that_cannot_be_read_is_left_out_and_the_project_still_opens() {
     studio.app.wait();
     assert_eq!(studio.app.dialog, None);
     assert_eq!(studio.app.doc().tempo, 90.0, "the project is all there");
-    assert_eq!(studio.app.status, "Some of the history in this project could not be used. Undo goes back less far");
+    assert_eq!(studio.app.status, "Some of the history in this project cannot be used. Undo goes back less far");
     assert_eq!(undo_everything(&mut studio), ["Change tempo"], "undo goes back as far as the spoiled step");
 
     // The next save writes the history as it now is.
@@ -445,7 +445,7 @@ fn a_sample_in_a_folder_whose_name_is_not_text_is_loaded_and_the_settings_say_wh
 
     studio.run(Action::Browse(Purpose::Sample { module: kit, slot: 0 }));
     studio.run(Action::PickerChoose(kick));
-    assert_eq!(studio.app.status, "The settings could not be saved: path contains invalid UTF-8 characters");
+    assert_eq!(studio.app.status, "The settings were not saved: path contains invalid UTF-8 characters");
     studio.app.wait();
     assert!(studio.app.doc().module(kit).unwrap().samples[0].is_some());
 }

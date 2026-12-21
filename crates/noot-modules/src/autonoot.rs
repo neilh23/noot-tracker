@@ -151,11 +151,10 @@ impl Module for AutoNoot {
         .sample_slots(1);
     const HELP: Help = Help::new(
         "Plays a recording of one voice, or of one instrument that plays one note at a time, with its notes put on \
-         new pitches. Load a recording and its notes are found. Then they can be put right by themselves, or \
-         moved one by one by hand (Edit notes, in the full view), or a pattern can say what is sung: the recording plays along with the pattern, the words and their timing stay, \
+         new pitches. Load a recording and its notes are found. Then they can be moved to the nearest notes of the key (the knob correct), or one by one by hand (Edit notes, in the full view). Or a pattern can say what is sung: the recording plays along with the pattern, the words and their timing stay, \
          and each note is the pitch from there on. Each track is a voice of its own, so a second track sings the same \
          recording at another pitch, and so on: that gives a chord. The + Track button of the pattern editor adds one. The effect P goes on from a place that was marked \
-         in the recording, and O from a bar of it, so a phrase can be sung again, or left out. The mouth keeps its size, so a voice that is moved still sounds like the same person. \
+         in the recording, and O from a bar of it. So a phrase can be sung again, or left out. The mouth keeps its size, so a voice that is moved still sounds like the same person. \
          Breath and sounds like s and t are never moved. Chords in a recording cannot be taken apart.",
         &[
             Str::new(

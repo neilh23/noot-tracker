@@ -173,5 +173,5 @@ fn a_process_that_is_ended_by_something_else_counts_as_crashed() {
         rig.plugin(ended).has_crashed()
     });
     assert!(told);
-    assert_eq!(rig.plugin(ended).failed().as_deref(), Some("it has crashed"));
+    assert_eq!(rig.plugin(ended).failed().as_deref(), Some("it crashed"));
 }

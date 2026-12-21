@@ -169,7 +169,7 @@ fn ctrl_shift_g_takes_the_selected_group_apart_and_leaves_its_modules() {
     assert_eq!(studio.app.doc().module(first).unwrap().group, None);
     assert!(studio.app.doc().module(second).is_some());
     assert_eq!(studio.app.view.selected, Selected::Nothing);
-    assert_eq!(studio.app.status, "Group 1 is a group no more: its modules are as they were");
+    assert_eq!(studio.app.status, "Group 1 is no longer a group: its modules are as they were");
 
     studio.keys(&["Ctrl+Shift+G"]);
     assert_eq!(studio.app.status, "Select a group to take apart");
@@ -731,7 +731,7 @@ fn a_group_that_is_taken_apart_leaves_its_patterns_with_the_first_module_and_sou
     studio.run(Action::Select(Selected::Group(group)));
     studio.run(Action::Ungroup);
     let name = &studio.app.doc().module(first).unwrap().name;
-    assert_eq!(studio.app.status, format!("Group 1 is a group no more: its patterns are those of {name}"));
+    assert_eq!(studio.app.status, format!("Group 1 is no longer a group: its patterns are those of {name}"));
     let doc = studio.app.doc();
     assert_eq!(doc.pattern(pattern).unwrap().module, first);
     assert_eq!((plays(&studio, first), plays(&studio, second)), (Plays::Own, Plays::Part(first)));

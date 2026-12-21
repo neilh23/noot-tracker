@@ -53,7 +53,7 @@ impl App {
             }
             Action::RemoveZone(at) if at < zones.len() => {
                 let gone = zones.remove(at);
-                let label = format!("The keys play {} no more", self.name_of(gone.plays));
+                let label = format!("The keys no longer play {}", self.name_of(gone.plays));
                 self.edit(&label, |e| e.set_keyboard(zones));
             }
             Action::RemoveZone(_) => {}

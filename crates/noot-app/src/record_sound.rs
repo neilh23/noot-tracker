@@ -269,7 +269,7 @@ to record in its menu"
         }
         if take.marks.last().is_some_and(|mark| mark.turn == Turn::Ended) {
             if take.until.is_none() {
-                self.status = "The recording ended by itself: the program could not keep up".into();
+                self.status = "The recording ended by itself: the program did not keep up".into();
             }
             self.close_sound_take();
         }
@@ -458,7 +458,7 @@ to record in its menu"
                 self.settings.audio.round_trip = Some(ms);
                 self.save_settings();
                 self.engine.set_late(frames as u32);
-                format!("A sound comes back in {ms:.1} ms after it was played. Recordings are put right by that")
+                format!("A sound comes back in {ms:.1} ms after it was played. Recordings are moved back by that")
             }
             None => "The click was not heard. Put the microphone by the loudspeaker, or plug a cable from the \
 output into the input, and turn the input up"

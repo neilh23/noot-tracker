@@ -51,7 +51,7 @@ impl Module for Repeat {
     const HELP: Help = Help::new(
         "Repeats a short piece of the sound, in time with the beat, for as long as its switch is on. The piece is \
          the one that is playing when it is switched on: it plays to its end, and then it comes again and again. \
-         Switched off, the sound goes on as if nothing had happened. Put its switch on a button in the controller \
+         Switched off, it passes the sound on as it comes in. Put its switch on a button in the controller \
          editor to play it live. Change the length of the piece while it repeats for a roll that gets faster.",
         &[
             Str::new("On: the piece is repeated. Off: the sound passes through untouched."),

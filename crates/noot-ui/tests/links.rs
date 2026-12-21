@@ -50,7 +50,7 @@ fn a_note_link_is_made_by_dragging_from_the_note_port_of_a_module_onto_another_m
 
     // The new link is selected: the panel says what it does, and has no volume or pan.
     assert!(display.shows("Note link") && display.shows("Keys to Pad"));
-    assert!(display.shows("Pad is played every note that Keys is played:"));
+    assert!(display.shows("Every note that plays Keys also plays Pad:"));
     assert!(!display.shows("VOLUME") && !display.shows("PAN"));
     display.click_on("Mute");
     assert!(display.app.doc().links[0].muted && display.shows("MUTED"));
@@ -198,10 +198,10 @@ fn a_right_click_on_a_source_offers_an_arpeggiator_that_plays_it() {
     // The panel of the link says what goes along it.
     display.run(Action::Select(noot_app::Selected::Link(link.id)));
     assert!(
-        display.shows("Arpeggiator to Sine") && display.shows("Sine is played the notes that Arpeggiator sends out:")
+        display.shows("Arpeggiator to Sine") && display.shows("Arpeggiator plays Sine with the notes it sends out:")
     );
     display.run(Action::Toggle(arpeggiator.id, noot_app::Flag::Bypass));
-    assert!(display.shows("Sine is played every note that Arpeggiator is played:"), "bypassed, it changes nothing");
+    assert!(display.shows("Every note that plays Arpeggiator also plays Sine:"), "bypassed, it changes nothing");
 }
 
 #[test]

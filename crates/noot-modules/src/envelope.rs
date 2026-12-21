@@ -39,8 +39,7 @@ impl Module for Envelope {
          dies away when the note is let go. Drag from its output to a knob, and the knob moves with the shape. \
          To have the notes of another module start it, draw a note link to it from that module. It can have a \
          pattern of its own too, and the note keys play it. Switch on inverse to push a knob down: with the \
-         notes of a synth, and a link to the cutoff of a filter on the drums, the drums duck out of the way of \
-         each note.",
+         notes of a synth, and a link to the cutoff of a filter on the drums, the drums get duller at each note, and make room for it.",
         &[
             Str::new("How long it takes to rise to the top when a note starts."),
             Str::new("How long it takes to fall from the top to the sustain level."),

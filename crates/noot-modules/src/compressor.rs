@@ -50,8 +50,7 @@ impl Module for Compressor {
         ]);
     const HELP: Help = Help::new(
         "Turns the loud parts down, so that the level is more even. To have one sound duck under another, such \
-         as a bass under a kick drum, link the other sound to the key input (the lower port on the left) and set \
-         it to listen to the key.",
+         as a bass under a kick drum, link the other sound to the key input (the lower port on the left). Then set the compressor to listen to the key.",
         &[
             Str::new("The level above which the sound is turned down."),
             Str::new("How much it is turned down: at 4 to 1, 4 dB over the threshold comes out as 1 dB over."),

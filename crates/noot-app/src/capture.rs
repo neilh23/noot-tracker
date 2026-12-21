@@ -103,7 +103,7 @@ impl App {
     /// Makes what was played last a pattern of each part that was played.
     pub(crate) fn capture(&mut self) {
         let Some(phrase) = self.phrase() else {
-            self.status = "Nothing has been played yet. Play something on the keys, and then capture it".into();
+            self.status = "Nothing was played yet. Play something on the keys, and then capture it".into();
             return;
         };
         let players: BTreeSet<Id> = phrase.notes.iter().filter(|note| note.on).map(|note| note.module).collect();

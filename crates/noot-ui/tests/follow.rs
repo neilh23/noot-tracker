@@ -203,17 +203,17 @@ fn beside_label(display: &Display, label: &str, value: &str) -> bool {
 #[test]
 fn the_chord_helper_shows_the_chord_and_the_key_where_the_row_at_the_cursor_plays() {
     let mut display = pad(["Am", "F", "C", "G"]);
-    assert!(!display.shows("TYPING KEYS - OCTAVE 4"));
+    assert!(!display.shows("NOTE KEYS - OCTAVE 4"));
     display.click_on("Chord helper");
     assert!(display.app.view.chord_helper);
     assert!(display.shows("The chord and the key where this row plays in the song"));
     assert!(beside_label(&display, "CHORD", "Am") && beside_label(&display, "KEY", "A minor"));
-    assert!(display.shows("TYPING KEYS - OCTAVE 5") && display.shows("TYPING KEYS - OCTAVE 4"));
+    assert!(display.shows("NOTE KEYS - OCTAVE 5") && display.shows("NOTE KEYS - OCTAVE 4"));
     assert!(display.shows("in the chord") && display.shows("in the key"));
 
     // Alt+C shuts it and opens it.
     display.press_with(Modifiers::ALT, Key::C);
-    assert!(!display.app.view.chord_helper && !display.shows("TYPING KEYS - OCTAVE 4"));
+    assert!(!display.app.view.chord_helper && !display.shows("NOTE KEYS - OCTAVE 4"));
 }
 
 #[test]

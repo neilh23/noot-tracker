@@ -245,7 +245,7 @@ fn a_setup_needs_a_name_and_a_learned_control_to_save() {
     let mut studio = Studio::new();
     let (_, knob) = on_stage(&mut studio);
     studio.run(Action::SaveSetup("Desk".into()));
-    let nothing = "There is nothing to save: no control of MIDI hardware has been learned in this project";
+    let nothing = "There is nothing to save: no control of MIDI hardware is learned in this project";
     assert_eq!(studio.app.status, nothing);
 
     learn(&mut studio, 20, MidiTarget::Controller { id: knob, axis: 0 });

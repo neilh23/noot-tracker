@@ -29,7 +29,7 @@ impl PluginWindow {
         let no_display = |e: ConnectError| format!("there is no X11 display to open a window on ({e})");
         let (connection, screen) = x11rb::connect(None).map_err(no_display)?;
         let made = make(&connection, screen, title, (wide as u16, tall as u16));
-        let (id, close) = made.map_err(|e| format!("the window could not be opened ({e})"))?;
+        let (id, close) = made.map_err(|e| format!("the window did not open ({e})"))?;
         Ok(Self { connection, id, close })
     }
 

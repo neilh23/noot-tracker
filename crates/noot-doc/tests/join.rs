@@ -107,7 +107,7 @@ fn what_cannot_be_put_together_as_it_sounds_is_refused_with_the_reason() {
         (|p| p.swing = Some(10), "Beat and Line do not have the same swing"),
         (|p| p.fit = Some((3, 4)), "Beat and Line do not have the same fit to the beat"),
         (follow, "Beat and Line do not have the same way of following the chords"),
-        (|p| p.rows = 1023, "Beat and Line would need 16368 rows to line up"),
+        (|p| p.rows = 1023, "Beat and Line: 16368 rows are needed to line up"),
     ];
     for (change, reason) in cases {
         let (mut e, kick, bass, group) = two_in_a_group();

@@ -19,9 +19,8 @@ impl Module for SoundIn {
         .outputs(&[Port::stereo("out")])
         .params(&[Param::new("gain", "dB", -60.0, 36.0, 0.0), Param::switch("sides", &CHOICES, 0)]);
     const HELP: Help = Help::new(
-        "Puts out what comes in from the sound card: a microphone, a guitar or a drum machine. The input is chosen \
-on the settings page, and is off until you choose one. To hear it, link it to an effect or to the sound card out. \
-Use headphones with a microphone: a loudspeaker would feed back into it. To record without hearing it, mute the \
+        "Puts out what comes in from the sound card: a microphone, a guitar or a drum machine. The input is chosen on the Settings tab, and is off until you choose one. To hear it, link it to an effect or to the sound card out. \
+Use headphones with a microphone: a loudspeaker feeds back into it. To record without hearing it, mute the \
 module: it is recorded all the same.",
         &[
             Str::new("How much louder or quieter the sound is made as it comes in."),

@@ -344,7 +344,7 @@ fn serve(path: &Path, about: &str) -> Result<(), String> {
         news.restart.fetch_or(asks.restart, Relaxed);
         news.window.store(plugin.window_is_open(), Relaxed);
         if asks.crashed {
-            return Err("the plugin has crashed".into());
+            return Err("the plugin crashed".into());
         }
     }
 }

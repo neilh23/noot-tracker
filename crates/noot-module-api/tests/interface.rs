@@ -443,7 +443,7 @@ fn another_major_version_is_refused_with_a_message() {
     assert!(matches!(error, LoadError::Version { minor: 4, .. }));
     assert_eq!(
         error.to_string(),
-        format!("made for module interface {}.4; this program has {ABI_MAJOR}.{ABI_MINOR}", ABI_MAJOR + 1)
+        format!("made for module interface {}.4, and this program has {ABI_MAJOR}.{ABI_MINOR}", ABI_MAJOR + 1)
     );
 }
 

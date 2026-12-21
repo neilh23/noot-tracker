@@ -1,6 +1,6 @@
 # noot - the manual
 
-noot is a modular music studio with a tracker at its heart. You wire modules together on a floor, play them from tracker patterns, and arrange the patterns on a song timeline with a chord track.
+noot is a modular music studio with a tracker at its heart. You link modules together on a floor, play them from tracker patterns, and arrange the patterns on a song timeline with a chord track.
 
 This manual tells how to use it. Two pages go with it:
 
@@ -39,12 +39,12 @@ target/release/noottracker song.noot    # opens a project
 
 ![The start screen](images/start.png)
 
-The start screen lists the templates and the projects you had open last.
+The start screen lists the templates and the projects that you opened last.
 
 | Template | What it gives you |
 |---|---|
-| Empty | A sound card output and nothing else. Wire everything up yourself |
-| Starter kit | A drum synth, a bass and a lead synth, wired to the output, with an empty pattern of four bars for each |
+| Empty | A sound card output and nothing else. You add and link every module yourself |
+| Starter kit | A drum synth, a bass and a lead synth, linked to the output, with an empty pattern of four bars for each |
 | Tracker classic | Eight sample players, as in an old tracker, each with an empty pattern. Each needs a sample |
 | Loop station | The sound card input, a looper with eight slots, three chains of effects and a view to play it all from (section 9) |
 
@@ -53,7 +53,7 @@ Pick a template, type a name and press Enter.
 **To hear something in a minute:**
 
 1. Choose "Starter kit".
-2. On the Modules tab, click "Synth". The typing keys now play it: Z to M is one octave, Q to I the next. `[` and `]` change the octave.
+2. On the Modules tab, click "Synth". The note keys (the letter keys of the keyboard) now play it: Z to M is one octave, Q to I the next. `[` and `]` change the octave.
 3. Press F3 for the pattern editor. The list at the left has a pattern for each module: click the one under "Synth". Type notes with the same keys.
 4. Press Space to play the pattern.
 5. Press F4 for the song editor. A double click on the lane of the synth puts a block of the pattern there. F6, then Space, plays the song.
@@ -71,8 +71,8 @@ From the top:
 - **The top bar.** The name of the project (a dot after it means there are changes that are not saved), then New, Open, Save, Save as, Render, Undo, Redo, History and Browser. In the middle are the tabs of the four editors and the settings. At the right is the choice of a light or a dark look.
 - **The transport.** Play, stop and record. "Pattern" or "Song" says what Play plays: each module's own pattern round and round, or the song. The dark display shows the bar, beat and row, the time, the tempo, the time signature, the key, and the chord that sounds now. Then come the tempo buttons, "Tap", "Click" (the metronome) and "Capture". "KEYS PLAY" names the module that the note keys play, with the octave: click it to split the keys between modules. At the right are "Lock" and "Panic" for the stage, the load of the processor and the level of the main output. In a narrow window the things at the right are left out one by one, as in the picture: "KEYS PLAY", "Lock" and "Panic" (which keep their keys), then the load.
 - **The editor** fills the middle. Most editors have a panel at the right for whatever is selected.
-- **The help strip** at the bottom lists the keys that work where you are. F1 makes it bigger, hides it, or shows it again.
-- **The status line** says what the last step did, what Undo would take back, whether the project is saved, and how the sound card is doing.
+- **The help area** at the bottom lists the keys that work where you are. F1 makes it bigger, hides it, or shows it again.
+- **The status line** says what the last step did, what Undo takes back, whether the project is saved, and how the sound card is doing.
 
 Four things work everywhere:
 
@@ -110,19 +110,19 @@ The floor holds the modules as boxes. Sound runs through the links from left to 
 
 ### Playing a module
 
-Select a module that takes notes and play it with the typing keys or a MIDI keyboard. The keys go on playing the last such module you selected, whatever you select after it. "KEYS PLAY" in the transport says which that is. A click there splits the keyboard between modules, or has several play at once.
+Select a module that takes notes and play it with the note keys or a MIDI keyboard. The keys go on playing the last such module you selected, whatever you select after it. "KEYS PLAY" in the transport says which that is. A click there splits the keyboard between modules, or has several play at once.
 
 ### Links
 
 Click a link to select it. Its panel has:
 
-- **volume** and **pan** of the link, and a mute;
-- a **gate**, which shuts the link while the sound is quiet;
-- a **limiter** or a **compressor** (with makeup gain) on the link.
+- the **volume** and the **pan** of the link, and a mute
+- a **gate**, which shuts the link while the sound is quiet
+- a **limiter** or a **compressor** (with makeup gain) on the link
 
 So a simple mix needs no mixer modules: the links are the faders.
 
-A **note link** passes notes, not sound: the module at its end is played every note that the module at its start is played. A note effect (the arpeggiator, the chord generator) sends on notes of its own. Drag from the note port of a module (the small green port, lower on the side of its box) onto another module. A right click on a module that takes notes offers "Add an arpeggiator".
+A **note link** passes notes, not sound: every note that plays the module at its start also plays the module at its end. A note effect (the arpeggiator, the chord generator) sends on notes of its own. Drag from the note port of a module (the small green port, lower on the side of its box) onto another module. A right click on a module that takes notes offers "Add an arpeggiator".
 
 ### Modulators: knobs that move by themselves
 
@@ -131,7 +131,7 @@ A **note link** passes notes, not sound: the module at its end is played every n
 - Right click a knob, on the box or in the panel, and choose **"Add an LFO here"**. The new LFO stands under the module, and its panel shows the link: how far the knob is moved, and with what shape.
 - Or add a modulator from the list (LFO, ADSR envelope, step sequencer, drawn curve, follower, level gate, note to value, MIDI CC, maths) and drag from its port onto a knob. The knobs it can go on light up. Let go beside the knobs of a module for a list of all its settings.
 - "Move another setting" in the panel of a modulator links it to one more.
-- A knob that is being moved shows a ring that moves. Pointing at it says what moves it.
+- A knob that a modulator moves shows a ring that moves. Point at the knob to see what moves it.
 
 ### Groups
 
@@ -139,10 +139,10 @@ A **note link** passes notes, not sound: the module at its end is played every n
 
 Pick two or more modules (a click, then Shift and a click) and press **Ctrl+G**. The group is one box unless it is selected or kept open. Its panel has:
 
-- the level, pan, mute, solo and bypass of the group as a whole;
-- "KNOBS ON THE OUTSIDE": which settings of the modules inside show as knobs on the box of the group;
-- "WHO PLAYS WHAT": a group of sources is played as one sound by the patterns of the group, or each module by patterns of its own;
-- "Save", which keeps the group as a file to use in other projects (it is then in the browser).
+- the level, pan, mute, solo and bypass of the group as a whole
+- "KNOBS ON THE OUTSIDE": which settings of the modules inside show as knobs on the box of the group
+- "WHO PLAYS WHAT": a group of sources is played as one sound by the patterns of the group, or each module by patterns of its own
+- "Save", which keeps the group as a file to use in other projects (it is then in the browser)
 
 Ctrl+Shift+G takes a group apart.
 
@@ -190,7 +190,7 @@ The [reference](REFERENCE.md#modules) lists every module with all its settings. 
 
 Some things that are not plain from the knobs:
 
-- **Drum synth.** In any octave, C is the kick, C sharp the rimshot, D the snare, D sharp the clap, F, G and A the three toms, F sharp and A sharp the closed and the open hat, and G sharp the cowbell.
+- **Drum synth.** In any octave, C is the kick, C sharp the rimshot, D the snare and D sharp the clap. F, G and A are the three toms. F sharp and A sharp are the closed and the open hat, and G sharp is the cowbell.
 - **Organ.** Nine drawbars as sliders. The speaker switch (off, slow, fast) takes a moment to change speed. With "percussion" up, only the first key of a run is struck.
 - **Chip synth.** Two or three keys held together take turns as a fast chord.
 - **Wavetable synth.** "position" moves the wave through the shapes of its table, and the panel draws the table. "position env" moves it as each note plays. For a table of your own, load a sound file into the sample slot and set the table to "sample".
@@ -259,7 +259,7 @@ An effect is a letter and a number of two hexadecimal digits. Four work with eve
 
 Each module adds its own: slide and accent on the acid synth, repeat, reverse and offset on the beat slicer, the slot and the syllable on VocalNoot, and so on. An effect that several modules have has the same letter and name in all of them: `G` is Slide, `O` is Offset and `R` is Reverse. **A right click on an effect column, or Alt+E, lists the effects that can be typed there**, with what the number means. The [reference](REFERENCE.md#modules) lists them for each module.
 
-A letter that means nothing to the module of the pattern is not taken when it is typed: the line at the bottom of the window says so. An effect that got into a pattern another way (pasted from the pattern of another module, say) is drawn struck through, and does nothing.
+A letter that means nothing to the module of the pattern is not taken when it is typed: the status line says so. An effect that got into a pattern another way (for example, pasted from the pattern of another module) is drawn struck through, and does nothing.
 
 **More than one effect on a note.** A pattern starts with one effect column for each track. "FX columns" in the panel of the pattern adds a second, third and fourth (FX2 to FX4), and takes them away again. There is always one. The effects in a column that is taken away are lost: undo brings them back.
 
@@ -275,7 +275,7 @@ A letter that means nothing to the module of the pattern is not taken when it is
 
 ### Variations
 
-Alt+V makes a variation of the pattern. It follows the pattern and keeps only what you change in it: the rest shows as ghost notes. Change the original, and every variation changes with it. "Make unique" (Alt+U) cuts the tie.
+Alt+V makes a variation of the pattern. It follows the pattern and keeps only what you change in it: the rest shows as ghost notes. When you change the original, every variation changes with it. "Make unique" (Alt+U) makes the variation a pattern of its own.
 
 ![A variation: the dim notes are those of the pattern it follows](images/variation.png)
 
@@ -290,7 +290,7 @@ Alt+V makes a variation of the pattern. It follows the pattern and keeps only wh
 
 ### Recording notes
 
-Put the cursor in a track and press the red record button (or F10) in pattern mode. After a bar of count-in the pattern plays round and round, and what you play is written into the track, with its timing in the delay column and a note-off where you let go. A chord goes across the tracks. Record again, or stop, ends it. One undo takes it all out.
+Put the cursor in a track and press the red record button (or F10) in pattern mode. After a bar of count-in the pattern plays round and round, and what you play is written into the track. Its timing goes into the delay column, with a note-off where you let go. A chord goes across the tracks. Record again, or stop, ends it. One undo takes it all out.
 
 **Capture** (Ctrl+Shift+F10) makes a pattern of what you just played, though nothing was recording.
 
@@ -345,7 +345,7 @@ Hold **Alt** and drag the end of a block to **fit** the pattern to the new lengt
 
 - "+ Add scene" adds a row of slots. A scene takes the next pattern of each lane.
 - Click a slot to start it. It comes in on the next bar. The button of a scene starts its whole row.
-- A right click chooses a slot without starting it. Its panel sets the pattern, and what happens after a number of times round: the next slot, a random one, another variation, or stop.
+- A right click chooses a slot without starting it. Its panel sets the pattern, and what happens after a set number of times round: the next slot, a random one, another variation, or stop.
 - With the red record button on, what you start becomes blocks in the timeline.
 - With headphones set on the Settings tab, **H** plays the chosen slot for you alone before you start it.
 
@@ -416,7 +416,7 @@ The **Sung** column of the track shows, dimmed, what is sung on each row. The he
 
 To start with, track 1 sings slot 1, track 2 sings slot 2, and so on. The panel of the pattern can give a track another slot, and `W` changes the slot part way through.
 
-The way of singing is set for each slot, under "How slot N will be sung". **"All slots"** beside it gives every slot the way of the slot that is shown. If `W` takes you to a slot that is sung by its marks when you wanted a note for each syllable, this is the button to press.
+The way of singing is set for each slot, under "How slot N will be sung". **"All slots"** beside it gives every slot the way of the slot that is shown. If `W` goes to a slot that is sung by its marks, and you wanted a note for each syllable, press this button.
 
 **Marks in the text** (the other way). The line holds its own tune:
 
@@ -435,7 +435,7 @@ The voice has knobs for who is singing (size, effort, breath, growl, vibrato, dr
 
 ### UtaNoot: a recorded voice from a UTAU voice bank
 
-UtaNoot is used like VocalNoot and sings with the recorded voice of a UTAU voice bank. You need a voice bank: the program comes with none. Mind the terms of the bank you use.
+UtaNoot is used like VocalNoot and sings with the recorded voice of a UTAU voice bank. You need a voice bank: the program comes with none. Read the terms of the bank that you use, and keep to them.
 
 1. Add a "UtaNoot" and link it to "Main out".
 2. Click its slot "BANK FOLDER OR ZIP FILE" and choose the bank: its zip file as it was downloaded, or its folder. The bank stays where it is, and the project keeps its path.
@@ -567,7 +567,7 @@ target/release/noottracker song.noot --render stems --stems
 
 ## 12. Plugins and modules of your own
 
-- **Plugins.** CLAP, LV2, VST3 and LADSPA plugins are modules like any other. Those of the first three kinds have their own windows. They are looked for in the usual folders and in folders of your own (Settings tab) when the program starts. What a plugin keeps is saved in the project. A plugin that crashes is turned off, and can be started again from its panel. A plugin whose file has changed since it was found, so that it has other ports or settings now, is not started: "Look again" on the Settings tab finds it as it is. Plugins are hosted on Linux only.
+- **Plugins.** CLAP, LV2, VST3 and LADSPA plugins are modules like any other. Those of the first three kinds have their own windows. They are looked for in the usual folders and in folders of your own (Settings tab) when the program starts. What a plugin keeps is saved in the project. A plugin that crashes is turned off, and can be started again from its panel. A plugin whose file changed after it was found, so that it has other ports or settings now, is not started: "Look again" on the Settings tab finds it as it is. Plugins are hosted on Linux only.
 - **LADSPA plugins** are effects with sound in, sound out and numbers to set: no notes, no window, and nothing to save but their settings. They are looked for in `LADSPA_PATH`, in `~/.ladspa` and in `/usr/lib/ladspa`. Each number that a plugin takes is a setting of the module. Two ports that are a left and a right (by their names) are one port of the module. A plugin with one channel only is run twice, once for each side, so that a stereo sound stays stereo.
 - **Modules of your own.** A module can be built as a file of its own and put into the modules folder. [design/MODULES.md](../design/MODULES.md) tells how to write one, and `crates/dropin-tremolo` is an example.
 
@@ -582,7 +582,7 @@ target/release/noottracker --list-modules
 
 - A project is one **`.noot` file**. It holds the song, its samples and the whole undo history. Recordings are wav files in a folder beside the project. Long files and voice banks stay where they are: the project keeps their paths.
 - A project from an older version of the program is upgraded when it is opened. A project from a newer version is refused, with a message that says which version it needs.
-- While you work, a copy of what is not saved yet is kept beside the project. If the program did not end as it should, the copy is offered when the project is opened again: "Recover" takes it, and "Not now" leaves it where it is, to be offered the next time.
+- While you work, a copy of what is not saved yet is kept beside the project. If the program did not end in the usual way, the copy is offered when the project is opened again: "Recover" takes it, and "Not now" leaves it where it is, to be offered the next time.
 - **History** (Ctrl+Shift+H) shows every step since the project was made. Click a step to go back to it. A **snapshot** is a named place in the history. Old history can be dropped to make the file smaller.
 
   ![The project history](images/history.png)
@@ -594,7 +594,7 @@ target/release/noottracker --list-modules
 
 ## 14. Settings
 
-![The settings page](images/settings.png)
+![The Settings tab](images/settings.png)
 
 | Part | What is there |
 |---|---|
@@ -649,15 +649,15 @@ The [reference](REFERENCE.md#commands-and-keys) has all of them.
 
 The [README](../README.md#what-is-still-to-do) lists what is not done. The ones you are most likely to meet:
 
-- Linux is the platform that is tested. The program for Windows is a first attempt: it has been tried under Wine only, and hosts no plugins.
+- Linux is the platform that is tested. The program for Windows is a first attempt: it was tried under Wine only, and hosts no plugins.
 - A module that is bypassed still runs, so that an echo or a reverb holds nothing old when the bypass ends. It still uses processor time: freeze a module to spare the processor.
 - A LADSPA plugin with one channel is run twice, once for each side. A plugin that cannot run twice at once is wrong on one side: of those tried, the impulse convolver of the SWH set.
-- A plugin that gets ready in a thread of its own after it starts (ZynAddSubFX does) can miss the first notes of a render that starts at once after the project is opened.
+- Some plugins get ready in a thread of their own after they start (ZynAddSubFX does). Such a plugin can miss the first notes of a render that starts at once after the project is opened.
 - There is no piano roll: "as heard" is shown in the tracker.
 - Which module the note keys play is not saved with the project: after a load, select the module again.
 - Recording notes works in pattern mode only, into one pattern.
 - A beat slicer does not stretch its slices to the tempo. Use the clip player for loops that follow the tempo.
 - The SF2 player does not read the modulators of a SoundFont file, and has no chorus or reverb of its own.
 - A sample recorder holds two minutes at the most.
-- UtaNoot reads banks of Japanese syllables and of English sounds (arpasing). Other kinds of bank may load and sing the wrong pieces.
+- UtaNoot reads banks of Japanese syllables and of English sounds (arpasing). Other kinds of bank can load and sing the wrong pieces.
 - JACK and Ableton Link are not there.

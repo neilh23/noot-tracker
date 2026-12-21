@@ -42,7 +42,7 @@ impl Module for Glitch {
             Param::new("chance", "", 0.0, 1.0, 0.3),
         ]);
     const HELP: Help = Help::new(
-        "Keeps the last few beats of the sound and, by chance, plays small pieces of them again in place of the \
+        "Keeps the last few beats of the sound. By chance, it plays small pieces of them again in place of the \
          sound as it comes in, so the pieces come in the wrong order. While the song plays, the choices are the \
          same each time it gets to the same place. Move the chance from a pattern, a modulator or a controller to \
          bring it in and out. To play one piece again and again, use the beat repeat.",

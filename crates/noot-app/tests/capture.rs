@@ -159,7 +159,7 @@ fn in_the_launcher_it_goes_into_a_slot_and_starts_on_the_next_bar() {
 fn it_works_with_the_lock_on_and_says_so_when_nothing_was_played() {
     let (mut studio, _) = with_a_sine();
     studio.run(Action::Capture);
-    assert!(studio.app.status.starts_with("Nothing has been played yet"), "{}", studio.app.status);
+    assert!(studio.app.status.starts_with("Nothing was played yet"), "{}", studio.app.status);
     studio.run(Action::ToggleLock);
     play(&mut studio, &[(C, BEAT / 2, 0)]);
     studio.run(Action::Capture);

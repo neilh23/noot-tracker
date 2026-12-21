@@ -147,7 +147,7 @@ fn number(bytes: &[u8], at: usize, length: usize) -> u64 {
 
 /// The files of a zip file by name, from the list at its end.
 fn packed(path: &Path) -> Result<BTreeMap<String, (String, Kept)>, String> {
-    let failed = |e: std::io::Error| format!("could not be read ({e})");
+    let failed = |e: std::io::Error| format!("cannot be read ({e})");
     let mut file = std::fs::File::open(path).map_err(failed)?;
     let length = file.metadata().map_err(failed)?.len();
     // The end of the list is in the last bytes of the file, before a note of any length.
@@ -220,7 +220,7 @@ fn common_end(names: &[&str]) -> String {
 
 impl Files {
     fn read(&self, name: &str) -> Result<Vec<u8>, String> {
-        let failed = |e: std::io::Error| format!("{name} could not be read ({e})");
+        let failed = |e: std::io::Error| format!("{name} cannot be read ({e})");
         match (self.all.get(name).map(|(_, kept)| kept), &self.zip) {
             (None, _) | (Some(Kept::Zip(_)), None) => Err(format!("{name} is not there")),
             (Some(Kept::Disk(path)), _) => std::fs::read(path).map_err(failed),

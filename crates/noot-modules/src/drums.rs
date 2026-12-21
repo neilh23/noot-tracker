@@ -174,9 +174,7 @@ impl Module for Drums {
             Param::switch("kit", &KITS, 1),
         ]);
     const HELP: Help = Help::new(
-        "Ten drums, made from scratch. In any octave, C plays the kick, C sharp the rimshot, D the snare, D sharp \
-the clap, F the low tom, F sharp the closed hat, G the middle tom, G sharp the cowbell, A the high tom and A sharp \
-the open hat. E and B play the drum below them.",
+        "Ten drums, worked out and not recorded. In any octave, C plays the kick, C sharp the rimshot, D the snare and D sharp the clap. F, G and A play the low, the middle and the high tom. F sharp plays the closed hat, G sharp the cowbell and A sharp the open hat. E and B play the drum below them.",
         &[
             Str::new("The note the kick settles on."),
             Str::new("How far above its pitch the kick starts, in octaves. More gives more click."),

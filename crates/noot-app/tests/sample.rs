@@ -149,7 +149,7 @@ fn delete_takes_the_selection_out_without_keeping_it() {
     select(&mut studio, 10, 30);
     studio.keys(&["Delete", "Ctrl+V"]);
     assert_eq!(wave(&studio), ramp(30)[..10]);
-    assert_eq!(studio.app.status, "Nothing has been copied from a sample");
+    assert_eq!(studio.app.status, "There is nothing to paste: nothing was copied from a sample");
 }
 
 #[test]
@@ -163,7 +163,7 @@ fn trim_cut_copy_and_delete_ask_for_a_selection_and_all_of_a_sample_cannot_be_ta
     studio.keys(&["Ctrl+A"]);
     assert_eq!(selection(&studio), (0, 30));
     studio.keys(&["Delete"]);
-    assert_eq!(studio.app.status, "That would leave nothing of the sample");
+    assert_eq!(studio.app.status, "That leaves nothing of the sample");
     assert_eq!(wave(&studio), ramp(30));
 }
 

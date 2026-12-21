@@ -27,7 +27,7 @@ impl Audio for Struggling {
     }
 }
 
-const ADVICE: &str = "The sound has dropped out at this block size on this machine. A larger block is safer.";
+const ADVICE: &str = "The sound dropped out at this block size on this machine. A larger block is safer.";
 
 #[test]
 fn a_block_size_that_drops_out_is_pointed_out() {
@@ -150,13 +150,13 @@ fn the_midi_outputs_are_listed_and_a_click_on_one_sends_to_it_or_stops() {
 fn the_page_says_so_when_there_is_no_midi_output() {
     let mut display = Display::new();
     display.run(Action::ShowTab(Tab::Settings));
-    assert!(display.shows("No MIDI output was found. Plug one in, and open this page again."));
+    assert!(display.shows("No MIDI output was found. Plug one in, and open this tab again."));
 }
 
 #[test]
 fn the_page_says_so_when_there_is_no_midi_input() {
     let (display, _) = with_keyboards(&[]);
-    assert!(display.shows("No MIDI input was found. Plug one in, and open this page again."));
+    assert!(display.shows("No MIDI input was found. Plug one in, and open this tab again."));
 }
 
 #[test]
@@ -170,7 +170,7 @@ fn a_chosen_midi_input_that_has_been_unplugged_stays_in_the_list_and_says_so() {
     assert!(display.shows("Keys 49 - not plugged in"));
 
     display.click_on("Keys 49 - not plugged in");
-    assert!(display.shows("No MIDI input was found. Plug one in, and open this page again."));
+    assert!(display.shows("No MIDI input was found. Plug one in, and open this tab again."));
 }
 
 #[test]

@@ -562,7 +562,7 @@ pub static COMMANDS: &[Command] = &[
         "",
         Song,
         Play,
-        "Plays the chord progression that is being written on the built-in sound, or stops it",
+        "Plays the chord progression in the chord editor on the built-in sound, or stops it",
         Action::PlayProgression,
     ),
     command(
@@ -571,7 +571,7 @@ pub static COMMANDS: &[Command] = &[
         "",
         Song,
         Edit,
-        "Keeps the chord progression that is being written with the project, under its name",
+        "Keeps the chord progression in the chord editor with the project, under its name",
         Action::SaveProgression,
     ),
     command(
@@ -580,7 +580,7 @@ pub static COMMANDS: &[Command] = &[
         "",
         Song,
         Edit,
-        "Puts the chord progression that is being written on the chord track from the cursor",
+        "Puts the chord progression in the chord editor on the chord track from the cursor",
         Action::DropProgressionHere,
     ),
     command(
@@ -815,7 +815,7 @@ pub static COMMANDS: &[Command] = &[
         "Shift+1",
         NoteColumn,
         Edit,
-        "Stops the note in this track dead",
+        "Stops the note in this track at once",
         Action::NoteCut,
     ),
     command("pattern.clear", "Clear", ".", Pattern, Edit, "Empties the cell, or everything selected", Action::Clear),
@@ -1017,7 +1017,7 @@ pub static COMMANDS: &[Command] = &[
         "Alt+U",
         Pattern,
         Edit,
-        "Makes the variation a pattern of its own, which follows its original no longer",
+        "Makes the variation a pattern of its own, which no longer follows its original",
         Action::MakeVariationUnique,
     ),
     command(

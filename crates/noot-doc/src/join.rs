@@ -187,7 +187,7 @@ impl Join<'_> {
         }
         let rows = scaled.iter().flatten().map(|p| p.rows.max(1)).fold(1, least_common);
         if rows > MOST_ROWS {
-            return Err(format!("{} would need {rows} rows to line up", names.join(" and ")));
+            return Err(format!("{}: {rows} rows are needed to line up", names.join(" and ")));
         }
 
         let (mut tracks, mut columns) = (Vec::new(), Vec::new());

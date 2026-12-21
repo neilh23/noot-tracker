@@ -592,8 +592,7 @@ impl Sings for Singer {
     }
 }
 
-const ABOUT: &str = "Sings the words in its slots. The voice is worked out as it plays, as a buzz at the \
-pitch of the note shaped by a model of the mouth, so the mouth can be moved while a note is held. A slot holds a \
+const ABOUT: &str = "Sings the words in its slots. The voice is worked out as it plays: a buzz at the pitch of the note, shaped by a model of the mouth. So the mouth can be moved while a note is held. A slot holds a \
 line of words. Marks in square brackets give the letters before them a pitch and a length in steps: \
 He[C4:3]llo[E4:1]. What is in round brackets at the end is sung when the key is let go: Ooh(Aah). Sounds can be \
 written between slashes: /m ee - k oo/. A comma is a pause of one step in which the singer takes a breath, and \

@@ -54,7 +54,7 @@ pub fn show(ctx: &Context, app: &mut App, theme: &Theme, state: &mut State) {
                 ui.label(heading("RECENT PROJECTS"));
                 ui.add_space(4.0);
                 if recent.is_empty() {
-                    ui.label(quiet("No project has been saved or opened yet."));
+                    ui.label(quiet("No project was saved or opened yet."));
                 }
                 ScrollArea::vertical().max_height(440.0).auto_shrink(false).show(ui, |ui| {
                     for path in &recent {

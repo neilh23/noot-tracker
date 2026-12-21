@@ -817,7 +817,7 @@ fn module_box(
         {
             actions.push(Action::AddNoteLink { from, to: onto.id });
         }
-        pull.on_hover_text("Notes: drag onto a module to have it played every note this one is played");
+        pull.on_hover_text("Notes: drag onto a module, and every note that plays this one plays that one too");
     }
 }
 
@@ -1277,7 +1277,7 @@ fn clip_row(ui: &Ui, app: &mut App, theme: &Theme, module: noot_doc::Id, slot: u
             }
         }
     });
-    response.on_hover_text("How many beats the clip lasts. The song is kept to by it");
+    response.on_hover_text("How many beats the clip lasts. This keeps the clip in time with the song");
     if let Some(value) = set {
         app.run(Action::SetParam { module, param: clip::BEATS + slot, value, done: true });
     }
@@ -1998,12 +1998,12 @@ fn link_panel(ui: &mut Ui, app: &mut App, theme: &Theme, id: noot_doc::Id, panel
         let sends = app.is_note_effect(link.from) && !doc.module(link.from).is_some_and(|m| m.bypass);
         let lines = if sends {
             [
-                format!("{} is played the notes that {} sends out:", name(link.to), name(link.from)),
-                "what it makes of the notes it is played.".to_string(),
+                format!("{} plays {} with the notes it sends out:", name(link.from), name(link.to)),
+                "what it makes of the notes that play it.".to_string(),
             ]
         } else {
             [
-                format!("{} is played every note that {} is played:", name(link.to), name(link.from)),
+                format!("Every note that plays {} also plays {}:", name(link.from), name(link.to)),
                 "by its patterns, by hand, and along other note links.".to_string(),
             ]
         };

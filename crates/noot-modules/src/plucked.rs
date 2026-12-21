@@ -82,7 +82,7 @@ impl Module for Plucked {
                 "What plucks the string: from 0, the soft pad of a finger, to 1, a hard pick. It is read when a note starts.",
             ),
             Str::new(
-                "How long a note rings before it has died away, at middle C. A higher note rings for less time and a lower one for more.",
+                "How long a note rings before it dies away, at middle C. A higher note rings for less time and a lower one for more.",
             ),
             Str::new("How quickly the brightness of a note dies away. It is read when a note starts."),
             Str::new(
@@ -92,7 +92,7 @@ impl Module for Plucked {
                 "The ring of the box the string is fixed to. At 0 there is no box. The further it is turned up, the larger the box and the lower it rings.",
             ),
             Str::new(
-                "What letting go of the key does: it damps the string, as a hand would, or the string rings on to its end.",
+                "What letting go of the key does: it damps the string, as a hand does, or the string rings on to its end.",
             ),
             Str::new("How loud the module is."),
         ],

@@ -59,7 +59,7 @@ fn a_key_can_be_taken_away_and_every_key_can_be_put_back_as_it_came() {
     set_key(&mut studio, "play.metronome", "Ctrl+M");
     set_key(&mut studio, "play.tap", "Ctrl+Y");
     studio.run(Action::ResetKeys);
-    assert_eq!(studio.app.status, "Every key is as it came");
+    assert_eq!(studio.app.status, "Every command has the key it came with");
     assert_eq!(studio.app.key_of(command("play.tap")), "Ctrl+T");
     assert!(studio.app.key("F8"));
 }

@@ -237,7 +237,7 @@ fn a_double_click_on_the_strip_of_keys_adds_a_change_of_key_that_takes_the_chord
     let mut display = in_a_minor();
     display.double_click(on_keys(&display, 5.1));
     assert!(display.shows("Key change at bar 5.1") && display.shows("Now: A minor"));
-    assert!(display.shows("no chord would move"), "the key is still the one in force");
+    assert!(display.shows("no chord moves"), "the key is still the one in force");
 
     display.click(home_note(&display, "B"));
     assert!(display.shows("NOTES OF B MINOR") && display.shows("B  C#  D  E  F#  G  A"));

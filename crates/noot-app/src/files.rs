@@ -233,7 +233,7 @@ impl App {
             std::fs::write(self.config.join("settings.json"), text)
         });
         if let Err(e) = written {
-            self.status = format!("The settings could not be saved: {e}");
+            self.status = format!("The settings were not saved: {e}");
         }
     }
 
@@ -297,7 +297,7 @@ impl App {
                     document.mend();
                     (document, older)
                 })
-                .map_err(|e| format!("the project in it could not be read ({e})"))
+                .map_err(|e| format!("the project in it cannot be read ({e})"))
         });
         match document {
             Ok(document) => Some(document),
@@ -329,7 +329,7 @@ impl App {
         // Rows are numbered from the oldest step. With some left out, they are all written again.
         self.steps_in_file = if fits == 0 && !older { self.history.done.len() } else { 0 };
         if fits > 0 {
-            self.status = "Some of the history in this project could not be used. Undo goes back less far".into();
+            self.status = "Some of the history in this project cannot be used. Undo goes back less far".into();
         }
         self.load_snapshots(file, fits);
     }

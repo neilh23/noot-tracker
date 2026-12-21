@@ -40,7 +40,7 @@ Inputs: none. Outputs: out.
 
 #### Drum synth
 
-Ten drums, made from scratch. In any octave, C plays the kick, C sharp the rimshot, D the snare, D sharp the clap, F the low tom, F sharp the closed hat, G the middle tom, G sharp the cowbell, A the high tom and A sharp the open hat. E and B play the drum below them.
+Ten drums, worked out and not recorded. In any octave, C plays the kick, C sharp the rimshot, D the snare and D sharp the clap. F, G and A play the low, the middle and the high tom. F sharp plays the closed hat, G sharp the cowbell and A sharp the open hat. E and B play the drum below them.
 
 Inputs: none. Outputs: out.
 
@@ -81,11 +81,11 @@ Inputs: none. Outputs: out.
 |---|---|---|
 | pluck at | 2 % to 50 % | Where along the string it is plucked: 0.5 is the middle, which gives a round and hollow sound, and near 0 is by its end, which gives a thin and bright one. It is read when a note starts. |
 | pick | 0 % to 100 % | What plucks the string: from 0, the soft pad of a finger, to 1, a hard pick. It is read when a note starts. |
-| ring | 100 ms to 20.00 s | How long a note rings before it has died away, at middle C. A higher note rings for less time and a lower one for more. |
+| ring | 100 ms to 20.00 s | How long a note rings before it dies away, at middle C. A higher note rings for less time and a lower one for more. |
 | damping | 0 % to 100 % | How quickly the brightness of a note dies away. It is read when a note starts. |
 | stiffness | 0 % to 100 % | How stiff the string is. A stiff string has overtones that are sharp, and sounds more like a piano wire or a metal bar. It is read when a note starts. |
 | body | 0 % to 100 % | The ring of the box the string is fixed to. At 0 there is no box. The further it is turned up, the larger the box and the lower it rings. |
-| key up | damps, rings on | What letting go of the key does: it damps the string, as a hand would, or the string rings on to its end. |
+| key up | damps, rings on | What letting go of the key does: it damps the string, as a hand does, or the string rings on to its end. |
 | volume | -inf dB to +6.0 dB | How loud the module is. |
 
 #### Tuned percussion
@@ -108,7 +108,7 @@ Inputs: none. Outputs: out.
 
 #### Piano
 
-A grand piano. The sound is worked out from a model as it plays, not from recordings: a felt hammer is thrown at one, two or three stiff strings, and the strings move a bridge and a board. A note that is played harder is brighter as well as louder, a key that is struck again while it rings goes on from where its strings are, and a note dies away fast at first and then slowly, as on a piano. Its figures were measured on recordings of single notes of a grand piano. Up to 32 notes ring at once.
+A grand piano. The sound is worked out from a model as it plays, not from recordings: a felt hammer is thrown at one, two or three stiff strings, and the strings move a bridge and a board. A note that is played harder is brighter as well as louder. A key that is struck again while it rings goes on from where its strings are. A note dies away fast at first and then slowly, as on a piano. Its figures were measured on recordings of single notes of a grand piano. Up to 32 notes ring at once.
 
 Inputs: none. Outputs: out.
 
@@ -116,9 +116,9 @@ Inputs: none. Outputs: out.
 |---|---|---|
 | hardness | 0 % to 100 % | How hard the felt of the hammers is. 0.5 is as it was measured. Lower is a softer felt, which gives a rounder and darker sound, and higher a harder one, which gives a brighter one. It is read when a note starts. |
 | unison | 0 % to 800 % | How far apart the strings of one key are tuned. 1 is as on a piano that was tuned well. At 0 they are the same, and a note dies away sooner and with no slow beat. Towards 8 the piano is more and more out of tune with itself, as in a bar. It is read when a note starts. |
-| stretch | 0 % to 200 % | How far the tuning is stretched. The overtones of a piano string are sharp, so a piano is tuned a little low in the bass and a little high in the treble, to be in tune with itself. 1 is as it was measured, and 0 is equal temperament, which fits better with other instruments on low and high notes. It is read when a note starts. |
+| stretch | 0 % to 200 % | How far the tuning is stretched. The overtones of a piano string are sharp. So a piano is tuned a little low in the bass and a little high in the treble, to be in tune with itself. 1 is as it was measured, and 0 is equal temperament, which fits better with other instruments on low and high notes. It is read when a note starts. |
 | ring | 25 % to 400 % | How long the notes ring: 1 is as it was measured. It is read when a note starts. |
-| pedal | up, down | The right pedal. With it down the dampers are off all the strings: a note rings on when its key is let go, and the other strings sing along. The sustain pedal of a MIDI keyboard moves it once it has learned it: right click the name of this switch for MIDI learn. |
+| pedal | up, down | The right pedal. With it down the dampers are off all the strings: a note rings on when its key is let go, and the other strings sing along. The sustain pedal of a MIDI keyboard can move it: right click the name of this switch for MIDI learn. |
 | resonance | 0 % to 100 % | How loud the other strings sing along when the pedal is down. |
 | body | 0 % to 100 % | How much the wooden board rings with the strings. |
 | knock | 0 % to 100 % | How loud the knock of a hammer is. It is heard most on the highest keys. |
@@ -147,7 +147,7 @@ Inputs: none. Outputs: out.
 | slide | 5.0 ms to 1.00 s | How long a slide takes, by legato or by the effect G. |
 | noise | 0 % to 100 % | How uneven the hair of the bow is: the hiss under the tone. |
 | volume | -inf dB to +6.0 dB | How loud the module is. |
-| player | 0 % to 100 % | How far the player is from a machine. A hand cannot keep anything quite still: the speed and the weight of the bow wander a little, the pitch is never dead on, the finger does not shake at one fixed speed and depth, and no two strokes start the same way. At 0 every note is played exactly alike. |
+| player | 0 % to 100 % | How far the player is from a machine. A hand cannot keep anything fully still. The speed and the weight of the bow wander a little, and the pitch is never exact. The finger does not shake at one fixed speed and depth, and no two strokes start the same way. At 0 every note is played exactly alike. |
 
 | Effect | Name | What it does, and what its number means |
 |---|---|---|
@@ -349,7 +349,7 @@ Inputs: none. Outputs: out. 16 sample slots.
 
 #### Beat slicer
 
-Plays the slices of a drum loop as notes. Load a loop, open it in the sample editor and put in slice markers, by hand or found from the drum hits: each note from the first note up plays one slice. In the pattern editor the effect S0x plays the note x times in its row, E0x plays the slice x times over, R00 plays it backwards and Oxx starts it xx 256ths of the way in.
+Plays the slices of a drum loop as notes. Load a loop, open it in the sample editor and put in slice markers, by hand or found from the drum hits: each note from the first note up plays one slice. In the pattern editor the effect S0x plays the note x times in its row, and E0x plays the slice x times over. R00 plays it backwards, and Oxx starts it xx 256ths of the way in.
 
 Inputs: none. Outputs: out. One sample slot.
 
@@ -369,7 +369,7 @@ Inputs: none. Outputs: out. One sample slot.
 
 #### Clip player
 
-Plays recorded loops and clips in time with the song, at its own pitch whatever the tempo is. Each note from the first note up plays the clip of one slot. Each clip lasts a number of beats, which is worked out from its length and can be set beside its slot. Where a clip has loop points, set in the sample editor, the part between them is the clip. In the pattern editor the effect Oxx starts a clip xx 256ths of the way in.
+Plays recorded loops and clips in time with the song, at its own pitch whatever the tempo is. Each note from the first note up plays the clip of one slot. Each clip lasts a set number of beats. The number is worked out from the length of the clip, and can be changed beside its slot. Where a clip has loop points, set in the sample editor, the part between them is the clip. In the pattern editor the effect Oxx starts a clip xx 256ths of the way in.
 
 Inputs: none. Outputs: out. 8 sample slots.
 
@@ -378,7 +378,7 @@ Inputs: none. Outputs: out. 8 sample slots.
 | first note | C--1 to G-9 | The note that plays the first slot. The next note up plays the second, and so on. |
 | fit | stretch, tape, off | Stretch: the clip keeps to the tempo of the song and keeps its pitch. Tape: it keeps to the tempo by being played faster or slower, and so higher or lower. Off: it plays as it was recorded, whatever the tempo is. |
 | play | round, once | Round: the clip goes round and round until the note ends. Once: it plays to its end whatever the key does. |
-| start | from its start, with the song | From its start: a note starts the clip from the beginning. With the song: it comes in where it would be if it had gone round since the song started, so a note that is played late is still in time. |
+| start | from its start, with the song | From its start: a note starts the clip from the beginning. With the song: the clip keeps its place in the song, as a loop that goes round from the start of the song. So a note that is played late is still in time. |
 | cut | off, on | On: a new clip ends the one that is sounding. Off: they sound together. |
 | pitch | -24 semitones to +24 semitones | Moves the clips up or down in pitch. They last as long. It does nothing to a clip that is fitted like a tape. |
 | volume | -inf dB to +6.0 dB | How loud the module is. |
@@ -430,9 +430,9 @@ Inputs: none. Outputs: out. One sample slot.
 | travel | -200 % to 200 % | How fast the place moves through the sample while a note is held: 0 stays, 1 goes as fast as it was recorded, and below 0 goes back. At the end it goes round to the start. The pitch stays that of the note. |
 | size | 5.0 ms to 500 ms | How long each piece is. Short ones buzz, and long ones keep more of the sample as it was. |
 | density | 1.0 pieces to 16.0 pieces | How many pieces of a note sound at once. With 1 there is a gap between them. |
-| scatter | 0.0 ms to 1.00 s | How far from the place each piece may be taken, at random. At 0 they all come from the same place. |
-| detune | 0.0 cents to 1200.0 cents | How far out of tune each piece may be, at random. |
-| spread | 0 % to 100 % | How far to the left or the right each piece may be, at random. |
+| scatter | 0.0 ms to 1.00 s | How far from the place each piece can be taken, at random. At 0 they all come from the same place. |
+| detune | 0.0 cents to 1200.0 cents | How far out of tune each piece can be, at random. |
+| spread | 0 % to 100 % | How far to the left or the right each piece can be, at random. |
 | backwards | 0 % to 100 % | How many of the pieces are played backwards: 0 is none and 1 is all. |
 | root | C--1 to G-9 | The note that plays the sample at the pitch it was recorded at. |
 | pitch | -24 semitones to +24 semitones | Moves every note up or down in pitch. |
@@ -446,7 +446,7 @@ Inputs: none. Outputs: out. One sample slot.
 
 #### Sound card in
 
-Puts out what comes in from the sound card: a microphone, a guitar or a drum machine. The input is chosen on the settings page, and is off until you choose one. To hear it, link it to an effect or to the sound card out. Use headphones with a microphone: a loudspeaker would feed back into it. To record without hearing it, mute the module: it is recorded all the same.
+Puts out what comes in from the sound card: a microphone, a guitar or a drum machine. The input is chosen on the Settings tab, and is off until you choose one. To hear it, link it to an effect or to the sound card out. Use headphones with a microphone: a loudspeaker feeds back into it. To record without hearing it, mute the module: it is recorded all the same.
 
 Inputs: none. Outputs: out.
 
@@ -497,7 +497,7 @@ Inputs: in. Outputs: slot 1, slot 2, slot 3, slot 4, slot 5, slot 6, slot 7, slo
 | beats 8 | 0.0 beats to 256.0 beats | How many beats the loop in slot 8 lasts. It is set when a loop is recorded. At 0, a sample that is put in the slot lasts the nearest whole number of beats. |
 | length | as played, 1 bar, 2 bars, 4 bars, 8 bars | As played: a recording goes on until you press again. Or it ends by itself after this many bars. |
 | starts on | bar, beat, at once | What you press is done on the next bar, on the next beat, or at once. A press that is a little late still counts for the bar or beat before. |
-| button | play first, overdub first | What the button of a slot does after it has recorded: play the loop, or add a layer to it. |
+| button | play first, overdub first | What the button of a slot does after a recording: play the loop, or add a layer to it. |
 | sets tempo | off, on | On: the first loop that is recorded while the song is stopped sets the tempo of the song. |
 
 #### MIDI out
@@ -514,7 +514,7 @@ Inputs: none. Outputs: none.
 
 #### VocalNoot
 
-Sings the words in its slots. The voice is worked out as it plays, as a buzz at the pitch of the note shaped by a model of the mouth, so the mouth can be moved while a note is held. A slot holds a line of words. Marks in square brackets give the letters before them a pitch and a length in steps: He[C4:3]llo[E4:1]. What is in round brackets at the end is sung when the key is let go: Ooh(Aah). Sounds can be written between slashes: /m ee - k oo/. A comma is a pause of one step in which the singer takes a breath, and a full stop is a silent one: ,[:3] makes it three steps long. A slot with no words sings "ah". A slot can also be sung one syllable for each note of its track, at the pitch of the note: then the pattern has the tune, and a comma is a syllable of its own, so that a note takes the breath.
+Sings the words in its slots. The voice is worked out as it plays: a buzz at the pitch of the note, shaped by a model of the mouth. So the mouth can be moved while a note is held. A slot holds a line of words. Marks in square brackets give the letters before them a pitch and a length in steps: He[C4:3]llo[E4:1]. What is in round brackets at the end is sung when the key is let go: Ooh(Aah). Sounds can be written between slashes: /m ee - k oo/. A comma is a pause of one step in which the singer takes a breath, and a full stop is a silent one: ,[:3] makes it three steps long. A slot with no words sings "ah". A slot can also be sung one syllable for each note of its track, at the pitch of the note: then the pattern has the tune, and a comma is a syllable of its own, so that a note takes the breath.
 
 Inputs: none. Outputs: out.
 
@@ -556,7 +556,7 @@ Inputs: none. Outputs: out.
 
 #### AutoNoot
 
-Plays a recording of one voice, or of one instrument that plays one note at a time, with its notes put on new pitches. Load a recording and its notes are found. Then they can be put right by themselves, or moved one by one by hand (Edit notes, in the full view), or a pattern can say what is sung: the recording plays along with the pattern, the words and their timing stay, and each note is the pitch from there on. Each track is a voice of its own, so a second track sings the same recording at another pitch, and so on: that gives a chord. The + Track button of the pattern editor adds one. The effect P goes on from a place that was marked in the recording, and O from a bar of it, so a phrase can be sung again, or left out. The mouth keeps its size, so a voice that is moved still sounds like the same person. Breath and sounds like s and t are never moved. Chords in a recording cannot be taken apart.
+Plays a recording of one voice, or of one instrument that plays one note at a time, with its notes put on new pitches. Load a recording and its notes are found. Then they can be moved to the nearest notes of the key (the knob correct), or one by one by hand (Edit notes, in the full view). Or a pattern can say what is sung: the recording plays along with the pattern, the words and their timing stay, and each note is the pitch from there on. Each track is a voice of its own, so a second track sings the same recording at another pitch, and so on: that gives a chord. The + Track button of the pattern editor adds one. The effect P goes on from a place that was marked in the recording, and O from a bar of it. So a phrase can be sung again, or left out. The mouth keeps its size, so a voice that is moved still sounds like the same person. Breath and sounds like s and t are never moved. Chords in a recording cannot be taken apart.
 
 Inputs: none. Outputs: out. One sample slot.
 
@@ -623,7 +623,7 @@ Inputs: none. Outputs: out. One sample slot.
 
 #### Compressor
 
-Turns the loud parts down, so that the level is more even. To have one sound duck under another, such as a bass under a kick drum, link the other sound to the key input (the lower port on the left) and set it to listen to the key.
+Turns the loud parts down, so that the level is more even. To have one sound duck under another, such as a bass under a kick drum, link the other sound to the key input (the lower port on the left). Then set the compressor to listen to the key.
 
 Inputs: in, key. Outputs: out.
 
@@ -683,7 +683,7 @@ Inputs: in, key. Outputs: out.
 |---|---|---|
 | level | -inf dB to +0.0 dB | How loud the sound that is listened to has to be for the gate to open. |
 | attack | 0.1 ms to 100 ms | How quickly the gate opens. |
-| hold | 1.0 ms to 2.00 s | How long the gate stays open after the sound has dropped below the level. |
+| hold | 1.0 ms to 2.00 s | How long the gate stays open after the sound drops below the level. |
 | release | 1.0 ms to 5.00 s | How quickly the gate shuts after that. |
 | range | -inf dB to +0.0 dB | How far the sound is turned down while the gate is shut. At the bottom, nothing gets through. |
 | listen to | in, key | In: the gate listens to the sound it lets through. Key: it listens to its key input. |
@@ -847,7 +847,7 @@ Inputs: in. Outputs: out.
 
 #### Flanger
 
-A sweeping, hollow sound like a jet passing: a copy of the sound a very short time late is mixed with it, and the time sweeps.
+A sweeping, hollow sound like a jet passing: a copy of the sound a short time late is mixed with it, and the time sweeps.
 
 Inputs: in. Outputs: out.
 
@@ -906,7 +906,7 @@ Inputs: in. Outputs: out.
 
 #### Beat repeat
 
-Repeats a short piece of the sound, in time with the beat, for as long as its switch is on. The piece is the one that is playing when it is switched on: it plays to its end, and then it comes again and again. Switched off, the sound goes on as if nothing had happened. Put its switch on a button in the controller editor to play it live. Change the length of the piece while it repeats for a roll that gets faster.
+Repeats a short piece of the sound, in time with the beat, for as long as its switch is on. The piece is the one that is playing when it is switched on: it plays to its end, and then it comes again and again. Switched off, it passes the sound on as it comes in. Put its switch on a button in the controller editor to play it live. Change the length of the piece while it repeats for a roll that gets faster.
 
 Inputs: in. Outputs: out.
 
@@ -930,7 +930,7 @@ Inputs: in. Outputs: out.
 
 #### Glitch
 
-Keeps the last few beats of the sound and, by chance, plays small pieces of them again in place of the sound as it comes in, so the pieces come in the wrong order. While the song plays, the choices are the same each time it gets to the same place. Move the chance from a pattern, a modulator or a controller to bring it in and out. To play one piece again and again, use the beat repeat.
+Keeps the last few beats of the sound. By chance, it plays small pieces of them again in place of the sound as it comes in, so the pieces come in the wrong order. While the song plays, the choices are the same each time it gets to the same place. Move the chance from a pattern, a modulator or a controller to bring it in and out. To play one piece again and again, use the beat repeat.
 
 Inputs: in. Outputs: out.
 
@@ -1067,7 +1067,7 @@ Inputs: none. Outputs: out.
 
 #### ADSR envelope
 
-A shape that each note starts: it rises, falls back to a level, stays there while the note is held, and dies away when the note is let go. Drag from its output to a knob, and the knob moves with the shape. To have the notes of another module start it, draw a note link to it from that module. It can have a pattern of its own too, and the note keys play it. Switch on inverse to push a knob down: with the notes of a synth, and a link to the cutoff of a filter on the drums, the drums duck out of the way of each note.
+A shape that each note starts: it rises, falls back to a level, stays there while the note is held, and dies away when the note is let go. Drag from its output to a knob, and the knob moves with the shape. To have the notes of another module start it, draw a note link to it from that module. It can have a pattern of its own too, and the note keys play it. Switch on inverse to push a knob down: with the notes of a synth, and a link to the cutoff of a filter on the drums, the drums get duller at each note, and make room for it.
 
 Inputs: none. Outputs: out.
 
@@ -1146,7 +1146,7 @@ Inputs: in. Outputs: out.
 | Setting | Values | What it does |
 |---|---|---|
 | level | -inf dB to +0.0 dB | How loud the sound has to be for the gate to be on. |
-| hold | 1.0 ms to 2.00 s | How long the gate stays on after the sound has dropped below the level. |
+| hold | 1.0 ms to 2.00 s | How long the gate stays on after the sound drops below the level. |
 | fade | 0.1 ms to 500 ms | How long it takes to go from off to on and back, so that what it moves does not click. |
 
 #### Note to value
@@ -1335,7 +1335,7 @@ Every command can be found by its name with Ctrl+K. A key can be changed on the 
 | New variation | `Alt+V` | Makes a variation of the pattern: it follows the pattern and keeps only what is changed in it |
 | Clear overwrite | `Ctrl+Backspace` | In a variation, the cell or the selection is as the original has it again |
 | Ghost notes | `Alt+G` | Shows or hides the notes a variation has from its original |
-| Make unique | `Alt+U` | Makes the variation a pattern of its own, which follows its original no longer |
+| Make unique | `Alt+U` | Makes the variation a pattern of its own, which no longer follows its original |
 | Insert row | `Insert` | Puts an empty row into the track at the cursor: what is below moves down |
 | Delete row | `Delete` | Takes the row at the cursor out of its track: what is below moves up. Empties what is selected |
 | Mute | `Alt+M` | Silences the module of the track at the cursor |
@@ -1370,7 +1370,7 @@ Every command can be found by its name with Ctrl+K. A key can be changed on the 
 | Command | Key | What it does |
 |---|---|---|
 | Note off | `1` | Lets the note in this track go |
-| Note cut | `Shift+1` | Stops the note in this track dead |
+| Note cut | `Shift+1` | Stops the note in this track at once |
 | Pin note | `P` | Pins the note under the cursor, so that the chords never change it, or lets it go |
 | Fill (hold) | `F` | While it is held, the cells with the condition FIL play |
 
@@ -1394,9 +1394,9 @@ Every command can be found by its name with Ctrl+K. A key can be changed on the 
 | Add key change | `Ctrl+Shift+K` | Opens the key picker for a change of key at the cursor |
 | Add chord |  | Puts the home chord of the key on the chord track at the cursor, for a bar |
 | Chord editor | `C` | Opens the chord progression editor under the song, or shuts it |
-| Play progression |  | Plays the chord progression that is being written on the built-in sound, or stops it |
-| Save progression |  | Keeps the chord progression that is being written with the project, under its name |
-| Put progression in the song |  | Puts the chord progression that is being written on the chord track from the cursor |
+| Play progression |  | Plays the chord progression in the chord editor on the built-in sound, or stops it |
+| Save progression |  | Keeps the chord progression in the chord editor with the project, under its name |
+| Put progression in the song |  | Puts the chord progression in the chord editor on the chord track from the cursor |
 | Next block display |  | Draws the blocks of the song in the next way: name, rhythm, hits, contour, piano roll, activity |
 
 ### Song editor, launcher view

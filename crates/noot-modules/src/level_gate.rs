@@ -30,7 +30,7 @@ impl Module for LevelGate {
          of its own, lines can be drawn for its settings: they follow the lines while the pattern plays.",
         &[
             Str::new("How loud the sound has to be for the gate to be on."),
-            Str::new("How long the gate stays on after the sound has dropped below the level."),
+            Str::new("How long the gate stays on after the sound drops below the level."),
             Str::new("How long it takes to go from off to on and back, so that what it moves does not click."),
         ],
     );

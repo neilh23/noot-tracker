@@ -558,7 +558,7 @@ impl App {
             }
             Paste => {
                 let Some(piece) = &self.sample_clip else {
-                    self.status = "Nothing has been copied from a sample".into();
+                    self.status = "There is nothing to paste: nothing was copied from a sample".into();
                     return;
                 };
                 let piece = like(piece, &sound);
@@ -640,7 +640,7 @@ impl App {
             }
         };
         if new.frames() == 0 {
-            self.status = "That would leave nothing of the sample".into();
+            self.status = "That leaves nothing of the sample".into();
             return;
         }
         // The loop moves with the sound. A loop that has lost an end is no loop.

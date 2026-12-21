@@ -87,8 +87,7 @@ impl Module for Clip {
         .sample_slots(SLOTS as u32);
     const HELP: Help = Help::new(
         "Plays recorded loops and clips in time with the song, at its own pitch whatever the tempo is. Each note from \
-         the first note up plays the clip of one slot. Each clip lasts a number of beats, which is worked out from \
-         its length and can be set beside its slot. Where a clip has loop points, set in the sample editor, the part \
+         the first note up plays the clip of one slot. Each clip lasts a set number of beats. The number is worked out from the length of the clip, and can be changed beside its slot. Where a clip has loop points, set in the sample editor, the part \
          between them is the clip. In the pattern editor the effect Oxx starts a clip xx 256ths of the way in.",
         &[
             Str::new("The note that plays the first slot. The next note up plays the second, and so on."),
@@ -99,7 +98,7 @@ impl Module for Clip {
                 "Round: the clip goes round and round until the note ends. Once: it plays to its end whatever the key does.",
             ),
             Str::new(
-                "From its start: a note starts the clip from the beginning. With the song: it comes in where it would be if it had gone round since the song started, so a note that is played late is still in time.",
+                "From its start: a note starts the clip from the beginning. With the song: the clip keeps its place in the song, as a loop that goes round from the start of the song. So a note that is played late is still in time.",
             ),
             Str::new("On: a new clip ends the one that is sounding. Off: they sound together."),
             Str::new(

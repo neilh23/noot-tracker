@@ -134,7 +134,7 @@ impl App {
         };
         let controls: Vec<SetupControl> = self.doc.midi.iter().filter_map(control).collect();
         if controls.is_empty() {
-            return Err("There is nothing to save: no control of MIDI hardware has been learned in this project".into());
+            return Err("There is nothing to save: no control of MIDI hardware is learned in this project".into());
         }
         let (file, count) = (self.setup_file(name), controls.len());
         let text = serde_json::to_string_pretty(&Setup { format: SETUP_FORMAT, controls }).unwrap();

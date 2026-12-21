@@ -151,7 +151,7 @@ fn a_key_is_taken_away_with_none_and_given_back_as_it_came() {
 fn every_key_is_put_back_as_it_came_with_one_button() {
     let mut display = settings_at("HELP");
     display.run(Action::SetKey { command: "play.metronome", key: "Ctrl+M".into() });
-    display.click_on("Every key as it came");
+    display.click_on("Reset every key");
     assert_eq!(key_of(&display, "play.metronome"), "F8");
 }
 

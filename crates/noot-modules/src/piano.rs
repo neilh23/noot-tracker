@@ -112,7 +112,7 @@ impl Module for Piano {
         Param::new("lid", "", 0.0, 1.0, 0.5),
     ]);
     const HELP: Help = Help::new(
-        "A grand piano. The sound is worked out from a model as it plays, not from recordings: a felt hammer is thrown at one, two or three stiff strings, and the strings move a bridge and a board. A note that is played harder is brighter as well as louder, a key that is struck again while it rings goes on from where its strings are, and a note dies away fast at first and then slowly, as on a piano. Its figures were measured on recordings of single notes of a grand piano. Up to 32 notes ring at once.",
+        "A grand piano. The sound is worked out from a model as it plays, not from recordings: a felt hammer is thrown at one, two or three stiff strings, and the strings move a bridge and a board. A note that is played harder is brighter as well as louder. A key that is struck again while it rings goes on from where its strings are. A note dies away fast at first and then slowly, as on a piano. Its figures were measured on recordings of single notes of a grand piano. Up to 32 notes ring at once.",
         &[
             Str::new(
                 "How hard the felt of the hammers is. 0.5 is as it was measured. Lower is a softer felt, which gives a rounder and darker sound, and higher a harder one, which gives a brighter one. It is read when a note starts.",
@@ -121,11 +121,11 @@ impl Module for Piano {
                 "How far apart the strings of one key are tuned. 1 is as on a piano that was tuned well. At 0 they are the same, and a note dies away sooner and with no slow beat. Towards 8 the piano is more and more out of tune with itself, as in a bar. It is read when a note starts.",
             ),
             Str::new(
-                "How far the tuning is stretched. The overtones of a piano string are sharp, so a piano is tuned a little low in the bass and a little high in the treble, to be in tune with itself. 1 is as it was measured, and 0 is equal temperament, which fits better with other instruments on low and high notes. It is read when a note starts.",
+                "How far the tuning is stretched. The overtones of a piano string are sharp. So a piano is tuned a little low in the bass and a little high in the treble, to be in tune with itself. 1 is as it was measured, and 0 is equal temperament, which fits better with other instruments on low and high notes. It is read when a note starts.",
             ),
             Str::new("How long the notes ring: 1 is as it was measured. It is read when a note starts."),
             Str::new(
-                "The right pedal. With it down the dampers are off all the strings: a note rings on when its key is let go, and the other strings sing along. The sustain pedal of a MIDI keyboard moves it once it has learned it: right click the name of this switch for MIDI learn.",
+                "The right pedal. With it down the dampers are off all the strings: a note rings on when its key is let go, and the other strings sing along. The sustain pedal of a MIDI keyboard can move it: right click the name of this switch for MIDI learn.",
             ),
             Str::new("How loud the other strings sing along when the pedal is down."),
             Str::new("How much the wooden board rings with the strings."),

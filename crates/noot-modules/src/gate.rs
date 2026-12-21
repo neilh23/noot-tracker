@@ -43,7 +43,7 @@ impl Module for Gate {
         &[
             Str::new("How loud the sound that is listened to has to be for the gate to open."),
             Str::new("How quickly the gate opens."),
-            Str::new("How long the gate stays open after the sound has dropped below the level."),
+            Str::new("How long the gate stays open after the sound drops below the level."),
             Str::new("How quickly the gate shuts after that."),
             Str::new("How far the sound is turned down while the gate is shut. At the bottom, nothing gets through."),
             Str::new("In: the gate listens to the sound it lets through. Key: it listens to its key input."),

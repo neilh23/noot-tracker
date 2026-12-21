@@ -331,7 +331,7 @@ fn key_picker(ctx: &Context, app: &App, theme: &Theme, search: &mut String) -> O
                     many => format!("{bars}: {many} chords"),
                 }
             }
-            _ => "no chord would move".to_string(),
+            _ => "no chord moves".to_string(),
         };
         ui.horizontal(|ui| {
             ui.checkbox(&mut now.chords, "Move the chords too");

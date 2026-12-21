@@ -701,7 +701,7 @@ impl Module for Looper {
             Str::new(
                 "What you press is done on the next bar, on the next beat, or at once. A press that is a little late still counts for the bar or beat before.",
             ),
-            Str::new("What the button of a slot does after it has recorded: play the loop, or add a layer to it."),
+            Str::new("What the button of a slot does after a recording: play the loop, or add a layer to it."),
             Str::new("On: the first loop that is recorded while the song is stopped sets the tempo of the song."),
         ],
     );

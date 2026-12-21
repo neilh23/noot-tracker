@@ -94,7 +94,7 @@ fn what_a_frozen_module_plays_cannot_be_changed() {
         let before = studio.app.doc().clone();
         studio.run(action);
         assert_eq!(*studio.app.doc(), before, "{what}");
-        assert_eq!(studio.app.status, "Delay is frozen, and that would change its sound. Unfreeze it first", "{what}");
+        assert_eq!(studio.app.status, "Delay is frozen, and that changes its sound. Unfreeze it first", "{what}");
     };
     let level = |value| Action::SetParam { module: sine, param: sine::LEVEL, value, done: true };
     refused(&mut studio, "a setting of what goes into it", level(0.2));

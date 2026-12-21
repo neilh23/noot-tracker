@@ -23,7 +23,7 @@ pub struct Template {
 pub const TEMPLATES: [Template; 4] = [
     Template {
         name: "Empty",
-        about: "Just a sound card output. Wire everything up yourself.",
+        about: "Only a sound card output. You add and link every module yourself.",
         contents: &["A sound card output, and nothing else"],
         modules: &[],
         chain: &[],
@@ -31,9 +31,9 @@ pub const TEMPLATES: [Template; 4] = [
     },
     Template {
         name: "Starter kit",
-        about: "Drums, bass and a synth, already wired to the output.",
+        about: "Drums, bass and a synth, already linked to the output.",
         contents: &[
-            "A drum synth, a bass and a lead synth, wired to the sound card output",
+            "A drum synth, a bass and a lead synth, linked to the sound card output",
             "One empty 4-bar pattern for each module, so you can start typing notes",
             "No plugins needed: everything is a built-in module",
         ],
@@ -43,9 +43,9 @@ pub const TEMPLATES: [Template; 4] = [
     },
     Template {
         name: "Tracker classic",
-        about: "8 sample player tracks, like an old-school tracker.",
+        about: "Eight sample players, as in an old tracker.",
         contents: &[
-            "Eight sample players, wired to the sound card output",
+            "Eight sample players, linked to the sound card output",
             "One empty 4-bar pattern for each of them",
             "Each needs a sample: load one from its panel, or drag one onto it from the browser",
         ],
@@ -68,7 +68,7 @@ pub const TEMPLATES: [Template; 4] = [
         contents: &[
             "The sound card input, a looper with eight slots, and a grid that sends each loop to four places",
             "Three chains of effects (an echo, a filter, a crusher) and a way past them, with a limiter at the end",
-            "A view of the controller editor with buttons for the loops, the grid and the tempo (F4, then Perform)",
+            "A view of the controller editor with buttons for the loops, the grid and the tempo (F9, then Perform)",
             "The first loop sets the tempo. It switches the sound card input on",
         ],
         modules: &[],

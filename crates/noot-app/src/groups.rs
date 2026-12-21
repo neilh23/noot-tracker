@@ -384,7 +384,7 @@ impl App {
                 })?;
                 new.insert(module.id, id);
             }
-            let now = |new: &BTreeMap<Id, Id>, id: Id| new.get(&id).copied().ok_or("the file does not hold together");
+            let now = |new: &BTreeMap<Id, Id>, id: Id| new.get(&id).copied().ok_or("the file is damaged");
             for link in &saved.links {
                 let (from, to) = (now(&new, link.from)?, now(&new, link.to)?);
                 let id = e.add_link(link.kind, (from, link.from_port), (to, link.to_port))?;
@@ -715,9 +715,9 @@ impl App {
                     let has_them = players.into_iter().find(|player| !self.led(*player)).filter(|_| had_patterns);
                     self.status = match has_them {
                         Some(module) => {
-                            format!("{name} is a group no more: its patterns are those of {}", self.name_of(module))
+                            format!("{name} is no longer a group: its patterns are those of {}", self.name_of(module))
                         }
-                        None => format!("{name} is a group no more: its modules are as they were"),
+                        None => format!("{name} is no longer a group: its modules are as they were"),
                     };
                 }
             }

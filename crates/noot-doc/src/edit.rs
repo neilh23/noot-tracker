@@ -651,7 +651,7 @@ impl Edit {
         while let Plays::Part(part) = next {
             // A ring is refused here when it is made. One that a file came with ends the walk.
             if part == id || left == 0 {
-                return Err("it would play the part of a module that plays its own".into());
+                return Err("that makes a ring: the modules play the parts of each other".into());
             }
             left -= 1;
             next = match (self.doc.module(part), self.doc.group(part)) {
@@ -922,7 +922,7 @@ impl Edit {
                 }
             }
         }
-        Err("the links of the groups could not be put right".into())
+        Err("the links of the groups cannot be put right".into())
     }
 
     pub fn change_group(&mut self, id: Id, change: impl FnOnce(&mut Group)) -> Result<(), String> {

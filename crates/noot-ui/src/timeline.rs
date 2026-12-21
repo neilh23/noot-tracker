@@ -63,7 +63,7 @@ pub(crate) fn picture_of(state: &mut State, pattern: &Arc<Pattern>) -> Arc<Pictu
 /// What each display shows, as its line of the menu says it.
 fn about(display: BlockDisplay) -> &'static str {
     match display {
-        BlockDisplay::Name => "just the name",
+        BlockDisplay::Name => "only the name",
         BlockDisplay::Rhythm => "a tick for each note start",
         BlockDisplay::Hits => "a row for each drum sound",
         BlockDisplay::Contour => "one line that follows the tune",

@@ -153,7 +153,7 @@ fn a_slot_or_a_scene_is_listened_to_on_the_headphones_from_the_panel_or_with_h()
     display.right_click(slot);
     assert!(!display.shows("Listen"), "there are no headphones");
     display.press(Key::H);
-    assert!(display.app.status.starts_with("Say where the headphones are first"), "{}", display.app.status);
+    assert!(display.app.status.starts_with("First choose the headphones"), "{}", display.app.status);
 
     let audio = display.app.settings().audio.clone();
     display.run(Action::SetAudio(AudioSettings { headphones: Headphones::Split, ..audio }));

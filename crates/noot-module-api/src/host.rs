@@ -109,7 +109,7 @@ impl fmt::Display for LoadError {
         match self {
             Self::Open(e) => write!(f, "not a module file: {e}"),
             Self::Version { major, minor } => {
-                write!(f, "made for module interface {major}.{minor}; this program has {ABI_MAJOR}.{ABI_MINOR}")
+                write!(f, "made for module interface {major}.{minor}, and this program has {ABI_MAJOR}.{ABI_MINOR}")
             }
             Self::Effects(why) => write!(f, "{why}"),
         }

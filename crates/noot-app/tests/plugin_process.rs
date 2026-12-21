@@ -45,8 +45,8 @@ fn a_plugin_that_has_crashed_gets_a_process_of_its_own_from_then_on_and_the_user
     assert_eq!(how_it_is(&studio), (None, false));
 
     set(&mut studio, CRASH, 1.0);
-    assert_eq!(how_it_is(&studio), (Some("it has crashed".into()), true));
-    assert_eq!(studio.app.status, "Test gain does not run: it has crashed");
+    assert_eq!(how_it_is(&studio), (Some("it crashed".into()), true));
+    assert_eq!(studio.app.status, "Test gain does not run: it crashed");
     assert_eq!(studio.app.plugin_problem(sine), None);
 
     set(&mut studio, CRASH, 0.0);

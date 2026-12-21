@@ -143,7 +143,7 @@ impl App {
     pub(crate) fn cue_action(&mut self, action: Action) -> Result<(), Action> {
         match action {
             Action::Listen(to) if !self.has_headphones() && to.is_some() => {
-                self.status = "Say where the headphones are first, on the Settings tab under the output".into();
+                self.status = "First choose the headphones, on the Settings tab under the output".into();
             }
             // Asked for again, it stops.
             Action::Listen(to) => {
