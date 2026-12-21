@@ -146,6 +146,22 @@ fn a_module_is_added_from_the_list_and_deleted_with_the_delete_key() {
 }
 
 #[test]
+fn in_a_low_window_the_list_of_modules_scrolls_to_the_ones_at_its_end() {
+    let mut display = Display::new();
+    display.size = vec2(1280.0, 560.0);
+    display.click_on("+ Add module");
+    let last = display.find("Sample recorder");
+    assert!(last.y > display.size.y, "the list is longer than the window is high");
+
+    display.scroll(display.find("Simple synth"), 400.0);
+    display.settle();
+    let last = display.find("Sample recorder");
+    assert!(last.y < display.size.y - 8.0, "{last}");
+    display.click(last);
+    assert_eq!(display.app.doc().modules.len(), 2, "and it can be clicked there");
+}
+
+#[test]
 fn modules_added_one_after_another_do_not_land_on_top_of_each_other() {
     let mut display = Display::new();
     for _ in 0..2 {

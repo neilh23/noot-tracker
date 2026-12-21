@@ -233,7 +233,7 @@ pub fn show(
     }
     if app.view.adding {
         let free = free_place(app, state, body);
-        add_list(ui, app, theme, floor.left_top() + vec2(150.0, 4.0), free);
+        add_list(ui, app, theme, floor.left_top() + vec2(150.0, 4.0), ui.ctx().content_rect().bottom() - 8.0, free);
     }
     settings_list(ui, app, theme, state);
 }
@@ -259,8 +259,9 @@ pub fn free_place(app: &App, state: &State, body: Rect) -> Pos2 {
     free
 }
 
-/// The modules that can be added, as a list over the floor.
-fn add_list(ui: &Ui, app: &mut App, theme: &Theme, at: Pos2, new_module_at: Pos2) {
+/// The modules that can be added, as a list over the floor. It ends at `bottom` at the
+/// latest, and scrolls where it is longer than that.
+fn add_list(ui: &Ui, app: &mut App, theme: &Theme, at: Pos2, bottom: f32, new_module_at: Pos2) {
     // The groups of modules stand in four columns: the synths, then the other inputs with
     // what moves settings and the outputs, then the modules for voices and the effects in
     // two. Plugins have a fifth.
@@ -306,37 +307,35 @@ fn add_list(ui: &Ui, app: &mut App, theme: &Theme, at: Pos2, new_module_at: Pos2
     }
     let longest = columns.iter().map(Vec::len).max().unwrap_or(0);
     egui::Area::new(Id::unique("add list")).order(egui::Order::Foreground).fixed_pos(at).show(ui.ctx(), |ui| {
-        let list = Rect::from_min_size(at, vec2(WIDE * columns.len() as f32 + 8.0, longest as f32 * 24.0 + 8.0));
+        let all = vec2(WIDE * columns.len() as f32 + 8.0, longest as f32 * 24.0 + 8.0);
+        let list = Rect::from_min_size(at, vec2(all.x, all.y.min(bottom - at.y)));
         ui.allocate_rect(list, Sense::hover());
         ui.painter().add(Shadow { offset: [0, 3], blur: 10, spread: 0, color: theme.lo }.as_shape(list, 7.0));
         ui.painter().rect(list, 7.0, theme.m[0], Stroke::new(1.0, theme.m[4]), StrokeKind::Inside);
-        for (c, rows) in columns.into_iter().enumerate() {
-            for (i, (kind, name)) in rows.into_iter().enumerate() {
-                let row = Rect::from_min_size(
-                    list.min + vec2(4.0 + c as f32 * WIDE, 4.0 + i as f32 * 24.0),
-                    vec2(WIDE, 22.0),
-                );
-                let Some(kind) = kind else {
-                    text(
-                        ui.painter(),
-                        row.left_bottom() + vec2(8.0, -6.0),
-                        Align2::LEFT_CENTER,
-                        &name,
-                        CAPS,
-                        theme.ink[2],
+        crate::scrolled(ui, list, "add list", all.y, |ui, origin| {
+            for (c, rows) in columns.into_iter().enumerate() {
+                for (i, (kind, name)) in rows.into_iter().enumerate() {
+                    let row = Rect::from_min_size(
+                        origin + vec2(4.0 + c as f32 * WIDE, 4.0 + i as f32 * 24.0),
+                        vec2(WIDE, 22.0),
                     );
-                    continue;
-                };
-                let response = ui.interact(row, Id::unique(("add", c, i)), Sense::click());
-                if response.hovered() {
-                    ui.painter().rect_filled(row, 5.0, theme.sel2);
-                }
-                text(ui.painter(), row.left_center() + vec2(8.0, 0.0), Align2::LEFT_CENTER, &name, BODY, theme.ink[0]);
-                if response.clicked() {
-                    app.run(Action::AddModule { kind, pos: [new_module_at.x, new_module_at.y] });
+                    let Some(kind) = kind else {
+                        let at = row.left_bottom() + vec2(8.0, -6.0);
+                        text(ui.painter(), at, Align2::LEFT_CENTER, &name, CAPS, theme.ink[2]);
+                        continue;
+                    };
+                    let response = ui.interact(row, Id::unique(("add", c, i)), Sense::click());
+                    if response.hovered() {
+                        ui.painter().rect_filled(row, 5.0, theme.sel2);
+                    }
+                    let at = row.left_center() + vec2(8.0, 0.0);
+                    text(ui.painter(), at, Align2::LEFT_CENTER, &name, BODY, theme.ink[0]);
+                    if response.clicked() {
+                        app.run(Action::AddModule { kind, pos: [new_module_at.x, new_module_at.y] });
+                    }
                 }
             }
-        }
+        });
     });
 }
 

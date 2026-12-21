@@ -30,7 +30,8 @@ fn shift_jis(text: &str) -> Vec<u8> {
 
 /// An empty folder for a test.
 fn folder(test: &str) -> PathBuf {
-    let path = std::env::temp_dir().join(format!("noot-utau-{}-{test}", std::process::id()));
+    let path =
+        std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("noot-utau-{}-{test}", std::process::id()));
     let _ = std::fs::remove_dir_all(&path);
     std::fs::create_dir_all(&path).unwrap();
     path

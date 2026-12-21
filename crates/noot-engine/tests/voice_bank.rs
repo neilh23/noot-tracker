@@ -22,7 +22,8 @@ const A3_HZ: f64 = 220.0;
 
 /// An empty folder for a bank.
 fn folder(test: &str) -> PathBuf {
-    let path = std::env::temp_dir().join(format!("noot-voice-bank-{}-{test}", std::process::id()));
+    let path = std::path::Path::new(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("noot-voice-bank-{}-{test}", std::process::id()));
     let _ = std::fs::remove_dir_all(&path);
     std::fs::create_dir_all(&path).unwrap();
     path

@@ -1665,4 +1665,6 @@ fn main() {
         ["windows", seconds] => windows(Some(seconds.parse().expect("a number of seconds"))),
         _ => eprintln!("usage: toolkit-check shots DIR [CASE [WIDE HIGH]] | fit [CASE] | time | windows [SECONDS]"),
     }
+    // The settings and the made-up sound files of this run.
+    let _ = std::fs::remove_dir_all(std::env::temp_dir().join(format!("noot-toolkit-check-{}", std::process::id())));
 }

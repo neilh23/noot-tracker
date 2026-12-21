@@ -37,6 +37,34 @@ fn the_tabs_at_the_top_change_what_is_shown() {
 }
 
 #[test]
+fn in_a_narrow_window_the_tabs_are_whole_and_the_rest_of_the_top_bar_gives_way() {
+    // The biggest text in a window of 1280 by 720 pixels leaves 853 points of width.
+    let mut display = Display::new();
+    display.run(Action::SetScale(150));
+    display.size = vec2(1280.0, 720.0) / 1.5;
+    display.settle();
+    let tabs = [
+        ("Pattern", Tab::Pattern),
+        ("Song", Tab::Song),
+        ("Controllers", Tab::Controllers),
+        ("Settings", Tab::Settings),
+        ("Modules", Tab::Modules),
+    ];
+    for (name, tab) in tabs {
+        assert!(display.find(name).x < display.size.x - 20.0, "{name} is in the window");
+        display.click_on(name);
+        assert_eq!(display.app.view.tab, tab, "nothing lies on top of it");
+    }
+    assert!(!display.shows("Dark"), "the look is chosen on the Settings tab where the tabs need its place");
+    assert!(display.shows("New") && !display.shows("Browser"), "the file buttons give way from the right");
+
+    display.run(Action::SetScale(100));
+    display.size = vec2(1280.0, 720.0);
+    display.settle();
+    assert!(display.shows("Dark") && display.shows("Browser"), "a window with the room has the whole bar");
+}
+
+#[test]
 fn the_space_bar_starts_the_song_and_stops_it() {
     let mut display = Display::new();
     display.press(Key::Space);

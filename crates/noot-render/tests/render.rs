@@ -135,7 +135,7 @@ fn heard(sound: &[f32]) -> Vec<f64> {
 }
 
 fn file(name: &str) -> PathBuf {
-    let folder = std::env::temp_dir().join(format!("noot-render-{}", std::process::id()));
+    let folder = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("noot-render-{}", std::process::id()));
     std::fs::create_dir_all(&folder).unwrap();
     folder.join(name)
 }

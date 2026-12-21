@@ -298,14 +298,6 @@ fn top_bar(ui: &Ui, app: &mut App, theme: &Theme, surfaces: &Surfaces, top: Rect
         ("History", Action::ShowHistory(true)),
         ("Browser", Action::ToggleBrowser),
     ];
-    for (label, action) in file {
-        let rect = Rect::from_min_size(pos2(x, top.top() + 8.0), vec2(theme::width(painter, label, BODY) + 16.0, 24.0));
-        if tip(app, theme::flat_button(ui, Id::unique(("top", label)), rect, label, theme), &action).clicked() {
-            app.run(action);
-        }
-        x = rect.right() + 2.0;
-    }
-
     let tabs = [
         (Tab::Modules, "Modules"),
         (Tab::Pattern, "Pattern"),
@@ -314,13 +306,34 @@ fn top_bar(ui: &Ui, app: &mut App, theme: &Theme, surfaces: &Surfaces, top: Rect
         (Tab::Settings, "Settings"),
     ];
     let names = tabs.map(|(_, name)| name);
+    let tabs_wide = theme::segmented_width(painter, &names);
+    // A narrow window does not have room for the whole bar. The tabs are always whole. The
+    // file buttons give way from the right: each has a key, and the search has them all.
+    let wide = |label: &str| theme::width(painter, label, BODY) + 18.0;
+    let mut shown = file.len();
+    while shown > 0
+        && x + file[..shown].iter().map(|(label, _)| wide(label)).sum::<f32>() + 20.0 + tabs_wide > top.right() - 8.0
+    {
+        shown -= 1;
+    }
+    for (label, action) in file.into_iter().take(shown) {
+        let rect = Rect::from_min_size(pos2(x, top.top() + 8.0), vec2(wide(label) - 2.0, 24.0));
+        if tip(app, theme::flat_button(ui, Id::unique(("top", label)), rect, label, theme), &action).clicked() {
+            app.run(action);
+        }
+        x = rect.right() + 2.0;
+    }
+
     let chosen = tabs.iter().position(|(tab, _)| *tab == app.view.tab).unwrap_or(0);
-    let at = pos2((top.center().x - theme::segmented_width(painter, &names) / 2.0).max(x + 20.0), top.top() + 7.0);
+    let at = pos2((top.center().x - tabs_wide / 2.0).max(x + 20.0), top.top() + 7.0);
     if let Some(tab) = theme::segmented(ui, at, &names, chosen, theme) {
         app.run(Action::ShowTab(tabs[tab].0));
     }
+    // The Settings tab has this choice too, so it is left out where the tabs need its place.
     let look = pos2(top.right() - 112.0, top.top() + 7.0);
-    if let Some(look) = theme::segmented(ui, look, &["Light", "Dark"], app.settings().dark as usize, theme) {
+    if at.x + tabs_wide + 8.0 <= look.x
+        && let Some(look) = theme::segmented(ui, look, &["Light", "Dark"], app.settings().dark as usize, theme)
+    {
         app.run(Action::SetDark(look == 1));
     }
 }

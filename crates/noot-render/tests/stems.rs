@@ -63,7 +63,8 @@ fn plain() -> Settings {
 }
 
 fn folder(name: &str) -> PathBuf {
-    let folder = std::env::temp_dir().join(format!("noot-stems-{}", std::process::id())).join(name);
+    let folder =
+        std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("noot-stems-{}", std::process::id())).join(name);
     let _ = std::fs::remove_dir_all(&folder);
     folder
 }

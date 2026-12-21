@@ -46,6 +46,18 @@ fn with_a_block() -> Display {
     display
 }
 
+#[test]
+fn the_count_of_lanes_and_blocks_is_left_out_where_the_buttons_need_its_place() {
+    let mut display = with_a_block();
+    display.settle();
+    assert!(display.shows("1 lanes - 1 blocks - 1 patterns"));
+
+    display.size = vec2(1024.0, 640.0);
+    display.settle();
+    assert!(!display.shows("1 lanes - 1 blocks - 1 patterns"));
+    assert_eq!(display.over_each_other(), Vec::<String>::new());
+}
+
 /// Where a bar of the song is across the screen. Bars are counted from 1 and may be part bars.
 fn across(display: &Display, bar: f32) -> f32 {
     let view = &display.screen.timeline;

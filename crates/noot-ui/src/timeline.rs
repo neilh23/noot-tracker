@@ -355,6 +355,7 @@ pub fn tools(ui: &Ui, app: &mut App, theme: &Theme, tools: Rect, state: &mut Sta
     let wide = theme::width(painter, &label, STRONG) + 22.0;
     let rect = Rect::from_min_size(pos2(x + 6.0, centre - 12.0), vec2(wide, 24.0));
     let button = theme::button(ui, Id::unique("block display"), rect, &label, false, theme);
+    let buttons_end = rect.right();
     let mut chosen = None;
     Popup::menu(&button).show(|ui| {
         ui.set_min_width(340.0);
@@ -396,7 +397,10 @@ pub fn tools(ui: &Ui, app: &mut App, theme: &Theme, tools: Rect, state: &mut Sta
     let doc = app.doc();
     let blocks: usize = doc.lanes.iter().map(|lane| lane.blocks.len()).sum();
     let counts = format!("{} lanes - {blocks} blocks - {} patterns", lanes(doc).len(), doc.patterns.len());
-    text(painter, pos2(x - 12.0, centre), Align2::RIGHT_CENTER, &counts, BODY, theme.ink[2]);
+    // Only where the buttons leave room for it.
+    if x - 12.0 - theme::width(painter, &counts, BODY) > buttons_end + 12.0 {
+        text(painter, pos2(x - 12.0, centre), Align2::RIGHT_CENTER, &counts, BODY, theme.ink[2]);
+    }
 }
 
 pub fn show(ui: &mut Ui, app: &mut App, theme: &Theme, state: &mut State, editing: &mut Option<(Id, String)>) {

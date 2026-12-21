@@ -22,7 +22,7 @@ static FILES: AtomicU32 = AtomicU32::new(0);
 /// A wav file of 32-bit numbers, in a folder of its own. `sound` gives the sides of each frame.
 fn wav<const SIDES: usize>(rate: u32, frames: usize, sound: impl Fn(usize) -> [f32; SIDES]) -> PathBuf {
     let name = format!("noot-long-file-{}-{}", std::process::id(), FILES.fetch_add(1, Relaxed));
-    let folder = std::env::temp_dir().join(name);
+    let folder = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
     std::fs::create_dir_all(&folder).unwrap();
     let spec = hound::WavSpec {
         channels: SIDES as u16,
