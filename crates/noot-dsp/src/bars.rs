@@ -63,6 +63,19 @@ pub struct Bar {
 impl Bar {
     /// Strikes the bar, which then sounds at `hz`. What it was doing is forgotten.
     pub fn strike(&mut self, hz: f32, level: f32, overtones: &[Overtone], strike: &Strike, rate: f32) {
+        self.tones = [Tone::default(); OVERTONES];
+        let at = strike.at.clamp(0.0, 1.0);
+        let moving: [Overtone; OVERTONES] = std::array::from_fn(|number| match overtones.get(number) {
+            Some(overtone) => Overtone { level: overtone.level * moves(number + 1, at), ..*overtone },
+            None => Overtone::new(1.0, 0.0, 1.0),
+        });
+        self.strike_again(hz, level, &moving[..overtones.len().min(OVERTONES)], strike, rate);
+    }
+
+    /// Strikes something that may still be moving from the stroke before, which it goes on
+    /// doing: the skin of a drum in a roll. The overtones are taken as they are given:
+    /// `strike.at` is not looked at.
+    pub fn strike_again(&mut self, hz: f32, level: f32, overtones: &[Overtone], strike: &Strike, rate: f32) {
         let turn = rate / hz;
         // A hard mallet is on the bar for a fiftieth of a turn of the note, a soft one for half.
         let mallet = strike.mallet.clamp(0.0, 1.0);
@@ -70,10 +83,10 @@ impl Bar {
         self.at = 0;
         self.click = 0.3 * mallet * level;
         let longer = strike.ring * (MIDDLE_C / hz).powf(strike.falls);
-        self.tones = [Tone::default(); OVERTONES];
         for (number, (tone, overtone)) in self.tones.iter_mut().zip(overtones).enumerate() {
             let w = TAU * hz * overtone.ratio / rate;
             if w >= 0.9 * PI {
+                tone.level = 0.0;
                 continue;
             }
             // The tube sounds the note itself: that is louder for it, and it dies away sooner.
@@ -81,7 +94,7 @@ impl Bar {
                 if number == 0 { (1.0 + 2.0 * strike.tube, 1.0 - 0.4 * strike.tube) } else { (1.0, 1.0) };
             let smaller = (-6.908 / ((overtone.ring * longer * sooner).max(0.001) * rate)).exp();
             tone.turn = [smaller * w.cos(), smaller * w.sin()];
-            tone.level = level * overtone.level * louder * moves(number + 1, strike.at.clamp(0.0, 1.0));
+            tone.level = level * overtone.level * louder;
         }
     }
 

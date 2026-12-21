@@ -229,6 +229,26 @@ fn the_tube_under_a_bar_makes_the_note_itself_louder_and_shorter() {
 }
 
 #[test]
+fn a_bar_that_is_struck_forgets_what_it_was_doing_and_one_that_is_struck_again_adds_to_it() {
+    // A tenth of a second after the last of two strokes that are 480 frames apart. That is
+    // whole turns of a note of 400 Hz, so the second stroke pushes the bar the way it moves.
+    let after = |first: fn(&mut Bar), second: fn(&mut Bar)| {
+        let mut bar = Bar::default();
+        first(&mut bar);
+        (0..480).for_each(|_| _ = bar.next(1.0, 1.0));
+        second(&mut bar);
+        (0..4800).map(|_| bar.next(1.0, 1.0)).collect::<Vec<f32>>()
+    };
+    let strike: fn(&mut Bar) = |bar| bar.strike(400.0, 1.0, &STEEL, &STRUCK, RATE);
+    let again: fn(&mut Bar) = |bar| bar.strike_again(400.0, 1.0, &STEEL, &STRUCK, RATE);
+    let nothing: fn(&mut Bar) = |_| {};
+
+    assert_eq!(after(strike, strike), after(nothing, strike), "a new stroke is as if the bar was still");
+    let (added, alone) = (level(&after(again, again), 0.0, 400.0), level(&after(nothing, again), 0.0, 400.0));
+    assert!((added / alone - 2.0).abs() < 0.1, "{added} and {alone}");
+}
+
+#[test]
 fn the_motor_takes_the_note_itself_away_and_a_damped_bar_stops() {
     let mut bar = Bar::default();
     assert!(bar.quiet());

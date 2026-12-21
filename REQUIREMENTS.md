@@ -298,6 +298,9 @@ Built-in modules, user-made native modules (section 14) and plugins (VST3, CLAP,
 - **Piano** (see "Piano and bowed strings details") - a piano, worked out from a model of its strings and hammers, that sounds as real as it can.
 - **Bowed strings** (see "Piano and bowed strings details") - a violin, a viola, a cello or a double bass, worked out from a model of a string under a bow, that sounds as real as it can.
 - **Tuned percussion** - bars, plates and tubes hit with a mallet, worked out from a model in the same way: marimba, xylophone, vibraphone, glockenspiel, celesta and tubular bells.
+- **Woodwind** (see "Woodwind, brass and timpani details") - a flute, a piccolo, an oboe, a cor anglais, a clarinet, a bass clarinet or a bassoon.
+- **Brass** (see "Woodwind, brass and timpani details") - a trumpet, a French horn, a trombone or a tuba.
+- **Timpani** (see "Woodwind, brass and timpani details") - kettledrums, worked out from a model of the skin.
 - **Acid synth** - a bass synth that plays one note at a time through a squelchy filter, loosely after the Roland TB-303 and the ReBirth program that copied it.
 - **FM synth** - makes its tone by having one wave bend the pitch of another, very fast (FM synthesis). For electric pianos, bells, hard basses and metallic sounds.
 - **AutoNoot** (see "AutoNoot details") - plays a recording of a voice with its notes put on new pitches.
@@ -456,6 +459,34 @@ Piano and bowed strings details (asked for on 2026-12-18; both are built):
   - Up to 8 notes sound at once.
   - It comes with a few presets: violin, viola, cello, double bass, plucked violin, plucked double bass, legato cello, at the bridge, and over the fingerboard.
   - **Less even (asked for on 2026-12-21, after it was listened to: it sounded a little synthetic).** A player cannot keep anything quite still, and that is what is heard as real. The speed and the weight of the bow wander a little all the time, the finger does not shake at one fixed speed and depth, the pitch is never dead on, the rosin is heard where the string slips, and no two strokes start the same way. A setting says how much of this there is (**player**): at nothing the module sounds as it did.
+
+Woodwind, brass and timpani details (asked for on 2026-12-21: "a range that would cover a regular orchestra - I'm thinking brass, timpani and woodwind at least"; all three are built):
+
+- With the plucked string (the harp), the tuned percussion, the piano and the bowed strings, they give the instruments of a regular orchestra. All three are worked out as they play, and are not played from recordings.
+- **Woodwind** and **brass** are two modules that work the same way. A note is the set of overtones that were measured for the instrument at each loudness. Each instrument has a curve over frequency that stays where it is whatever the note: that is what makes an oboe an oboe at any pitch.
+  - Woodwind: flute, piccolo, oboe, cor anglais, clarinet, bass clarinet and bassoon. Brass: trumpet, French horn, trombone and tuba.
+  - A note that is played harder is brighter as well as louder. A soft brass note is round and close to a pure tone, and a loud one has the hard edge of brass. A flute has a small range of loudness. A clarinet and the brass have a large one.
+  - A clarinet has weak even overtones in its low notes, and not in its high ones.
+  - A note sounds for as long as its key is held. A value in the volume column for a note that sounds moves its loudness and its tone with no new start, so a note can swell.
+  - The **tongue** starts a note: softly, so that the note swells in, or hard, so that it starts at once with a small push and a puff of air. Each instrument has its own times: an oboe speaks at once and a flute takes longer.
+  - The pitch follows the breath a little as a note starts and ends, as it does on the instrument.
+  - The noise of the **air** is heard, most of all in a flute.
+  - **Vibrato** shakes the pitch and the breath once a note has sounded for a moment.
+  - **Slur:** with the slur on, a note that starts while another is held takes it over: the pitch moves to the new note with no new start. The effect G on a note does the same from the note before.
+  - **Player**, as for the bowed strings: how much the pitch and the breath wander, and how much each note is different from the last.
+  - What can be set: the instrument, the tongue, the brightness, the air, how far and how fast the vibrato shakes and after how long it starts, the slur, how long a slide takes, the player, and the volume.
+  - Up to 8 notes sound at once.
+  - Each module comes with a preset for each of its instruments, and a few more.
+- **Timpani:** the eight ways the skin of a kettledrum moves that are heard most, each with its own pitch, level and time to die away. The kettle tunes them so that the drum has a pitch: a fifth, an octave and a tenth above the note.
+  - Each note is a drum that is tuned to it. A lower drum rings for longer.
+  - Where the skin is struck sets how much of each way of moving there is. A player strikes about three quarters of the way out. In the middle there is a dull thump with almost no note.
+  - A soft mallet gives a dark sound and a hard one a bright sound. A note that is played harder is brighter as well as louder.
+  - A second stroke on a drum that still rings adds to its ring, so notes that follow each other fast make a **roll**. Such a stroke meets the skin a few thousandths of a second late, by chance, as the hands of a player do. Without that, the strokes of a roll would all push the skin on at one pitch and speed, and all stop it at another.
+  - When the key goes up, the drum rings on, or a hand stops the skin: a setting chooses.
+  - What can be set: the mallet, where the skin is struck, how long it rings, what the key going up does, and the volume.
+  - Up to 8 drums ring at once.
+- Nobody listened to the three modules yet. Their sound was set by figures from published measurements of the instruments.
+- **Not built**, and noted here for later: the percussion of an orchestra that has no pitch (cymbals, bass drum, tam-tam, triangle, snare drum), a section of many string players as one module, and an electric piano of its own (the FM synth plays one).
 
 Organ details:
 
@@ -726,13 +757,13 @@ Choosing an effect:
 | `Xxx` set panning, `S8x` | **Now:** set panning (`X`). |
 | `SDx` note delay | There: delay (`Q`) and the delay column, in 256ths of a row. |
 | `SCx` note cut | There: cut (`C`), in 256ths of a row. |
-| `Gxx` tone portamento | There: slide (`G`) on the acid synth, the bowed strings, VocalNoot, UtaNoot and AutoNoot. **Earmarked** for the other synths. |
+| `Gxx` tone portamento | There: slide (`G`) on the acid synth, the bowed strings, the woodwind, the brass, VocalNoot, UtaNoot and AutoNoot. **Earmarked** for the other synths. |
 | `Oxx` sample offset | There on the beat slicer and the clip player (`O`, as a share of the sound: 80 is half way). **Earmarked** for the sample player. Only for modules that play samples. |
 | `S9F` play backward | There on the beat slicer: reverse (`R`). **Earmarked** for the sample player. |
 | `Dxy` volume slide | **Earmarked:** the program can do it for every module that takes the volume of a note that sounds. |
 | `Pxy` panning slide | **Earmarked**, with the volume slide. |
 | `Exx`, `Fxx` portamento down and up | **Earmarked** for the synths. A module has to bend a note that sounds. |
-| `Hxy` vibrato, `Uxy` fine vibrato | **Earmarked** for the synths. The voices and the bowed strings have a vibrato of their own. |
+| `Hxy` vibrato, `Uxy` fine vibrato | **Earmarked** for the synths. The voices, the bowed strings, the woodwind and the brass have a vibrato of their own. |
 | `Rxy` tremolo | **Earmarked**, after the volume slide. |
 | `Ixy` tremor | Not wanted: retrigger and cut do it. |
 | `Jxy` arpeggio | Not wanted: the arpeggiator module does it. |
@@ -1426,6 +1457,7 @@ Some things must be right from Stage 1, even though the features that use them c
 - What the answers of 2026-12-17 asked for (section 19): level, pan, mute, solo and bypass for a group, pans that are added, putting parts together, tracks played by one module, makeup gain on the compressor of a link, and AutoNoot.
 - What was asked for on 2026-12-18 (section 19): breaths for VocalNoot, and then UtaNoot. After that a piano, bowed strings, and an attempt at a build for Windows. JACK and Ableton Link are left out for now.
 - What was asked for on 2026-12-21 (section 19): the answers to the review, the effects, the numbers of the pattern panel, LADSPA effects, and bowed strings that sound more real.
+- What was asked for later on 2026-12-21: the output of a group (section 5), and woodwind, brass and timpani (section 7).
 
 **Later / maybe**
 - Piano roll view.
@@ -1436,7 +1468,8 @@ Some things must be right from Stage 1, even though the features that use them c
 - Other tunings (Scala files, tuning for plugins and hardware). Master tuning can come earlier.
 - Other scales as keys: pentatonic, blues, whole-tone, diminished and user-made scales.
 - Surround / multi-channel audio.
-- A blown pipe, from the same kind of model as the plucked string. (The bow and the hammer were moved up: see the piano and the bowed strings in section 7.)
+- A blown pipe, from the same kind of model as the plucked string. (The bow and the hammer were moved up: see the piano and the bowed strings in section 7. The woodwind and the brass of section 7 are made from measured overtones, not from a model of the pipe.)
+- Percussion of the orchestra that has no pitch: cymbals, bass drum, tam-tam, triangle and snare drum. A section of many string players as one module.
 
 ---
 

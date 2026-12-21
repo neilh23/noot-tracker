@@ -153,6 +153,68 @@ Inputs: none. Outputs: out.
 |---|---|---|
 | `G` | Slide | The pitch slides to this note from the note before, on the same string and with no new stroke of the bow |
 
+#### Woodwind
+
+A flute, a piccolo, an oboe, a cor anglais, a clarinet, a bass clarinet or a bassoon. The sound is worked out as it plays, not from recordings: each instrument is the set of overtones that were measured for it at each loudness. A note that is played louder is brighter as well as louder, and the volume of a note can change while it sounds. Several notes can sound at once.
+
+Inputs: none. Outputs: out.
+
+| Setting | Values | What it does |
+|---|---|---|
+| instrument | flute, piccolo, oboe, cor anglais, clarinet, bass clarinet, bassoon | Which instrument it is. Each has its own tone, its own noise of air and its own way to start a note. |
+| tongue | 0 % to 100 % | How hard the tongue starts a note. Lower, the note swells in. Higher, it starts at once, with a small push and a puff of air. It is read when a note starts. |
+| brightness | 0 % to 100 % | How bright the tone is. In the middle it is as it was measured. |
+| air | 0 % to 100 % | How much of the noise of the air is heard. A flute has the most. |
+| vibrato | 0 % to 100 % | How far the pitch and the breath shake. |
+| vibrato rate | 3 Hz to 9 Hz | How fast they shake. |
+| vibrato delay | 0.0 ms to 1.00 s | How long a note sounds before the shake starts. |
+| slur | off, on | Switched on, a note that starts while the note before is still held takes it over: the pitch moves to the new note with no new start. That plays the two notes in one breath. |
+| slide | 5.0 ms to 1.00 s | How long the pitch takes to get to the new note in a slur and in a slide. |
+| player | 0 % to 100 % | How much the pitch and the breath wander, as they do with a player, and how much each note is different from the last. At 0 every note is the same and stays still. |
+| volume | -inf dB to +6.0 dB | How loud the module is. |
+
+| Effect | Name | What it does, and what its number means |
+|---|---|---|
+| `G` | Slide | The pitch moves to this note from the note before, in one breath and with no new start |
+
+#### Brass
+
+A trumpet, a French horn, a trombone or a tuba. The sound is worked out as it plays, not from recordings: each instrument is the set of overtones that were measured for it at each loudness. A soft note is round and close to a pure tone. A loud note has the hard, bright edge of brass. The volume of a note can change while it sounds, and the tone changes with it. Several notes can sound at once.
+
+Inputs: none. Outputs: out.
+
+| Setting | Values | What it does |
+|---|---|---|
+| instrument | trumpet, French horn, trombone, tuba | Which instrument it is. Each has its own tone and its own way to start a note. |
+| tongue | 0 % to 100 % | How hard the tongue starts a note. Lower, the note swells in. Higher, it starts at once, with a small push. It is read when a note starts. |
+| brightness | 0 % to 100 % | How bright the tone is. In the middle it is as it was measured. Higher, a loud note has more edge. |
+| air | 0 % to 100 % | How much of the noise of the air is heard. Brass has little. |
+| vibrato | 0 % to 100 % | How far the pitch and the breath shake. |
+| vibrato rate | 3 Hz to 9 Hz | How fast they shake. |
+| vibrato delay | 0.0 ms to 1.00 s | How long a note sounds before the shake starts. |
+| slur | off, on | Switched on, a note that starts while the note before is still held takes it over: the pitch moves to the new note with no new start. That plays the two notes in one breath. |
+| slide | 5.0 ms to 1.00 s | How long the pitch takes to get to the new note in a slur and in a slide. |
+| player | 0 % to 100 % | How much the pitch and the breath wander, as they do with a player, and how much each note is different from the last. At 0 every note is the same and stays still. |
+| volume | -inf dB to +6.0 dB | How loud the module is. |
+
+| Effect | Name | What it does, and what its number means |
+|---|---|---|
+| `G` | Slide | The pitch moves to this note from the note before, in one breath and with no new start |
+
+#### Timpani
+
+Kettledrums. The sound is worked out from a model of the skin, not from a recording: the ways the skin of a kettledrum moves, how long each of them rings, and how much of each a stroke at one place brings out. Each note is a drum that is tuned to it. A second stroke on a drum that still rings adds to its ring, so notes that follow each other fast make a roll. Such a stroke meets the skin a few thousandths of a second late, by chance, as the hands of a player do. A note that is played harder is brighter as well as louder.
+
+Inputs: none. Outputs: out.
+
+| Setting | Values | What it does |
+|---|---|---|
+| mallet | 0 % to 100 % | How hard the mallet is. A soft felt mallet gives a dark and round sound. A hard one gives a bright sound. A note that is played more softly sounds as if the mallet is softer. It is read when a note starts. |
+| strike at | 0 % to 100 % | Where the skin is struck: 0 is its middle and 1 is its edge. A player strikes about three quarters of the way out, where the note is clearest. In the middle there is a dull thump with almost no note. It is read when a note starts. |
+| ring | 0.2 x to 4.0 x | How long a note rings, as so many times what is usual. A higher note rings for less time than a lower one. It is read when a note starts. |
+| key up | rings on, damps | What letting go of the key does: the note rings on, or a hand stops the skin. |
+| volume | -inf dB to +6.0 dB | How loud the module is. |
+
 #### Acid synth
 
 One oscillator into a low-pass filter with a strong resonance, for the squelching bass lines of acid house. It plays one note at a time. In the effect column of a pattern, G makes a note slide: the pitch glides to it from the note before, and the note is not struck again. A makes a note accented: it is louder, and the filter opens further and shuts faster. Accents that come close together build on each other.

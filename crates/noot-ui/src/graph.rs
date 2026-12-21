@@ -263,13 +263,14 @@ pub fn free_place(app: &App, state: &State, body: Rect) -> Pos2 {
 /// latest, and scrolls where it is longer than that.
 fn add_list(ui: &Ui, app: &mut App, theme: &Theme, at: Pos2, bottom: f32, new_module_at: Pos2) {
     // The groups of modules stand in four columns: the synths, then the other inputs with
-    // what moves settings and the outputs, then the modules for voices and the effects in
-    // two. Plugins have a fifth.
+    // what moves settings, then the modules for voices and the effects in two, with the
+    // outputs under the last. Plugins have a fifth. No column is so long that the list of
+    // the built-in modules has to scroll in a window of 1280 by 720.
     const COLUMNS: [&[u32]; 4] = [
         &[group::SYNTH],
-        &[group::SAMPLE_BASED, group::SOURCE, group::MODULATOR, group::OUTPUT],
+        &[group::SAMPLE_BASED, group::SOURCE, group::MODULATOR],
         &[group::VOICE, group::DYNAMICS, group::EQ_AND_FILTER, group::DELAY_AND_REVERB, group::DRIVE],
-        &[group::MODULATION, group::LIVE, group::NOTES, group::UTILITY],
+        &[group::MODULATION, group::LIVE, group::NOTES, group::UTILITY, group::OUTPUT],
     ];
     const WIDE: f32 = 176.0;
     const MOST_LISTED: usize = 30;

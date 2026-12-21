@@ -229,10 +229,11 @@ fn the_browser_lists_the_modules_under_a_heading_for_each_group() {
         display.settle();
     });
     display.click(display.all("Modules")[1]);
-    let down = ["SYNTHS", "Acid synth", "SAMPLE-BASED", "Beat slicer", "OTHER INPUT"].map(|text| display.find(text).y);
+    let down = ["SYNTHS", "Acid synth", "SAMPLE-BASED", "Beat slicer"].map(|text| display.find(text).y);
     assert!(down.is_sorted(), "{down:?}");
-    // The list is longer than the screen. Further down, the next group has its modules under it.
-    display.scroll(display.find("OTHER INPUT"), 300.0);
+    // The list is longer than the screen. Further down, the next groups have their modules under them.
+    display.scroll(display.find("SAMPLE-BASED"), 300.0);
+    assert!(display.find("OTHER INPUT").y < display.find("Looper").y);
     assert!(display.find("VOICE MANIPULATION").y < display.find("AutoNoot").y);
 }
 

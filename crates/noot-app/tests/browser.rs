@@ -101,6 +101,11 @@ fn the_browser_lists_modules_presets_samples_and_projects_in_one_list() {
     let bowed = ["At the bridge", "Cello", "Double bass", "Legato cello", "Over the fingerboard"];
     let bowed: Vec<_> = bowed.into_iter().chain(["Plucked double bass", "Plucked violin", "Viola", "Violin"]).collect();
     assert_eq!(that_come_with("Bowed strings"), bowed);
+    let woodwind = ["Bass clarinet", "Bassoon", "Clarinet", "Cor anglais", "Flute", "Oboe", "Piccolo", "Slurred flute"];
+    assert_eq!(that_come_with("Woodwind"), woodwind);
+    let brass = ["French horn", "Soft horn", "Trombone", "Trombone slide", "Trumpet", "Tuba"];
+    assert_eq!(that_come_with("Brass"), brass);
+    assert_eq!(that_come_with("Timpani"), ["Damped by hand", "Felt mallets", "Soft mallets", "Wooden sticks"]);
     assert_eq!(that_come_with("FM synth"), ["Bell", "Brass", "Electric piano", "FM bass", "Organ"]);
     let voices = ["Child", "Deep throat singing", "Low drone", "Man", "Robot", "Soft choir", "Whisper"];
     let sung: Vec<_> = voices.into_iter().chain(["Whistled throat singing", "Woman"]).collect();
@@ -117,7 +122,7 @@ fn the_browser_lists_modules_presets_samples_and_projects_in_one_list() {
         tuned.into_iter().chain(["Tuned by a pattern, hard steps", "Tuned by a pattern, sung"]).collect();
     assert_eq!(that_come_with("AutoNoot"), tuned);
     assert_eq!(that_come_with("UtaNoot"), ["As recorded", "Larger", "Robot", "Smaller", "Soft choir"]);
-    assert_eq!(of_kind(ItemKind::Preset).len(), 68);
+    assert_eq!(of_kind(ItemKind::Preset).len(), 86);
 }
 
 #[test]
@@ -189,7 +194,7 @@ fn modules_are_listed_in_groups_by_what_they_do_and_are_found_by_the_name_of_the
         "each group once, in this order"
     );
     // Inside a group, by name.
-    assert_eq!(listed(&studio)[..4], ["Acid synth", "Bowed strings", "Chip synth", "Drum synth"]);
+    assert_eq!(listed(&studio)[..4], ["Acid synth", "Bowed strings", "Brass", "Chip synth"]);
 
     // The inputs are in three groups: what works its sound out, what plays samples that it
     // loads, and the rest.
@@ -199,6 +204,7 @@ fn modules_are_listed_in_groups_by_what_they_do_and_are_found_by_the_name_of_the
         [
             "Acid synth",
             "Bowed strings",
+            "Brass",
             "Chip synth",
             "Drum synth",
             "FM synth",
@@ -208,8 +214,10 @@ fn modules_are_listed_in_groups_by_what_they_do_and_are_found_by_the_name_of_the
             "Plucked string",
             "Simple synth",
             "Sine",
+            "Timpani",
             "Tuned percussion",
-            "Wavetable synth"
+            "Wavetable synth",
+            "Woodwind"
         ]
     );
     studio.run(Action::SearchBrowser("sample-based".into()));

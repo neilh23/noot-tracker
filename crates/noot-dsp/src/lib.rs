@@ -13,6 +13,7 @@ mod string;
 mod strongest;
 pub mod voice;
 pub mod wavetable;
+pub mod wind;
 pub use bars::{Bar, MIDDLE_C, OVERTONES, Overtone, Strike};
 pub use ladder::Ladder;
 pub use string::{Pluck, PluckedString};

@@ -6,6 +6,7 @@ use noot_module_api::host::Instance;
 use noot_module_api::*;
 use noot_modules::{Acid, Arp, Chip, Fm, Noise, Organ, Vocal, acid, arp, chip, fm, noise, organ, vocal};
 use noot_modules::{Bars, Bowed, Piano, Plucked, bars, bowed, piano, plucked};
+use noot_modules::{Brass, Timpani, Woodwind, timpani, wind};
 use noot_modules::{Chord, Curve, Envelope, Maths, MidiCc, NoteValue, Steps};
 use noot_modules::{Chorus, Crusher, Flanger, Gate, Phaser, Width, chorus, crusher, flanger, gate, phaser, width};
 use noot_modules::{Compressor, Delay, Distortion, Drums, Eq, Filter, Lfo, Limiter, Out, Reverb, Sampler, Synth};
@@ -6912,5 +6913,611 @@ fn every_module_plays_at_every_sample_rate_with_its_settings_at_either_end() {
                 assert!(peak(&out) < 1e5, "{name} at {rate} Hz, {which}: as loud as {}", peak(&out));
             }
         }
+    }
+}
+
+// ---- Woodwind and brass
+
+/// One instrument of the woodwind or of the brass at full volume, with no vibrato and no
+/// player to make it uneven, so that the note is heard by itself.
+fn blown(table: &'static ModuleTable, instrument: f32) -> Play<'static> {
+    Play::new(table)
+        .set(wind::VOLUME, 0.0)
+        .set(wind::INSTRUMENT, instrument)
+        .set(wind::VIBRATO, 0.0)
+        .set(wind::PLAYER, 0.0)
+}
+
+fn woodwind(instrument: f32) -> Play<'static> {
+    blown(table::<Woodwind>(), instrument)
+}
+
+fn brass(instrument: f32) -> Play<'static> {
+    blown(table::<Brass>(), instrument)
+}
+
+/// Every instrument of the two modules, with a key in the middle of its range.
+fn every_wind() -> Vec<(&'static ModuleTable, f32, i32)> {
+    let woodwind = [
+        (wind::FLUTE, 72),
+        (wind::PICCOLO, 84),
+        (wind::OBOE, 69),
+        (wind::COR_ANGLAIS, 64),
+        (wind::CLARINET, 62),
+        (wind::BASS_CLARINET, 45),
+        (wind::BASSOON, 48),
+    ];
+    let brass = [(wind::TRUMPET, 65), (wind::FRENCH_HORN, 53), (wind::TROMBONE, 46), (wind::TUBA, 34)];
+    let of = |table: &'static ModuleTable, all: &[(f32, i32)]| -> Vec<_> {
+        all.iter().map(|(instrument, key)| (table, *instrument, *key)).collect()
+    };
+    [of(table::<Woodwind>(), &woodwind), of(table::<Brass>(), &brass)].concat()
+}
+
+/// The pitch of a key, where 69 is the A above middle C.
+fn hz_of(key: i32) -> f32 {
+    440.0 * 2f32.powf((key - 69) as f32 / 12.0)
+}
+
+/// A key that is struck this hard.
+fn blown_at(key: i32, velocity: f32) -> Event {
+    event(NOTE_ON, key as u32, key, velocity)
+}
+
+/// The second of sound that follows the first second of a note that is held.
+fn held(play: Play, table: &'static ModuleTable, key: i32, velocity: f32) -> Vec<f32> {
+    play.at(0, blown_at(key, velocity)).run(table, 96_000).0[48_000..].to_vec()
+}
+
+/// How many dB louder than the note itself the overtone is that is so many times its pitch.
+fn overtone_db(sound: &[f32], hz: f32, times: usize) -> f32 {
+    db_over(level_at(sound, hz * times as f32), level_at(sound, hz))
+}
+
+/// How many milliseconds a sound takes to come to nine tenths of how loud it is `after` frames in.
+fn starts_in(sound: &[f32], after: usize) -> usize {
+    let steady = loudness(&sound[after..after + 4800]);
+    sound.chunks(48).position(|ms| loudness(ms) > 0.9 * steady).unwrap()
+}
+
+#[test]
+fn every_wind_instrument_is_silent_until_a_note_and_plays_at_the_pitch_of_the_note() {
+    for (table, instrument, key) in every_wind() {
+        let (left, right) = blown(table, instrument).at(4800, on(key)).run(table, 62_400);
+        assert_eq!(peak(&left[..4800]), 0.0);
+        let steady = &left[14_400..62_400];
+        assert!(level_at(steady, hz_of(key)) > 0.02, "instrument {instrument}");
+        assert_eq!(cents_from(steady, hz_of(key)), 0.0, "instrument {instrument}");
+        assert_eq!(left, right, "a note starts in the middle");
+    }
+    // The pitch is the one the note is given, which is that of the tuning of the project.
+    let tuned = held(woodwind(wind::OBOE), table::<Woodwind>(), 69, 1.0);
+    assert!(level_at(&tuned, 440.0) > 10.0 * level_at(&tuned, 432.0));
+    let tuned = woodwind(wind::OBOE).at(0, Event { pitch: 432.0, ..on(69) }).run(table::<Woodwind>(), 96_000).0;
+    assert!(level_at(&tuned[48_000..], 432.0) > 10.0 * level_at(&tuned[48_000..], 440.0));
+}
+
+#[test]
+fn the_overtones_of_a_blown_note_are_exact_multiples_of_its_pitch() {
+    // A tube that is blown is kept in step by the lips or the reed: nothing in it is out of
+    // tune. A note of 100 Hz, so that a second of it holds whole turns of each overtone.
+    let note = Event { pitch: 100.0, ..on(46) };
+    let sound = brass(wind::TROMBONE).set(wind::AIR, 0.0).at(0, note).run(table::<Brass>(), 96_000).0;
+    let steady = &sound[48_000..];
+    for times in [2.0, 5.0, 9.0, 16.0] {
+        assert!(level_at(steady, times * 100.0) > 0.01, "overtone {times}");
+        assert_eq!(cents_from(steady, times * 100.0), 0.0, "overtone {times}");
+    }
+    // Between two overtones there is nothing.
+    assert!(level_at(steady, 450.0) < 1e-4, "{}", level_at(steady, 450.0));
+}
+
+#[test]
+fn a_note_that_is_blown_harder_is_louder_and_brighter() {
+    for (table, instrument, key) in every_wind() {
+        let (soft, hard) =
+            (held(blown(table, instrument), table, key, 0.25), held(blown(table, instrument), table, key, 1.0));
+        let louder = db_over(loudness(&hard), loudness(&soft));
+        assert!((14.0..36.0).contains(&louder), "instrument {instrument}: {louder} dB");
+        let brighter = overtone_db(&hard, hz_of(key), 5) - overtone_db(&soft, hz_of(key), 5);
+        assert!(brighter > 5.0, "instrument {instrument}: {brighter} dB");
+    }
+    // A flute has a small range of loudness, and a clarinet and the brass have a large one.
+    let range = |table, instrument: f32, key| {
+        let (soft, hard) =
+            (held(blown(table, instrument), table, key, 0.25), held(blown(table, instrument), table, key, 1.0));
+        db_over(loudness(&hard), loudness(&soft))
+    };
+    let flute = range(table::<Woodwind>(), wind::FLUTE, 72);
+    let clarinet = range(table::<Woodwind>(), wind::CLARINET, 62);
+    let trumpet = range(table::<Brass>(), wind::TRUMPET, 65);
+    assert!((flute - 18.0).abs() < 1.0 && (clarinet - 30.0).abs() < 1.0 && (trumpet - 32.0).abs() < 1.0);
+}
+
+#[test]
+fn a_soft_brass_note_is_round_and_a_loud_one_has_the_edge_of_brass() {
+    for (instrument, key) in [(wind::TRUMPET, 65), (wind::FRENCH_HORN, 53), (wind::TROMBONE, 46), (wind::TUBA, 34)] {
+        let hz = hz_of(key);
+        let soft = held(brass(instrument), table::<Brass>(), key, 0.25);
+        let over: Vec<f32> = (2..=8).map(|times| overtone_db(&soft, hz, times)).collect();
+        assert!(over.iter().all(|db| *db < 0.0), "the note itself is the loudest: {over:?}");
+        assert!(over.windows(2).all(|pair| pair[1] < pair[0]), "and each overtone is under the one before: {over:?}");
+
+        let loud = held(brass(instrument), table::<Brass>(), key, 1.0);
+        assert!(overtone_db(&loud, hz, 2) > 3.0, "instrument {instrument}: the overtones are over the note itself");
+        let edge = overtone_db(&loud, hz, 8) - overtone_db(&soft, hz, 8);
+        assert!(edge > 20.0, "instrument {instrument}: {edge} dB more of the eighth overtone");
+    }
+}
+
+#[test]
+fn the_brightness_setting_turns_the_tone_and_leaves_the_level() {
+    let with = |bright: f32| held(brass(wind::TRUMPET).set(wind::BRIGHT, bright), table::<Brass>(), 65, 1.0);
+    let (dark, middle, bright) = (with(0.0), with(0.5), with(1.0));
+    let twelfth = |sound: &[f32]| overtone_db(sound, hz_of(65), 12);
+    assert!(twelfth(&dark) + 5.0 < twelfth(&middle), "{} and {}", twelfth(&dark), twelfth(&middle));
+    assert!(twelfth(&middle) + 5.0 < twelfth(&bright), "{} and {}", twelfth(&middle), twelfth(&bright));
+    assert!(db_over(loudness(&bright), loudness(&dark)).abs() < 0.5);
+}
+
+#[test]
+fn a_clarinet_has_weak_even_overtones_low_down_and_the_other_instruments_do_not() {
+    // The E below middle C. A tube that is closed at one end sounds its odd overtones.
+    let low = held(woodwind(wind::CLARINET), table::<Woodwind>(), 52, 1.0);
+    let hz = hz_of(52);
+    assert!(overtone_db(&low, hz, 2) + 20.0 < overtone_db(&low, hz, 3));
+    assert!(overtone_db(&low, hz, 4) + 15.0 < overtone_db(&low, hz, 5));
+    let bass = held(woodwind(wind::BASS_CLARINET), table::<Woodwind>(), 40, 1.0);
+    assert!(overtone_db(&bass, hz_of(40), 2) + 20.0 < overtone_db(&bass, hz_of(40), 3));
+    let oboe = held(woodwind(wind::OBOE), table::<Woodwind>(), 58, 1.0);
+    assert!(overtone_db(&oboe, hz_of(58), 2) > overtone_db(&oboe, hz_of(58), 3) - 6.0);
+
+    // Two octaves higher the second overtone is above where the finger holes send the sound
+    // back, and there the even ones are as strong as the odd ones.
+    let high = held(woodwind(wind::CLARINET), table::<Woodwind>(), 88, 1.0);
+    assert!(overtone_db(&high, hz_of(88), 2) > overtone_db(&high, hz_of(88), 3));
+}
+
+#[test]
+fn each_reed_instrument_has_its_loudest_overtones_in_one_place_whatever_the_note() {
+    let loudest = |instrument: f32, key: i32| {
+        loudest_overtone(&held(woodwind(instrument), table::<Woodwind>(), key, 1.0), hz_of(key), 50.0, 8000.0)
+    };
+    // The oboe around 1.1 kHz, the cor anglais a little lower, and the bassoon around 500 Hz.
+    for key in [58, 62, 65, 69] {
+        assert!((850.0..1450.0).contains(&loudest(wind::OBOE, key)), "oboe {key}: {}", loudest(wind::OBOE, key));
+    }
+    for key in [52, 57, 62] {
+        let at = loudest(wind::COR_ANGLAIS, key);
+        assert!((700.0..1200.0).contains(&at), "cor anglais {key}: {at}");
+    }
+    for key in [34, 41, 45, 50] {
+        assert!(
+            (350.0..650.0).contains(&loudest(wind::BASSOON, key)),
+            "bassoon {key}: {}",
+            loudest(wind::BASSOON, key)
+        );
+    }
+    // The oboe has a second place, near 2.9 kHz: its sixth and seventh overtones stand out
+    // over the fifth for the A above middle C.
+    let oboe = held(woodwind(wind::OBOE), table::<Woodwind>(), 69, 1.0);
+    assert!(overtone_db(&oboe, 440.0, 7) > overtone_db(&oboe, 440.0, 5) - 6.0);
+    let cor = held(woodwind(wind::COR_ANGLAIS), table::<Woodwind>(), 69, 1.0);
+    assert!(overtone_db(&cor, 440.0, 7) < overtone_db(&cor, 440.0, 5) - 3.0, "the cor anglais has its own lower down");
+}
+
+#[test]
+fn a_harder_tongue_starts_a_note_sooner_and_with_a_push() {
+    let started = |play: Play<'static>, table, key| starts_in(&play.at(0, on(key)).run(table, 48_000).0, 24_000);
+    for (table, instrument, key) in every_wind() {
+        let soft = started(blown(table, instrument).set(wind::TONGUE, 0.0), table, key);
+        let hard = started(blown(table, instrument).set(wind::TONGUE, 1.0), table, key);
+        assert!(hard >= 5 && hard < soft && soft < 200, "instrument {instrument}: {hard} ms and {soft} ms");
+    }
+    // An oboe speaks at once and a flute takes its time.
+    let oboe = started(woodwind(wind::OBOE), table::<Woodwind>(), 69);
+    let flute = started(woodwind(wind::FLUTE), table::<Woodwind>(), 72);
+    assert!(oboe < 25 && flute > 40, "{oboe} ms and {flute} ms");
+
+    // The push: with the hardest tongue the note is louder for a moment than it is held.
+    let pushed = brass(wind::TRUMPET).set(wind::TONGUE, 1.0).at(0, on(65)).run(table::<Brass>(), 48_000).0;
+    let swelled = brass(wind::TRUMPET).set(wind::TONGUE, 0.0).at(0, on(65)).run(table::<Brass>(), 48_000).0;
+    let over = |sound: &[f32]| db_over(loudness(&sound[1440..3840]), loudness(&sound[24_000..]));
+    assert!(over(&pushed) > 1.0 && over(&swelled) < 0.2, "{} dB and {} dB", over(&pushed), over(&swelled));
+}
+
+#[test]
+fn a_flute_starts_a_little_under_its_note_and_comes_up_to_it_with_the_breath() {
+    let sound = woodwind(wind::FLUTE).set(wind::TONGUE, 0.0).at(0, on(72)).run(table::<Woodwind>(), 96_000).0;
+    let start = cents_from(&sound[960..2880], hz_of(72));
+    assert!((-18.0..=-4.0).contains(&start), "{start} cents from 20 to 60 ms in");
+    assert_eq!(cents_from(&sound[48_000..], hz_of(72)), 0.0);
+    // A reed goes the other way, and by less.
+    let sound = woodwind(wind::CLARINET).set(wind::TONGUE, 0.0).at(0, on(72)).run(table::<Woodwind>(), 96_000).0;
+    let start = cents_from(&sound[960..2880], hz_of(72));
+    assert!((1.0..=4.0).contains(&start), "{start} cents");
+}
+
+#[test]
+fn a_blown_note_that_ends_dies_away_in_a_moment_without_a_click() {
+    for (table, instrument, key) in every_wind() {
+        let sound = blown(table, instrument).at(0, on(key)).at(24_000, off(key)).run(table, 48_000).0;
+        let held = loudness(&sound[19_200..24_000]);
+        assert!(loudness(&sound[26_400..28_800]) > 0.01 * held, "instrument {instrument}: not at once");
+        assert!(
+            loudness(&sound[33_600..36_000]) < 0.002 * held,
+            "instrument {instrument}: gone a fifth of a second on"
+        );
+        assert_eq!(peak(&sound[43_200..]), 0.0, "and then the voice is free");
+        assert!(biggest_step(&sound[24_000..]) <= biggest_step(&sound[19_200..24_000]), "instrument {instrument}");
+    }
+}
+
+#[test]
+fn the_air_of_a_flute_is_heard_and_the_setting_takes_it_out() {
+    // What the air adds, as so many dB under the note.
+    let air_under = |table, instrument: f32, key, setting: f32| {
+        let without = held(blown(table, instrument).set(wind::AIR, 0.0), table, key, 1.0);
+        let with = held(blown(table, instrument).set(wind::AIR, setting), table, key, 1.0);
+        let air: Vec<f32> = with.iter().zip(&without).map(|(with, without)| with - without).collect();
+        db_over(loudness(&without), loudness(&air))
+    };
+    let flute = air_under(table::<Woodwind>(), wind::FLUTE, 72, 0.5);
+    let oboe = air_under(table::<Woodwind>(), wind::OBOE, 69, 0.5);
+    let trumpet = air_under(table::<Brass>(), wind::TRUMPET, 65, 0.5);
+    assert!((flute - 28.0).abs() < 2.0, "{flute} dB");
+    assert!((oboe - 45.0).abs() < 2.0 && (trumpet - 50.0).abs() < 2.0, "{oboe} dB and {trumpet} dB");
+    let more = air_under(table::<Woodwind>(), wind::FLUTE, 72, 1.0);
+    assert!((flute - more - 6.0).abs() < 1.0, "all of the air is twice as much as half of it: {more} dB");
+
+    // A hard tongue lets a puff of air out as the note starts.
+    let start = |tongue: f32, air: f32| {
+        woodwind(wind::FLUTE)
+            .set(wind::TONGUE, tongue)
+            .set(wind::AIR, air)
+            .at(0, on(72))
+            .run(table::<Woodwind>(), 2400)
+            .0
+    };
+    let puff = |tongue: f32| {
+        let (with, without) = (start(tongue, 0.5), start(tongue, 0.0));
+        loudness(&with.iter().zip(&without).map(|(with, without)| with - without).collect::<Vec<f32>>()[..960])
+    };
+    assert!(puff(1.0) > 2.0 * puff(0.0));
+}
+
+#[test]
+fn the_vibrato_of_a_wind_instrument_shakes_the_pitch_and_the_breath_after_its_delay() {
+    let flute = || woodwind(wind::FLUTE).set(wind::VIBRATO_DELAY, 200.0).set(wind::AIR, 0.0);
+    let still = flute().at(0, on(72)).run(table::<Woodwind>(), 96_000).0;
+    let shaken = flute().set(wind::VIBRATO, 1.0).at(0, on(72)).run(table::<Woodwind>(), 96_000).0;
+    assert_eq!(shaken[..9600], still[..9600], "nothing shakes for the first 200 ms");
+    // A shaken pitch is not all at the pitch of the note.
+    let (hz, steady) = (hz_of(72), 48_000..96_000);
+    assert!(level_at(&shaken[steady.clone()], hz) < 0.8 * level_at(&still[steady.clone()], hz));
+    // The level goes up and down with it, as many times a second as the rate says.
+    let levels: Vec<f32> = shaken[steady].chunks(480).map(loudness).collect();
+    let (most, least) = (levels.iter().copied().fold(0.0, f32::max), levels.iter().copied().fold(1.0, f32::min));
+    assert!(db_over(most, least) > 1.5, "{} dB", db_over(most, least));
+    let middle = (most + least) / 2.0;
+    let swells = levels.windows(2).filter(|pair| pair[0] < middle && pair[1] >= middle).count();
+    assert!((5..=6).contains(&swells), "{swells} swells in a second at 5.5 Hz");
+}
+
+#[test]
+fn with_the_slur_a_note_takes_over_from_the_note_before_with_no_new_start() {
+    // Middle C, and then the G above it half a second later. The key of the C goes up at `first_ends`.
+    let two = |slur: f32, first_ends: usize| {
+        let play = woodwind(wind::CLARINET).set(wind::SLUR, slur).at(0, on(60)).at(first_ends, off(60));
+        play.at(24_000, on(67)).run(table::<Woodwind>(), 72_000).0
+    };
+    let c = |sound: &[f32]| level_at(sound, hz_of(60));
+
+    // Without the slur the G is a second note beside the C, which sounds until its key goes up.
+    let tongued = two(wind::OFF, 30_000);
+    assert!(c(&tongued[26_400..30_000]) > 0.7 * c(&tongued[19_200..24_000]));
+
+    // With it the C becomes the G: the breath goes on and the pitch moves.
+    let slurred = two(wind::ON, 30_000);
+    assert!(c(&slurred[26_400..30_000]) < 0.1 * c(&slurred[19_200..24_000]), "the C is gone");
+    assert!(loudness(&slurred[24_000..26_400]) > 0.7 * loudness(&slurred[19_200..24_000]), "with no new start");
+    assert_eq!(cents_from(&slurred[48_000..], hz_of(67)), 0.0, "and the pitch gets to the new note");
+
+    // A note that starts after the one before has ended starts anew: from nothing, and at
+    // its own pitch, however long the slide is.
+    let play = woodwind(wind::CLARINET).set(wind::SLUR, wind::ON).set(wind::SLIDE_TIME, 1000.0);
+    let apart = play.at(0, on(60)).at(20_000, off(60)).at(24_000, on(67)).run(table::<Woodwind>(), 72_000).0;
+    assert!(loudness(&apart[24_000..24_480]) < 0.2 * loudness(&apart[14_400..19_200]));
+    let g = |sound: &[f32]| level_at(sound, hz_of(67));
+    assert!(g(&apart[28_800..33_600]) > 0.7 * g(&apart[62_400..67_200]), "{}", g(&apart[28_800..33_600]));
+}
+
+#[test]
+fn the_slide_effect_moves_the_pitch_to_the_new_note_over_the_slide_time() {
+    let slide = event(NOTE_EFFECT, 0, wind::SLIDE as i32, 0.0);
+    let play = brass(wind::TRUMPET).set(wind::SLIDE_TIME, 400.0).at(0, blown_at(65, 0.5)).at(24_000, off(65));
+    let sound = play.at(24_000, slide).at(24_000, blown_at(72, 0.5)).run(table::<Brass>(), 96_000).0;
+    let (from, to) = (hz_of(65), hz_of(72));
+    // From 20 to 80 ms in, the pitch is between the two notes: neither is there.
+    let on_the_way = &sound[24_960..27_840];
+    let steady = level_at(&sound[14_400..19_200], from);
+    assert!(level_at(on_the_way, from) < 0.3 * steady, "{} of {steady}", level_at(on_the_way, from));
+    assert!(level_at(on_the_way, to) < 0.3 * steady, "{} of {steady}", level_at(on_the_way, to));
+    assert_eq!(cents_from(&sound[72_000..], to), 0.0, "then it is at the new note");
+    assert!(loudness(&sound[24_000..28_800]) > 0.7 * loudness(&sound[19_200..24_000]), "with no new start");
+}
+
+#[test]
+fn the_volume_of_a_blown_note_changes_while_it_sounds_and_its_tone_with_it() {
+    let softer = event(NOTE_VOLUME, 65, 65, 0.25);
+    let sound = brass(wind::TRUMPET).at(0, on(65)).at(48_000, softer).run(table::<Brass>(), 96_000).0;
+    let (loud, soft) = (&sound[24_000..48_000], &sound[72_000..96_000]);
+    assert!((db_over(loudness(loud), loudness(soft)) - 32.0).abs() < 1.0);
+    assert!(
+        overtone_db(loud, hz_of(65), 6) > overtone_db(soft, hz_of(65), 6) + 20.0,
+        "it is rounder as well as softer"
+    );
+    assert!(biggest_step(&sound[48_000..52_800]) <= biggest_step(loud), "and it gets there without a click");
+}
+
+#[test]
+fn with_no_player_every_note_is_the_same_and_with_one_the_pitch_and_the_breath_wander() {
+    let twice = |player: f32| {
+        let play = woodwind(wind::OBOE).set(wind::PLAYER, player).set(wind::AIR, 0.0);
+        let play = play.at(4800, on(69)).at(28_800, off(69)).at(52_800, on(69));
+        let sound = play.run(table::<Woodwind>(), 96_000).0;
+        (sound[4800..28_800].to_vec(), sound[52_800..76_800].to_vec())
+    };
+    let (first, second) = twice(0.0);
+    assert!(first == second);
+    let (first, second) = twice(1.0);
+    assert!(first != second);
+
+    // Over ten seconds the pitch stays within a few cents of the note, and the level moves a little.
+    let play = woodwind(wind::OBOE).set(wind::PLAYER, 1.0).set(wind::AIR, 0.0);
+    let long = play.at(0, on(69)).run(table::<Woodwind>(), 480_000).0;
+    let seconds: Vec<&[f32]> = long[48_000..].chunks(48_000).collect();
+    let cents: Vec<f32> = seconds.iter().map(|second| cents_from(second, 440.0)).collect();
+    assert!(cents.iter().all(|cents| cents.abs() <= 15.0), "{cents:?}");
+    assert!(cents.iter().any(|other| *other != cents[0]), "{cents:?}");
+    let levels: Vec<f32> = long[48_000..].chunks(4800).map(loudness).collect();
+    let (most, least) = (levels.iter().copied().fold(0.0, f32::max), levels.iter().copied().fold(1.0, f32::min));
+    assert!((0.3..6.0).contains(&db_over(most, least)), "{} dB", db_over(most, least));
+}
+
+#[test]
+fn a_ninth_blown_note_takes_the_voice_of_the_oldest_without_a_click() {
+    let mut play = woodwind(wind::FLUTE).set(wind::AIR, 0.0);
+    for key in 0..9 {
+        play = play.at(4800 * key as usize, blown_at(60 + 2 * key, 0.5));
+    }
+    // The ninth starts at 38 400 frames.
+    let sound = play.run(table::<Woodwind>(), 96_000).0;
+    let (before, after) = (&sound[28_800..38_400], &sound[48_000..]);
+    let first = level_at(before, hz_of(60));
+    assert!(first > 0.05, "eight notes sound at once: {first}");
+    assert!(level_at(after, hz_of(60)) < 0.1 * first, "the ninth took the first: {}", level_at(after, hz_of(60)));
+    assert!(level_at(after, hz_of(76)) > 0.5 * first, "{}", level_at(after, hz_of(76)));
+    assert!(biggest_step(&sound[38_400..43_200]) < 2.0 * biggest_step(before));
+}
+
+#[test]
+fn a_cut_and_a_pan_reach_a_blown_note() {
+    let cut = event(NOTE_CUT, 65, 65, 0.0);
+    let sound = brass(wind::TRUMPET).at(0, on(65)).at(24_000, cut).run(table::<Brass>(), 48_000).0;
+    assert!(peak(&sound[19_200..24_000]) > 0.3);
+    assert_eq!(peak(&sound[24_480..]), 0.0, "silent 10 ms later");
+    assert!(biggest_step(&sound[24_000..]) <= biggest_step(&sound[19_200..24_000]));
+
+    let to_the_right = event(NOTE_PAN, 65, 65, 1.0);
+    let (left, right) = brass(wind::TRUMPET).at(0, on(65)).at(0, to_the_right).run(table::<Brass>(), 24_000);
+    assert!(peak(&left) == 0.0 && peak(&right) > 0.3);
+}
+
+#[test]
+fn the_wind_instruments_are_as_loud_as_each_other_at_their_loudest() {
+    for (table, instrument, key) in every_wind() {
+        let level = db_over(loudness(&held(blown(table, instrument).set(wind::AIR, 0.0), table, key, 1.0)), 1.0);
+        assert!((level + 3.0).abs() < 0.3, "instrument {instrument}: {level} dB");
+    }
+}
+
+#[test]
+fn every_preset_of_the_woodwind_and_of_the_brass_plays_a_note() {
+    for table in [table::<Woodwind>(), table::<Brass>()] {
+        for preset in table.presets.as_slice() {
+            let sound = preset_of(table, preset.name.as_str()).at(0, on(60)).run(table, 24_000).0;
+            assert!(loudness(&sound[12_000..]) > 0.02, "{}", preset.name.as_str());
+        }
+    }
+    let names = |table: &'static ModuleTable| -> Vec<&str> {
+        table.presets.as_slice().iter().map(|p| p.name.as_str()).collect()
+    };
+    assert!(
+        ["Flute", "Piccolo", "Oboe", "Cor anglais", "Clarinet", "Bass clarinet", "Bassoon"]
+            .iter()
+            .all(|name| names(table::<Woodwind>()).contains(name))
+    );
+    assert!(["Trumpet", "French horn", "Trombone", "Tuba"].iter().all(|name| names(table::<Brass>()).contains(name)));
+}
+
+// ---- Timpani
+
+/// Kettledrums at full volume.
+fn drums_of_the_orchestra() -> Play<'static> {
+    Play::new(table::<Timpani>()).set(timpani::VOLUME, 0.0)
+}
+
+fn kettle_for(play: Play, frames: usize) -> Vec<f32> {
+    play.run(table::<Timpani>(), frames).0
+}
+
+/// The D below the C below middle C, a low note of the largest drum, and the A above it.
+const LOW_D: i32 = 38;
+const LOW_A: i32 = 45;
+
+#[test]
+fn a_kettledrum_is_silent_until_a_note_and_sounds_at_the_pitch_of_the_note() {
+    let (left, right) = drums_of_the_orchestra().at(4800, on(LOW_A)).run(table::<Timpani>(), 52_800);
+    assert_eq!(peak(&left[..4800]), 0.0);
+    let ring = &left[4800..];
+    assert!(level_at(ring, 110.0) > 0.02, "{}", level_at(ring, 110.0));
+    assert!(cents_from(ring, 110.0).abs() <= 1.0);
+    assert_eq!(left, right, "a note starts in the middle");
+    let tuned = kettle_for(drums_of_the_orchestra().at(0, Event { pitch: 108.0, ..on(LOW_A) }), 48_000);
+    assert!(level_at(&tuned, 108.0) > 5.0 * level_at(&tuned, 112.0));
+}
+
+#[test]
+fn a_kettledrum_has_a_fifth_an_octave_and_a_tenth_over_its_note_and_that_gives_it_a_pitch() {
+    let sound = kettle_for(drums_of_the_orchestra().at(0, on(LOW_A)), 48_000);
+    let over =
+        |times: f32| db_over(level_at(&sound[2400..26_400], 110.0 * times), level_at(&sound[2400..26_400], 110.0));
+    // The skin with two, three and four lines across it that stay still.
+    assert!((-8.0..0.0).contains(&over(1.51)), "{}", over(1.51));
+    assert!((-12.0..-2.0).contains(&over(1.99)), "{}", over(1.99));
+    assert!((-16.0..-5.0).contains(&over(2.44)), "{}", over(2.44));
+    // Nothing is where a string or a tube has its overtones.
+    assert!(over(3.0) < -30.0 && over(1.25) < -30.0, "{} and {}", over(3.0), over(1.25));
+}
+
+#[test]
+fn the_note_of_a_kettledrum_dies_away_before_the_overtones_above_it() {
+    let sound = kettle_for(drums_of_the_orchestra().at(0, on(LOW_A)), 144_000);
+    // How many dB a tone falls from the start to two seconds on.
+    let falls = |times: f32| {
+        let at = |from: usize| level_at(&sound[from..from + 24_000], 110.0 * times);
+        db_over(at(2400), at(96_000))
+    };
+    let (note, fifth, octave) = (falls(1.0), falls(1.51), falls(1.99));
+    assert!(note > fifth + 5.0 && fifth > octave + 3.0, "{note} dB, {fifth} dB and {octave} dB");
+}
+
+#[test]
+fn a_lower_kettledrum_rings_for_longer_and_the_ring_setting_makes_it_longer_still() {
+    let left = |play: Play, hz: f32| {
+        let sound = kettle_for(play, 144_000);
+        db_over(level_at(&sound[96_000..120_000], hz), level_at(&sound[2400..26_400], hz))
+    };
+    let low = left(drums_of_the_orchestra().at(0, on(LOW_D)), hz_of(LOW_D));
+    let high = left(drums_of_the_orchestra().at(0, on(57)), hz_of(57));
+    assert!(low > high + 10.0, "{low} dB and {high} dB are left two seconds on");
+    let long = left(drums_of_the_orchestra().set(timpani::RING, 2.0).at(0, on(57)), hz_of(57));
+    assert!(long > high + 10.0, "{long} dB");
+}
+
+#[test]
+fn struck_in_its_middle_a_kettledrum_gives_a_thump_with_almost_no_note() {
+    let at = |place: f32| kettle_for(drums_of_the_orchestra().set(timpani::AT, place).at(0, on(LOW_A)), 96_000);
+    let (middle, usual) = (at(0.0), at(0.75));
+    // The thump is under the note, at 0.85 times its pitch. It is all there is, and it is gone at once.
+    let thump = |from: usize| level_at(&middle[from..from + 4800], 110.0 * 0.85);
+    assert!(thump(0) > 0.05 && thump(24_000) < 0.01 * thump(0), "{} then {}", thump(0), thump(24_000));
+    let note = |sound: &[f32]| level_at(&sound[24_000..48_000], 110.0);
+    assert!(note(&middle) < 0.01 * note(&usual), "{} and {}", note(&middle), note(&usual));
+    assert!(loudness(&middle[24_000..48_000]) < 0.05 * loudness(&usual[24_000..48_000]), "nothing rings");
+
+    // Close to the edge the note is thin: there is less of it, and more of what is high.
+    let edge = at(1.0);
+    let twelfth = |sound: &[f32]| db_over(level_at(&sound[..24_000], 110.0 * 2.89), level_at(&sound[..24_000], 110.0));
+    assert!(loudness(&edge[..24_000]) < 0.5 * loudness(&usual[..24_000]));
+    assert!(twelfth(&edge) > twelfth(&usual) + 3.0, "{} dB and {} dB", twelfth(&edge), twelfth(&usual));
+}
+
+#[test]
+fn a_harder_mallet_and_a_harder_stroke_make_a_kettledrum_brighter() {
+    let twelfth = |sound: &[f32]| db_over(level_at(&sound[..24_000], 110.0 * 2.89), level_at(&sound[..24_000], 110.0));
+    let with = |mallet: f32| kettle_for(drums_of_the_orchestra().set(timpani::MALLET, mallet).at(0, on(LOW_A)), 24_000);
+    let (soft, hard) = (with(0.0), with(0.9));
+    assert!(twelfth(&hard) > twelfth(&soft) + 6.0, "{} dB and {} dB", twelfth(&hard), twelfth(&soft));
+
+    let struck = |velocity: f32| kettle_for(drums_of_the_orchestra().at(0, blown_at(LOW_A, velocity)), 24_000);
+    let (soft, hard) = (struck(0.25), struck(1.0));
+    let louder = db_over(loudness(&hard), loudness(&soft));
+    assert!((louder - 12.0).abs() < 3.0, "four times as hard is about four times as loud: {louder} dB");
+    assert!(twelfth(&hard) > twelfth(&soft) + 1.0, "{} dB and {} dB", twelfth(&hard), twelfth(&soft));
+}
+
+/// A roll on a drum that is tuned to `hz`: so many strokes, one every fifteenth of a second.
+fn roll(hz: f64, strokes: usize, frames: usize) -> Vec<f32> {
+    let stroke = Event { pitch: hz, ..blown_at(LOW_D, 0.5) };
+    let play = (0..strokes).fold(drums_of_the_orchestra(), |play, number| play.at(3200 * number, stroke));
+    kettle_for(play, frames)
+}
+
+#[test]
+fn a_second_stroke_on_a_kettledrum_that_rings_adds_to_its_ring_as_in_a_roll() {
+    // The half second of ring that is left after the last of so many strokes.
+    let left = |hz: f64, strokes: usize| {
+        let last = 3200 * (strokes - 1);
+        loudness(&roll(hz, strokes, last + 26_400)[last + 2400..])
+    };
+    // On eight drums, a tone apart. On the whole a roll of 30 strokes leaves more than one stroke does.
+    let more: Vec<f32> =
+        (0..8).map(|drum| 70.0 * 2f64.powf(drum as f64 / 6.0)).map(|hz| left(hz, 30) / left(hz, 1)).collect();
+    let mean = more.iter().sum::<f32>() / 8.0;
+    assert!((1.3..3.0).contains(&mean), "{mean} times: {more:?}");
+
+    // The strokes of a roll all go to one skin. Another drum that rang before the roll
+    // rings through it: a ninth stroke does not take its voice.
+    let play = drums_of_the_orchestra().at(0, on(LOW_A));
+    let play = (1..=12).fold(play, |play, stroke| play.at(2000 * stroke, on(LOW_D)));
+    let sound = kettle_for(play, 48_000);
+    let alone = kettle_for(drums_of_the_orchestra().at(0, on(LOW_A)), 48_000);
+    let a = |sound: &[f32]| level_at(&sound[26_000..48_000], 110.0 * 1.51);
+    assert!((db_over(a(&sound), a(&alone))).abs() < 3.0, "{} dB", db_over(a(&sound), a(&alone)));
+}
+
+#[test]
+fn a_roll_is_about_as_loud_on_one_drum_as_on_another() {
+    // Strokes that fell just as the song places them would all meet the skin at the same
+    // place in its turn. With one every fifteenth of a second they would all push a skin
+    // of 75 Hz on, and stop one of 70 Hz or of 80 Hz. The hands of a player are not that
+    // even, and neither are these: a stroke on a skin that rings is a moment late, by chance.
+    let loud = |hz: f64| db_over(loudness(&roll(hz, 63, 201_600)[48_000..]), 1.0);
+    let (low, middle, high) = (loud(70.0), loud(75.0), loud(80.0));
+    assert!((middle - low).abs() < 3.0 && (middle - high).abs() < 3.0, "{low} dB, {middle} dB and {high} dB");
+
+    // The first stroke on a drum is not late.
+    let first = roll(75.0, 1, 480);
+    assert!(peak(&first[..48]) > 0.0);
+}
+
+#[test]
+fn letting_go_of_the_key_lets_a_kettledrum_ring_or_stops_it_with_a_hand() {
+    let let_go = |key_up: f32| {
+        let play = drums_of_the_orchestra().set(timpani::KEY_UP, key_up).at(0, on(LOW_D)).at(12_000, off(LOW_D));
+        kettle_for(play, 48_000)
+    };
+    let (rings, damped) = (let_go(timpani::RINGS_ON), let_go(timpani::DAMPS));
+    assert_eq!(rings[..12_000], damped[..12_000]);
+    assert!(loudness(&rings[24_000..36_000]) > 0.2 * loudness(&rings[..12_000]));
+    assert!(loudness(&damped[24_000..36_000]) < 0.001 * loudness(&damped[..12_000]));
+    assert!(biggest_step(&damped[12_000..]) <= biggest_step(&damped[6000..12_000]), "without a click");
+
+    // Every note is stopped when the song stops, whatever the switch says.
+    let stopped =
+        kettle_for(drums_of_the_orchestra().at(0, on(LOW_D)).at(12_000, event(ALL_NOTES_OFF, 0, 0, 0.0)), 48_000);
+    assert!(loudness(&stopped[24_000..36_000]) < 0.001 * loudness(&stopped[..12_000]));
+}
+
+#[test]
+fn a_cut_and_a_pan_reach_a_kettledrum() {
+    let cut = event(NOTE_CUT, LOW_D as u32, LOW_D, 0.0);
+    let sound = kettle_for(drums_of_the_orchestra().at(0, on(LOW_D)).at(12_000, cut), 24_000);
+    assert!(peak(&sound[9600..12_000]) > 0.1);
+    assert_eq!(peak(&sound[12_480..]), 0.0, "silent 10 ms later");
+    assert!(biggest_step(&sound[12_000..]) <= biggest_step(&sound[9600..12_000]));
+
+    let to_the_left = event(NOTE_PAN, LOW_D as u32, LOW_D, -1.0);
+    let (left, right) = drums_of_the_orchestra().at(0, on(LOW_D)).at(0, to_the_left).run(table::<Timpani>(), 24_000);
+    assert!(peak(&left) > 0.3 && peak(&right) == 0.0);
+}
+
+#[test]
+fn every_preset_of_the_timpani_plays_a_note() {
+    for preset in table::<Timpani>().presets.as_slice() {
+        let sound = kettle_for(preset_of(table::<Timpani>(), preset.name.as_str()).at(0, on(LOW_D)), 24_000);
+        assert!(loudness(&sound) > 0.02, "{}", preset.name.as_str());
     }
 }
