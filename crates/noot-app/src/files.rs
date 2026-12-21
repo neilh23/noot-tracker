@@ -338,11 +338,18 @@ impl App {
         let Some((doc, older)) = self.read(&path) else { return };
         self.load(doc, Some(path.clone()));
         self.load_history(&path, older);
+        self.give_groups_their_outputs();
         self.load_samples(vec![path.clone()]);
         self.remember(&path);
         if self.side_file().exists() {
             self.offer_recovery();
         }
+    }
+
+    /// A project from before groups had outputs is put right as it is opened, in a step that
+    /// can be undone: every group gets its output, and the sound that left it goes through that.
+    fn give_groups_their_outputs(&mut self) {
+        self.edit("Give each group its output", |e| e.close_groups());
     }
 
     pub(crate) fn offer_recovery(&mut self) {
@@ -361,6 +368,7 @@ impl App {
         let file = self.file.clone();
         self.load(doc, file.clone());
         self.load_history(&side, older);
+        self.give_groups_their_outputs();
         // What was recovered is not what is in the project file.
         (self.changes, self.steps_in_file) = (self.changes + 1, 0);
         self.load_samples(file.into_iter().chain([side]).collect());

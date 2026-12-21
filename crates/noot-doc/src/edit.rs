@@ -1,9 +1,9 @@
 //! Edits made of several operations, and the list of them that undo works through.
 
 use crate::{
-    Block, BlockDisplay, Cell, Change, ChangeTo, Controller, ControllerKind, Desk, Document, Follow, FollowMode, Group,
-    Id, KeyChange, KeyZone, Lane, Launcher, Link, LinkKind, MOST_IN_ORDER, Marker, MidiLink, MidiTarget, Module, Op,
-    ParamRef, Pattern, Plays, Progression, Scene, Slot, SongChord, Track,
+    Block, BlockDisplay, Cell, Change, ChangeTo, Controller, ControllerKind, Desk, Document, Follow, FollowMode,
+    GROUP_OUT, Group, Id, KeyChange, KeyZone, Lane, Launcher, Link, LinkKind, MOST_IN_ORDER, Marker, MidiLink,
+    MidiTarget, Module, Op, ParamRef, Pattern, Plays, Progression, SILENT, Scene, Slot, SongChord, Track,
 };
 use noot_core::Tick;
 use noot_music::{Chord, Key};
@@ -12,6 +12,30 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 const LINES_STAY: &str = "a pattern with lines drawn in it is for the settings of its own module";
+
+/// How far to the right of the modules of a group its output is put when it is made.
+const OUT_AWAY: f32 = 230.0;
+
+/// One link in place of two that follow each other: from where the first comes to where the
+/// second goes, as loud and as far to a side as the two together.
+fn joined(first: &Link, second: &Link) -> Link {
+    let silent = first.volume <= SILENT || second.volume <= SILENT;
+    Link {
+        to: second.to,
+        to_port: second.to_port,
+        volume: if silent { SILENT } else { first.volume + second.volume },
+        pan: (first.pan + second.pan).clamp(-1.0, 1.0),
+        muted: first.muted || second.muted,
+        gate: first.gate.or(second.gate),
+        dynamics: first.dynamics.or(second.dynamics),
+        ..first.clone()
+    }
+}
+
+/// A link between the same two ports that changes nothing in the sound.
+fn plain(link: &Link) -> Link {
+    Link { volume: 0.0, pan: 0.0, muted: false, gate: None, dynamics: None, ..link.clone() }
+}
 
 /// One undo step: what a command did, and how to take it back.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -563,10 +587,17 @@ impl Edit {
     /// Takes the module away, with the links that touch it, the patterns written for it and
     /// its lane in the song.
     pub fn remove_module(&mut self, id: Id) -> Result<(), String> {
-        self.clear_module(id)?;
-        self.apply(Op::RemoveModule(id))?;
+        if self.doc.group_with_out(id).is_some_and(|group| self.doc.holds_more_than_its_out(group)) {
+            return Err("The output of a group goes when the group does: delete the group, or take it apart".into());
+        }
+        self.take_module_away(id)?;
         self.tidy_groups()?;
         self.forget_what_is_gone()
+    }
+
+    fn take_module_away(&mut self, id: Id) -> Result<(), String> {
+        self.clear_module(id)?;
+        self.apply(Op::RemoveModule(id))
     }
 
     /// Takes a module out of all that has to do with it: its links, its patterns and its
@@ -790,7 +821,108 @@ impl Edit {
         for module in modules {
             self.change_module(module, |module| module.group = Some(id))?;
         }
+        self.close_groups()?;
         Ok(id)
+    }
+
+    /// Puts right what a group takes for granted: it has an output of its own, and no sound
+    /// goes from inside it to the outside but through that. A sound link that leaves a group
+    /// by itself is led to the output of the group, as it is, and the output is linked to
+    /// where it went. A link from outside to the output of a group goes on to where the
+    /// output goes. Links of notes and of knobs are left as they are.
+    pub fn close_groups(&mut self) -> Result<(), String> {
+        let without: Vec<Id> = self.doc.groups.iter().map(|g| g.id).filter(|g| self.doc.out_of(*g).is_none()).collect();
+        for group in without {
+            let inside: Vec<[f32; 2]> = self.doc.members(group).map(|module| module.pos).collect();
+            let right = inside.iter().map(|pos| pos[0]).fold(f32::MIN, f32::max);
+            let top = inside.iter().map(|pos| pos[1]).fold(f32::MAX, f32::min);
+            let pos = if inside.is_empty() {
+                self.doc.group(group).map_or([0.0; 2], |g| g.pos)
+            } else {
+                [right + OUT_AWAY, top]
+            };
+            let out = self.add_module(GROUP_OUT, "Out", Vec::new(), 0, pos);
+            self.change_module(out, |module| module.group = Some(group))?;
+        }
+        // Each step leads a link one group further out, so this ends. The count is for a
+        // document that is broken in a way nobody thought of.
+        for _ in 0..(self.doc.links.len() + 1) * (self.doc.groups.len() + 1) * 4 {
+            let doc = &self.doc;
+            let wrong = |link: &&Arc<Link>| {
+                link.kind == LinkKind::Audio && doc.link_refused(LinkKind::Audio, link.from, link.to).is_some()
+            };
+            // First a link from an output back into its group: what fed the output is led on
+            // before anything new is led to the output. Then a link with nothing on it: of two
+            // links of a module, that is the one to lead to the output as it is.
+            let later = |link: &&Arc<Link>| {
+                let back = doc.group_with_out(link.from).is_some_and(|group| doc.groups_of(link.to).contains(&group));
+                (!back, link.gate.is_some() || link.dynamics.is_some())
+            };
+            let Some(link) = doc.links.iter().filter(wrong).min_by_key(later).cloned() else { return Ok(()) };
+            self.apply(Op::RemoveLink(link.id))?;
+            let sound = |l: &&Arc<Link>| l.kind == LinkKind::Audio;
+            let back_inside =
+                self.doc.group_with_out(link.from).filter(|group| self.doc.groups_of(link.to).contains(group));
+            let ways: Vec<Link> = match (self.doc.group_with_out(link.to).is_some(), back_inside) {
+                // From outside to the output of a group: on to where the output goes.
+                (true, _) => {
+                    let goes_on = |on: &&Arc<Link>| on.kind == LinkKind::Audio && on.from == link.to;
+                    self.doc.links.iter().filter(goes_on).map(|on| joined(&link, on)).collect()
+                }
+                // From the output of a group to a module that is in the group now: what went
+                // to the output goes to that module. If the output went nowhere else, it goes
+                // only there.
+                (false, Some(_)) => {
+                    let into: Vec<Arc<Link>> =
+                        self.doc.links.iter().filter(sound).filter(|l| l.to == link.from).cloned().collect();
+                    if !self.doc.links.iter().filter(sound).any(|l| l.from == link.from) {
+                        into.iter().try_for_each(|feeds| self.apply(Op::RemoveLink(feeds.id)))?;
+                    }
+                    into.iter().filter(|feeds| feeds.from != link.to).map(|feeds| joined(feeds, &link)).collect()
+                }
+                // Out of a group: to the output of the group, and from there on.
+                (false, None) => {
+                    let group = self.doc.closed_in(link.from).ok_or("a link that is wrong for no reason")?;
+                    let out = self.doc.out_of(group).ok_or("a group with no output")?;
+                    let there = |l: &&Arc<Link>| {
+                        l.kind == LinkKind::Audio && (l.from, l.from_port, l.to) == (link.from, link.from_port, out)
+                    };
+                    match self.doc.links.iter().find(there) {
+                        None => {
+                            vec![
+                                Link { to: out, to_port: 0, ..Link::clone(&link) },
+                                Link { from: out, from_port: 0, ..plain(&link) },
+                            ]
+                        }
+                        // It goes to the output already, as another of its links said. This one
+                        // goes on from the output with what it has that the other has not.
+                        Some(first) => {
+                            let apart = first.volume > SILENT && link.volume > SILENT;
+                            vec![Link {
+                                from: out,
+                                from_port: 0,
+                                volume: if apart { link.volume - first.volume } else { link.volume },
+                                pan: (link.pan - first.pan).clamp(-1.0, 1.0),
+                                gate: link.gate.filter(|_| first.gate.is_none()),
+                                dynamics: link.dynamics.filter(|_| first.dynamics.is_none()),
+                                ..Link::clone(&link)
+                            }]
+                        }
+                    }
+                }
+            };
+            for way in ways {
+                let same = |l: &Arc<Link>| {
+                    l.kind == LinkKind::Audio
+                        && (l.from, l.from_port, l.to, l.to_port) == (way.from, way.from_port, way.to, way.to_port)
+                };
+                if !self.doc.links.iter().any(same) {
+                    let (id, at) = (self.new_id(), self.doc.links.len());
+                    self.apply(Op::PutLink { link: Arc::new(Link { id, ..way }), at })?;
+                }
+            }
+        }
+        Err("the links of the groups could not be put right".into())
     }
 
     pub fn change_group(&mut self, id: Id, change: impl FnOnce(&mut Group)) -> Result<(), String> {
@@ -804,6 +936,15 @@ impl Edit {
     pub fn remove_group(&mut self, id: Id) -> Result<(), String> {
         let parent = self.doc.group(id).ok_or(format!("there is no group {id}"))?.parent;
         self.give_up_part(id)?;
+        // What went to the output of the group goes straight to where the output went.
+        let out = self.doc.out_of(id);
+        let sound = |link: &&Arc<Link>| link.kind == LinkKind::Audio;
+        let into: Vec<Arc<Link>> = self.doc.links.iter().filter(sound).filter(|l| Some(l.to) == out).cloned().collect();
+        let onward: Vec<Arc<Link>> =
+            self.doc.links.iter().filter(sound).filter(|l| Some(l.from) == out).cloned().collect();
+        if let Some(out) = out {
+            self.take_module_away(out)?;
+        }
         let modules: Vec<Id> = self.doc.modules.iter().filter(|m| m.group == Some(id)).map(|m| m.id).collect();
         for module in modules {
             self.change_module(module, |module| module.group = parent)?;
@@ -812,6 +953,10 @@ impl Edit {
         groups.retain(|group| group.id != id);
         groups.iter_mut().filter(|group| group.parent == Some(id)).for_each(|group| group.parent = parent);
         self.apply(Op::SetGroups(groups))?;
+        for (first, second) in into.iter().flat_map(|first| onward.iter().map(move |second| (first, second))) {
+            let (id, at) = (self.new_id(), self.doc.links.len());
+            self.apply(Op::PutLink { link: Arc::new(Link { id, ..joined(first, second) }), at })?;
+        }
         self.tidy_lanes()
     }
 
@@ -824,6 +969,9 @@ impl Edit {
         }
         if group.is_some_and(|group| self.doc.groups_of(group).contains(&id)) {
             return Err("a group cannot go into itself".into());
+        }
+        if self.doc.group_with_out(id).is_some() {
+            return Err("The output of a group stays in its group".into());
         }
         let is_group = self.doc.group(id).is_some();
         let modules = if is_group { self.doc.members(id).map(|module| module.id).collect() } else { vec![id] };
@@ -843,6 +991,7 @@ impl Edit {
                 false => self.give_up_part(part)?,
             }
         }
+        self.close_groups()?;
         self.tidy_groups()
     }
 
@@ -855,8 +1004,10 @@ impl Edit {
             group.shown.retain(|shown| doc.groups_of(shown.module).contains(&group.id));
         }
         let empty = |groups: &[Group]| {
-            let holds =
-                |id: Id| doc.modules.iter().any(|m| m.group == Some(id)) || groups.iter().any(|g| g.parent == Some(id));
+            let holds = |id: Id| {
+                doc.modules.iter().any(|m| m.group == Some(id) && m.kind != GROUP_OUT)
+                    || groups.iter().any(|g| g.parent == Some(id))
+            };
             groups.iter().position(|group| !holds(group.id))
         };
         let mut gone = Vec::new();
@@ -866,7 +1017,10 @@ impl Edit {
         if groups == doc.groups {
             return Ok(());
         }
+        // The output of a group goes with it.
+        let outs: Vec<Id> = gone.iter().filter_map(|group| doc.out_of(*group)).collect();
         gone.into_iter().try_for_each(|group| self.give_up_part(group))?;
+        outs.into_iter().try_for_each(|out| self.take_module_away(out))?;
         self.apply(Op::SetGroups(groups))?;
         self.tidy_lanes()
     }
@@ -975,6 +1129,9 @@ impl Edit {
         let same = |l: &Arc<Link>| (l.kind, l.from, l.from_port, l.to, l.to_port) == (kind, from.0, from.1, to.0, to.1);
         if self.doc.links.iter().any(same) {
             return Err("these two are already linked".into());
+        }
+        if let Some(why) = self.doc.link_refused(kind, from.0, to.0) {
+            return Err(why);
         }
         let id = self.new_id();
         let (pan, muted, gate, dynamics) = (0.0, false, None, None);

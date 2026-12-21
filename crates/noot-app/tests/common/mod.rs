@@ -76,6 +76,11 @@ impl Studio {
         self.app.doc().modules.iter().find(|m| m.kind == "noot.out").unwrap().id
     }
 
+    /// The output of a group.
+    pub fn out_of(&self, group: Id) -> Id {
+        self.app.doc().out_of(group).unwrap()
+    }
+
     /// Adds a module of this kind, wired to the main output.
     pub fn add_wired(&mut self, kind: &str) -> Id {
         let id = self.add(kind);

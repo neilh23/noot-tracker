@@ -4,7 +4,7 @@
 use crate::theme::{self, BODY, CAPS, MONO, SMALL, STRONG, Theme, menu_heading, menu_row, mix, text};
 use egui::{Align2, Color32, CursorIcon, Id, Painter, Popup, Pos2, Rect, RichText, Sense, Shape, Stroke, StrokeKind};
 use egui::{Ui, pos2, vec2};
-use noot_app::{Action, App, Flag, KeyFor, OUT, Purpose, Selected, Snap, Tab, counted, display_that_fits};
+use noot_app::{Action, App, Flag, GROUP_OUT, KeyFor, OUT, Purpose, Selected, Snap, Tab, counted, display_that_fits};
 use noot_core::{Step, TICKS_PER_BEAT, Tick};
 use noot_doc::{Block, BlockDisplay, ChangeTo, Desk, Document, Group, Module, NoteSpan, Pattern, SongChord};
 use std::collections::{BTreeSet, HashMap, HashSet};
@@ -276,7 +276,7 @@ impl<'a> Owner<'a> {
 fn lanes(doc: &Document) -> Vec<Owner<'_>> {
     let mut lanes = Vec::new();
     let mut listed = Vec::new();
-    for module in doc.modules.iter().filter(|m| m.kind != OUT) {
+    for module in doc.modules.iter().filter(|m| m.kind != OUT && m.kind != GROUP_OUT) {
         let lane_group = doc.lane_group(module.id);
         // With no group that has one lane, each group around it that has a part has a lane.
         let parts = doc.groups_of(module.id).into_iter().rev().filter(|id| lane_group.is_none() && doc.has_part(*id));

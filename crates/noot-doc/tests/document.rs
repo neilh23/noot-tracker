@@ -1,8 +1,8 @@
 use noot_core::TICKS_PER_BEAT as BEAT;
 use noot_doc::{
     Bar, BlockDisplay, Cell, ChangeTo, Condition, ControllerKind, Corners, Curve, Document, Edit, Effect, Follow,
-    FollowMode, History, HistoryStep, Id, Line, LinkKind, MidiLink, MidiTarget, Note, Op, OwnMapping, ParamColumn,
-    ParamRef, Plays, Position, Way, over,
+    FollowMode, GROUP_OUT, Gate, History, HistoryStep, Id, Line, LinkKind, MidiLink, MidiTarget, Note, Op, OwnMapping,
+    ParamColumn, ParamRef, Plays, Position, Way, over,
 };
 use noot_music::{Chord, Key};
 use std::sync::Arc;
@@ -1462,9 +1462,23 @@ fn inside(doc: &Document, group: Id) -> Vec<&str> {
     doc.members(group).map(|module| module.name.as_str()).collect()
 }
 
+/// The sound links of a document, each as the names of the two modules it joins. The output of
+/// a group is named after its group: "out of Drums".
+fn wires(doc: &Document) -> Vec<String> {
+    let name = |id: Id| match doc.group_with_out(id) {
+        Some(group) => format!("out of {}", doc.group(group).unwrap().name),
+        None => doc.module(id).unwrap().name.clone(),
+    };
+    let sound = doc.links.iter().filter(|link| link.kind == LinkKind::Audio);
+    let mut wires: Vec<String> = sound.map(|link| format!("{} > {}", name(link.from), name(link.to))).collect();
+    wires.sort();
+    wires
+}
+
 #[test]
-fn a_group_is_made_of_modules_which_stay_linked_as_they_were() {
+fn a_group_is_made_with_an_output_and_the_sound_that_left_it_goes_through_that() {
     let (before, kick, snare, bus) = drums();
+    assert_eq!(wires(&before), ["Kick > Bus", "Snare > Bus"]);
     let mut edit = Edit::new(&before);
     let group = edit.add_group("Drums", &[kick, snare]).unwrap();
     let (doc, _) = edit.finish("Group");
@@ -1472,10 +1486,162 @@ fn a_group_is_made_of_modules_which_stay_linked_as_they_were() {
     let made = doc.group(group).unwrap();
     assert_eq!((made.name.as_str(), made.parent, made.kept_open, made.split), ("Drums", None, false, false));
     assert_eq!(made.pos, [0.0, 0.0], "it is put where the first module in it is");
-    assert_eq!(inside(&doc, group), ["Kick", "Snare"]);
+    assert_eq!(inside(&doc, group), ["Kick", "Snare"], "the output is part of the group, not a module that was put in");
     assert_eq!(doc.module(bus).unwrap().group, None);
-    assert_eq!(doc.links, before.links);
+
+    let out = doc.module(doc.out_of(group).unwrap()).unwrap();
+    assert_eq!((out.kind.as_str(), out.name.as_str(), out.group), (GROUP_OUT, "Out", Some(group)));
+    assert!(out.pos[0] > doc.module(kick).unwrap().pos[0], "to the right of what is in the group");
+    assert_eq!(wires(&doc), ["Kick > out of Drums", "Snare > out of Drums", "out of Drums > Bus"]);
     assert!(Edit::new(&doc).add_group("Nothing", &[]).is_err());
+}
+
+#[test]
+fn a_link_that_is_led_to_the_output_of_a_group_keeps_what_was_set_on_it() {
+    let (before, kick, snare, bus) = drums();
+    let mut edit = Edit::new(&before);
+    let quiet = before.links.iter().find(|link| link.from == kick).unwrap().id;
+    edit.change_link(quiet, |link| (link.volume, link.pan) = (-6.0, 0.25)).unwrap();
+    let group = edit.add_group("Drums", &[kick, snare]).unwrap();
+    let (doc, _) = edit.finish("Group");
+    let out = doc.out_of(group).unwrap();
+    let set = |from: Id, to: Id| {
+        let link = doc.links.iter().find(|link| (link.from, link.to) == (from, to)).unwrap();
+        (link.volume, link.pan)
+    };
+    assert_eq!(set(kick, out), (-6.0, 0.25));
+    assert_eq!((set(snare, out), set(out, bus)), ((0.0, 0.0), (0.0, 0.0)), "and the way on changes nothing");
+}
+
+#[test]
+fn what_is_in_a_group_is_linked_only_to_what_is_in_the_group_and_to_its_output() {
+    let (doc, kick, snare, bus) = drums();
+    let mut edit = Edit::new(&doc);
+    let group = edit.add_group("Drums", &[kick, snare]).unwrap();
+    let out = edit.doc().out_of(group).unwrap();
+    let lfo = edit.add_module("noot.lfo", "Wobble", vec![0.5], 0, [0.0; 2]);
+    edit.move_to_group(lfo, Some(group)).unwrap();
+
+    let refused = edit.add_link(LinkKind::Audio, (kick, 0), (bus, 1)).unwrap_err();
+    assert_eq!(refused, "Kick is in Drums: link it to the output of the group, and the output to Bus");
+    let refused = edit.add_link(LinkKind::Note, (kick, 0), (bus, 0)).unwrap_err();
+    assert_eq!(refused, "Kick is in Drums: it plays and moves only what is in the group");
+    assert!(edit.add_link(LinkKind::Control, (lfo, 0), (bus, 0)).is_err());
+    // Inside the group all of these are free, and so is what comes into the group.
+    edit.add_link(LinkKind::Note, (kick, 0), (snare, 0)).unwrap();
+    edit.add_link(LinkKind::Control, (lfo, 0), (snare, 0)).unwrap();
+    edit.add_link(LinkKind::Audio, (bus, 0), (snare, 0)).unwrap();
+
+    // The output takes only the sound of what is in its group, and sends it only outside.
+    let refused = edit.add_link(LinkKind::Audio, (bus, 0), (out, 0)).unwrap_err();
+    assert_eq!(refused, "Only the sound of what is in Drums goes to its output");
+    assert!(edit.add_link(LinkKind::Note, (kick, 0), (out, 0)).is_err());
+    let refused = edit.add_link(LinkKind::Audio, (out, 0), (kick, 0)).unwrap_err();
+    assert_eq!(refused, "The output of Drums goes to what is outside the group");
+    edit.add_link(LinkKind::Audio, (out, 0), (bus, 1)).unwrap();
+}
+
+#[test]
+fn two_modules_of_a_group_that_went_to_different_places_both_go_to_both() {
+    let (before, kick, snare, _) = drums();
+    let mut edit = Edit::new(&before);
+    let echo = edit.add_module("noot.delay", "Echo", vec![0.5], 0, [260.0, 200.0]);
+    let to_bus = before.links.iter().find(|link| link.from == snare).unwrap().id;
+    edit.remove_link(to_bus).unwrap();
+    edit.add_link(LinkKind::Audio, (snare, 0), (echo, 0)).unwrap();
+    assert_eq!(wires(edit.doc()), ["Kick > Bus", "Snare > Echo"]);
+    edit.add_group("Drums", &[kick, snare]).unwrap();
+    let after = ["Kick > out of Drums", "Snare > out of Drums", "out of Drums > Bus", "out of Drums > Echo"];
+    assert_eq!(wires(edit.doc()), after);
+}
+
+#[test]
+fn a_second_link_of_a_module_keeps_what_was_set_on_it_on_the_way_from_the_output() {
+    let (before, kick, snare, _) = drums();
+    let mut edit = Edit::new(&before);
+    let echo = edit.add_module("noot.delay", "Echo", vec![0.5], 0, [260.0, 200.0]);
+    let send = edit.add_link(LinkKind::Audio, (kick, 0), (echo, 0)).unwrap();
+    let gate = Some(Gate { level: -40.0, release: 100.0 });
+    edit.change_link(send, |link| (link.volume, link.gate) = (-9.0, gate)).unwrap();
+    let group = edit.add_group("Drums", &[kick, snare]).unwrap();
+    let doc = edit.doc();
+    let out = doc.out_of(group).unwrap();
+    let link = |from: Id, to: Id| doc.links.iter().find(|link| (link.from, link.to) == (from, to)).unwrap();
+    assert_eq!((link(kick, out).volume, link(kick, out).gate), (0.0, None), "as its link with nothing on it was");
+    assert_eq!((link(out, echo).volume, link(out, echo).gate), (-9.0, gate));
+}
+
+#[test]
+fn taking_a_group_apart_links_its_modules_straight_to_where_its_output_went() {
+    let (before, kick, snare, _) = drums();
+    let mut edit = Edit::new(&before);
+    let group = edit.add_group("Drums", &[kick, snare]).unwrap();
+    let out = edit.doc().out_of(group).unwrap();
+    let (into, onward) = {
+        let link = |from: Id| edit.doc().links.iter().find(|link| link.from == from).unwrap().id;
+        (link(kick), link(out))
+    };
+    edit.change_link(into, |link| (link.volume, link.pan) = (-6.0, -0.5)).unwrap();
+    edit.change_link(onward, |link| (link.volume, link.pan) = (-3.0, 0.25)).unwrap();
+
+    edit.remove_group(group).unwrap();
+    let doc = edit.doc();
+    assert_eq!(wires(doc), ["Kick > Bus", "Snare > Bus"]);
+    assert!(doc.module(out).is_none() && doc.modules.iter().all(|module| module.kind != GROUP_OUT));
+    let of_kick = doc.links.iter().find(|link| link.from == kick).unwrap();
+    assert_eq!((of_kick.volume, of_kick.pan), (-9.0, -0.25), "as loud and as far to a side as the two links together");
+}
+
+#[test]
+fn the_output_of_a_group_goes_with_its_group_and_not_by_itself() {
+    let (before, kick, snare, _) = drums();
+    let mut edit = Edit::new(&before);
+    let group = edit.add_group("Drums", &[kick, snare]).unwrap();
+    let out = edit.doc().out_of(group).unwrap();
+    let refused = edit.remove_module(out).unwrap_err();
+    assert_eq!(refused, "The output of a group goes when the group does: delete the group, or take it apart");
+    assert_eq!(edit.move_to_group(out, None).unwrap_err(), "The output of a group stays in its group");
+
+    // A group with nothing in it but its output goes, and the output with it.
+    edit.remove_module(kick).unwrap();
+    assert!(edit.doc().group(group).is_some() && edit.doc().module(out).is_some());
+    edit.remove_module(snare).unwrap();
+    assert!(edit.doc().group(group).is_none() && edit.doc().module(out).is_none());
+    assert_eq!(wires(edit.doc()), [] as [&str; 0]);
+}
+
+#[test]
+fn the_output_of_a_group_inside_a_group_goes_to_the_output_of_the_one_around_it() {
+    let (before, kick, snare, _) = drums();
+    let mut edit = Edit::new(&before);
+    let inner = edit.add_group("Low", &[kick]).unwrap();
+    edit.add_group("Drums", &[inner, snare]).unwrap();
+    let after = ["Kick > out of Low", "Snare > out of Drums", "out of Drums > Bus", "out of Low > out of Drums"];
+    assert_eq!(wires(edit.doc()), after);
+}
+
+#[test]
+fn a_module_that_is_taken_out_of_a_group_goes_on_to_where_the_output_went() {
+    let (before, kick, snare, _) = drums();
+    let mut edit = Edit::new(&before);
+    edit.add_group("Drums", &[kick, snare]).unwrap();
+    edit.move_to_group(kick, None).unwrap();
+    assert_eq!(wires(edit.doc()), ["Kick > Bus", "Snare > out of Drums", "out of Drums > Bus"]);
+}
+
+#[test]
+fn a_module_that_is_put_into_the_group_that_fed_it_is_fed_from_inside_the_group() {
+    let (before, kick, snare, bus) = drums();
+    let mut edit = Edit::new(&before);
+    let card = edit.add_module("noot.out", "Main out", vec![0.0], 0, [600.0, 0.0]);
+    edit.add_link(LinkKind::Audio, (bus, 0), (card, 0)).unwrap();
+    let group = edit.add_group("Drums", &[kick, snare]).unwrap();
+    assert_eq!(
+        wires(edit.doc()),
+        ["Bus > Main out", "Kick > out of Drums", "Snare > out of Drums", "out of Drums > Bus"]
+    );
+    edit.move_to_group(bus, Some(group)).unwrap();
+    assert_eq!(wires(edit.doc()), ["Bus > out of Drums", "Kick > Bus", "Snare > Bus", "out of Drums > Main out"]);
 }
 
 #[test]

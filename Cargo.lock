@@ -1731,6 +1731,7 @@ name = "noot-doc"
 version = "0.1.0"
 dependencies = [
  "noot-core",
+ "noot-module-api",
  "noot-music",
  "serde",
  "serde_json",

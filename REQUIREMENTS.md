@@ -168,13 +168,26 @@ The main window. This is where you build your sound.
 - In the song editor, a group has **one lane with one combined pattern** by default. There is an option to **split out** a group so each module inside gets its own lane and its own patterns.
 - Groups can be saved and reused in other projects (like a "rack" or "chain" preset).
 - Groups can be nested (a group inside a group).
+- **A group has one output of its own (asked for on 2026-12-21).** It is a box named "Out" that stands inside the group, as the main output stands on the floor. It is made with the group and goes with the group. It cannot be deleted by itself or taken out of its group.
+  - **Nothing in a group is linked to the outside by itself.** The sound of a module in a group goes only to another module in the same group, or to the output of the group. The output of the group is what is linked to modules outside. A link from inside to outside is refused, and the status line says to use the output of the group.
+  - The same goes for a link of notes and a link that moves a knob: a module in a group plays and moves only what is in the group with it.
+  - What comes **into** a group is free: a module outside can be linked to a module inside.
+  - Only what is in the group can be linked to its output.
+  - For a group inside a group, the output of the inner group is linked to a module of the outer group or to its output.
+  - **Making a group** of modules that are linked to the outside keeps the sound: each such link goes to the output of the new group, with its volume and pan as they were, and the output is linked to where the link went. If the modules went to different places, all of them now go to all those places, and the status line says so. A module that had two links to the outside keeps what was set on the second (its volume, pan, gate and compressor) on the way from the output to that place. A link of notes or of a knob that leaves the new group is kept as it is.
+  - **Taking a group apart** links each module that went to the output straight to where the output went, as loud and as far to a side as the two links together.
+  - A module that is put into a group, or taken out of one, has its links put right in the same way. A module that the output went to, and that is put into the group, is fed by the modules of the group from then on.
+  - **A project from before this** (save format 43 or older) is put right when it is opened: every group gets its output, and the sound links that left the group go through it. This is a step in the history, "Give each group its output", that can be undone. A link of notes or of a knob that left a group in such a project is kept as it is. A saved group from before gets its outputs when it is added: each module in it that sent its sound nowhere inside the group is linked to the output.
+  - A shut group shows the output as the output port of its box.
+  - The output of a group has no strip in the mixer, no lane in the song and no place in the lists of the pattern editor: the group has those. It is not counted as a module of the group.
+  - The meter of a group is the meter of its output, as loud as the group is set.
 - A group is played as one module, by patterns of its own, unless its modules are set to play patterns of their own: see "Parts" below. The volume, pan and effects of a note go to every module that plays it. Each acts on the effects it understands.
 
 ### Level, pan, mute, solo and bypass of a group
 
 A group has these for the group as a whole, as any module does. They are in its panel, on its box and in the mixer view. They come on top of those of the modules inside, which keep their own.
 
-- **Level and pan** act where the sound leaves the group, and on every sound link that leaves it. So they act once, however many modules the sound has gone through inside. With groups inside groups, those of each group that the sound leaves are used.
+- **Level and pan** act where the sound leaves the group. The level acts on every link from the output of the group. The pan acts where a module is linked to the output of the group, so that it can be added to the pan of that module (see "How pans stack"). So they act once, however many modules the sound has gone through inside. With groups inside groups, those of each group that the sound leaves are used.
 - **Mute** silences what leaves the group.
 - **Solo** leaves on everything in the group, every module its sound goes through on the way to an output, and whatever feeds it.
 - **Bypass** lets the sound that comes into the group through unchanged, as if the group were one effect.

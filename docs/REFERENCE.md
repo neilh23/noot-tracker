@@ -1197,6 +1197,12 @@ Inputs: in. Outputs: out.
 |---|---|---|
 | volume | -inf dB to +6.0 dB | How loud the whole project is. |
 
+#### Group out
+
+The output of a group. Link the modules of the group to it, and link it to what is outside the group. Every group has one, and it goes when the group does.
+
+Inputs: in. Outputs: out.
+
 #### Sample recorder
 
 Records what comes into it, into a sample slot of another module. While the switch is on it records. When the switch goes off, the sample in the slot that was chosen is the recording. Link a sound to it, choose the slot under "Records into", and flick the switch: by hand, from a column of a pattern, or with a controller. A recording can be two minutes long.

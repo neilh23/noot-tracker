@@ -28,6 +28,7 @@ pub mod fuzz;
 pub mod gate;
 pub mod glitch;
 pub mod granular;
+pub mod group_out;
 pub mod level_gate;
 pub mod lfo;
 pub mod limiter;
@@ -91,6 +92,7 @@ pub use fuzz::Fuzz;
 pub use gate::Gate;
 pub use glitch::Glitch;
 pub use granular::Granular;
+pub use group_out::GroupOut;
 pub use level_gate::LevelGate;
 pub use lfo::Lfo;
 pub use limiter::Limiter;
@@ -130,6 +132,7 @@ pub use width::Width;
 
 pub static MODULES: &[&ModuleTable] = &[
     table::<Out>(),
+    table::<GroupOut>(),
     table::<SoundIn>(),
     table::<Synth>(),
     table::<Drums>(),

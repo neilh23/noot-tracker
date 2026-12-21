@@ -237,7 +237,8 @@ fn found(
             let name = path.file_stem().unwrap_or_default().to_string_lossy().into_owned();
             Some(Item::new(ItemKind::Preset, name, path, preset.module, of))
         } else if ending == crate::GROUP {
-            let modules = crate::groups::read_group(&path).ok()?.modules.len();
+            let saved = crate::groups::read_group(&path).ok()?;
+            let modules = saved.modules.iter().filter(|module| module.kind != crate::GROUP_OUT).count();
             let name = path.file_stem().unwrap_or_default().to_string_lossy().into_owned();
             Some(Item::new(ItemKind::Group, name, path, String::new(), format!("{modules} modules")))
         } else {
@@ -371,7 +372,7 @@ impl App {
         let name = |kind: &&'static noot_module_api::ModuleTable| {
             (kind.descriptor.id.as_str().to_string(), kind.descriptor.name.as_str().to_string(), crate::group_of(kind))
         };
-        let kinds = self.kinds.iter().map(name).collect();
+        let kinds = self.kinds_to_add().map(name).collect();
         let presets = self.kinds.iter().flat_map(|kind| come_with(kind)).collect();
         self.job(move || Done::Found(found(folders, recent, kinds, presets)));
     }

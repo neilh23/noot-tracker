@@ -239,9 +239,10 @@ fn the_panel_of_a_module_puts_it_into_a_group_and_takes_it_out() {
 
 #[test]
 fn a_link_to_a_module_in_a_shut_group_is_drawn_to_the_box_of_the_group() {
-    let (mut display, kick, ..) = drums();
-    let out = display.main_out();
-    display.run(Action::AddLink { from: kick, to: out });
+    let (mut display, kick, _, group) = drums();
+    let (out, of_the_group) = (display.main_out(), display.app.doc().out_of(group).unwrap());
+    display.run(Action::AddLink { from: kick, to: of_the_group });
+    display.run(Action::AddLink { from: of_the_group, to: out });
     display.run(Action::Select(Selected::Nothing));
     // The link can still be clicked: its handle is half way between the right edge of the
     // box of the group and the left edge of the output, whose M button is the one to the right.
@@ -251,6 +252,27 @@ fn a_link_to_a_module_in_a_shut_group_is_drawn_to_the_box_of_the_group() {
     let from = to + (egui::pos2(x + 164.0, y) - display.place_of(out));
     display.click(from + (to - from) / 2.0);
     assert!(matches!(display.app.view.selected, Selected::Link(_)), "selected: {:?}", display.app.view.selected);
+}
+
+#[test]
+fn an_open_group_has_its_output_on_the_floor_and_a_shut_one_has_it_in_its_box() {
+    let (mut display, kick, _, group) = drums();
+    let out = display.app.doc().out_of(group).unwrap();
+    // The group is selected, so it is open: its output stands to the right of its modules.
+    let name = on_the_floor(&display, "Out");
+    assert!(name.x > on_the_floor(&display, "Kick").x + 164.0, "{name:?}");
+    assert!(display.shows("Group out"), "what it is, under its name");
+    display.click(name);
+    assert_eq!(display.app.view.selected, Selected::Module(out));
+    assert!(display.app.is_open(group), "the output is in the group, so the group stays open");
+
+    // It is linked like any module: the kick to it, and it to the main output.
+    display.run(Action::AddLink { from: kick, to: out });
+    display.run(Action::AddLink { from: out, to: display.main_out() });
+    assert!(display.shows("3 modules - 2 links - 1 groups"), "it is not counted as a module");
+
+    display.run(Action::Select(Selected::Nothing));
+    assert!(display.all("Out").is_empty(), "shut, the box of the group stands for it");
 }
 
 // ---- The lane of a group in the song editor
@@ -467,6 +489,7 @@ fn a_group_that_plays_as_one_is_one_thing_in_the_pattern_list_and_in_the_song() 
     display.run(Action::ShowTab(Tab::Pattern));
     assert!(display.shows("DRUMS - GROUP") && display.shows("Pattern 1"));
     assert!(!display.shows("KICK") && !display.shows("SNARE"), "neither has patterns that play");
+    assert!(!display.shows("OUT"), "and the output of the group is not in the list");
     display.click(display.beside("DRUMS - GROUP", "+"));
     let made = display.app.pattern().unwrap();
     assert_eq!((made.name.as_str(), made.module), ("Pattern 2", group), "+ makes another one for the group");
@@ -479,6 +502,7 @@ fn a_group_that_plays_as_one_is_one_thing_in_the_pattern_list_and_in_the_song() 
     display.click_on("Split");
     assert!(display.shows("Drums") && display.shows("The part of the group"));
     assert!(display.shows("Kick") && !display.shows("Snare"));
+    assert!(!display.shows("Out"), "the output of the group has no lane");
     display.click_on("Join");
     assert!(display.shows("Group - 2 modules") && !display.shows("Kick"));
 }

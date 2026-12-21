@@ -11,8 +11,8 @@ use crate::{
 };
 use noot_core::{Sample, SongClock, Tick, Tuning};
 use noot_doc::{
-    CUT, Change, ChangeTo, Control, Curve, Document, Edit, Id, KNOB_TOP, LinkKind, MidiLink, MidiTarget, Note, NoteCut,
-    PAN_RIGHT, Pattern, SungNote,
+    CUT, Change, ChangeTo, Control, Curve, Document, Edit, Group, Id, KNOB_TOP, LinkKind, MidiLink, MidiTarget, Note,
+    NoteCut, PAN_RIGHT, Pattern, SungNote,
 };
 use noot_dsp::{db_to_gain, found};
 use noot_module_api::host::{Handle, Instance};
@@ -65,7 +65,7 @@ fn way(doc: &Document, from: Id, to: Option<Id>, link: Option<&noot_doc::Link>) 
     if left.iter().any(|group| group.mute) {
         return Level::NONE;
     }
-    let of_groups: f32 = left.iter().map(|group| group.pan).sum();
+    let of_groups = pans_of_groups(doc, from, to);
     let effect = doc.links.iter().any(|l| l.kind == LinkKind::Audio && l.to == from);
     let (placed, moved) = if effect { (0.0, of_groups.clamp(-1.0, 1.0)) } else { (of_groups, 0.0) };
     let own = doc.module(from).map_or(0.0, |module| module.pan) + link.map_or(0.0, |link| link.pan) + placed;
@@ -82,14 +82,49 @@ fn way(doc: &Document, from: Id, to: Option<Id>, link: Option<&noot_doc::Link>) 
     }
 }
 
-/// How loud what leaves a group is, left and right, by how loud each module is.
+/// True if the output of a group is linked to the output of the group around it and to nothing
+/// else. Then the sound of the group is not changed on its way out of the outer one.
+fn goes_straight_on(doc: &Document, group: &Group) -> bool {
+    let (out, next) = (doc.out_of(group.id), group.parent.and_then(|parent| doc.out_of(parent)));
+    let mut ways = doc.links.iter().filter(|l| l.kind == LinkKind::Audio && Some(l.from) == out).peekable();
+    next.is_some() && ways.peek().is_some() && ways.all(|l| Some(l.to) == next)
+}
+
+/// The pans of the groups that act on a link, added up. The pan of a group acts where a module
+/// is linked to the output of the group, so that it can be added to the pan of that module.
+/// Where the output of the group goes straight on to the output of the group around it, the pan
+/// of that one acts there too, and so on outwards.
+fn pans_of_groups(doc: &Document, from: Id, to: Option<Id>) -> f32 {
+    let group_of = |out: Id| doc.group_with_out(out).and_then(|group| doc.group(group));
+    let Some(mut group) = to.and_then(group_of) else {
+        // To the sound card, from a main output that is in a group.
+        return if to.is_none() { doc.groups_left(from, to).iter().map(|group| group.pan).sum() } else { 0.0 };
+    };
+    // The output of an inner group that goes straight on had this pan added where it was fed.
+    if group_of(from).is_some_and(|inner| goes_straight_on(doc, inner)) {
+        return 0.0;
+    }
+    let mut pans = group.pan;
+    for _ in 0..doc.groups.len() {
+        let Some(outer) = group.parent.and_then(|parent| doc.group(parent)).filter(|_| goes_straight_on(doc, group))
+        else {
+            break;
+        };
+        (pans, group) = (pans + outer.pan, outer);
+    }
+    pans
+}
+
+/// How loud what leaves a group is, left and right, by how loud each module is: what its output
+/// puts out, as loud as the group is set, and what a main output inside it sends to the sound card.
 pub fn leaves(doc: &Document, group: Id, loud: impl Fn(Id) -> [f32; 2]) -> [f32; 2] {
     let inside = |id: Id| doc.groups_of(id).contains(&group);
-    let out = |l: &&Arc<noot_doc::Link>| l.kind == LinkKind::Audio && !l.muted && inside(l.from) && !inside(l.to);
-    let out = doc.links.iter().filter(out).map(|l| (l.from, Some(l.to), Some(&**l)));
+    let heard = |module: &&Arc<noot_doc::Module>| !module.mute;
+    let through = doc.out_of(group).and_then(|out| doc.module(out)).filter(heard).map(|out| loud(out.id));
+    let gain = doc.group(group).filter(|group| !group.mute).map_or(0.0, |group| gain_of(group.volume));
+    let mut power = through.map_or([0.0; 2], |sides| sides.map(|side| (side * gain).powi(2)));
     let cards = doc.modules.iter().filter(|m| m.kind == OUT && inside(m.id)).map(|m| (m.id, None, None));
-    let mut power = [0.0; 2];
-    for (from, to, link) in out.chain(cards).filter(|(from, ..)| doc.module(*from).is_some_and(|m| !m.mute)) {
+    for (from, to, link) in cards.filter(|(from, ..)| doc.module(*from).is_some_and(|m| !m.mute)) {
         // The meter of the module counts its own pan already.
         let pan = sides(doc.module(from).map_or(0.0, |module| module.pan));
         let [left, right] = [0, 1].map(|side| if pan[side] > 0.0 { loud(from)[side] / pan[side] } else { 0.0 });

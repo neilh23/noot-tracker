@@ -146,6 +146,15 @@ Pick two or more modules (a click, then Shift and a click) and press **Ctrl+G**.
 
 Ctrl+Shift+G takes a group apart.
 
+**The output of a group.** A group has one way out: the box "Out" that stands inside it. Link the modules of the group to it, and link it to what is outside the group, for example the main output. The level, pan and mute of the group act on what leaves by it.
+
+- A module in a group cannot be linked to a module outside the group by itself. The status line then says to use the output of the group. This goes for links of notes and of knobs too: what is in a group plays and moves only what is in the group.
+- A module outside can be linked to a module inside: what comes into a group is free.
+- When you make a group of modules that are linked already, their links are led through the output, and it sounds as before. If the modules went to different places, all of them go to all of those places from then on, and the status line says so.
+- Taking the group apart links its modules straight to where the output went.
+- The output is not deleted by itself. It goes when the group is deleted or taken apart.
+- A project from before groups had outputs is put right when it is opened. This is a step in the history, "Give each group its output", and it can be undone.
+
 ### The mixer view
 
 "Mixer" at the top of the module editor shows every module as a strip, with its level, its small knobs and its links as send rows. The cursor keys move between strips and turn the fader.

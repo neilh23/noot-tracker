@@ -79,6 +79,7 @@ pub use long_file::LongFile;
 pub use loops::LoopNow;
 pub use midi::{Midi, MidiPort, MidiPorts, MidiSettings, NoMidi, midi_due};
 pub use module_files::{ModuleFile, ReadModules, kinds_with, modules_folder};
+pub use noot_doc::GROUP_OUT;
 pub use noot_engine::OUT;
 pub use noot_engine::{Clock, MidiMessage};
 pub use noot_plugins::{is_plugin, origin, scan::PluginFile};
@@ -2042,6 +2043,12 @@ impl App {
         &self.kinds
     }
 
+    /// The kinds of module that can be added by hand: all but the output of a group, which
+    /// is made with its group.
+    pub fn kinds_to_add(&self) -> impl Iterator<Item = &&'static ModuleTable> {
+        self.kinds.iter().filter(|kind| kind.descriptor.id.as_str() != GROUP_OUT)
+    }
+
     pub fn descriptor(&self, kind: &str) -> Option<&'static Descriptor> {
         self.kinds.iter().map(|k| k.descriptor).find(|d| d.id.as_str() == kind)
     }
@@ -2232,7 +2239,9 @@ impl App {
     /// The modules in the order of their strips in the mixer view: from left to right as they
     /// stand in the graph, with the outputs last.
     pub fn strips(&self) -> Vec<Id> {
-        let mut modules: Vec<&Arc<noot_doc::Module>> = self.doc.modules.iter().collect();
+        // The output of a group has no strip: the group has one.
+        let mut modules: Vec<&Arc<noot_doc::Module>> =
+            self.doc.modules.iter().filter(|m| m.kind != GROUP_OUT).collect();
         modules.sort_by(|a, b| {
             (a.kind == OUT, a.pos[0], a.pos[1]).partial_cmp(&(b.kind == OUT, b.pos[0], b.pos[1])).unwrap()
         });
@@ -3113,6 +3122,10 @@ impl App {
             self.status = format!("there is no module of the kind {kind}");
             return;
         };
+        if kind == GROUP_OUT {
+            self.status = "A group gets its output when it is made: select modules and group them".into();
+            return;
+        }
         let params = d.params.as_slice();
         let name = self.free_name(d);
         let (small, in_beats) = (small_view(d), held_in_beats(d));

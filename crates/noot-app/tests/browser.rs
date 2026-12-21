@@ -4,7 +4,7 @@
 mod common;
 
 use common::*;
-use noot_app::{Action, Audition, Item, ItemKind, Purpose, Selected, Target};
+use noot_app::{Action, Audition, GROUP_OUT, Item, ItemKind, Purpose, Selected, Target};
 use noot_doc::{Id, Plays};
 use std::path::PathBuf;
 
@@ -79,7 +79,9 @@ fn the_browser_lists_modules_presets_samples_and_projects_in_one_list() {
         items.map(|item| (item.name.as_str(), item.note.as_str())).collect::<Vec<_>>()
     };
     assert!(of_kind(ItemKind::Module).contains(&("Simple synth", "")));
-    assert_eq!(of_kind(ItemKind::Module).len(), noot_modules::MODULES.len());
+    // Every kind but the output of a group, which is made with its group.
+    assert_eq!(of_kind(ItemKind::Module).len(), noot_modules::MODULES.len() - 1);
+    assert!(!of_kind(ItemKind::Module).contains(&("Group out", "")));
     // A file has the folder it is in beside its name. Folders are looked through all the way down.
     assert_eq!(
         of_kind(ItemKind::Sample),
@@ -786,9 +788,12 @@ fn a_saved_group_is_added_with_its_modules_links_knobs_and_the_groups_inside_it(
     assert_eq!(studio.app.undo_label(), Some("Add the group Rhythm"));
     assert_eq!(studio.app.status, "Added the group Rhythm with its 3 modules");
     let doc = studio.app.doc();
-    let added: Vec<_> = doc.modules.iter().filter(|m| before.module(m.id).is_none()).collect();
+    let new = || doc.modules.iter().filter(|m| before.module(m.id).is_none());
+    let added: Vec<_> = new().filter(|m| m.kind != GROUP_OUT).collect();
     let names: Vec<&str> = added.iter().map(|m| m.name.as_str()).collect();
     assert_eq!(names, ["Kick 2", "Delay 2", "Bass 2"], "under names the project does not have yet");
+    let outs: Vec<&str> = new().filter(|m| m.kind == GROUP_OUT).map(|m| m.name.as_str()).collect();
+    assert_eq!(outs, ["Out", "Out"], "and the output of each of its two groups, under the name that every output has");
     assert_eq!(added[0].params[MIX], 0.25, "as the knobs were set");
     assert_eq!(added[0].pos, [600.0, 400.0], "the first module is where the group was dropped");
 
@@ -804,6 +809,49 @@ fn a_saved_group_is_added_with_its_modules_links_knobs_and_the_groups_inside_it(
 
     studio.run(Action::Undo);
     assert_eq!((studio.app.doc().modules.len(), studio.app.doc().groups.len()), (before.modules.len(), 2));
+}
+
+#[test]
+fn a_group_saved_before_groups_had_outputs_is_added_with_outputs_that_its_loose_ends_go_to() {
+    let mut studio = browsing();
+    let rhythm = rhythm(&mut studio);
+    studio.run(Action::SaveGroup(rhythm));
+    studio.app.wait();
+
+    // The file as it was written before: no outputs, and so no links to them. The links that
+    // left a group were never saved.
+    let file = studio.folder.join("config/groups/Rhythm.nootgroup");
+    let mut saved: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&file).unwrap()).unwrap();
+    let is_out = |module: &serde_json::Value| module["kind"] == GROUP_OUT;
+    let outs: Vec<serde_json::Value> =
+        saved["modules"].as_array().unwrap().iter().filter(|m| is_out(m)).map(|m| m["id"].clone()).collect();
+    assert_eq!(outs.len(), 2, "one for each of its two groups");
+    saved["modules"].as_array_mut().unwrap().retain(|module| !is_out(module));
+    saved["links"].as_array_mut().unwrap().retain(|link| !outs.contains(&link["from"]) && !outs.contains(&link["to"]));
+    saved["format"] = 10.into();
+    std::fs::write(&file, saved.to_string()).unwrap();
+    let before = studio.app.doc().clone();
+
+    use_item(&mut studio, "Rhythm", Target::Floor([600.0, 400.0]));
+    assert_eq!(studio.app.status, "Added the group Rhythm with its 3 modules");
+    let doc = studio.app.doc();
+    let name = |id: Id| match doc.group_with_out(id) {
+        Some(group) => format!("out of {}", doc.group(group).unwrap().name),
+        None => doc.module(id).unwrap().name.clone(),
+    };
+    let new = doc.links.iter().filter(|link| before.link(link.id).is_none());
+    let mut wires: Vec<String> = new.map(|link| format!("{} > {}", name(link.from), name(link.to))).collect();
+    wires.sort();
+    // The delay and the bass sent their sound nowhere inside their groups: they sent it outside.
+    let wanted =
+        ["Bass 2 > out of Rhythm", "Delay 2 > out of Drums", "Kick 2 > Delay 2", "out of Drums > out of Rhythm"];
+    assert_eq!(wires, wanted);
+}
+
+/// The newest module of a project that is not the output of a group: a group that is added has
+/// its output after the modules that were put into it.
+fn last_put_in(doc: &noot_doc::Document) -> &std::sync::Arc<noot_doc::Module> {
+    doc.modules.iter().rfind(|module| module.kind != GROUP_OUT).unwrap()
 }
 
 /// Saves the project, and starts another one.
@@ -970,7 +1018,7 @@ fn a_group_saved_when_there_was_a_random_modulator_is_added_with_an_lfo_in_its_p
     let mut saved: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&file).unwrap()).unwrap();
     assert_eq!(
         (&saved["format"], &saved["modules"][1]["kind"]),
-        (&serde_json::json!(10), &serde_json::json!("noot.lfo"))
+        (&serde_json::json!(11), &serde_json::json!("noot.lfo"))
     );
     saved["format"] = 1.into();
     saved["modules"][1]["kind"] = "noot.random".into();
@@ -981,7 +1029,7 @@ fn a_group_saved_when_there_was_a_random_modulator_is_added_with_an_lfo_in_its_p
     use_item(&mut studio, "Wobbly", Target::Floor([600.0, 400.0]));
     assert_eq!(studio.app.status, "Added the group Wobbly with its 2 modules");
     let doc = studio.app.doc();
-    let added = doc.modules.last().unwrap();
+    let added = last_put_in(doc);
     assert_eq!((added.name.as_str(), added.kind.as_str()), ("Wobble 2", "noot.lfo"));
     let as_an_lfo = [200.0, lfo::RANDOM as f32, 0.8, 0.0, 0.5, 0.25];
     assert_eq!(added.params, as_an_lfo, "cycle, shape, depth, phase, width and smooth");
@@ -1014,7 +1062,7 @@ fn a_group_saved_before_the_reverb_had_types_is_added_with_a_reverb_that_sounds_
 
     use_item(&mut studio, "Roomy", Target::Floor([600.0, 400.0]));
     assert_eq!(studio.app.status, "Added the group Roomy with its 2 modules");
-    let added = studio.app.doc().modules.last().unwrap().clone();
+    let added = last_put_in(studio.app.doc()).clone();
     // A hall of the usual size, with no low cut, no movement and no first reflections.
     assert_eq!(added.params, [3000.0, 0.4, 10.0, 1.0, 0.25, noot_modules::reverb::HALL as f32, 0.5, 20.0, 0.0, 0.0]);
 }
@@ -1040,7 +1088,7 @@ fn a_group_saved_before_two_modules_had_other_names_is_added_with_the_names_they
     std::fs::write(&file, saved.to_string()).unwrap();
 
     use_item(&mut studio, "Voices", Target::Floor([600.0, 400.0]));
-    let modules = &studio.app.doc().modules;
+    let modules: Vec<_> = studio.app.doc().modules.iter().filter(|m| m.kind != GROUP_OUT).collect();
     let added: Vec<_> = modules[modules.len() - 2..].iter().map(|m| (m.kind.as_str(), m.name.as_str())).collect();
     assert_eq!(added, [("noot.vocalnoot", "AutoNoot 2"), ("noot.vocal", "VocalNoot 2")]);
 }
@@ -1067,7 +1115,7 @@ fn a_group_saved_before_a_singer_took_breaths_is_added_with_a_vocalnoot_that_tak
     std::fs::write(&file, saved.to_string()).unwrap();
 
     use_item(&mut studio, "Choir", Target::Floor([600.0, 400.0]));
-    let added = studio.app.doc().modules.last().unwrap().clone();
+    let added = last_put_in(studio.app.doc()).clone();
     assert_eq!(added.params[vocal::BREATHS], 0.0, "its commas are silent, as they were");
     // A VocalNoot that is added new takes breaths.
     let new = studio.add("noot.vocal");
@@ -1098,7 +1146,7 @@ fn a_group_saved_before_the_drum_synth_had_ten_drums_is_added_with_a_kit_of_four
     std::fs::write(&file, saved.to_string()).unwrap();
 
     use_item(&mut studio, "Rhythm", Target::Floor([600.0, 400.0]));
-    let added = studio.app.doc().modules.last().unwrap().clone();
+    let added = last_put_in(studio.app.doc()).clone();
     assert_eq!(added.params[..13], was);
     // A note between two of its four drums plays the drum below it, as it did.
     assert_eq!(added.params[drums::KIT], drums::FOUR_DRUMS);

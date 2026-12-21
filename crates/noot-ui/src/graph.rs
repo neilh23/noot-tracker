@@ -59,7 +59,7 @@ fn rect_of(app: &App, module: &Module) -> Rect {
 /// The box that stands for everything in a group while it is shut. It is at the top left
 /// of the modules in it, so that it is where they are when the group opens.
 fn group_box(doc: &Document, group: &Group) -> Rect {
-    let corner = doc.members(group.id).map(|m| m.pos).reduce(|a, b| [a[0].min(b[0]), a[1].min(b[1])]);
+    let corner = doc.inside(group.id).map(|m| m.pos).reduce(|a, b| [a[0].min(b[0]), a[1].min(b[1])]);
     let [x, y] = corner.unwrap_or(group.pos);
     Rect::from_min_size(pos2(x, y), BOX)
 }
@@ -189,7 +189,9 @@ pub fn tools(ui: &Ui, app: &mut App, theme: &Theme, tools: Rect) {
         let note = format!("Timing lined up automatically ({ms:.1} ms)");
         text(ui.painter(), group.right_center() + vec2(14.0, 0.0), Align2::LEFT_CENTER, &note, BODY, theme.ink[1]);
     }
-    let mut note = format!("{} modules - {} links", app.doc().modules.len(), app.doc().links.len());
+    // The output of a group is part of its group, and is not counted.
+    let modules = app.doc().modules.iter().filter(|module| module.kind != noot_app::GROUP_OUT).count();
+    let mut note = format!("{modules} modules - {} links", app.doc().links.len());
     if !app.doc().groups.is_empty() {
         note += &format!(" - {} groups", app.doc().groups.len());
     }
@@ -276,7 +278,7 @@ fn add_list(ui: &Ui, app: &mut App, theme: &Theme, at: Pos2, new_module_at: Pos2
         for (place, (_, heading)) in MODULE_GROUPS.iter().enumerate().filter(|(_, (id, _))| groups.contains(id)) {
             let built_in = |kind: &&&noot_module_api::ModuleTable| !is_plugin(kind.descriptor.id.as_str());
             let mut kinds: Vec<_> =
-                app.kinds().iter().filter(built_in).filter(|kind| group_of(kind) == place).collect();
+                app.kinds_to_add().filter(built_in).filter(|kind| group_of(kind) == place).collect();
             kinds.sort_by_key(|kind| kind.descriptor.name.as_str().to_lowercase());
             if !kinds.is_empty() {
                 rows.push((None, heading.to_uppercase()));
@@ -798,8 +800,8 @@ fn module_box(
             pull.on_hover_text("Drag onto a knob: this then moves that setting");
         }
     }
-    // Every module but the sound card output can be played, and can pass on what it is played.
-    if module.kind != noot_app::OUT {
+    // Every module but an output can be played, and can pass on what it is played.
+    if module.kind != noot_app::OUT && module.kind != noot_app::GROUP_OUT {
         if doc.links.iter().any(|link| link.kind == LinkKind::Note && link.to == module.id) {
             painter.circle(note_input(app, module), 3.5, theme.m[0], Stroke::new(2.0, theme.note));
         }

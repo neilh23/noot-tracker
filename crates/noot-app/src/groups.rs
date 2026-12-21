@@ -14,7 +14,7 @@ use std::sync::Arc;
 /// What the name of a saved group ends in.
 pub const GROUP: &str = "nootgroup";
 /// Goes up when the way a group is written changes.
-const GROUP_FORMAT: u32 = 10;
+const GROUP_FORMAT: u32 = 11;
 
 /// A group as a file: its modules as they are set, the links between them, and the group
 /// with the groups inside it. The ids are those of the project it was saved from.
@@ -39,7 +39,9 @@ pub(crate) fn read_group(path: &Path) -> Result<SavedGroup, String> {
     // part that its modules could play. Up to format 7 it had no volume, pan, mute, solo or
     // bypass of its own, and its samples were left out: that is what is read when they are
     // not there. Up to format 8 two kinds of module had other names. Up to format 9 a VocalNoot
-    // took no breaths.
+    // took no breaths. Up to format 10 a group had no output of its own, and the links that left
+    // it were not saved: `load_group` gives one from before its output, and links to it what
+    // went nowhere inside the group.
     if saved["format"].as_u64() == Some(1) {
         noot_storage::the_random_modulator_became_a_shape(&mut saved);
     }
@@ -249,7 +251,7 @@ impl App {
             frozen: None,
             ..Module::clone(m)
         };
-        let modules: Vec<Module> = self.doc.members(id).map(bare).collect();
+        let modules: Vec<Module> = self.doc.inside(id).map(bare).collect();
         let inside = |module: Id| modules.iter().any(|m| m.id == module);
         let between = self.doc.links.iter().filter(|link| inside(link.from) && inside(link.to));
         let within = |inner: &&Group| inner.id == id || self.doc.groups_from(inner.parent).contains(&id);
@@ -365,9 +367,11 @@ impl App {
                 // A setting the file does not have is as the module starts it.
                 let mut params: Vec<f32> = d.params.as_slice().iter().map(|p| p.default).collect();
                 params.iter_mut().zip(&module.params).for_each(|(value, saved)| *value = *saved);
+                // The output of every group has the same name.
+                let is_out = module.kind == crate::GROUP_OUT;
                 let numbered = (2..).map(|n| format!("{} {n}", module.name));
-                let name =
-                    std::iter::once(module.name.clone()).chain(numbered).find(|name| !names.contains(name)).unwrap();
+                let mut free = std::iter::once(module.name.clone()).chain(numbered);
+                let name = free.find(|name| is_out || !names.contains(name)).unwrap();
                 let id = e.add_module(&module.kind, &name, params, d.sample_slots as usize, moved(module.pos));
                 names.push(name);
                 // All of it is as it was saved, but for where it is and what it belongs to.
@@ -414,11 +418,32 @@ impl App {
                 let into = module.records_into.and_then(|(into, slot)| Some((*new.get(&into)?, slot)));
                 e.change_module(now(&new, module.id)?, |m| m.records_into = into)?;
             }
+            // A group from before groups had outputs: what sent its sound nowhere inside the
+            // group sent it outside, so it goes to the output of its group now.
+            if saved.format < 11 {
+                let loose = |e: &Edit, id: Id| !e.doc().links.iter().any(|l| l.kind == LinkKind::Audio && l.from == id);
+                for (module, d) in &modules {
+                    let id = now(&new, module.id)?;
+                    let out = e.doc().closed_in(id).and_then(|group| e.doc().out_of(group));
+                    let sounds = d.outputs.as_slice().first().is_some_and(|port| port.channels == 2);
+                    if let Some(out) = out.filter(|_| sounds && loose(e, id)) {
+                        e.add_link(LinkKind::Audio, (id, 0), (out, 0))?;
+                    }
+                }
+                let outs: Vec<Id> = new.values().filter_map(|id| e.doc().out_of(*id)).collect();
+                for inner in outs {
+                    let out = e.doc().closed_in(inner).and_then(|group| e.doc().out_of(group));
+                    if let Some(out) = out.filter(|_| loose(e, inner)) {
+                        e.add_link(LinkKind::Audio, (inner, 0), (out, 0))?;
+                    }
+                }
+            }
             Ok(())
         });
         if added {
             self.view.selected = Selected::Group(outermost);
-            self.status = format!("Added the group {} with its {} modules", item.name, saved.modules.len());
+            let modules = saved.modules.iter().filter(|module| module.kind != crate::GROUP_OUT).count();
+            self.status = format!("Added the group {} with its {modules} modules", item.name);
             let samples: Vec<SampleRef> = saved.modules.iter().flat_map(Module::sounds).cloned().collect();
             if !samples.is_empty() {
                 self.load_samples_of_group(&item.path, samples);
@@ -633,6 +658,23 @@ impl App {
                 let taken = |name: &String| self.doc.groups.iter().any(|group| group.name == *name);
                 let name = (1..).map(|n| format!("Group {n}")).find(|name| !taken(name)).unwrap();
                 let (mut id, mut as_one, takes_notes) = (0, true, self.all_that_take_notes());
+                // Where the sound of each module goes that goes outside the new group. In the
+                // group all of it leaves by one output, so it all goes to the same places.
+                let doc = &self.doc;
+                let goes_in = |id: &Id| match doc.module(*id) {
+                    Some(_) => vec![*id],
+                    None => doc.inside(*id).map(|module| module.id).collect(),
+                };
+                let inside: Vec<Id> = picked.iter().flat_map(goes_in).collect();
+                let leaves = |from: &Id| {
+                    let sound = doc.links.iter().filter(|l| l.kind == LinkKind::Audio && l.from == *from);
+                    let mut to: Vec<(Id, usize)> =
+                        sound.filter(|l| !inside.contains(&l.to)).map(|l| (l.to, l.to_port)).collect();
+                    to.sort();
+                    to
+                };
+                let ways: Vec<Vec<(Id, usize)>> = inside.iter().map(leaves).filter(|to| !to.is_empty()).collect();
+                let mixed = ways.windows(2).any(|two| two[0] != two[1]);
                 if self.edit(&format!("Make {name}"), |e| {
                     id = e.add_group(&name, &picked)?;
                     as_one = Self::play_as_one(e, id, &takes_notes, false)?;
@@ -640,6 +682,13 @@ impl App {
                 }) {
                     (self.view.selected, self.view.also) = (Selected::Group(id), Vec::new());
                     let modules = self.doc.members(id).count();
+                    if mixed {
+                        self.status = format!(
+                            "{name} holds {modules} modules. They went to different places: \
+                             now all of them go to all of those, through the output of the group"
+                        );
+                        return Ok(());
+                    }
                     self.status = match (as_one, self.doc.players(id).count()) {
                         (false, _) => format!(
                             "{name} holds {modules} modules. More than one has patterns, so each still plays its own. \
@@ -698,7 +747,7 @@ impl App {
             }
             MoveGroup { id, by, done } => {
                 // Everything inside moves with it, so that it opens where its box was put.
-                let modules: Vec<Id> = self.doc.members(id).map(|module| module.id).collect();
+                let modules: Vec<Id> = self.doc.inside(id).map(|module| module.id).collect();
                 let inside = |doc: &noot_doc::Document, group: &noot_doc::Group| {
                     group.id == id || doc.groups_from(group.parent).contains(&id)
                 };

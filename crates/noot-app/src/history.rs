@@ -243,7 +243,10 @@ impl App {
                 let (name, json) = (snapshot.name.clone(), snapshot.json.clone());
                 let Ok(document) = serde_json::from_str::<Document>(&json) else { return };
                 let label = format!("Go back to the snapshot {name}");
-                self.edit(&label, |e| e.apply(Op::SetDocument(Box::new(document))));
+                self.edit(&label, |e| {
+                    e.apply(Op::SetDocument(Box::new(document)))?;
+                    e.close_groups()
+                });
             }
             DeleteSnapshot { id, sure: false } => {
                 let Some(snapshot) = self.snapshot(id) else { return };

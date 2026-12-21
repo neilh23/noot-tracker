@@ -3,8 +3,8 @@
 mod common;
 
 use common::*;
-use noot_app::{Action, Cursor, Flag, Selected, Tab};
-use noot_doc::{Id, ParamRef, Plays};
+use noot_app::{Action, Cursor, Flag, GROUP_OUT, Selected, Tab};
+use noot_doc::{Id, LinkKind, ParamRef, Plays};
 
 /// Two sines wired to the output.
 fn two_sines() -> (Studio, Id, Id) {
@@ -68,22 +68,27 @@ fn a_module_that_is_picked_a_second_time_is_let_go_of() {
 
 #[test]
 fn a_group_is_one_box_unless_it_or_something_in_it_is_selected() {
-    // The two sines and a filter in the group, and a delay outside it.
+    // The two sines and a filter in the group, and a delay outside it that its output goes to.
     let (mut studio, first, second, group) = grouped();
     let (filter, delay) = (studio.add("noot.filter"), studio.add_wired("noot.delay"));
     studio.run(Action::PutInGroup { id: filter, group: Some(group) });
+    let out = studio.out_of(group);
     studio.run(Action::AddLink { from: first, to: filter });
-    studio.run(Action::AddLink { from: filter, to: delay });
+    studio.run(Action::AddLink { from: filter, to: out });
+    studio.run(Action::AddLink { from: out, to: delay });
     let link = |studio: &Studio, from: Id, to: Id| {
         Selected::Link(studio.app.doc().links.iter().find(|l| (l.from, l.to) == (from, to)).unwrap().id)
     };
-    let (inside_it, out_of_it) = (link(&studio, first, filter), link(&studio, filter, delay));
+    let (inside_it, out_of_it) = (link(&studio, first, filter), link(&studio, out, delay));
+    let to_its_output = link(&studio, filter, out);
 
     // Open, each module in it is on the floor. Shut, the box of the group stands for them.
     let cases = [
         (Selected::Group(group), true, "the group is selected"),
         (Selected::Module(second), true, "a module in it is selected"),
         (inside_it, true, "a link between two modules in it is selected"),
+        (to_its_output, true, "a link to its output is selected"),
+        (Selected::Module(out), true, "its output is selected"),
         (Selected::Module(delay), false, "a module outside it is selected"),
         (out_of_it, false, "a link that goes out of it is selected"),
         (Selected::Nothing, false, "nothing is selected"),
@@ -922,9 +927,21 @@ fn the_meter_of_a_group_shows_how_loud_it_is_where_its_sound_leaves_it() {
     studio.sound(BEAT);
     studio.app.tick();
     let (one, whole) = (studio.app.meter(first).sides, studio.app.meter(group).sides);
-    // Two sounds that are alike are taken as two that are not: 3 dB more, not 6.
-    assert!(one[1] > 0.1 && (whole[1] - one[1] * 2f32.sqrt()).abs() < 0.005, "{one:?} {whole:?}");
+    // It is what the output of the group puts out. The two sines are alike, so they add up to
+    // twice one of them.
+    assert!(one[1] > 0.1 && (whole[1] - one[1] * 2.0).abs() < 0.005, "{one:?} {whole:?}");
     assert_eq!(whole[0], 0.0, "the pan of the group is in it");
+
+    // The level of the group is in it too: 6 dB down is half as loud.
+    studio.run(Action::SetModuleVolume { id: group, volume: -6.0, done: true });
+    studio.sound(BEAT);
+    studio.app.tick();
+    let (one, lower) = (studio.app.meter(first).sides, studio.app.meter(group).sides);
+    assert!((lower[1] - one[1] * 2.0 * 0.501).abs() < 0.005, "{one:?} {lower:?}");
+    studio.run(Action::Toggle(group, Flag::Mute));
+    studio.sound(BEAT);
+    studio.app.tick();
+    assert_eq!(studio.app.meter(group).sides, [0.0, 0.0], "and a group that is muted shows nothing");
 }
 
 // ---- Parts put together, and a track that one module plays
@@ -969,4 +986,109 @@ fn parts_that_cannot_be_put_together_stay_as_they_are_and_the_status_says_why() 
     let why = format!("{} and {} do not have the same swing", names[0], names[1]);
     assert_eq!(studio.app.status, format!("The patterns in Group 1 cannot be put together: {why}"));
     assert_eq!(studio.app.doc().patterns.len(), 2);
+}
+
+// ---- The output of a group
+
+/// The sound links of the project, each as the names of the two modules it joins. The output
+/// of a group is named after its group: "out of Group 1".
+fn wires(studio: &Studio) -> Vec<String> {
+    let doc = studio.app.doc();
+    let name = |id: Id| match doc.group_with_out(id) {
+        Some(group) => format!("out of {}", doc.group(group).unwrap().name),
+        None => doc.module(id).unwrap().name.clone(),
+    };
+    let sound = doc.links.iter().filter(|link| link.kind == LinkKind::Audio);
+    let mut wires: Vec<String> = sound.map(|link| format!("{} > {}", name(link.from), name(link.to))).collect();
+    wires.sort();
+    wires
+}
+
+#[test]
+fn modules_that_are_put_into_a_group_sound_as_before_and_their_sound_leaves_by_its_output() {
+    let (mut studio, first, second) = two_quiet_sines();
+    a_pattern_of_one_note(&mut studio, first, 9);
+    a_pattern_of_one_note(&mut studio, second, 21);
+    assert_eq!(wires(&studio), ["Sine 2 > Main out", "Sine > Main out"]);
+    let before = the_two_notes(&mut studio);
+    assert!(near(before.0, 0.125) && near(before.1, 0.125), "{before:?}");
+
+    let group = group_of(&mut studio, &[first, second]);
+    assert_eq!(wires(&studio), ["Sine 2 > out of Group 1", "Sine > out of Group 1", "out of Group 1 > Main out"]);
+    let after = the_two_notes(&mut studio);
+    assert!(near(after.0, before.0) && near(after.1, before.1), "{after:?}");
+
+    // Taken apart, they are linked as they were.
+    studio.run(Action::Select(Selected::Group(group)));
+    studio.run(Action::Ungroup);
+    assert_eq!(wires(&studio), ["Sine 2 > Main out", "Sine > Main out"]);
+    assert!(studio.app.doc().modules.iter().all(|module| module.kind != GROUP_OUT));
+}
+
+#[test]
+fn a_link_from_a_module_in_a_group_to_the_outside_is_refused_and_the_status_line_says_what_to_do() {
+    let (mut studio, first, _, group) = grouped();
+    let delay = studio.add_wired("noot.delay");
+    let links = studio.app.doc().links.len();
+    studio.run(Action::AddLink { from: first, to: delay });
+    assert_eq!(studio.app.status, "Sine is in Group 1: link it to the output of the group, and the output to Delay");
+    assert_eq!(studio.app.doc().links.len(), links);
+
+    // The output of the group is what goes to the outside.
+    let out = studio.out_of(group);
+    studio.run(Action::AddLink { from: out, to: delay });
+    assert!(wires(&studio).contains(&"out of Group 1 > Delay".to_string()));
+    // What comes into the group is free.
+    let (filter, other) = (studio.add("noot.filter"), studio.add("noot.sine"));
+    studio.run(Action::PutInGroup { id: filter, group: Some(group) });
+    studio.run(Action::AddLink { from: other, to: filter });
+    assert!(wires(&studio).contains(&"Sine 3 > Filter".to_string()), "{:?}", wires(&studio));
+}
+
+#[test]
+fn modules_that_went_to_different_places_all_go_to_all_of_them_in_a_group_and_that_is_said() {
+    let (mut studio, first, second) = two_sines();
+    let delay = studio.add_wired("noot.delay");
+    let to_the_card = studio.app.doc().links.iter().find(|link| link.from == second).unwrap().id;
+    studio.run(Action::Select(Selected::Link(to_the_card)));
+    studio.run(Action::DeleteSelected);
+    studio.run(Action::AddLink { from: second, to: delay });
+    group_of(&mut studio, &[first, second]);
+    assert_eq!(
+        studio.app.status,
+        "Group 1 holds 2 modules. They went to different places: now all of them go to all of those, \
+         through the output of the group"
+    );
+    assert!(wires(&studio).contains(&"out of Group 1 > Delay".to_string()));
+    assert!(wires(&studio).contains(&"out of Group 1 > Main out".to_string()));
+}
+
+#[test]
+fn the_output_of_a_group_is_not_deleted_by_itself_and_is_not_added_by_hand() {
+    let (mut studio, _, _, group) = grouped();
+    let out = studio.out_of(group);
+    studio.run(Action::Select(Selected::Module(out)));
+    studio.run(Action::DeleteSelected);
+    assert_eq!(studio.app.status, "The output of a group goes when the group does: delete the group, or take it apart");
+    assert!(studio.app.doc().module(out).is_some());
+
+    let modules = studio.app.doc().modules.len();
+    studio.run(Action::AddModule { kind: GROUP_OUT.into(), pos: [0.0, 0.0] });
+    assert_eq!(studio.app.status, "A group gets its output when it is made: select modules and group them");
+    assert_eq!(studio.app.doc().modules.len(), modules);
+    assert!(studio.app.kinds_to_add().all(|kind| kind.descriptor.id.as_str() != GROUP_OUT));
+
+    // Deleting the group deletes its output with it.
+    studio.run(Action::Select(Selected::Group(group)));
+    studio.run(Action::DeleteSelected);
+    assert!(studio.app.doc().module(out).is_none() && studio.app.doc().groups.is_empty());
+}
+
+#[test]
+fn the_output_of_a_group_has_no_strip_in_the_mixer() {
+    let (studio, first, second, group) = grouped();
+    let out = studio.out_of(group);
+    let strips = studio.app.strips();
+    assert!(!strips.contains(&out));
+    assert!(strips.contains(&first) && strips.contains(&second) && strips.contains(&group));
 }

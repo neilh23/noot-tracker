@@ -1274,6 +1274,27 @@ fn a_project_saved_in_format_39_opens_with_the_fader_of_its_group_and_the_player
 }
 
 #[test]
+fn a_project_from_before_groups_had_outputs_gets_them_when_it_is_opened_in_a_step_that_can_be_undone() {
+    let mut studio = opened_from_the_corpus(43);
+    let doc = studio.app.doc().clone();
+    assert!(doc.groups.len() > 1);
+    assert!(doc.groups.iter().all(|group| doc.out_of(group.id).is_some()));
+    // No sound leaves a group but from its output.
+    let leaves_alone = |doc: &noot_doc::Document| {
+        let sound = doc.links.iter().filter(|link| link.kind == LinkKind::Audio);
+        sound.filter(|link| doc.link_refused(LinkKind::Audio, link.from, link.to).is_some()).count()
+    };
+    assert_eq!(leaves_alone(&doc), 0);
+
+    // Undone, the project is as it is in the file.
+    assert_eq!(studio.app.undo_label(), Some("Give each group its output"));
+    studio.run(Action::Undo);
+    let as_in_the_file = studio.app.doc();
+    assert!(as_in_the_file.modules.iter().all(|module| module.kind != noot_app::GROUP_OUT));
+    assert!(leaves_alone(as_in_the_file) > 0);
+}
+
+#[test]
 fn a_project_saved_in_format_42_opens_with_the_breaths_of_its_vocalnoot_and_one_from_before_takes_none() {
     let singer = |format: u32| {
         let studio = opened_from_the_corpus(format);

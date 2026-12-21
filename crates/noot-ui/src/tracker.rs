@@ -2,7 +2,7 @@
 
 use crate::theme::{self, BODY, CAPS, CELL, MONO, SMALL, STRONG, Theme, menu_heading, menu_row, mix, text};
 use egui::{Align2, Color32, Id, Popup, Pos2, Rect, Sense, Stroke, Ui, UiBuilder, pos2, vec2};
-use noot_app::{Action, App, Cursor, OUT, note_name, play_row};
+use noot_app::{Action, App, Cursor, GROUP_OUT, OUT, note_name, play_row};
 use noot_doc::{Cell, FollowMode, Note, Pattern};
 use noot_music::Key;
 
@@ -368,7 +368,7 @@ fn pattern_list(ui: &mut Ui, app: &mut App, theme: &Theme, list: Rect) {
         (group.id, format!("{} - GROUP", group.name.to_uppercase()), group.pattern, Some(add))
     });
     // A module that plays the part of another has no patterns that play, and is left out.
-    let of_modules = doc.modules.iter().filter(|m| m.kind != OUT && !app.led(m.id));
+    let of_modules = doc.modules.iter().filter(|m| m.kind != OUT && m.kind != GROUP_OUT && !app.led(m.id));
     let of_modules = of_modules.map(|m| (m.id, m.name.to_uppercase(), m.pattern, Some(Action::AddPattern(m.id))));
     // The patterns of a view are made by recording.
     let of_views = doc.desks.iter().filter(has_moves).map(|view| (view.id, view.name.to_uppercase(), None, None));

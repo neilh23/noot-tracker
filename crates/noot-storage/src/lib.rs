@@ -12,7 +12,7 @@ use std::fmt;
 use std::path::{Component, Path, PathBuf};
 
 /// The save format this version writes. It goes up only when older versions could not read the result.
-pub const FORMAT: u32 = 43;
+pub const FORMAT: u32 = 44;
 /// The oldest NootTracker that reads `FORMAT`.
 const NEEDS: &str = "0.1.0";
 const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -62,6 +62,7 @@ const UPGRADES: [fn(&mut Value); FORMAT as usize] = [
     a_plugin_keeps_a_state,
     a_singer_takes_breaths,
     a_row_has_more_than_one_effect,
+    a_group_has_an_output,
 ];
 
 fn tempo_was_called_bpm(document: &mut Value) {
@@ -350,6 +351,12 @@ pub fn a_singer_takes_breaths(document: &mut Value) {
 /// pattern has, and the sample slot that a module records into. An older project has one
 /// effect in a row and no module that records into a slot, and is as it was.
 fn a_row_has_more_than_one_effect(_: &mut Value) {}
+
+/// In format 44 every group has an output of its own (a module of the kind `noot.group-out`),
+/// and no sound link leaves a group but from that. Nothing is done to an older project here:
+/// the program puts it right when it opens it, in a step that can be undone, because that
+/// takes the rules of the links.
+fn a_group_has_an_output(_: &mut Value) {}
 
 /// Format 36 is the first in which a group can have patterns, and in which a module says
 /// whose patterns it plays (`plays`). Before, a group could say that the patterns of its first

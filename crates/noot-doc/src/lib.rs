@@ -15,6 +15,10 @@ pub use launcher::{FollowOn, FollowTo, Launcher, Scene, Slot, Timing};
 
 pub type Id = u64;
 
+/// The kind of the module that is the output of a group. Every group has one, and it is the
+/// only thing in the group that is linked to what is outside.
+pub const GROUP_OUT: &str = "noot.group-out";
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Document {
     pub name: String,
@@ -1525,6 +1529,59 @@ impl Document {
         self.groups.iter().find(|group| group.id == id)
     }
 
+    /// The output of a group: the one module in it that is linked to what is outside.
+    pub fn out_of(&self, group: Id) -> Option<Id> {
+        self.modules.iter().find(|m| m.kind == GROUP_OUT && m.group == Some(group)).map(|m| m.id)
+    }
+
+    /// True if a group holds a module besides its output, or another group.
+    pub fn holds_more_than_its_out(&self, group: Id) -> bool {
+        self.modules.iter().any(|m| m.group == Some(group) && m.kind != GROUP_OUT)
+            || self.groups.iter().any(|inner| inner.parent == Some(group))
+    }
+
+    /// The group that a module is the output of.
+    pub fn group_with_out(&self, id: Id) -> Option<Id> {
+        self.module(id).filter(|module| module.kind == GROUP_OUT).and_then(|module| module.group)
+    }
+
+    /// The group that a module feeds nothing outside of: the one it is in. The output of a
+    /// group stands for its group, so for it this is the group around that one.
+    pub fn closed_in(&self, id: Id) -> Option<Id> {
+        match self.group_with_out(id) {
+            Some(group) => self.group(group).and_then(|group| group.parent),
+            None => self.module(id).and_then(|module| module.group),
+        }
+    }
+
+    /// Why one module may not be linked to another, if it may not: what is in a group feeds
+    /// only what is in the group with it, and the output of the group. What comes into a
+    /// group is free, but for its output: that takes only what is in the group.
+    pub fn link_refused(&self, kind: LinkKind, from: Id, to: Id) -> Option<String> {
+        let group = |id: Id| self.group(id).map_or(String::new(), |group| group.name.clone());
+        let name = |id: Id| match self.group_with_out(id) {
+            Some(of) => format!("The output of {}", group(of)),
+            None => self.module(id).map_or(String::new(), |module| module.name.clone()),
+        };
+        if let Some(of) = self.group_with_out(to) {
+            let fits = kind == LinkKind::Audio && from != to && self.closed_in(from) == Some(of);
+            return (!fits).then(|| format!("Only the sound of what is in {} goes to its output", group(of)));
+        }
+        if let Some(of) = self.group_with_out(from).filter(|of| self.groups_of(to).contains(of)) {
+            return Some(format!("The output of {} goes to what is outside the group", group(of)));
+        }
+        let inside = self.closed_in(from).filter(|inside| !self.groups_of(to).contains(inside))?;
+        Some(match kind {
+            LinkKind::Audio => format!(
+                "{} is in {}: link it to the output of the group, and the output to {}",
+                name(from),
+                group(inside),
+                name(to)
+            ),
+            _ => format!("{} is in {}: it plays and moves only what is in the group", name(from), group(inside)),
+        })
+    }
+
     /// The groups a group is inside, from the innermost out, after the group itself.
     pub fn groups_from(&self, group: Option<Id>) -> Vec<Id> {
         let (mut around, mut next) = (Vec::new(), group);
@@ -1555,8 +1612,14 @@ impl Document {
         self.modules.iter().filter(move |m| m.solo || with_group(m)).map(|m| m.id)
     }
 
-    /// The modules inside a group, and inside the groups inside it.
+    /// The modules inside a group, and inside the groups inside it. The outputs of the groups
+    /// are not counted: they are part of the groups, not something that was put into them.
     pub fn members(&self, group: Id) -> impl Iterator<Item = &Arc<Module>> {
+        self.inside(group).filter(|module| module.kind != GROUP_OUT)
+    }
+
+    /// As `members`, with the outputs of the groups.
+    pub fn inside(&self, group: Id) -> impl Iterator<Item = &Arc<Module>> {
         self.modules.iter().filter(move |module| self.groups_from(module.group).contains(&group))
     }
 
