@@ -3569,7 +3569,12 @@ pub fn show_value(param: &Param, value: f32) -> String {
         "dB" if value <= noot_doc::SILENT => "-inf dB".into(),
         "dB" => format!("{value:+.1} dB"),
         "Hz" if value >= 1000.0 => format!("{:.2} kHz", value / 1000.0),
+        // A slow rate is told to the thousandth of a Hz.
+        "Hz" if value < 1.0 => format!("{value:.3} Hz"),
+        "Hz" if param.min < 1.0 && value < 100.0 => format!("{value:.2} Hz"),
         "Hz" => format!("{value:.0} Hz"),
+        "beats" if value >= 10.0 => format!("{value:.0} beats"),
+        "beats" if value > 0.0 && value < 1.0 => format!("{value:.2} beats"),
         "ms" if value >= 1000.0 => format!("{:.2} s", value / 1000.0),
         "ms" if value < 10.0 => format!("{value:.1} ms"),
         "ms" => format!("{value:.0} ms"),

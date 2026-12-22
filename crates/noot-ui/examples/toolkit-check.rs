@@ -189,6 +189,34 @@ fn with_a_sample_recorder() -> Document {
     edit.finish("").0
 }
 
+/// The small project with a drone that holds two notes, two octaves apart. Its sound wanders
+/// on its map, and comes in fast, so that a picture shows its tones.
+fn with_a_drone() -> Document {
+    use noot_modules::drone;
+    let mut edit = Edit::new(&small());
+    let out = small().modules[0].id;
+    let undertow = add(&mut edit, "noot.drone", "Undertow", [520.0, 420.0]);
+    edit.add_link(LinkKind::Audio, (undertow, 0), (out, 0)).unwrap();
+    let pattern = edit.add_pattern(undertow, "Deep", 64, 4, 2).unwrap();
+    for (track, step) in [36, 60].into_iter().enumerate() {
+        edit.set_cells(pattern, track, vec![(0, Cell { note: Note::On(step), ..Cell::default() })]).unwrap();
+    }
+    let sets = [
+        (drone::TENSION, 0.3),
+        (drone::LIGHT, 0.55),
+        (drone::UNREST, 0.5),
+        (drone::REACH, 0.2),
+        (drone::CYCLE, 8.0),
+        (drone::FADE_IN, 0.5),
+    ];
+    edit.change_module(undertow, |m| {
+        m.pattern = Some(pattern);
+        sets.iter().for_each(|(param, value)| m.params[*param] = *value);
+    })
+    .unwrap();
+    edit.finish("").0
+}
+
 /// The render dialog with stems asked for.
 fn stems() -> Action {
     Action::SetRender(Box::new(noot_app::RenderOptions { stems: true, ..Default::default() }))
@@ -1047,6 +1075,17 @@ fn cases() -> Vec<(&'static str, Document, Tab, Vec<Action>)> {
             Tab::Modules,
             vec![Action::Select(Selected::Module(with_a_sample_recorder().modules.last().unwrap().id))],
         ),
+        // The Drone of S6.51: its map, its tones as they sound and its ruler of rates.
+        (
+            "full-view-drone",
+            with_a_drone(),
+            Tab::Modules,
+            vec![
+                Action::Select(Selected::Module(with_a_drone().modules.last().unwrap().id)),
+                Action::SetSongMode(false),
+                Action::Play,
+            ],
+        ),
         // VocalNoot of S4.23: its slots and their reading, its mouth pad and its overtones.
         (
             "full-view-vocal",
@@ -1554,8 +1593,10 @@ fn shots(folder: &std::path::Path, only: Option<&str>, size: [u32; 2]) {
                 app.tick();
                 offscreen.frame(|ui| screen.draw(ui, &mut app));
             }
-            // Enough frames for a dialog to have faded in.
-            for _ in 0..if pointing { 90 } else { 30 } {
+            // Enough frames for a dialog to have faded in, and for a drone to have moved on
+            // its map.
+            let frames = if name == "full-view-drone" { 600 } else { 30 };
+            for _ in 0..if pointing { 90 } else { frames } {
                 // The engine is run on, so that what it reports is of the project shown.
                 audio.render(1024);
                 app.tick();

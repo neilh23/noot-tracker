@@ -10,6 +10,7 @@ use noot_modules::{Brass, Timpani, Woodwind, timpani, wind};
 use noot_modules::{Chord, Curve, Envelope, Maths, MidiCc, NoteValue, Steps};
 use noot_modules::{Chorus, Crusher, Flanger, Gate, Phaser, Width, chorus, crusher, flanger, gate, phaser, width};
 use noot_modules::{Compressor, Delay, Distortion, Drums, Eq, Filter, Lfo, Limiter, Out, Reverb, Sampler, Synth};
+use noot_modules::{Drone, drone};
 use noot_modules::{Follower, LevelGate, follower, level_gate};
 use noot_modules::{Fuzz, Overdrive, Pitch, Ring, fuzz, overdrive, pitch, ring};
 use noot_modules::{Glitch, Repeat, TapeStop, glitch, repeat, tape_stop};
@@ -69,6 +70,12 @@ struct Play<'a> {
     sent: std::cell::RefCell<Vec<(usize, Event)>>,
     /// The line of words in each text slot.
     words: Vec<String>,
+    /// The tempo of the song, in beats a minute.
+    tempo: f64,
+    /// What the parts of the module read after each chunk of `CHUNK` frames.
+    read: std::cell::RefCell<Vec<Vec<f32>>>,
+    /// The song is playing, and not stopped.
+    playing: bool,
 }
 
 impl Play<'_> {
@@ -88,6 +95,9 @@ impl Play<'_> {
             turns: Vec::new(),
             sent: Default::default(),
             words: Vec::new(),
+            tempo: 120.0,
+            read: Default::default(),
+            playing: false,
         }
     }
 
@@ -118,6 +128,7 @@ impl Play<'_> {
     /// given, goes to both channels of the first input, unless there is a `right`.
     fn run(&self, table: &'static ModuleTable, frames: usize) -> (Vec<f32>, Vec<f32>) {
         let mut module = Instance::new(table, RATE, CHUNK).unwrap();
+        self.read.borrow_mut().clear();
         let slots = table.descriptor.sample_slots as usize;
         let mut samples = self.samples.clone();
         samples.resize(slots, RawSample::EMPTY);
@@ -142,6 +153,7 @@ impl Play<'_> {
         let text: Vec<RawSung> = lines.iter().map(line).collect();
         let (mut left, mut right) = (Vec::new(), Vec::new());
         let mut params = self.params.clone();
+        let song = Song { tempo: self.tempo, playing: self.playing as u32, ..Song::STOPPED };
         for start in (0..frames).step_by(CHUNK) {
             let n = CHUNK.min(frames - start);
             for (_, param, value) in self.turns.iter().filter(|(frame, ..)| (start..start + n).contains(frame)) {
@@ -191,7 +203,7 @@ impl Play<'_> {
                 sound_in: std::ptr::null(),
                 late: 0,
                 asked: std::ptr::null_mut(),
-                song: std::ptr::null(),
+                song: &song,
                 voice: std::ptr::null(),
                 scale: std::ptr::null(),
                 pieces: std::ptr::null(),
@@ -200,6 +212,7 @@ impl Play<'_> {
             let mut all = self.sent.borrow_mut();
             all.extend(room[..sent.count as usize].iter().map(|e| (start + e.offset as usize, *e)));
             self.meter.set(self.meter.get().max(meters[0]));
+            self.read.borrow_mut().push(meters);
             left.extend_from_slice(&output[..n]);
             right.extend_from_slice(&output[n..]);
         }
@@ -6825,6 +6838,21 @@ fn every_part_shows_settings_that_its_module_has() {
                     assert_eq!(switch.labels.as_slice().len(), 2, "{name}: off and on");
                     assert!(!table.descriptor.inputs.as_slice().is_empty(), "{name}: an input to record from");
                 }
+                part::MAP => {
+                    assert_eq!(params.len(), 7, "{name}: see Part::map");
+                    let path = &table.descriptor.params.as_slice()[params[5] as usize];
+                    assert_eq!(path.labels.as_slice().len(), 4, "{name}: still, circle, wander and between");
+                    let on_the_map =
+                        params[..4].iter().map(|param| &table.descriptor.params.as_slice()[*param as usize]);
+                    assert!(on_the_map.clone().all(|param| (param.min, param.max) == (0.0, 1.0)), "{name}");
+                }
+                part::RATES => {
+                    assert!(params.len() >= 2, "{name}: the two rates that are spread, then any others");
+                    let units =
+                        params.iter().map(|param| table.descriptor.params.as_slice()[*param as usize].unit.as_str());
+                    assert!(units.clone().all(|unit| unit == "Hz" || unit == "beats"), "{name}");
+                    assert!(units.take(2).all(|unit| unit == "Hz"), "{name}: the module writes its rates in Hz");
+                }
                 _ => assert!(params.is_empty(), "{name}"),
             }
             assert!(params.iter().all(|param| *param < settings || *param == part::NONE), "{name}");
@@ -7519,5 +7547,551 @@ fn every_preset_of_the_timpani_plays_a_note() {
     for preset in table::<Timpani>().presets.as_slice() {
         let sound = kettle_for(preset_of(table::<Timpani>(), preset.name.as_str()).at(0, on(LOW_D)), 24_000);
         assert!(loudness(&sound) > 0.02, "{}", preset.name.as_str());
+    }
+}
+
+// ---- Drone
+
+/// A drone where nothing moves by itself, with pure tones that are all there in a moment.
+/// Each test turns on the one thing that it measures. The two sines of each tone are 1 Hz
+/// apart, so each tone swells once a second. The tests play the low A, which is 110 Hz.
+fn plain_drone() -> Play<'static> {
+    Play::new(table::<Drone>())
+        .set(drone::TENSION, 0.0)
+        .set(drone::LIGHT, 0.4)
+        .set(drone::UNREST, 0.0)
+        .set(drone::GRIT, 0.0)
+        .set(drone::PATH, map::STILL)
+        .set(drone::BEAT, 1.0)
+        .set(drone::FADE_IN, 0.25)
+        .set(drone::WIDTH, 0.0)
+        .set(drone::VOLUME, 0.0)
+}
+
+fn seconds(count: f32) -> usize {
+    (count * RATE as f32) as usize
+}
+
+/// What a drone gives at the left over a time in seconds.
+fn drone_for(play: &Play, time: f32) -> Vec<f32> {
+    play.run(table::<Drone>(), seconds(time)).0
+}
+
+/// What the parts of a drone read at a time in seconds.
+fn read_at(play: &Play, time: f32) -> Vec<f32> {
+    play.read.borrow()[seconds(time) / CHUNK].clone()
+}
+
+/// Where the sound was on the map at a time: how far across, which is its tension, and how
+/// far up, which is its light.
+fn on_the_map(play: &Play, time: f32) -> [f32; 2] {
+    [read_at(play, time)[0], read_at(play, time)[1]]
+}
+
+/// The pitch, in Hz, and the level of each of the eight tones of the note in a voice.
+fn tones_of(play: &Play, voice: usize, time: f32) -> Vec<[f32; 2]> {
+    let from = map::READINGS + voice * tones::FOR_A_NOTE;
+    read_at(play, time)[from..from + 2 * drone::TONES].as_chunks::<2>().0.to_vec()
+}
+
+/// How loud a tone of a drone is: its two sines are `gap` Hz apart, round `hz`.
+fn pair_at(sound: &[f32], hz: f32, gap: f32) -> f32 {
+    level_at(sound, hz - gap / 2.0) + level_at(sound, hz + gap / 2.0)
+}
+
+#[test]
+fn a_drone_is_silent_until_a_note_and_then_sounds_pure_tones_at_octaves_of_the_note() {
+    let sound = drone_for(&plain_drone().at(seconds(0.5), on(LOW_A)), 3.5);
+    assert_eq!(peak(&sound[..seconds(0.5)]), 0.0);
+    let steady = &sound[seconds(1.5)..];
+    for times in [0.5, 1.0, 2.0, 4.0, 8.0] {
+        assert!(pair_at(steady, 110.0 * times, 1.0) > 0.003, "{times}: {}", pair_at(steady, 110.0 * times, 1.0));
+    }
+    // Pure tones have no overtones, and nothing is between them.
+    for times in [1.5, 3.0, 5.0, 6.0] {
+        assert!(pair_at(steady, 110.0 * times, 1.0) < 0.001 * pair_at(steady, 110.0, 1.0), "{times}");
+    }
+}
+
+#[test]
+fn each_tone_of_a_drone_is_two_sines_that_swell_together_as_often_as_they_are_hz_apart() {
+    // A note of 160 Hz, so that a twentieth of a second holds whole turns of every tone.
+    // The highest tone of the note is alone at its pitch, 1280 Hz. Its level is taken in
+    // each twentieth of a second. This gives how many twentieths there are from one time
+    // it falls through half of its top level to the next.
+    let apart = |beat: f32| -> Vec<usize> {
+        let sound = drone_for(&plain_drone().set(drone::BEAT, beat).at(0, note_of(160.0, 1.0)), 9.0);
+        let levels: Vec<f32> = sound[seconds(1.0)..].chunks(2400).map(|piece| level_at(piece, 1280.0)).collect();
+        let half = levels.iter().copied().fold(0.0, f32::max) / 2.0;
+        let falls: Vec<usize> = (1..levels.len()).filter(|&at| levels[at - 1] >= half && levels[at] < half).collect();
+        falls.windows(2).map(|pair| pair[1] - pair[0]).collect()
+    };
+    // Half a Hz apart: it swells once in two seconds.
+    let slow = apart(0.5);
+    assert!(slow.len() >= 3 && slow.iter().all(|twentieths| (39..=41).contains(twentieths)), "{slow:?}");
+    // 2 Hz apart: twice a second.
+    let fast = apart(2.0);
+    assert!(fast.len() >= 14 && fast.iter().all(|twentieths| *twentieths == 10), "{fast:?}");
+}
+
+#[test]
+fn with_no_unrest_and_the_traveller_still_a_drone_is_the_same_half_a_minute_on() {
+    let play = plain_drone().at(0, on(LOW_A));
+    let sound = drone_for(&play, 32.0);
+    // The tones swell once a second, so each second holds one swell of each.
+    let (early, late) = (&sound[seconds(1.0)..seconds(2.0)], &sound[seconds(31.0)..]);
+    assert!((loudness(late) / loudness(early) - 1.0).abs() < 0.001, "{} {}", loudness(late), loudness(early));
+    let moved = early.iter().zip(late).map(|(a, b)| (a - b).abs()).fold(0.0, f32::max);
+    assert!(moved < 0.001 * peak(early), "the same wave: {moved}");
+    for (then, now) in tones_of(&play, 0, 1.0).iter().zip(tones_of(&play, 0, 31.0)) {
+        assert!((now[0] / then[0] - 1.0).abs() < 1e-5 && (now[1] / then[1] - 1.0).abs() < 1e-4, "{then:?} {now:?}");
+    }
+}
+
+#[test]
+fn unrest_makes_the_pitch_of_each_tone_drift_and_its_level_swell_and_more_of_it_makes_more() {
+    // How far the highest tone gets from its pitch in ten seconds, in cents, and its lowest
+    // level against its highest. The drift is fast here: two new aims a second.
+    let moves = |unrest: f32| -> (f32, f32) {
+        let play = plain_drone().set(drone::UNREST, unrest).set(drone::MOTION, 2.0).at(0, on(LOW_A));
+        drone_for(&play, 10.0);
+        let tone: Vec<[f32; 2]> = (10..100).map(|tenth| tones_of(&play, 0, tenth as f32 / 10.0)[7]).collect();
+        let cents = tone.iter().map(|tone| (1200.0 * (tone[0] / 880.0).log2()).abs()).fold(0.0, f32::max);
+        let levels = tone.iter().map(|tone| tone[1]);
+        (cents, levels.clone().fold(f32::INFINITY, f32::min) / levels.fold(0.0, f32::max))
+    };
+    let (none, some, most) = (moves(0.0), moves(0.5), moves(1.0));
+    assert!(none.0 < 0.01 && none.1 > 0.999, "{none:?}");
+    // The most is half a semitone to each side, and a slow line can go a quarter over its aim.
+    assert!(some.0 > 8.0 && some.0 < 32.0, "{some:?}");
+    assert!(most.0 > 1.5 * some.0 && most.0 < 63.0, "{most:?}");
+    assert!(some.1 < 0.85 && most.1 < 0.7 * some.1, "{some:?} {most:?}");
+}
+
+#[test]
+fn tension_spreads_the_swells_of_the_eight_tones_and_unrest_the_rates_of_their_drift() {
+    // What the ruler of rates reads: the gap of each pair, then the rate of each drift.
+    let rates = |tension: f32, unrest: f32| -> (Vec<f32>, Vec<f32>) {
+        let play = plain_drone().set(drone::TENSION, tension).set(drone::UNREST, unrest).set(drone::MOTION, 0.1);
+        drone_for(&play, 0.1);
+        let read = read_at(&play, 0.05);
+        let from = map::READINGS + tones::READINGS;
+        (read[from..from + rates::SPREAD].to_vec(), read[from + rates::SPREAD..from + rates::READINGS].to_vec())
+    };
+    let span = |rates: &[f32]| {
+        [rates.iter().copied().fold(f32::INFINITY, f32::min), rates.iter().copied().fold(0.0, f32::max)]
+    };
+    let (gaps, drifts) = rates(0.0, 0.0);
+    assert_eq!((span(&gaps), span(&drifts)), ([1.0, 1.0], [0.1, 0.1]), "all eight at the rate that is set");
+    let (gaps, drifts) = rates(1.0, 1.0);
+    let ([slow, fast], [slower, faster]) = (span(&gaps), span(&drifts));
+    assert!((slow - 0.25).abs() < 0.001 && (fast - 4.0).abs() < 0.01, "from a quarter of it to four times it");
+    assert!((slower - 0.025).abs() < 0.0001 && (faster - 0.4).abs() < 0.001);
+}
+
+/// How wide the band is in which the ear takes two tones as one sound, round a pitch, in Hz.
+/// Tones a quarter of this apart grate the most.
+fn critical_band(hz: f32) -> f32 {
+    25.0 + 75.0 * (1.0 + 1.4 * (hz / 1000.0).powi(2)).powf(0.69)
+}
+
+/// The pitch of each of the eight tones of a drone on the low A, with the tension at one of
+/// its seven places.
+fn stack_at(place: usize) -> Vec<f32> {
+    let play = plain_drone().set(drone::TENSION, place as f32 / 6.0).at(0, on(LOW_A));
+    drone_for(&play, 0.2);
+    tones_of(&play, 0, 0.1).iter().map(|tone| tone[0]).collect()
+}
+
+#[test]
+fn each_step_of_tension_up_to_the_swarm_brings_more_tones_close_enough_to_grate() {
+    // How many pairs of tones are at two pitches less than a quarter of a critical band apart.
+    let grate = |place: usize| -> usize {
+        let pitches = stack_at(place);
+        let pairs = (0..8).flat_map(|low| (low + 1..8).map(move |high| (low, high)));
+        let close = |low: f32, high: f32| high - low > 0.5 && high - low < critical_band((low + high) / 2.0) / 4.0;
+        pairs.filter(|(low, high)| close(pitches[*low], pitches[*high])).count()
+    };
+    // One note in octaves, fifths, overtones, a minor chord, a tritone chord and the swarm.
+    let pairs: Vec<usize> = (0..6).map(grate).collect();
+    assert_eq!(pairs, [0, 0, 0, 1, 3, 28]);
+}
+
+#[test]
+fn the_places_of_tension_are_fifths_overtones_a_minor_chord_a_tritone_chord_and_a_swarm() {
+    // Each tone as so many times the pitch of the note.
+    let times = |place: usize| -> Vec<f32> { stack_at(place).iter().map(|hz| hz / 110.0).collect() };
+    let are = |place: usize, wanted: [f32; 8]| {
+        let near = times(place).iter().zip(wanted).all(|(tone, wanted)| (tone / wanted - 1.0).abs() < 0.001);
+        assert!(near, "{:?}", times(place));
+    };
+    // Octaves and fifths.
+    are(1, [0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0, 8.0]);
+    // The first eight overtones of the note.
+    are(2, [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]);
+    // A minor third and a fifth over the note, and the same over its octaves.
+    let third = 6.0 / 5.0;
+    are(3, [1.0, third, 1.5, 2.0, 2.0 * third, 3.0, 4.0, 4.0 * third]);
+    // A minor second and a tritone over the note, with a fifth and the octaves.
+    let (second, tritone) = (16.0 / 15.0, 45.0 / 32.0);
+    are(4, [1.0, second, tritone, 1.5, 2.0, 2.0 * second, 2.0 * tritone, 4.0]);
+    // Eight tones a quarter of a tone apart.
+    let swarm = times(5);
+    assert!(swarm.windows(2).all(|pair| (pair[1] / pair[0] - 2f32.powf(1.0 / 24.0)).abs() < 0.002), "{swarm:?}");
+}
+
+#[test]
+fn at_the_most_tension_the_tones_are_those_of_a_metal_bar_and_no_overtones_of_one_note() {
+    let times: Vec<f32> = stack_at(6).iter().map(|hz| hz / 110.0).collect();
+    for (tone, bar) in times.iter().zip([1.0, 1.378, 2.233, 2.702, 2.756, 4.467, 5.404, 8.933]) {
+        assert!((tone - bar).abs() < 0.001, "{times:?}");
+    }
+}
+
+#[test]
+fn more_light_makes_a_drone_brighter_and_takes_its_low_tone_down() {
+    // The tension is at the overtones of the note. The low tone is then alone at half the
+    // pitch of the note, and it has no pair, so it does not swell.
+    let lit = |light: f32| -> Vec<f32> {
+        let play = plain_drone().set(drone::TENSION, 1.0 / 3.0).set(drone::LIGHT, light).at(0, on(LOW_A));
+        drone_for(&play, 3.0)[seconds(1.0)..].to_vec()
+    };
+    let (dark, grey, bright) = (lit(0.0), lit(0.35), lit(1.0));
+    let brighter = [brightness(&grey) / brightness(&dark), brightness(&bright) / brightness(&grey)];
+    assert!(brighter[0] > 1.5 && brighter[1] > 1.5, "{brighter:?}");
+    let falls = level_at(&bright, 55.0) / level_at(&dark, 55.0);
+    assert!((20.0 * falls.log10() + 24.0).abs() < 1.5, "24 dB lower: {falls}");
+}
+
+#[test]
+fn from_40_percent_of_light_up_a_noise_of_air_comes_in_at_the_pitches_of_the_tones() {
+    // The tones come round again every two seconds. What is not the same in two pieces of
+    // two seconds is the noise.
+    let noise = |light: f32| -> (Vec<f32>, f32) {
+        let sound = drone_for(&plain_drone().set(drone::LIGHT, light).at(0, on(LOW_A)), 5.0);
+        let (one, other) = (&sound[seconds(1.0)..seconds(3.0)], &sound[seconds(3.0)..]);
+        (one.iter().zip(other).map(|(a, b)| a - b).collect(), loudness(one))
+    };
+    let (none, tones) = noise(0.4);
+    assert!(loudness(&none) < 0.001 * tones, "{} {tones}", loudness(&none));
+    let (air, tones) = noise(1.0);
+    assert!(loudness(&air) > 0.1 * tones, "{} {tones}", loudness(&air));
+    // There is a tone at 440 Hz and none between 220 and 440 Hz.
+    let around = |hz: f32| (-4..=4).map(|step| level_at(&air, hz + step as f32)).sum::<f32>();
+    assert!(around(440.0) > 5.0 * around(311.0), "{} {}", around(440.0), around(311.0));
+}
+
+#[test]
+fn grit_adds_overtones_to_tones_that_are_pure_without_it() {
+    // 330 Hz is three times the pitch of the note. No pure tone of the drone is there.
+    let third = |grit: f32| -> f32 {
+        let sound = drone_for(&plain_drone().set(drone::GRIT, grit).at(0, on(LOW_A)), 3.0);
+        let steady = &sound[seconds(1.0)..];
+        (-3..=3).map(|step| level_at(steady, 330.0 + 0.5 * step as f32)).sum::<f32>() / pair_at(steady, 110.0, 1.0)
+    };
+    let (clean, some, most) = (third(0.0), third(0.5), third(1.0));
+    assert!(clean < 0.001, "{clean}");
+    assert!(some > 0.05 && most > 0.05, "{some} {most}");
+}
+
+#[test]
+fn a_change_of_home_while_a_note_sounds_takes_the_beats_of_the_travel_setting_at_any_tempo() {
+    // Four beats are two seconds at 120 beats a minute, and four seconds at 60.
+    for (tempo, takes) in [(120.0, 2.0), (60.0, 4.0)] {
+        let play = plain_drone().set(drone::TRAVEL, 4.0).at(0, on(LOW_A)).turn(seconds(1.0), drone::TENSION, 0.8);
+        let play = Play { tempo, ..play };
+        drone_for(&play, 1.5 + takes);
+        let tension = |time: f32| on_the_map(&play, time)[0];
+        assert_eq!(tension(0.9), 0.0);
+        assert!((tension(1.0 + takes / 2.0) - 0.4).abs() < 0.01, "half way: {}", tension(1.0 + takes / 2.0));
+        assert!(tension(0.9 + takes) < 0.79, "not there before: {}", tension(0.9 + takes));
+        assert!((tension(1.05 + takes) - 0.8).abs() < 1e-4, "there: {}", tension(1.05 + takes));
+    }
+    // With no note sounding there is nothing to move slowly: the next note starts there.
+    let play = plain_drone().set(drone::TRAVEL, 4.0).turn(seconds(1.0), drone::TENSION, 0.8);
+    drone_for(&play, 1.2);
+    assert_eq!(on_the_map(&play, 1.1)[0], 0.8);
+}
+
+#[test]
+fn a_note_comes_in_over_the_beats_of_its_fade_in_and_goes_over_those_of_its_fade_out() {
+    // Four beats are two seconds. The note is let go after six seconds.
+    let play = plain_drone().set(drone::FADE_IN, 4.0).set(drone::FADE_OUT, 4.0);
+    let play = play.at(0, on(LOW_A)).at(seconds(6.0), off(LOW_A));
+    let sound = drone_for(&play, 9.0);
+    let level = |time: f32| tones_of(&play, 0, time)[1][1];
+    let full = level(5.9);
+    assert!((level(1.0) / full - 0.25).abs() < 0.03, "half way in: {}", level(1.0) / full);
+    assert!(level(1.9) < 0.95 * full, "not all there before: {}", level(1.9) / full);
+    assert!((level(2.2) / full - 1.0).abs() < 0.001, "all there: {}", level(2.2) / full);
+    assert!((level(7.0) / full - 0.25).abs() < 0.03, "half way out: {}", level(7.0) / full);
+    // What is heard comes round every two seconds, with the low tone under the note.
+    let heard = |from: f32| loudness(&sound[seconds(from)..seconds(from + 2.0)]);
+    assert!(heard(0.0) < 0.5 * heard(4.0), "{}", heard(0.0) / heard(4.0));
+    assert!((heard(2.2) / heard(4.0) - 1.0).abs() < 0.01, "{}", heard(2.2) / heard(4.0));
+    // Once it has faded out there is nothing left of it, and nothing more to work out.
+    assert_eq!(peak(&sound[seconds(8.3)..]), 0.0);
+    assert_eq!(tones_of(&play, 0, 8.5)[1], [0.0, 0.0]);
+}
+
+#[test]
+fn the_slide_effect_takes_a_sounding_drone_to_the_new_note_over_the_beats_of_its_glide() {
+    // An octave up, over four beats, which are two seconds.
+    let slide = event(NOTE_EFFECT, 57, drone::SLIDE as i32, 0.0);
+    let play = plain_drone().set(drone::GLIDE, 4.0).at(0, on(LOW_A));
+    let slid = play.at(seconds(1.0), slide).at(seconds(1.0), on(57));
+    drone_for(&slid, 3.5);
+    let pitch = |time: f32| tones_of(&slid, 0, time)[1][0];
+    assert!((pitch(0.9) - 110.0).abs() < 0.01);
+    assert!((pitch(2.0) / 110.0 - 2f32.sqrt()).abs() < 0.01, "half an octave up half way: {}", pitch(2.0));
+    assert!((pitch(3.1) - 220.0).abs() < 0.01);
+    assert_eq!(tones_of(&slid, 1, 3.1)[1][1], 0.0, "it is still one note");
+
+    // With no slide effect the new note is a second note.
+    let two = plain_drone().at(0, on(LOW_A)).at(seconds(1.0), on(57));
+    drone_for(&two, 1.5);
+    assert!((tones_of(&two, 0, 1.4)[1][0] - 110.0).abs() < 0.01 && (tones_of(&two, 1, 1.4)[1][0] - 220.0).abs() < 0.01);
+}
+
+#[test]
+fn the_endless_slide_takes_every_tone_down_an_octave_in_its_beats_and_brings_it_back_at_the_top() {
+    // An octave in four beats, which are two seconds.
+    let play = plain_drone().set(drone::SLIDES, drone::DOWN).set(drone::SLIDE_TIME, 4.0).at(0, on(LOW_A));
+    let sound = drone_for(&play, 11.0);
+    for time in [1.0, 2.5, 4.0] {
+        for (now, later) in tones_of(&play, 0, time).iter().zip(tones_of(&play, 0, time + 1.0)) {
+            // Half an octave down a second later. A tone that left at the bottom is four
+            // octaves over that.
+            let octaves = (later[0] / now[0]).log2();
+            assert!((octaves + 0.5).abs() < 0.01 || (octaves - 3.5).abs() < 0.01, "{octaves}");
+        }
+    }
+    // The tones are kept from half the pitch of the note to eight times it, and a tone is
+    // silent where it leaves and where it comes back.
+    for tenth in 10..100 {
+        let tones = tones_of(&play, 0, tenth as f32 / 10.0);
+        let loudest = tones.iter().map(|tone| tone[1]).fold(0.0, f32::max);
+        assert!(tones.iter().all(|tone| (54.9..880.1).contains(&tone[0])), "{tones:?}");
+        let at_an_end = tones.iter().filter(|tone| tone[0] < 56.0 || tone[0] > 865.0);
+        assert!(at_an_end.clone().all(|tone| tone[1] < 0.1 * loudest), "{tones:?}");
+    }
+    // It never arrives: it is as loud and as bright in every second, three octaves on too.
+    let heard: Vec<&[f32]> = sound[seconds(2.0)..seconds(10.0)].chunks(seconds(1.0)).collect();
+    for second in &heard {
+        assert!(
+            (loudness(second) / loudness(heard[0]) - 1.0).abs() < 0.15,
+            "{}",
+            loudness(second) / loudness(heard[0])
+        );
+        let brighter = brightness(second) / brightness(heard[0]);
+        assert!((0.7..1.4).contains(&brighter), "{brighter}");
+    }
+}
+
+/// A drone with no note, whose path on the map takes two seconds for a turn, and how far
+/// from its home in the middle of the map it is at each tenth of a second for half a minute.
+fn path_from_home(path: f32, reach: f32) -> Vec<f32> {
+    let play = plain_drone().set(drone::TENSION, 0.5).set(drone::LIGHT, 0.5).set(drone::PATH, path);
+    let play = play.set(drone::REACH, reach).set(drone::CYCLE, 4.0);
+    drone_for(&play, 30.1);
+    let from_home = |[across, up]: [f32; 2]| (across - 0.5).hypot(up - 0.5);
+    (1..300).map(|tenth| from_home(on_the_map(&play, tenth as f32 / 10.0))).collect()
+}
+
+#[test]
+fn the_traveller_stays_at_home_or_goes_round_it_at_its_reach_or_wanders_no_further_than_that() {
+    assert!(path_from_home(map::STILL, 0.2).iter().all(|far| *far == 0.0));
+    assert!(path_from_home(map::CIRCLE, 0.2).iter().all(|far| (far - 0.2).abs() < 0.001));
+    let wanders = path_from_home(map::WANDER, 0.2);
+    let furthest = wanders.iter().copied().fold(0.0, f32::max);
+    assert!(furthest <= 0.2001 && furthest > 0.15, "it goes most of the way, and no further: {furthest}");
+    let nearest = wanders.iter().copied().fold(1.0, f32::min);
+    assert!(nearest < 0.05, "and it comes back near home: {nearest}");
+    let wider = path_from_home(map::WANDER, 0.4).iter().copied().fold(0.0, f32::max);
+    assert!((wider / furthest - 2.0).abs() < 0.01, "twice the reach is twice as far: {wider}");
+}
+
+#[test]
+fn a_circle_comes_back_to_the_same_place_after_the_beats_of_its_cycle() {
+    // Four beats are two seconds.
+    let play = plain_drone().set(drone::PATH, map::CIRCLE).set(drone::REACH, 0.2).set(drone::CYCLE, 4.0);
+    let play = play.set(drone::TENSION, 0.5).set(drone::LIGHT, 0.5);
+    drone_for(&play, 6.0);
+    let ([across, up], [far_across, far_up], [again, again_up]) =
+        (on_the_map(&play, 1.3), on_the_map(&play, 2.3), on_the_map(&play, 3.3));
+    assert!((across - again).abs() < 0.001 && (up - again_up).abs() < 0.001);
+    // Half a cycle on it is at the far side of home.
+    assert!((across + far_across - 1.0).abs() < 0.001 && (up + far_up - 1.0).abs() < 0.001);
+}
+
+#[test]
+fn between_starts_at_home_and_stays_near_home_or_near_the_far_place_most_of_the_time() {
+    let play = plain_drone().set(drone::TENSION, 0.2).set(drone::LIGHT, 0.3).set(drone::PATH, map::BETWEEN);
+    let play =
+        play.set(drone::FAR_TENSION, 0.8).set(drone::FAR_LIGHT, 0.6).set(drone::REACH, 0.0).set(drone::CYCLE, 4.0);
+    drone_for(&play, 120.1);
+    // How far along the way from home to the far place it is, at each tenth of a second.
+    let along: Vec<f32> = (0..1200).map(|tenth| (on_the_map(&play, tenth as f32 / 10.0)[0] - 0.2) / 0.6).collect();
+    assert!(along[0] < 0.01, "{}", along[0]);
+    let share = |near: f32| along.iter().filter(|at| (*at - near).abs() < 0.2).count() as f32 / along.len() as f32;
+    assert!(share(0.0) > 0.25 && share(1.0) > 0.25, "it goes to both: {} {}", share(0.0), share(1.0));
+    assert!(share(0.0) + share(1.0) > 0.75, "{}", share(0.0) + share(1.0));
+    // The light goes the same share of its own way.
+    let [across, up] = on_the_map(&play, 60.0);
+    assert!(((across - 0.2) / 0.6 - (up - 0.3) / 0.3).abs() < 0.001);
+}
+
+#[test]
+fn four_notes_sound_at_once_two_octaves_apart_and_a_fifth_takes_the_voice_of_the_oldest() {
+    let keys = [36, 43, 52, 60];
+    let four = keys.iter().enumerate().fold(plain_drone(), |play, (nth, key)| play.at(nth * 4800, on(*key)));
+    let play = four.at(seconds(3.0), on(65));
+    let (left, right) = play.run(table::<Drone>(), seconds(4.0));
+    // The pitch of the note of each voice that sounds, from the lowest.
+    let notes = |time: f32| -> Vec<f32> {
+        let mut notes: Vec<f32> = (0..4).map(|voice| tones_of(&play, voice, time)[1]).map(|tone| tone[0]).collect();
+        notes.sort_by(f32::total_cmp);
+        notes
+    };
+    let near =
+        |notes: Vec<f32>, keys: [i32; 4]| notes.iter().zip(keys).all(|(hz, key)| (hz / hz_of(key) - 1.0).abs() < 1e-4);
+    assert!(near(notes(2.9), keys), "{:?}", notes(2.9));
+    // Half the pitch of the lowest note and eight times the pitch of the highest are heard.
+    let steady = &left[seconds(1.0)..seconds(3.0)];
+    assert!(pair_at(steady, hz_of(36) / 2.0, 1.0) > 0.01 && pair_at(steady, hz_of(60) * 8.0, 1.0) > 0.002);
+    assert!(peak(&left) < 1.0 && peak(&right) < 1.0);
+    assert!(near(notes(3.5), [43, 52, 60, 65]), "{:?}", notes(3.5));
+}
+
+#[test]
+fn no_corner_of_the_map_clips_or_goes_silent_with_four_notes_at_full_level() {
+    for corner in 0..16 {
+        let [tension, light, unrest, grit] = [0, 1, 2, 3].map(|bit| (corner >> bit & 1) as f32);
+        let play = plain_drone().set(drone::TENSION, tension).set(drone::LIGHT, light).set(drone::WIDTH, 1.0);
+        let play = play.set(drone::UNREST, unrest).set(drone::GRIT, grit).set(drone::MOTION, 2.0);
+        let play = [36, 43, 52, 60].iter().fold(play, |play, key| play.at(0, on(*key)));
+        let (left, right) = play.run(table::<Drone>(), seconds(1.5));
+        let says = format!("tension {tension} light {light} unrest {unrest} grit {grit}");
+        assert!(peak(&left) < 1.0 && peak(&right) < 1.0, "{says}");
+        assert!(loudness(&left[seconds(0.5)..]) > 0.05 && loudness(&right[seconds(0.5)..]) > 0.05, "{says}");
+    }
+}
+
+#[test]
+fn a_drone_sounds_the_same_each_time_the_song_is_played_from_the_same_place() {
+    // All that moves by itself is on, and moves fast. `before` is how many frames the
+    // module has run before the song starts at its place, in beats.
+    let heard = |before: usize, beats: f64| -> Vec<f32> {
+        let play = Play::new(table::<Drone>()).set(drone::UNREST, 1.0).set(drone::MOTION, 1.0).set(drone::LIGHT, 0.8);
+        let play = play.set(drone::CYCLE, 4.0).set(drone::REACH, 0.3).set(drone::FADE_IN, 0.25);
+        let play = play.set(drone::SLIDES, drone::UP).set(drone::SLIDE_TIME, 8.0);
+        let play = play.at(before, song_at(beats)).at(before, on(LOW_A));
+        play.run(table::<Drone>(), before + seconds(3.0)).0[before..].to_vec()
+    };
+    let (once, again) = (heard(48_000, 64.0), heard(100_010, 64.0));
+    assert!(peak(&once) > 0.01);
+    assert!(once == again, "the same to the last bit");
+    let elsewhere = heard(48_000, 96.0);
+    let apart = once.iter().zip(&elsewhere).map(|(a, b)| (a - b).abs()).fold(0.0, f32::max);
+    assert!(apart > 0.1 * peak(&once), "another place in the song is another sound: {apart}");
+}
+
+#[test]
+fn a_song_that_loops_while_it_plays_does_not_set_a_drone_back() {
+    // The path is a circle that takes 16 beats, which are 8 seconds. The song plays from
+    // beat 64. `back_at` is when it jumps back to there, as a pattern that loops does.
+    let after_four_seconds = |back_at: Option<f32>| {
+        let mut play = plain_drone().set(drone::PATH, map::CIRCLE).set(drone::REACH, 0.2).set(drone::CYCLE, 16.0);
+        play.playing = true;
+        let play = play.set(drone::TENSION, 0.5).set(drone::LIGHT, 0.5).at(0, song_at(64.0));
+        let play = back_at.into_iter().fold(play, |play, time| play.at(seconds(time), song_at(64.0)));
+        drone_for(&play, 4.1);
+        on_the_map(&play, 4.0)
+    };
+    let [across, up] = after_four_seconds(None);
+    assert!((across - 0.3).abs() < 0.001 && (up - 0.5).abs() < 0.001, "half a turn on: {across} {up}");
+    assert_eq!(after_four_seconds(Some(2.0)), [across, up], "the loop changes nothing");
+}
+
+#[test]
+fn a_note_at_the_pitch_of_one_that_fades_out_takes_it_over_with_no_gap() {
+    // How many notes sound: each has its tones in the readings.
+    let notes =
+        |play: &Play, time: f32| (0..tones::NOTES).filter(|note| tones_of(play, *note, time)[1][0] > 0.0).count();
+    // A pattern that loops ends its note and starts it again in the same moment.
+    let looped = plain_drone().at(0, on(LOW_A)).at(seconds(2.0), off(LOW_A)).at(seconds(2.0), on(LOW_A));
+    let sound = drone_for(&looped, 4.0);
+    assert_eq!(notes(&looped, 3.0), 1);
+    assert!(sound == drone_for(&plain_drone().at(0, on(LOW_A)), 4.0), "the same as a note that is held");
+
+    // A note at another pitch is a second note, while the first fades out.
+    let other = plain_drone().at(0, on(LOW_A)).at(seconds(2.0), off(LOW_A)).at(seconds(2.0), on(LOW_A + 7));
+    drone_for(&other, 4.0);
+    assert_eq!(notes(&other, 3.0), 2);
+
+    // And so is a note at the pitch of a note that is still held, as from a second track.
+    let second_track = event(NOTE_ON, 1000, LOW_A, 1.0);
+    let both = plain_drone().at(0, on(LOW_A)).at(seconds(2.0), second_track);
+    drone_for(&both, 4.0);
+    assert_eq!(notes(&both, 3.0), 2);
+}
+
+#[test]
+fn a_drone_is_as_loud_on_one_note_as_on_another() {
+    // With no tension two tones of a note are at one pitch, three times over. Where each
+    // wave starts is different for each note. The swells of two such tones start a quarter
+    // of a turn apart, so the two together are as loud whatever their waves do. Each tone
+    // swells once a second, and four seconds are measured.
+    let loud: Vec<f32> = (LOW_A..LOW_A + 8)
+        .map(|key| loudness(&drone_for(&plain_drone().at(0, on(key)), 5.0)[seconds(1.0)..]))
+        .collect();
+    let (least, most) = (loud.iter().copied().fold(f32::INFINITY, f32::min), loud.iter().copied().fold(0.0, f32::max));
+    assert!(most / least < 1.03, "{loud:?}");
+}
+
+#[test]
+fn a_cut_a_pan_and_a_new_volume_reach_a_sounding_drone() {
+    let cut = event(NOTE_CUT, LOW_A as u32, LOW_A, 0.0);
+    let sound = drone_for(&plain_drone().at(0, on(LOW_A)).at(seconds(1.0), cut), 1.5);
+    assert!(peak(&sound[seconds(0.5)..seconds(1.0)]) > 0.05);
+    assert_eq!(peak(&sound[seconds(1.2)..]), 0.0, "silent a fifth of a second later");
+    assert!(biggest_step(&sound[seconds(1.0)..]) <= biggest_step(&sound[seconds(0.5)..seconds(1.0)]), "no click");
+
+    let to_the_left = event(NOTE_PAN, LOW_A as u32, LOW_A, -1.0);
+    let (left, right) = plain_drone().at(0, on(LOW_A)).at(0, to_the_left).run(table::<Drone>(), seconds(1.0));
+    assert!(peak(&left) > 0.05 && peak(&right) == 0.0);
+
+    let softer = event(NOTE_VOLUME, LOW_A as u32, LOW_A, 0.5);
+    let sound = drone_for(&plain_drone().at(0, on(LOW_A)).at(seconds(2.0), softer), 4.0);
+    let halves = loudness(&sound[seconds(3.0)..]) / loudness(&sound[seconds(1.0)..seconds(2.0)]);
+    assert!((halves - 0.5).abs() < 0.01, "{halves}");
+}
+
+#[test]
+fn the_width_of_a_drone_spreads_its_tones_between_left_and_right() {
+    let (left, right) = plain_drone().at(0, on(LOW_A)).run(table::<Drone>(), seconds(3.0));
+    assert!(left == right, "with no width every tone is in the middle");
+    let (left, right) = plain_drone().set(drone::WIDTH, 1.0).at(0, on(LOW_A)).run(table::<Drone>(), seconds(3.0));
+    // The highest tone is far to the right, and the low tone under the note is in the middle.
+    let (left, right) = (&left[seconds(1.0)..], &right[seconds(1.0)..]);
+    assert!(pair_at(right, 880.0, 1.0) > 5.0 * pair_at(left, 880.0, 1.0));
+    let both = plain_drone().set(drone::WIDTH, 1.0).set(drone::TENSION, 1.0 / 3.0).at(0, on(LOW_A));
+    let (left, right) = both.run(table::<Drone>(), seconds(3.0));
+    assert!((level_at(&left[seconds(1.0)..], 55.0) / level_at(&right[seconds(1.0)..], 55.0) - 1.0).abs() < 0.001);
+}
+
+#[test]
+fn every_preset_of_the_drone_plays_a_note_that_does_not_clip() {
+    for preset in table::<Drone>().presets.as_slice() {
+        let play = preset_of(table::<Drone>(), preset.name.as_str()).set(drone::VOLUME, 0.0).at(0, on(36));
+        let (left, right) = play.run(table::<Drone>(), seconds(5.0));
+        // A preset fades in over eight beats, which are four seconds.
+        assert!(
+            loudness(&left[seconds(4.0)..]) > 0.03,
+            "{}: {}",
+            preset.name.as_str(),
+            loudness(&left[seconds(4.0)..])
+        );
+        assert!(peak(&left) < 1.0 && peak(&right) < 1.0, "{}", preset.name.as_str());
     }
 }

@@ -1,0 +1,86 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="mod.css"><script src="ui.js"></script><script src="mod.js"></script><script src="drone.js"></script>
+<style>
+.insp{width:900px}
+.insp .ibody{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.pcard{min-width:0}
+.say{font-size:10.5px;color:var(--ink2);line-height:1.45}
+.leg{display:flex;flex-wrap:wrap;gap:5px 14px;font-size:10.5px;color:var(--ink2)}
+.leg span{display:flex;align-items:center;gap:5px}
+.pl{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:9px;background:var(--pc);color:#fff;font:600 10.5px Montserrat;flex:none}
+.rt{display:grid;grid-template-columns:10px 1fr auto 86px auto 86px;gap:5px 7px;align-items:center;font-size:11.5px}
+.rt .go{color:var(--ink3);font-size:10.5px}
+.chg{display:grid;grid-template-columns:58px 74px 1fr 74px;gap:6px 8px;align-items:center;font-size:11px}
+.chg .bar{height:8px;border-radius:4px;background:var(--m3);position:relative;box-shadow:inset 0 1px 1px var(--lo)}
+.chg .bar i{position:absolute;top:-3px;width:14px;height:14px;border-radius:7px;margin-left:-7px;background:var(--c);border:2px solid #fff;box-shadow:0 1px 2px var(--lo)}
+.chg .bar u{position:absolute;inset:0;border-radius:4px;background:linear-gradient(90deg,var(--ca),var(--cb));opacity:.55}
+</style></head><body><script>
+const c=C.teal;
+// the places: letter, name, colour, where it is, how far it reaches
+const PL=[['A','Deep hall',C.blue,.22,.26,.25],['B','Choir',C.green,.26,.76,.2],['C','Swarm',C.red,.72,.56,.27],['D','Iron',C.orange,.82,.17,.17],['E','Wind',C.grey,.58,.9,.17]];
+const A=PL[0],Cc=PL[2],E=PL[4],leg=22/64,eased=leg,now=[A[3]+(Cc[3]-A[3])*eased,A[4]+(Cc[4]-A[4])*eased],wA=66,wC=34;
+const {mods,links}=droneGraph(c,[K('Fade in',.4),K('Fade out',.62),K('Glide',.3),K('Volume',.6)]);
+
+// ---- the plane ----
+const P=360,pd=8,S=P-2*pd,px=t=>pd+t*S,py=l=>P-pd-l*S;
+let m=`<defs><clipPath id="pc"><rect x="${pd}" y="${pd}" width="${S}" height="${S}" rx="8"/></clipPath><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1L9 5L0 9z" fill="var(--ink2)"/></marker></defs>`;
+m+=`<rect x="${pd}" y="${pd}" width="${S}" height="${S}" rx="8" fill="var(--well)" stroke="var(--m4)"/>`;
+for(let i=1;i<4;i++)m+=`<path d="M${px(i/4)} ${pd}V${P-pd}M${pd} ${py(i/4)}H${P-pd}" stroke="var(--line)" stroke-width=".8"/>`;
+m+=`<g clip-path="url(#pc)">`+PL.map(p=>`<circle cx="${px(p[3])}" cy="${py(p[4])}" r="${p[5]*S}" fill="${p[2]}" fill-opacity=".13" stroke="${p[2]}" stroke-width="1.2" stroke-opacity=".7"/>`).join('')+`</g>`;
+// the route: A to C to E and back to A
+const route=[[A,Cc,'64 beats',-.12],[Cc,E,'128 beats',.14],[E,A,'32 beats',.2]];
+route.forEach((r,i)=>{const a=r[0],b=r[1],x1=px(a[3]),y1=py(a[4]),x2=px(b[3]),y2=py(b[4]),mxx=(x1+x2)/2,myy=(y1+y2)/2,dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy),k=r[3]*len;
+  const qx=mxx-dy/len*k,qy=myy+dx/len*k,t0=13/len,t1=1-15/len,q=t=>[(1-t)*(1-t)*x1+2*(1-t)*t*qx+t*t*x2,(1-t)*(1-t)*y1+2*(1-t)*t*qy+t*t*y2],s0=q(t0),s1=q(t1),lab=q(.55);
+  m+=`<path d="M${s0[0]} ${s0[1]}Q${qx} ${qy} ${s1[0]} ${s1[1]}" fill="none" stroke="var(--ink2)" stroke-width="${i?1.3:2}" stroke-dasharray="${i?'5 4':''}" marker-end="url(#ah)"/>`;
+  m+=`<rect x="${lab[0]-30}" y="${lab[1]-9}" width="60" height="17" rx="8.5" fill="var(--m0)" stroke="var(--m4)"/><text x="${lab[0]}" y="${lab[1]+3.5}" text-anchor="middle" ${M10} fill="var(--ink)">${r[2]}</text>`;
+  if(!i){const d=q(t0+(t1-t0)*leg);r.dot=d}});
+PL.forEach(p=>{const x0=px(p[3]),y0=py(p[4]),on=p===Cc;
+  m+=`<circle cx="${x0}" cy="${y0}" r="${on?13:11}" fill="${p[2]}" stroke="${on?'var(--sel)':'#fff'}" stroke-width="${on?3:2}"/><text x="${x0}" y="${y0+4}" text-anchor="middle" font-size="11.5" font-family="Montserrat" font-weight="700" fill="#fff">${p[0]}</text>`;
+  m+=`<text x="${x0}" y="${y0+(p[4]>.8?-17:27)}" text-anchor="middle" ${T10} font-weight="600" fill="var(--ink)">${p[1]}</text>`});
+const d=route[0].dot;
+m+=`<circle cx="${d[0]}" cy="${d[1]}" r="17" fill="${c}" fill-opacity=".18"/><circle cx="${d[0]}" cy="${d[1]}" r="8" fill="${c}" stroke="#fff" stroke-width="2.2"/><text x="${d[0]+14}" y="${d[1]+18}" ${T10} font-weight="600" fill="${c}">the sound now</text>`;
+const mark=(svg,t)=>`<span><svg width="18" height="16">${svg}</svg>${t}</span>`;
+const plane=card('The places','Drag a place, or its edge for its reach. Drag the dot to hear a blend.',
+ `<svg width="${P}" height="${P}" viewBox="0 0 ${P} ${P}" style="display:block;margin:0 auto">${m}</svg>
+  <div class="row" style="gap:8px"><span class="cap" style="flex:none">In the blend</span><span style="flex:1;display:flex;height:18px;border-radius:5px;overflow:hidden;border:1px solid var(--m4);font:500 10.5px Montserrat;color:#fff"><span style="width:${wA}%;background:${A[2]};display:grid;place-items:center">Deep hall ${wA} %</span><span style="width:${wC}%;background:${Cc[2]};display:grid;place-items:center">Swarm ${wC} %</span></span></div>
+  <div class="leg">${mark(`<circle cx="9" cy="8" r="6.5" fill="${C.blue}"/>`,'a place: a whole sound')}${mark(`<circle cx="9" cy="8" r="6.5" fill="${C.blue}" fill-opacity=".15" stroke="${C.blue}"/>`,'how far it reaches')}${mark(`<path d="M1 8h13" stroke="var(--ink2)" stroke-width="1.6"/><path d="M11 4l5 4-5 4z" fill="var(--ink2)"/>`,'the route')}</div>`);
+
+// ---- the route ----
+const pchip=p=>`<span class="pl" style="--pc:${p[2]}">${p[0]}</span>`;
+const stop=(n,p,stay,go)=>`<span class="mono dim">${n}</span><span class="row" style="gap:6px">${pchip(p)}<b>${p[1]}</b></span><span class="go">stay</span>${field(stay,{unit:'beats',w:86,mono:1})}<span class="go">then go for</span>${field(go,{unit:'beats',w:86,mono:1})}`;
+const total=32+64+16+128+64+32,tl=[[A,32,1],[null,64,0,A,Cc],[Cc,16,1],[null,128,0,Cc,E],[E,64,1],[null,32,0,E,A]];
+const at=(32+22)/total;
+const timeline=`<div style="position:relative;height:16px;border-radius:5px;overflow:hidden;border:1px solid var(--m4);display:flex">${tl.map(t=>`<span style="width:${t[1]/total*100}%;background:${t[2]?t[0][2]:`linear-gradient(90deg,${t[3][2]},${t[4][2]})`};opacity:${t[2]?1:.55}"></span>`).join('')}<span style="position:absolute;left:${at*100}%;top:0;bottom:0;width:2px;background:var(--ink);box-shadow:0 0 0 1px #fff"></span></div>`;
+const routeCard=card('The route','It says where the dot goes, and how long each part takes.',
+ `<div class="rt">${stop(1,A,'32','64')}${stop(2,Cc,'16','128')}${stop(3,E,'64','32')}</div>
+  ${timeline}
+  <div class="row" style="gap:8px;white-space:nowrap"><span class="mono">beat 54 of ${total}</span><span class="dim">84 bars</span><span class="grow"></span>${seg(['Round again','Once'],0)}</div>`);
+
+// ---- the place that is picked ----
+const kn=(l,v,t,g)=>param(l,v,t,{color:Cc[2],ghost:g});
+const picked=card(`${pchip(Cc)}&nbsp; Place C - Swarm`,'Its sound. The dashed mark is the blend now.',
+ `<div class="pbody" style="justify-content:flex-start;gap:0">${kn('Stack',.83,'swarm',.38)}${kn('Beat',.72,'11.0 Hz',.3)}${kn('Drift',.55,'22 ct',.5)}${kn('Swell',.6,'60 %',.57)}${kn('Cross',.45,'45 %',.17)}${kn('Fold',.2,'20 %',.2)}</div>
+  <div class="pbody" style="justify-content:flex-start;gap:0">${kn('Colour',.6,'1.4 kHz',.38)}${kn('Sub',.15,'-30 dB',.6)}${kn('Air',.4,'40 %',.15)}${kn('Motion',.5,'0.025 Hz',.5)}${kn('Slide',0,'off',0)}${kn('Width',.8,'80 %',.72)}</div>
+  <div class="row" style="gap:6px"><span class="btn sm">${icon('plus',12)}New place from the sound now</span><span class="btn sm">Copy</span><span class="btn sm">Name</span><span class="grow"></span><span class="dim">5 of 6 places</span></div>`);
+
+// ---- what changes on this part of the route ----
+const chg=(name,a,b,v)=>`<b>${name}</b><span class="mono" style="text-align:right">${a}</span><span class="bar" style="--ca:${A[2]};--cb:${Cc[2]};--c:${c}"><u></u><i style="left:${v*100}%"></i></span><span class="mono">${b}</span>`;
+const changes=card('What changes from A to C','Only the settings that are not the same in both.',
+ `<div class="chg">${chg('Stack','one note','swarm',eased)}${chg('Beat','0.080 Hz','11.0 Hz',eased)}${chg('Cross','0 %','45 %',eased)}${chg('Colour','240 Hz','1.4 kHz',eased)}${chg('Sub','-6 dB','-30 dB',eased)}${chg('Air','0 %','40 %',eased)}</div>
+  <div class="say">The same in both: Drift, Swell, Fold, Motion, Slide. <b>Beat</b> goes from a swell through a tremor into roughness on the way.</div>`);
+
+const times=card('Times in beats','',
+ `<div class="pbody" style="justify-content:flex-start;gap:0">${param('Fade in',.4,'8 beats',{color:c})}${param('Fade out',.62,'32 beats',{color:c})}${param('Glide',.3,'4 beats',{color:c})}<span class="sep" style="height:58px"></span>${param('Volume',.6,'-12.0 dB',{color:c})}
+   <span class="col say" style="gap:3px;padding:4px 0 0 10px;flex:1"><span>In a pattern, effect <span class="mono">P03</span> sends the dot to place C in the time of that part of the route.</span></span></div>`);
+
+const body=nowStrip(`<span class="cap">Sounding now</span><b class="mono" style="font-size:13px">C-1</b><span class="mono dim">32.70 Hz</span><span class="sep"></span><span class="cap">On the way</span>${pchip(A)}<b>Deep hall</b><span class="dim">to</span>${pchip(Cc)}<b>Swarm</b><span class="mono">beat 22 of 64</span>`)+
+ plane+`<div class="col" style="gap:10px;min-width:0">${routeCard}${picked}</div>`+changes+times;
+const insp=droneInsp(c,{preset:'Three rooms',on:0,tagged:'0 tagged for controllers',body,
+ tabs:[['target','Places'],['sliders','All parameters'],['help','Help page'],['note','Patterns (2)']]});
+app({ws:'modules',project:'Undertow',title:'F02',
+ t:{playing:true,pos:'14.3.1',time:'0:45.0',bpm:'72.00',chord:'Cm',key:'C min',cpu:6,head:.1,mL:.55,mR:.5,db:'-9.8',mode:'Song',loop:false},
+ body:`<div class="wbar"><span class="ttl">Module editor</span>${seg(['Graph','Mixer'],0)}<span class="sep"></span><span class="btn sm">${icon('plus',12)}Add module ${kbd('Tab')}</span><span class="btn sm">${icon('group',12)}Group ${kbd('Ctrl+G')}</span><span class="grow"></span><span class="dim">3 modules - 3 links</span><span class="sep"></span><span class="btn sm on">${icon('expand',12)}Full view ${kbd('F')}</span><span class="btn sm sq">${icon('minus',12)}</span><span class="mono">100%</span><span class="btn sm sq">${icon('plus',12)}</span></div>
+ <div class="wbody">${graph({mods,links,extra:linkLegend()})}${insp}</div>`,
+ help:{ctx:'Drone - place C, Swarm',keys:[['Click','pick a place'],['Drag','move it'],['Drag the edge','its reach'],['Double-click','hear it alone'],['F1','help page']],tip:'A place is a whole sound. The dot blends the places that reach it.'},
+ status:{msg:'Undertow: place C picked',undo:'Move place C of Undertow',midiOn:true}
+});
+</script></body></html>

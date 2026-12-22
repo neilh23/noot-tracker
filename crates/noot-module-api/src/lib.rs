@@ -9,7 +9,7 @@ pub mod host;
 
 /// A module is refused unless its major version is this one. Minor versions only add.
 pub const ABI_MAJOR: u32 = 0;
-pub const ABI_MINOR: u32 = 31;
+pub const ABI_MINOR: u32 = 32;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -933,10 +933,31 @@ pub mod part {
     /// and writes the values of `recorder` among its meters. Since 0.30.
     pub const RECORDER: u32 = 17;
 
+    /// A square that a sound moves about in. Across is one setting and up is another, both
+    /// from 0 to 1. The settings are: the two of the place where the user puts the sound
+    /// (home), the two of a second place (far), how far the sound goes from home by itself,
+    /// as a share of the square, the switch that says how it moves (see `map::PATHS`), and
+    /// one more that is drawn as a ring round the sound. Home and far are dragged. The
+    /// module writes where the sound is now among its meters: across, then up. The names in
+    /// `map` are written along the square. Since 0.32.
+    pub const MAP: u32 = 18;
+
+    /// The tones that sound now, each as a dot: its pitch across and its level up. Nothing
+    /// is dragged. The module writes the values of `tones` among its meters. Since 0.32.
+    pub const TONES: u32 = 19;
+
+    /// A ruler of rates, from 0.001 Hz to 100 Hz. Each setting is a flag on it that is
+    /// dragged: a setting in Hz stands at its rate, and a setting in beats at the rate of
+    /// one turn that takes so many beats. The module writes `rates::SPREAD` rates, in Hz,
+    /// for each of the first two settings: the rates it makes from that setting. Since
+    /// 0.32.
+    pub const RATES: u32 = 20;
+
     /// True for a part that has values for the module to write: a meter, a table, loops, a
-    /// place in a sample, a voice or a recorder.
+    /// place in a sample, a voice, a recorder, a map, tones or rates.
     pub const fn reads(kind: u32) -> bool {
-        kind == METER || kind == TABLE || kind == LOOPS || kind == PLACE || kind == VOICE || kind == RECORDER
+        let shown = kind == MAP || kind == TONES || kind == RATES;
+        shown || kind == METER || kind == TABLE || kind == LOOPS || kind == PLACE || kind == VOICE || kind == RECORDER
     }
     /// In the place of a setting that a band does not have.
     pub const NONE: u32 = u32::MAX;
@@ -955,6 +976,45 @@ pub struct Part {
     /// reads from 0 up. For a grid, `full` is the number of outputs.
     pub unit: Str,
     pub full: f32,
+}
+
+/// What is written along a map (`part::MAP`), and how the sound moves in it. Since 0.32.
+pub mod map {
+    /// Along the bottom, at equal steps from the left edge to the right edge.
+    pub const ACROSS: [&str; 7] = ["one note", "fifths", "overtones", "minor", "tritone", "swarm", "metal"];
+    /// Up the side, each over a quarter of the height, from the bottom.
+    pub const UP: [&str; 4] = ["abyss", "body", "open", "air"];
+    /// The positions of the switch for how the sound moves: it stays at home, it goes round
+    /// home, it wanders round home, or it goes between home and far.
+    pub const STILL: f32 = 0.0;
+    pub const CIRCLE: f32 = 1.0;
+    pub const WANDER: f32 = 2.0;
+    pub const BETWEEN: f32 = 3.0;
+    /// The module writes where the sound is now: across, then up.
+    pub const READINGS: usize = 2;
+}
+
+/// What a module writes for `part::TONES`. Since 0.32.
+pub mod tones {
+    /// How many notes are shown at once, and how many tones each has. The last tone of a
+    /// note is the low tone under it, which is drawn as a square.
+    pub const NOTES: usize = 4;
+    pub const TONES: usize = 9;
+    /// For each tone of a note its pitch, in Hz, and its level, from 0 to 1. A tone with a
+    /// level of 0 is not drawn. After the tones of a note come the place of its low-pass
+    /// filter, in Hz, and the level of its noise, from 0 to 1.
+    pub const FOR_A_NOTE: usize = 2 * TONES + 2;
+    pub const READINGS: usize = NOTES * FOR_A_NOTE;
+}
+
+/// What a module writes for `part::RATES`. Since 0.32.
+pub mod rates {
+    /// How many rates the module makes from each of the first two settings.
+    pub const SPREAD: usize = 8;
+    pub const READINGS: usize = 2 * SPREAD;
+    /// The ends of the ruler, in Hz.
+    pub const SLOWEST: f32 = 0.001;
+    pub const FASTEST: f32 = 100.0;
 }
 
 /// What the program knows of the clip player (`noot.clip`), to show how long its clips last.
@@ -1016,6 +1076,9 @@ impl Part {
             part::METER | part::TABLE | part::PLACE | part::VOICE => 1,
             part::LOOPS => self.params.len * looper::READINGS,
             part::RECORDER => recorder::READINGS,
+            part::MAP => map::READINGS,
+            part::TONES => tones::READINGS,
+            part::RATES => rates::READINGS,
             _ => 0,
         }
     }
@@ -1025,6 +1088,23 @@ impl Part {
     /// whether it goes backwards, and then those for how many beats it lasts.
     pub const fn loops(name: &'static str, volumes: &'static [u32]) -> Self {
         Self::new(part::LOOPS, name, volumes)
+    }
+
+    /// See `part::MAP`. The numbers are the settings for: home across, home up, far across,
+    /// far up, the reach, the path and the ring. Since 0.32.
+    pub const fn map(name: &'static str, params: &'static [u32; 7]) -> Self {
+        Self::new(part::MAP, name, params)
+    }
+
+    /// See `part::TONES`. Since 0.32.
+    pub const fn tones(name: &'static str) -> Self {
+        Self::new(part::TONES, name, &[])
+    }
+
+    /// See `part::RATES`. The numbers are the settings of the flags, each in Hz or in beats.
+    /// Since 0.32.
+    pub const fn rates(name: &'static str, params: &'static [u32]) -> Self {
+        Self::new(part::RATES, name, params)
     }
 
     /// See `part::GRID`. The settings are the levels of the first input at each output, then

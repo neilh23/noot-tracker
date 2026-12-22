@@ -173,7 +173,7 @@ The [reference](REFERENCE.md#modules) lists every module with all its settings. 
 
 | Group | Modules |
 |---|---|
-| Synths | Simple synth, drum synth, plucked string, tuned percussion, piano, bowed strings, woodwind, brass, timpani, acid synth, FM synth, wavetable synth, organ, chip synth, noise source, sine |
+| Synths | Simple synth, drum synth, plucked string, tuned percussion, piano, bowed strings, woodwind, brass, timpani, drone, acid synth, FM synth, wavetable synth, organ, chip synth, noise source, sine |
 | Sample-Based | Sample player, beat slicer, clip player, SF2 player, long file player, granular synth |
 | Other Input | Sound card in, looper, MIDI out |
 | Voice Manipulation | VocalNoot, AutoNoot, UtaNoot (section 8) |
@@ -207,8 +207,63 @@ Some things that are not plain from the knobs:
 - **Granular synth.** Holds one moment of a sound for as long as the key is down. Drag in the wave to choose the moment. "travel" moves it through the sound.
 - **Long file player.** Plays a long wav file from the disk in its place in the song: a whole take or a backing track. The file is not copied into the project.
 - **SF2 player.** Drag a SoundFont file (`.sf2`) from the browser onto the floor. The panel lists every instrument of the file.
+- **Drone.** See below.
 - **Looper.** Section 9.
 - **Sample recorder.** Section 9.
+
+### The Drone: a slow sound that is steered on a map
+
+The Drone holds a deep sound for a long time and changes it slowly. It is for dark ambient music and for film music that is to make the listener uneasy. Add a "Drone" and link it to "Main out". Then hold a note key down. A note takes a few beats to come in, so a short press gives almost nothing. Low notes suit it.
+
+![The Drone: its map, its tones as they sound, and its ruler of rates](images/drone.png)
+
+A note is eight tones. Each tone is two sines a little apart, so it swells and fades by itself. Under the tones is a low tone, and over them is a noise of air at their pitches. Four settings steer all of it:
+
+| Setting | What more of it does |
+|---|---|
+| tension | Chooses the tones of a note: from one note in octaves, through fifths, the overtones of the note, a minor chord, a chord with a tritone and a tight swarm, to the tones of a metal bar. |
+| light | Opens the sound: from only the low tones behind a closed filter, to all the tones, an open filter and the noise of air. |
+| unrest | Makes the tones move by themselves: the pitch of each drifts, its level swells, and it moves between left and right. At 0 nothing moves. |
+| grit | Tears the sound: the tones bend each other, and the wave is folded. |
+
+**The map.** Tension goes across the map and light goes up it. The ring "HOME" is where you put the sound: drag it, or click in the map. The dot is where the sound is now, and the line behind it is where it was. "now" over the map says the same in numbers.
+
+The sound does not stay at home. "path" chooses how it moves by itself:
+
+- **still:** it stays at home.
+- **circle:** it goes round home.
+- **wander:** it moves round home with no pattern.
+- **between:** it stays near home for a while, then near the second place, "FAR", and back. With this path the diamond "FAR" can be dragged too.
+
+"reach" is how far from home it goes, and the map draws that as a ring round home. "cycle" is how many beats one turn takes.
+
+**Slow on purpose.** Every time of the Drone is in beats, so it follows the tempo of the song:
+
+- "fade in" and "fade out" are how long a note takes to come and to go.
+- "travel" is how long the sound takes to get there when you change tension, light, unrest, grit or the far place while a note sounds. So a value in a parameter column of a pattern, or one turn of a knob, is a slow move and not a jump. With no note sounding a change is there at once.
+- "glide" is how long the pitch takes in a slide: `G` in the effect column of a note slides to it from the note before.
+
+**The ruler.** "HOW FAST THINGS MOVE" is a ruler of rates from 0.001 Hz to 100 Hz. Under it are the beats that one turn takes at the tempo of the song. Three settings are flags on it, and a flag is dragged along the ruler:
+
+- "beat" is how far apart the two sines of a tone are, in Hz. That is how many times a second the tone swells. Under 1 Hz it is a slow swell, a few Hz is a tremor, and over 15 Hz it is rough.
+- "motion" is how fast unrest moves the tones.
+- "cycle" is the turn of the path.
+
+The ruler names its parts: a tide is slower than 0.05 Hz, a swell is up to 2 Hz, a tremor is up to 15 Hz, and faster than that is rough.
+
+The small marks under "beat" and "motion" are the eight tones: each has a rate of its own round the setting. More tension spreads the beats, and more unrest spreads the motions. The values of the knobs show a slow rate with three places, as in "0.025 Hz".
+
+**The tones.** "THE TONES NOW" shows the tones of each note that sounds: the pitch across, and the level up. A square is the low tone, the line "FILTER" is where the filter of a note closes, and a ring round a dot is the noise of air.
+
+**The endless slide.** Set "slide direction" to "down" or "up", and all the tones slide with no end, at one octave in the beats of "slide". A tone that leaves at one end comes back at the other, and it is silent there. So the sound always falls, or always rises, and never arrives.
+
+Things to know:
+
+- Up to four notes sound at once, and they can be octaves apart: each note has a filter of its own. A fifth note takes the voice of the note that was let go longest ago.
+- In a pattern that loops, write the note once. When the pattern comes round, the note goes on with no gap, and the sound goes on changing.
+- A song that is played from the same place sounds the same each time, and the same in a render. Nothing in the Drone is left to chance.
+- There is no reverb in the Drone. Link a "Reverb" after it for a room.
+- It comes with eight presets ("Presets" in its panel): Black water, Cathedral, Swarm, Iron, Wind, Endless fall, Two rooms and Torn.
 
 ---
 
@@ -662,4 +717,5 @@ The [README](../README.md#what-is-still-to-do) lists what is not done. The ones 
 - The SF2 player does not read the modulators of a SoundFont file, and has no chorus or reverb of its own.
 - A sample recorder holds two minutes at the most.
 - UtaNoot reads banks of Japanese syllables and of English sounds (arpasing). Other kinds of bank can load and sing the wrong pieces.
+- Nobody listened to the Drone yet. What a place on its map sounds like was set by measuring, not by ear.
 - JACK and Ableton Link are not there.

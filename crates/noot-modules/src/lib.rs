@@ -16,6 +16,7 @@ pub mod crusher;
 pub mod curve;
 pub mod delay;
 pub mod distortion;
+pub mod drone;
 pub mod drums;
 pub mod envelope;
 pub mod eq;
@@ -82,6 +83,7 @@ pub use crusher::Crusher;
 pub use curve::Curve;
 pub use delay::Delay;
 pub use distortion::Distortion;
+pub use drone::Drone;
 pub use drums::Drums;
 pub use envelope::Envelope;
 pub use eq::Eq;
@@ -163,6 +165,7 @@ pub static MODULES: &[&ModuleTable] = &[
     table::<Organ>(),
     table::<Chip>(),
     table::<Noise>(),
+    table::<Drone>(),
     table::<Sine>(),
     table::<MidiOut>(),
     table::<SampleRecorder>(),

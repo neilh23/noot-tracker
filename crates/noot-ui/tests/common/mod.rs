@@ -215,6 +215,12 @@ impl Display {
         topmost.unwrap_or_else(|| panic!("\"{text}\" is not on the screen"))
     }
 
+    /// The text on the screen that starts with this, and the middle of where it is.
+    pub fn starting(&self, start: &str) -> (String, Pos2) {
+        let found = self.drawn.iter().find(|(drawn, _)| drawn.starts_with(start));
+        found.cloned().unwrap_or_else(|| panic!("nothing on the screen starts with \"{start}\""))
+    }
+
     /// The copy of `text` that is on the same line as `label` and nearest to its right:
     /// the "+" of a setting, found by the setting's name.
     pub fn beside(&self, label: &str, text: &str) -> Pos2 {

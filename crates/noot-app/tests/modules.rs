@@ -283,6 +283,11 @@ fn values_are_shown_in_the_units_a_musician_reads() {
         |unit: &'static str, min: f32, max: f32, value: f32| show_value(&Param::new("x", unit, min, max, min), value);
     assert_eq!(shown("Hz", 20.0, 20_000.0, 320.4), "320 Hz");
     assert_eq!(shown("Hz", 20.0, 20_000.0, 2400.0), "2.40 kHz");
+    assert_eq!(shown("Hz", 0.001, 20.0, 0.021), "0.021 Hz", "a slow rate is told to the thousandth of a Hz");
+    assert_eq!(shown("Hz", 0.001, 20.0, 6.5), "6.50 Hz");
+    assert_eq!(shown("Hz", 3.0, 9.0, 6.0), "6 Hz", "a rate that cannot be slow is told in whole Hz");
+    let beats = |value: f32| shown("beats", 0.25, 256.0, value);
+    assert_eq!([beats(0.25), beats(4.0), beats(96.0)], ["0.25 beats", "4.0 beats", "96 beats"]);
     assert_eq!(shown("dB", -60.0, 6.0, -4.5), "-4.5 dB");
     assert_eq!(shown("dB", -60.0, 6.0, -60.0), "-inf dB");
     assert_eq!(shown("ms", 1.0, 5000.0, 2.5), "2.5 ms");

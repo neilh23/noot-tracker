@@ -39,6 +39,10 @@ The project name is NootTracker. The program calls itself noot. It is written in
 
 ![The sample editor](docs/images/sample-editor.png)
 
+**Drones.** A drone that is held for a long time and changes slowly, for dark ambient music and uneasy film music. It is steered by a place on a map, and it moves about in the map by itself. Its times are in beats, and its rates go down to a thousandth of one Hz.
+
+![The Drone: its map, its tones as they sound, and its ruler of rates](docs/images/drone.png)
+
 There is a dark look too.
 
 ![The pattern editor in the dark look](docs/images/dark.png)
@@ -49,7 +53,7 @@ Work in progress, and usable: a song can be written, recorded and rendered with 
 
 Three things to know before you start:
 
-- Much of the sound was set by measuring, and nobody listened to some of it yet: the woodwind, the brass and the timpani, the bowed strings since the setting "player" was added, UtaNoot with a Japanese bank, and the sample recorder.
+- Much of the sound was set by measuring, and nobody listened to some of it yet: the Drone, the woodwind, the brass and the timpani, the bowed strings since the setting "player" was added, UtaNoot with a Japanese bank, and the sample recorder.
 - It hosts CLAP, LV2, VST3 and LADSPA plugins on Linux. The real plugins that were tried were run without a sound card, and nobody listened to them: see the limits below.
 - The program for Windows was tried under Wine only, never on a Windows machine, and it hosts no plugins.
 
@@ -66,7 +70,7 @@ Unpack the file and start the program that is in it. Nothing is installed. Besid
 
 - **Linux:** `tar xf noot-linux-x86_64.tar.xz`, then `noot-linux-x86_64/noottracker`. The program needs glibc 2.35 or newer (Ubuntu 22.04, Debian 12 and later), the ALSA library, and a graphics card with a Vulkan or OpenGL driver.
 - **Windows:** unpack the zip file and start `noottracker.exe`. The program was tried under Wine only, never on a Windows machine, and it hosts no plugins. With no folder named, it keeps its settings in a folder `noot` in the folder it is started from.
-- Both were built on 2026-12-21 from the source of commit `899ed93`. A later change to the source is not in them until they are made again: see [Passing it on](#passing-it-on).
+- Both were built on 2026-12-21 from the source of commit `899ed93`. A later change to the source is not in them until they are made again: see [Passing it on](#passing-it-on). The Drone is later than that, and is not in them yet.
 - The two files were unpacked and tried on the machine that built them: each prints its help and renders a test song to the same file as the release build, and the Linux program opens its window. Nobody tried them on another machine yet.
 
 ## What works
@@ -101,7 +105,7 @@ The [reference](docs/REFERENCE.md#modules) has every module with all its setting
 
 | Group | Modules |
 |---|---|
-| Synths | Simple synth. Drum synth (kick, snare, two hats, clap, three toms, rimshot and cowbell). Plucked string and tuned percussion (both worked out from models, not recordings). Piano (a grand piano worked out from a model: hammers, two or three strings to a key, a board, dampers and a pedal). Bowed strings (a violin, a viola, a cello or a double bass, worked out from a model: a bow that grips a string and lets it slip, the body of each instrument, vibrato, slides and plucked notes). Woodwind (a flute, a piccolo, an oboe, a cor anglais, a clarinet, a bass clarinet or a bassoon) and brass (a trumpet, a French horn, a trombone or a tuba): both from the overtones that were measured for each instrument at each loudness, with a tongue, air, vibrato and slurs. Timpani (kettledrums worked out from a model of the skin, with rolls). Acid synth (a bass synth with slide and accent on a note). FM synth (four operators in eight arrangements). Wavetable synth (a tone read from a table of wave shapes, with a position that moves through the table). Organ (nine drawbars, a click, percussion and a turning speaker). Chip synth (pulse, triangle and noise, with a fast arpeggio). Noise source (white, pink and crackle, through a filter). Sine |
+| Synths | Simple synth. Drum synth (kick, snare, two hats, clap, three toms, rimshot and cowbell). Plucked string and tuned percussion (both worked out from models, not recordings). Piano (a grand piano worked out from a model: hammers, two or three strings to a key, a board, dampers and a pedal). Bowed strings (a violin, a viola, a cello or a double bass, worked out from a model: a bow that grips a string and lets it slip, the body of each instrument, vibrato, slides and plucked notes). Woodwind (a flute, a piccolo, an oboe, a cor anglais, a clarinet, a bass clarinet or a bassoon) and brass (a trumpet, a French horn, a trombone or a tuba): both from the overtones that were measured for each instrument at each loudness, with a tongue, air, vibrato and slurs. Timpani (kettledrums worked out from a model of the skin, with rolls). Drone (a sound that is held and changes slowly: eight tones to a note, each two sines a little apart, steered by a place on a map of tension and light, with unrest and grit, times in beats and rates from 0.001 Hz). Acid synth (a bass synth with slide and accent on a note). FM synth (four operators in eight arrangements). Wavetable synth (a tone read from a table of wave shapes, with a position that moves through the table). Organ (nine drawbars, a click, percussion and a turning speaker). Chip synth (pulse, triangle and noise, with a fast arpeggio). Noise source (white, pink and crackle, through a filter). Sine |
 | Sample-Based | Sample player. Beat slicer. Clip player (eight loops that keep to the tempo, with their pitch kept or not). SF2 player (instruments out of SoundFont files). Long file player (a long wav file played from the disk, placed in the song by its blocks). Granular synth (clouds of small pieces of a sample) |
 | Other Input | Sound card in. Looper (eight slots, with layers, half and double speed, and backwards). MIDI out |
 | Voice Manipulation | VocalNoot (sings the words typed into its slots, as lines with their own tune or one syllable for each note of a track, with a breath at each comma, and with a mouth that can be moved while a note is held). UtaNoot (sings typed words with a recorded voice from a UTAU voice bank, Japanese or English, and is used like VocalNoot). AutoNoot (a recording of a voice with its notes put on new pitches, by hand or by a pattern, in layers, with jumps to places in it) |
@@ -468,6 +472,11 @@ Each package in the plan lists its limits. The ones most likely to be met:
 - A note of the woodwind or the brass is a sum of overtones. How loud each one is follows a curve for the instrument and for how hard it is blown. That gives the tone of each instrument, a loud note that is brighter than a soft one, and the weak even overtones of a low clarinet. It is not a model of a tube: nothing happens that the curve does not say. The start of a note has a puff of air and no other noise of its own (no lips, no keys). There are no mutes, no flutter tongue and no notes that crack. A trombone slides as the others do: over the slide time, and from any note to any note. No more than 8 notes sound at once in each module, and nothing is done to make several notes sound like several players.
 - The woodwind and the brass read the tongue when a note starts. The instrument, the brightness, the air and the vibrato are heard at once, on the notes that sound too.
 - The timpani are eight ways the skin moves, with the pitches, levels and times of one set of published measurements. The pedal that changes the pitch of a drum while it rings is not there: a note does not slide. A stroke on a drum that still rings is up to one turn of the note late, by chance (at most 14 thousandths of a second on a low D), so that the strokes of a roll do not all meet the skin the same way. The level of a roll moves up and down a little because of that, as it does on a drum. The first stroke on a drum is not late. No more than 8 drums ring at once.
+- The Drone is new (S6.51), and nobody listened to it. What a place on its map sounds like is set by numbers that were measured, not chosen by ear: which tones each step of tension has, how dark the bottom of the map is, how far unrest moves a tone, how hard grit tears. They are starting values.
+- The Drone has no reverb of its own, as was decided: link a reverb after it. It has no input, so it does not treat another sound. Its tones are sines: it plays no samples, and there is no bowed or blown tone in it.
+- A short press of a note key gives almost no sound from the Drone, because a note takes beats to come in ("fade in", 8 beats as it comes). Hold the key, or write the note in a pattern. A note also takes beats to go ("fade out", 32 beats as it comes): a stop of the song does not silence it at once.
+- The Drone sounds the same each time a song is played from the same place, and the same in a render. A loop or a jump while the song plays does not set it back, so the second time round a loop is not the same as the first.
+- The Drone plays four notes at once. A fifth note takes the voice of the note that was let go longest ago, or of the oldest note. Each note has eight tones, a low tone and noise. Four notes with the noise and full grit took about 4 % of one core of the machine it was built on (a Ryzen 7 6800H), and one note under 1 %.
 - Not there for an orchestra: percussion that has no pitch (cymbals, bass drum, tam-tam, triangle and snare drum: the drum synth has a kick, a snare and hats of the other kind), and a section of many string players as one module.
 - The program for Windows has never run on a Windows machine. Under Wine on Linux it starts and draws its window, lists the sound card outputs, and renders a song to the same file as the Linux program, or nearly the same: see S6.28 in the plan. Not tried at all: sound that is heard, sound in, MIDI, drop-in module files, and anything that is done with the mouse or the keys. It hosts no plugins: a plugin file is listed with the reason. It does not ask Windows for a higher priority for the audio thread. It does not know the folders of Windows: the settings are in a folder `noot` in the folder it is started from unless `--config` names one, and the file lists start at the top of the drive.
 - UtaNoot was listened to with its English settings (2026-12-21): it "sounds good so far". With a Japanese bank nobody listened to it. It was checked by figures with two banks, "Meaty-chan CV+VV" (Japanese) and "Teto English": each note of a test line is at its pitch and on its step, the levels are even and there are no clicks. How clear the words are and how the joins between pieces sound is still the thing to test.
@@ -576,6 +585,7 @@ Screens and keys:
 - The piano listened to again, after it was made less like a plucked string by figures (S6.29), and its sound put right by ear.
 - The bowed strings (S6.27, and the "player" of S6.43) listened to again, and their sound put right by ear.
 - The woodwind, the brass and the timpani (S6.49) listened to, and their sound put right by ear.
+- The Drone (S6.51) listened to, and the numbers of its map put right by ear.
 - The program for Windows (S6.28) tried on a Windows machine, and made to use the folders of Windows. Plugins on Windows: the hosts, the guard against a crash and the windows of plugins are written for Linux only.
 - The language choice of UtaNoot (S6.32) listened to: English lyrics on a Japanese bank, and how clear the words are.
 

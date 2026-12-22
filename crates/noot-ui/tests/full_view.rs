@@ -1,7 +1,8 @@
 //! The parts that the full view of a module is made of: envelopes whose corners are dragged,
 //! the bands of an equaliser as sliders, the drawbars of an organ as sliders, what a
 //! modulator puts out as it moves, a meter, the table of a wavetable synth, the place in
-//! the sample of a granular synth, and the wave of a long file.
+//! the sample of a granular synth, the wave of a long file, and the map, the tones and the
+//! ruler of rates of a drone.
 //! And what else the full view offers: the presets of the module, and the menu of a setting.
 
 mod common;
@@ -10,7 +11,8 @@ use common::{Display, SCREEN};
 use egui::{Pos2, Rect, pos2, vec2};
 use noot_app::{Action, Selected};
 use noot_doc::{Id, LinkKind, ParamRef};
-use noot_modules::{eq, fm, granular, synth, wavetable};
+use noot_module_api::map;
+use noot_modules::{drone, eq, fm, granular, synth, wavetable};
 
 /// How wide the panel beside the floor is.
 const PANEL: f32 = 380.0;
@@ -518,4 +520,108 @@ fn a_switch_with_many_positions_has_room_for_the_longest_of_their_names() {
     let (display, _) = with_a_synth();
     let (less, more) = (display.beside("OCTAVE", "-"), display.beside("OCTAVE", "+"));
     assert!((more.x - less.x - 66.0).abs() < 1.0, "{}", more.x - less.x);
+}
+
+// ---- The map, the tones and the ruler of rates of a drone
+
+/// A new project with a drone, which is selected: its full view is in the panel.
+fn with_a_drone() -> (Display, Id) {
+    let mut display = Display::new();
+    let drone = display.add("noot.drone", [200.0, 200.0]);
+    (display, drone)
+}
+
+/// Where a place on the map of a drone is on the screen. The place is how far across and how
+/// far up, each from 0 to 1. The names along the map say where its edges are.
+fn on_the_map(display: &Display, [across, up]: [f32; 2]) -> Pos2 {
+    let (left, right) = (display.find("one note").x, display.find("metal").x);
+    // "ABYSS" is in the middle of the lowest quarter of the map, and "AIR" of the highest.
+    let (low, high) = (display.find("ABYSS").y, display.find("AIR").y);
+    let tall = (low - high) * 4.0 / 3.0;
+    pos2(left + across * (right - left), low + tall / 8.0 - up * tall)
+}
+
+/// Two settings of a drone that are one place on its map.
+fn place(display: &Display, drone: Id, across: usize, up: usize) -> [f32; 2] {
+    [setting(display, drone, across), setting(display, drone, up)]
+}
+
+fn near(place: [f32; 2], wanted: [f32; 2]) -> bool {
+    (place[0] - wanted[0]).abs() < 0.01 && (place[1] - wanted[1]).abs() < 0.01
+}
+
+#[test]
+fn home_on_the_map_of_a_drone_is_dragged_to_set_its_tension_and_its_light() {
+    let (mut display, drone) = with_a_drone();
+    let home = place(&display, drone, drone::TENSION, drone::LIGHT);
+    let ring = on_the_map(&display, home);
+    assert!((display.find("HOME") - ring).length() < 20.0, "the ring of home is where its two settings are");
+    display.drag(ring, on_the_map(&display, [0.8, 0.7]));
+    assert!(near(place(&display, drone, drone::TENSION, drone::LIGHT), [0.8, 0.7]));
+    assert!((display.find("HOME") - on_the_map(&display, [0.8, 0.7])).length() < 20.0);
+    // A click puts home where it is.
+    display.click(on_the_map(&display, [0.25, 0.5]));
+    assert!(near(place(&display, drone, drone::TENSION, drone::LIGHT), [0.25, 0.5]));
+}
+
+#[test]
+fn the_far_place_of_a_drone_is_dragged_while_its_path_goes_between_home_and_far() {
+    let (mut display, drone) = with_a_drone();
+    let far = place(&display, drone, drone::FAR_TENSION, drone::FAR_LIGHT);
+    // With another path nothing goes to the far place, and a drag that starts on it moves home.
+    display.drag(on_the_map(&display, far), on_the_map(&display, [0.9, 0.9]));
+    assert_eq!(place(&display, drone, drone::FAR_TENSION, drone::FAR_LIGHT), far);
+    assert!(near(place(&display, drone, drone::TENSION, drone::LIGHT), [0.9, 0.9]));
+
+    display.run(Action::SetParam { module: drone, param: drone::PATH, value: map::BETWEEN, done: true });
+    display.drag(on_the_map(&display, far), on_the_map(&display, [0.3, 0.8]));
+    assert!(near(place(&display, drone, drone::FAR_TENSION, drone::FAR_LIGHT), [0.3, 0.8]));
+    assert!(near(place(&display, drone, drone::TENSION, drone::LIGHT), [0.9, 0.9]), "home stays");
+}
+
+#[test]
+fn a_drone_shows_where_its_sound_is_on_the_map_and_the_tones_of_a_note_that_sounds() {
+    let (mut display, drone) = with_a_drone();
+    display.run(Action::SetParam { module: drone, param: drone::PATH, value: map::STILL, done: true });
+    display.play_on(4800);
+    display.play_on(4800);
+    assert!(display.shows("now: tension 15 %, light 30 %"), "still at home: {}", display.starting("now:").0);
+    assert!(display.shows("no note") && display.shows("Play a note to see its tones"));
+    // The Z key plays the module that is selected, for as long as it is held.
+    display.app.live().key(0, true);
+    display.play_on(4800);
+    display.play_on(4800);
+    assert!(display.shows("1 note") && !display.shows("Play a note to see its tones"));
+    assert!(display.shows("FILTER"), "the line of the filter of the note");
+}
+
+#[test]
+fn a_flag_on_the_ruler_of_rates_is_dragged_to_set_a_rate_in_hz_or_the_beats_of_a_turn() {
+    let (mut display, drone) = with_a_drone();
+    assert!(display.shows("at 120 beats a minute"));
+    // The ruler has a mark at 0.001 Hz and one at 100 Hz, five powers of ten further on.
+    let across = |display: &Display, hz: f32| {
+        let (slowest, fastest) = (display.find("0.001").x, display.find("100").x);
+        slowest + (hz / 0.001).log10() / 5.0 * (fastest - slowest)
+    };
+    // The beat is 0.3 Hz. Its flag is on the line of its name.
+    assert_eq!(display.starting("BEAT ").0, "BEAT 0.300 Hz - 1 turn in 6.7 beats");
+    let line = display.starting("BEAT ").1.y;
+    display.drag(pos2(across(&display, 0.3), line), pos2(across(&display, 3.0), line));
+    assert!(
+        (setting(&display, drone, drone::BEAT) / 3.0 - 1.0).abs() < 0.03,
+        "{}",
+        setting(&display, drone, drone::BEAT)
+    );
+
+    // The cycle is 96 beats. At 120 beats a minute that is one turn in 48 seconds, and a
+    // turn in 8 seconds is 16 beats.
+    assert_eq!(display.starting("CYCLE ").0, "CYCLE 96 beats - 0.021 Hz");
+    let line = display.starting("CYCLE ").1.y;
+    display.drag(pos2(across(&display, 2.0 / 96.0), line), pos2(across(&display, 0.125), line));
+    assert!(
+        (setting(&display, drone, drone::CYCLE) / 16.0 - 1.0).abs() < 0.03,
+        "{}",
+        setting(&display, drone, drone::CYCLE)
+    );
 }

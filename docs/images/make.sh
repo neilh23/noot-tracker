@@ -7,9 +7,9 @@ out=$(mktemp -d)
 cargo build -q --release -p noot-ui --example toolkit-check
 tool=${CARGO_TARGET_DIR:-target}/release/examples/toolkit-check
 
-# shot <case of the tool> <name of the picture> [light|dark]
+# shot <case of the tool> <name of the picture> [light|dark] [height]
 shot() {
-    HOME=/home/you "$tool" shots "$out" "$1" 1280 720 > /dev/null
+    HOME=/home/you "$tool" shots "$out" "$1" 1280 "${4:-720}" > /dev/null
     cp "$out/$1-${3:-light}.png" "docs/images/$2.png"
 }
 
@@ -21,6 +21,8 @@ shot modulators lfo
 shot groups groups
 shot mixer mixer
 shot full-view-wavetable wavetable
+# The panel of the drone is taller than the others.
+shot full-view-drone drone light 900
 shot pattern-full pattern
 shot pattern-full dark dark
 shot pattern-params pattern-columns

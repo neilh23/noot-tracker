@@ -1,0 +1,72 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="mod.css"><script src="ui.js"></script><script src="mod.js"></script><script src="drone.js"></script>
+<style>
+.insp{width:900px}
+.insp .ibody{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.pcard{min-width:0}
+.say{font-size:10.5px;color:var(--ink2);line-height:1.45}
+.stk{position:relative;height:30px;margin:0 22px 0 26px}
+.stk .tr{position:absolute;left:0;right:0;top:6px;height:6px;border-radius:3px;background:var(--m3);box-shadow:inset 0 1px 1px var(--lo)}
+.stk .tk{position:absolute;top:3px;width:1px;height:12px;background:var(--m5)}
+.stk .nm{position:absolute;top:17px;font:400 10.5px Inconsolata,monospace;color:var(--ink2);transform:translateX(-50%);white-space:nowrap}
+.stk .hd{position:absolute;top:0;width:18px;height:18px;margin-left:-9px;border-radius:9px;background:var(--c);border:2px solid #fff;box-shadow:0 1px 3px var(--lo)}
+.ck{display:grid;grid-template-columns:12px 44px 76px 1fr auto;gap:3px 8px;align-items:center;font-size:11px}
+.ck i{width:10px;height:10px;border-radius:5px;background:var(--k)}
+</style></head><body><script>
+const c=C.teal,stack=.52,light=.36,unrest=.45;
+const {mods,links}=droneGraph(c,[K('Stack',stack),K('Beat',.5,{text:'0.3Hz'}),K('Drift',.4),K('Colour',.42)]);
+
+// ---- the field: the eight tones, with handles for the tilt and the filter ----
+const T=tonesAt(stack,light,unrest,11,1.5);
+const field1=tonesField(852,206,T,{c,light,sub:.62,air:.25,names:1,big:1,cut:'410 Hz',extra:g=>{
+  const x1=g.x(0),y1=g.y(.94),x2=g.x(3.25),y2=g.y(.94*Math.pow(2,-(.6*(1-light)+.04)*3.25));
+  return `<path d="M${x1} ${y1}L${x2} ${y2}" stroke="${c}" stroke-width="1.3" stroke-dasharray="6 4" opacity=".8"/><rect x="${x2-6}" y="${y2-6}" width="12" height="12" rx="3" fill="${c}" stroke="#fff" stroke-width="2"/><text x="${x2+11}" y="${y2+4}" ${T10} font-weight="600" fill="${c}">tilt</text>`+
+   `<rect x="${g.cx-6}" y="${g.y(1)-4}" width="12" height="12" rx="3" fill="var(--ink2)" stroke="#fff" stroke-width="2"/>`}});
+const stk=`<div class="row" style="gap:8px;align-items:flex-start"><span class="cap" style="padding-top:4px;flex:none">Stack</span><div class="stk grow" style="--c:${c}"><span class="tr"></span>${STACKS.map((s,i)=>{const l=i/(STACKS.length-1)*100;return `<span class="tk" style="left:${l}%"></span><span class="nm" style="left:${l}%">${s[0]}</span>`}).join('')}<span class="hd" style="left:${stack*100}%"></span></div></div>`;
+const fieldCard=card('The field: the eight tones','Pitch across, level up. Drag the stack, the tilt and the filter. Each tone goes round its orbit.',field1+stk,'grid-column:1/3');
+
+// ---- the three clocks ----
+const CK=[['Beat',.3,2.2,c,'one swell in'],['Drift',.021,3,C.brown,'one turn in'],['Swell',.008,3,C.pink,'one turn in']];
+const clocks=card('The three clocks','Drag a flag for its rate, and the end of its bar for its spread.',
+ ruler(411,112,CK.map((k,i)=>({hz:k[1],label:k[0],c:k[3],row:i,spread:k[2],handle:1})))+
+ `<div class="ck">${CK.map(k=>`<i style="--k:${k[3]}"></i><b>${k[0]}</b><span class="mono">${hzText(k[1])}</span><span class="dim">${k[4]} ${beatsText(beatsOf(k[1]))}</span><span class="mono dim">spread x ${k[2]}</span>`).join('')}</div>`);
+
+// ---- one tone, up close ----
+const OW=196,OH=150,ox=98,oy=72,orx=62,ory=44,oa=-.9;
+let o=`<rect x="1" y="1" width="${OW-2}" height="${OH-2}" rx="6" fill="var(--well)" stroke="var(--m4)"/>`;
+o+=`<path d="M${ox-orx-14} ${oy}H${ox+orx+14}M${ox} ${oy-ory-12}V${oy+ory+12}" stroke="var(--line2)" stroke-width="1"/>`;
+o+=`<ellipse cx="${ox}" cy="${oy}" rx="${orx}" ry="${ory}" fill="${c}" fill-opacity=".1" stroke="${c}" stroke-width="1.6"/>`;
+o+=`<circle cx="${ox+orx*Math.cos(oa+.8)}" cy="${oy+ory*Math.sin(oa+.8)}" r="6" fill="#fff" stroke="${c}" stroke-width="1.8"/><circle cx="${ox+orx*Math.cos(oa)}" cy="${oy+ory*Math.sin(oa)}" r="7" fill="${c}" stroke="#fff" stroke-width="2"/>`;
+o+=`<rect x="${ox+orx-5}" y="${oy-5}" width="10" height="10" rx="2.5" fill="${C.brown}" stroke="#fff" stroke-width="1.6"/><rect x="${ox-5}" y="${oy-ory-5}" width="10" height="10" rx="2.5" fill="${C.pink}" stroke="#fff" stroke-width="1.6"/>`;
+o+=`<text x="${ox}" y="${OH-8}" text-anchor="middle" ${T10} fill="${C.brown}" font-weight="600">pitch: drift 18 cents each way</text>`;
+o+=`<text transform="translate(13 ${oy}) rotate(-90)" text-anchor="middle" ${T10} fill="${C.pink}" font-weight="600">level: swell 60 %</text>`;
+const close=card('One tone, up close','All eight are like it.',
+ `<div class="row" style="align-items:flex-start;gap:10px"><svg width="${OW}" height="${OH}" viewBox="0 0 ${OW} ${OH}" style="display:block;flex:none">${o}</svg>
+  <div class="col" style="gap:6px;flex:1;min-width:0"><div class="pbody" style="justify-content:flex-start;gap:0">${param('Drift',.36,'18 ct',{color:C.brown})}${param('Swell',.6,'60 %',{color:C.pink})}${param('Beat',.5,'0.300 Hz',{color:c,hot:1})}</div>
+   <div class="say">Frequency modulation moves the dot across. Amplitude modulation moves it up and down. The two dots are the pair: they are <b>Beat</b> Hz apart, so they swell together once in 4 beats.</div></div></div>`);
+
+// ---- rough, and the endless slide ----
+let r='';const RN=8,rc=44,rr=30;
+r+=`<circle cx="${rc}" cy="${rc}" r="${rr}" fill="none" stroke="var(--ink3)" stroke-width="1.2"/>`;
+for(let k=0;k<RN;k++){const a=k/RN*6.283-1.571,am=a+3.1416/RN,nx=rc+rr*Math.cos(a),ny=rc+rr*Math.sin(a),ax=rc+rr*Math.cos(am),ay=rc+rr*Math.sin(am),d=am*180/Math.PI-90;
+  r+=`<path d="M-4 -3.5L4 0L-4 3.5z" fill="var(--ink3)" transform="translate(${ax} ${ay}) rotate(${d})"/>`;
+  r+=`<circle cx="${nx}" cy="${ny}" r="7.5" fill="${c}" stroke="#fff" stroke-width="1.5"/><text x="${nx}" y="${ny+3.5}" text-anchor="middle" font-size="9.5" font-family="Inconsolata,monospace" font-weight="700" fill="#fff">${k+1}</text>`}
+const rough=card('Rough, and the endless slide','',
+ `<div class="row" style="align-items:flex-start;gap:6px"><svg width="88" height="88" viewBox="0 0 88 88" style="flex:none">${r}</svg>
+  <div class="pbody" style="justify-content:flex-start;gap:0">${param('Cross',.3,'30 %',{color:c})}${param('Feedback',.1,'10 %',{color:c})}${param('Fold',.2,'20 %',{color:c})}<span class="sep" style="height:58px"></span>${param('Slide',.7,'128 beats',{color:c})}</div></div>
+  <div class="say"><b>Cross</b>: each tone bends the pitch of the one before it, in a ring. <b>Slide</b>: one octave down in 128 beats, with no end.</div>`);
+const deep=card('Deep, air, space and times in beats','',
+ `<div class="pbody" style="justify-content:flex-start;gap:0">${param('Sub',.62,'-8 dB',{color:c})}${param('Air',.25,'25 %',{color:c})}${param('Width',.7,'70 %',{color:c})}<span class="sep" style="height:58px"></span>${param('Fade in',.4,'8 beats',{color:c})}${param('Fade out',.62,'32 beats',{color:c})}${param('Glide',.3,'4 beats',{color:c})}</div>
+  <div class="say">There is no traveller here. Slow change comes from the three clocks, and from lines that a pattern draws for these settings.</div>`);
+
+const body=nowStrip(`<span class="cap">Sounding now</span><b class="mono" style="font-size:13px">C-1</b><span class="mono dim">32.70 Hz</span><span class="sep"></span><span class="cap">For</span><b class="mono">212 beats</b><span class="sep"></span><span class="cap">Stack</span><b class="mono">0.52</b><span class="dim">just past "minor"</span>`)+
+ fieldCard+clocks+close+rough+deep;
+const insp=droneInsp(c,{preset:'Black water',on:0,tagged:'3 tagged for controllers',body,
+ tabs:[['target','Field'],['sliders','All parameters'],['help','Help page'],['note','Patterns (2)']]});
+app({ws:'modules',project:'Undertow',title:'F03',
+ t:{playing:true,pos:'54.1.1',time:'2:56.6',bpm:'72.00',chord:'Cm',key:'C min',cpu:6,head:.1,mL:.55,mR:.5,db:'-9.8',mode:'Song',loop:false},
+ body:`<div class="wbar"><span class="ttl">Module editor</span>${seg(['Graph','Mixer'],0)}<span class="sep"></span><span class="btn sm">${icon('plus',12)}Add module ${kbd('Tab')}</span><span class="btn sm">${icon('group',12)}Group ${kbd('Ctrl+G')}</span><span class="grow"></span><span class="dim">3 modules - 3 links</span><span class="sep"></span><span class="btn sm on">${icon('expand',12)}Full view ${kbd('F')}</span><span class="btn sm sq">${icon('minus',12)}</span><span class="mono">100%</span><span class="btn sm sq">${icon('plus',12)}</span></div>
+ <div class="wbody">${graph({mods,links,extra:linkLegend()})}${insp}</div>`,
+ help:{ctx:'Drone - Beat',keys:[['Drag','change'],['Shift+drag','fine'],['Enter','type an exact value'],['Right-click','modulate, control, MIDI learn'],['F1','help page']],tip:'Beat: the gap of each pair, in Hz. It is the rate of its swell.'},
+ status:{msg:'Undertow: Beat 0.300 Hz, one swell in 4 beats',undo:'Change Undertow beat',midiOn:true}
+});
+</script></body></html>

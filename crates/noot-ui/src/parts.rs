@@ -6,7 +6,7 @@
 //! shows has its knob as well, under the parts, but for those of a looper and of a grid.
 
 use crate::sample::Lane;
-use crate::theme::{self, BODY, CAPS, MONO, STRONG, Theme, mix, text};
+use crate::theme::{self, BODY, CAPS, MONO, SMALL, STRONG, Theme, mix, text};
 use egui::{
     Align2, Color32, Id, Modal, Painter, Pos2, Rect, RichText, ScrollArea, Sense, Stroke, TextEdit, Ui, pos2, vec2,
 };
@@ -14,7 +14,7 @@ use noot_app::{Action, App, Line, LongFile, WAVE_KEPT, from_knob, note_name, sho
 use noot_doc::Module;
 use noot_dsp::wavetable::{NAMES, SHAPE, built_in, cut};
 use noot_module_api::looper::{self, EMPTY, OVERDUBBING, PLAYING, RECORDING};
-use noot_module_api::{Param, Part, part, sung};
+use noot_module_api::{Param, Part, map, part, rates, sung, tones};
 use noot_sung::Reading;
 use noot_sung::bank::Kind;
 
@@ -28,6 +28,18 @@ const NAMES_OVER: f32 = 18.0;
 /// How tall the notes of a recording of a voice are drawn, and the button under them.
 const VOICE: f32 = 196.0;
 const UNDER_VOICE: f32 = 30.0;
+
+/// How tall a map, the tones that sound and a ruler of rates are drawn.
+const MAP: f32 = 250.0;
+const TONES: f32 = 120.0;
+const RATES: f32 = 112.0;
+/// The lowest level of a tone that is drawn, in dB under a full one.
+const FAINTEST_DB: f32 = 48.0;
+/// What the ear takes a rate as, each from so many Hz up.
+const TAKEN_AS: [(&str, f32); 4] = [("TIDE", rates::SLOWEST), ("SWELL", 0.05), ("TREMOR", 2.0), ("ROUGH", 15.0)];
+/// The lengths of a turn that are written under a ruler of rates, in beats.
+const TURNS: [(&str, f32); 7] =
+    [("1024", 1024.0), ("256", 256.0), ("64", 64.0), ("16", 16.0), ("4", 4.0), ("1", 1.0), ("1/4", 0.25)];
 
 /// The part is the only place where this setting is shown: it has no knob under the parts.
 pub fn alone(part: &Part, param: usize) -> bool {
@@ -60,6 +72,9 @@ pub fn height(ui: &Ui, module: &Module, part: &Part) -> f32 {
         part::BANK => BANK,
         part::VOICE => VOICE,
         part::RECORDER => 30.0,
+        part::MAP => MAP,
+        part::TONES => TONES,
+        part::RATES => RATES,
         part::LOOPS => part.params.as_slice().len() as f32 * LOOP,
         part::GRID => NAMES_OVER + (part.params.as_slice().len() as f32 / part.full.max(1.0)) * ROW,
         _ => 12.0,
@@ -122,6 +137,15 @@ pub fn show(
         }
         part::RECORDER => {
             let reads = recorder(ui, app, theme, module, part, drawn);
+            let right = pos2(drawn.right(), from.y + 7.0);
+            text(ui.painter(), right, Align2::RIGHT_CENTER, &reads, MONO.size(10.0), theme.ink[1]);
+        }
+        part::MAP | part::TONES | part::RATES => {
+            let reads = match part.kind {
+                part::MAP => the_map(ui, app, theme, module, params, part, meter, drawn, colour),
+                part::TONES => tones_now(ui, app, theme, module, meter, drawn, colour),
+                _ => ruler(ui, app, theme, module, params, part, meter, drawn, colour),
+            };
             let right = pos2(drawn.right(), from.y + 7.0);
             text(ui.painter(), right, Align2::RIGHT_CENTER, &reads, MONO.size(10.0), theme.ink[1]);
         }
@@ -1787,6 +1811,295 @@ fn pad(
         let sets = [(across, from_knob(&params[across], x)), (up, from_knob(&params[up], y))];
         app.run(Action::SetParams { module: module.id, sets, done });
     }
+}
+
+/// A square that the sound of a module moves about in. Home is a ring and the far place is
+/// a diamond: both are dragged, and a click moves home. The dot is where the sound is now,
+/// with the way it came behind it. See `part::MAP`.
+#[allow(clippy::too_many_arguments)]
+fn the_map(
+    ui: &Ui,
+    app: &mut App,
+    theme: &Theme,
+    module: &Module,
+    params: &[Param],
+    part: &Part,
+    meter: usize,
+    drawn: Rect,
+    colour: Color32,
+) -> String {
+    let Ok(shown) = <[u32; 7]>::try_from(part.params.as_slice()) else { return String::new() };
+    let shown = shown.map(|param| param as usize);
+    if shown.iter().any(|param| *param >= params.len()) {
+        return String::new();
+    }
+    let [across, up, far_across, far_up, reach, path, ring] = shown;
+    theme::well(ui.painter(), drawn, 6.0, theme.well, theme);
+    // Room for the names up the side and along the bottom.
+    let inside = Rect::from_min_max(drawn.min + vec2(42.0, 10.0), drawn.max - vec2(14.0, 30.0));
+    let at = |[x, y]: [f32; 2]| pos2(inside.left() + x * inside.width(), inside.bottom() - y * inside.height());
+    let painter = ui.painter().with_clip_rect(drawn);
+    for (nth, name) in map::UP.iter().enumerate() {
+        // Dark at the bottom and light at the top.
+        let band = Rect::from_two_pos(at([0.0, nth as f32 / 4.0]), at([1.0, (nth + 1) as f32 / 4.0]));
+        let lit = mix(Color32::WHITE, 0.05 * nth as f32, theme.well);
+        painter.rect_filled(band, 0.0, mix(Color32::BLACK, 0.04 * (3 - nth) as f32, lit));
+        let name = name.to_uppercase();
+        text(
+            &painter,
+            pos2(drawn.left() + 6.0, band.center().y),
+            Align2::LEFT_CENTER,
+            &name,
+            CAPS.size(8.0),
+            theme.ink[2],
+        );
+    }
+    for (nth, name) in map::ACROSS.iter().enumerate() {
+        let x = at([nth as f32 / (map::ACROSS.len() - 1) as f32, 0.0]).x;
+        painter.line_segment([pos2(x, inside.top()), pos2(x, inside.bottom())], Stroke::new(1.0, theme.line));
+        // On two lines in turn, so that two long names have room beside each other.
+        let y = inside.bottom() + 9.0 + 10.0 * (nth % 2) as f32;
+        text(&painter, pos2(x, y), Align2::CENTER_CENTER, name, SMALL.size(9.0), theme.ink[1]);
+    }
+    let value = |param: usize| module.params.get(param).copied().unwrap_or(params[param].default);
+    let (home, far) = ([value(across), value(up)], [value(far_across), value(far_up)]);
+    let (reach, path) = (value(reach), value(path).round());
+    let now = [app.reading(module.id, meter), app.reading(module.id, meter + 1)];
+    let goes_far = path == map::BETWEEN;
+
+    // The way the sound came. A jump, as when the song starts again, starts it anew.
+    let kept = Id::unique(("the way on the map", module.id));
+    let trail: Vec<[f32; 2]> = ui.data_mut(|d| {
+        let trail: &mut Vec<[f32; 2]> = d.get_temp_mut_or_default(kept);
+        let moved = trail.last().map_or(1.0, |last| (last[0] - now[0]).hypot(last[1] - now[1]));
+        if moved > 0.15 {
+            trail.clear();
+        }
+        if moved > 0.003 {
+            trail.push(now);
+        }
+        if trail.len() > 240 {
+            trail.remove(0);
+        }
+        trail.clone()
+    });
+    painter.line(trail.iter().map(|place| at(*place)).collect(), Stroke::new(1.0, mix(colour, 0.45, theme.well)));
+
+    let faint = mix(colour, 0.5, theme.well);
+    let far_ink = if goes_far { colour } else { mix(colour, 0.25, theme.well) };
+    let round = vec2(reach * inside.width(), reach * inside.height());
+    if path != map::STILL && reach > 0.0 {
+        painter.add(egui::Shape::ellipse_stroke(at(home), round, Stroke::new(1.0, faint)));
+    }
+    if goes_far {
+        painter.line_segment([at(home), at(far)], Stroke::new(1.0, faint));
+        painter.add(egui::Shape::ellipse_stroke(at(far), round, Stroke::new(1.0, faint)));
+    }
+    let corners = [vec2(0.0, -7.0), vec2(7.0, 0.0), vec2(0.0, 7.0), vec2(-7.0, 0.0)].map(|corner| at(far) + corner);
+    painter.add(egui::Shape::closed_line(corners.to_vec(), Stroke::new(1.5, far_ink)));
+    text(&painter, at(far) + vec2(0.0, -14.0), Align2::CENTER_CENTER, "FAR", CAPS.size(7.5), far_ink);
+    painter.circle_stroke(at(home), 7.0, Stroke::new(2.0, colour));
+    text(&painter, at(home) + vec2(0.0, 15.0), Align2::CENTER_CENTER, "HOME", CAPS.size(7.5), colour);
+    // The ring round the sound is as wide as its last setting is high.
+    painter.circle_stroke(at(now), 4.0 + 14.0 * value(ring), Stroke::new(1.0, faint));
+    painter.circle(at(now), 4.0, colour, Stroke::new(1.5, theme.m[0]));
+
+    let id = Id::unique(("map", module.id, across));
+    let response = ui.interact(drawn, id, Sense::click_and_drag());
+    let to = |at: Pos2| {
+        [
+            ((at.x - inside.left()) / inside.width()).clamp(0.0, 1.0),
+            ((inside.bottom() - at.y) / inside.height()).clamp(0.0, 1.0),
+        ]
+    };
+    // A drag that starts nearer to the far place than to home moves the far place.
+    let held = id.with("held");
+    if let Some(pointer) = response.interact_pointer_pos().filter(|_| response.drag_started()) {
+        let far_is_held = goes_far && pointer.distance(at(far)) < pointer.distance(at(home));
+        ui.data_mut(|d| d.insert_temp(held, far_is_held));
+    }
+    let far_is_held = !response.clicked() && ui.data(|d| d.get_temp(held)).unwrap_or(false);
+    let clicked = response.interact_pointer_pos().filter(|_| response.clicked()).map(|at| (to(at), true));
+    if let Some(([x, y], done)) = dragged_by(ui, id, &response, to).or(clicked) {
+        let (first, second) = if far_is_held { (far_across, far_up) } else { (across, up) };
+        let sets = [(first, from_knob(&params[first], x)), (second, from_knob(&params[second], y))];
+        app.run(Action::SetParams { module: module.id, sets, done });
+    }
+    let (name, name_up) = (params[across].name.as_str(), params[up].name.as_str());
+    format!("now: {name} {:.0} %, {name_up} {:.0} %", now[0] * 100.0, now[1] * 100.0)
+}
+
+/// The tones of a module that sound now, each as a dot on a stem: its pitch across and its
+/// level up. The low tone under a note is a square, the ring round a dot is the noise at its
+/// pitch, and a line down the picture is where the filter of a note is. See `part::TONES`.
+fn tones_now(ui: &Ui, app: &App, theme: &Theme, module: &Module, meter: usize, drawn: Rect, colour: Color32) -> String {
+    theme::well(ui.painter(), drawn, 6.0, theme.well, theme);
+    let read: Vec<f32> = (0..tones::READINGS).map(|at| app.reading(module.id, meter + at)).collect();
+    let sounds = |note: &&[f32]| note[..2 * tones::TONES].as_chunks::<2>().0.iter().any(|tone| tone[1] > 0.0);
+    let notes: Vec<&[f32]> = read.chunks(tones::FOR_A_NOTE).filter(sounds).collect();
+    if notes.is_empty() {
+        let says = "Play a note to see its tones";
+        text(ui.painter(), drawn.center(), Align2::CENTER_CENTER, says, BODY, theme.ink[2]);
+        return "no note".into();
+    }
+    // The pitches that are shown, in octaves over the lowest C: from the C under the lowest
+    // tone to the C over the highest.
+    let octave = |hz: f32| (hz / 16.3516).log2();
+    let heard =
+        || notes.iter().flat_map(|note| note[..2 * tones::TONES].as_chunks::<2>().0).filter(|tone| tone[1] > 0.0);
+    let lowest = heard().map(|tone| octave(tone[0])).fold(f32::INFINITY, f32::min);
+    let highest = heard().map(|tone| octave(tone[0])).fold(f32::NEG_INFINITY, f32::max);
+    let (from, to) = ((lowest - 0.2).floor(), (highest + 0.2).ceil());
+    let inside = Rect::from_min_max(drawn.min + vec2(12.0, 14.0), drawn.max - vec2(12.0, 16.0));
+    let across = |hz: f32| inside.left() + (octave(hz) - from) / (to - from) * inside.width();
+    let up = |level: f32| {
+        let db = 20.0 * level.max(1e-6).log10();
+        inside.bottom() - ((db + FAINTEST_DB) / FAINTEST_DB).clamp(0.0, 1.0) * inside.height()
+    };
+    let painter = ui.painter().with_clip_rect(drawn);
+    for c in from as i32..=to as i32 {
+        let x = inside.left() + (c as f32 - from) / (to - from) * inside.width();
+        painter.line_segment([pos2(x, inside.top()), pos2(x, inside.bottom())], Stroke::new(1.0, theme.line));
+        let name = note_name(12 * (c + 1));
+        text(&painter, pos2(x, drawn.bottom() - 8.0), Align2::CENTER_CENTER, &name, MONO.size(9.0), theme.ink[2]);
+    }
+    let faint = mix(colour, 0.45, theme.well);
+    for (nth, note) in notes.iter().enumerate() {
+        let (tones, [cutoff, air]) = note.split_last_chunk::<2>().unwrap();
+        // The filter of the note takes away what is to the right of its line.
+        let x = across(*cutoff);
+        if x < inside.right() {
+            painter.line_segment([pos2(x, inside.top()), pos2(x, inside.bottom())], Stroke::new(1.0, faint));
+            if nth == 0 {
+                text(
+                    &painter,
+                    pos2(x - 3.0, inside.top() - 6.0),
+                    Align2::RIGHT_CENTER,
+                    "FILTER",
+                    CAPS.size(7.5),
+                    theme.ink[2],
+                );
+            }
+        }
+        for (which, tone) in tones.as_chunks::<2>().0.iter().enumerate().filter(|(_, tone)| tone[1] > 0.0) {
+            let dot = pos2(across(tone[0]), up(tone[1]));
+            painter.line_segment([pos2(dot.x, inside.bottom()), dot], Stroke::new(1.0, faint));
+            if which == tones::TONES - 1 {
+                painter.rect_filled(Rect::from_center_size(dot, vec2(7.0, 7.0)), 1.0, colour);
+                continue;
+            }
+            if *air > 0.0 {
+                painter.circle_stroke(dot, 3.5 + 24.0 * air, Stroke::new(1.0, faint));
+            }
+            painter.circle_filled(dot, 3.5, colour);
+        }
+    }
+    if notes.len() == 1 { "1 note".into() } else { format!("{} notes", notes.len()) }
+}
+
+/// A ruler of rates, with Hz over it and the beats of one turn under it. Each setting is a
+/// flag that is dragged along it. The marks beside the first two flags are the rates that
+/// the module makes from that setting. See `part::RATES`.
+#[allow(clippy::too_many_arguments)]
+fn ruler(
+    ui: &Ui,
+    app: &mut App,
+    theme: &Theme,
+    module: &Module,
+    params: &[Param],
+    part: &Part,
+    meter: usize,
+    drawn: Rect,
+    colour: Color32,
+) -> String {
+    theme::well(ui.painter(), drawn, 6.0, theme.well, theme);
+    let tempo = app.clock_tempo().unwrap_or(app.doc().tempo as f32);
+    let inside = Rect::from_min_max(drawn.min + vec2(16.0, 16.0), drawn.max - vec2(16.0, 16.0));
+    let decades = (rates::FASTEST / rates::SLOWEST).log10();
+    let across = |hz: f32| {
+        let along = (hz.clamp(rates::SLOWEST, rates::FASTEST) / rates::SLOWEST).log10() / decades;
+        inside.left() + along * inside.width()
+    };
+    let hz_at = |x: f32| rates::SLOWEST * 10f32.powf(((x - inside.left()) / inside.width()).clamp(0.0, 1.0) * decades);
+    let painter = ui.painter().with_clip_rect(drawn);
+    for (nth, (name, from)) in TAKEN_AS.iter().enumerate() {
+        let to = TAKEN_AS.get(nth + 1).map_or(rates::FASTEST, |next| next.1);
+        let band = Rect::from_x_y_ranges(across(*from)..=across(to), inside.y_range());
+        painter.rect_filled(band, 0.0, mix(theme.ink[0], 0.02 + 0.03 * nth as f32, theme.well));
+        text(&painter, band.left_bottom() + vec2(4.0, -7.0), Align2::LEFT_CENTER, name, CAPS.size(7.5), theme.ink[2]);
+    }
+    for (says, hz) in [("0.001", 0.001), ("0.01", 0.01), ("0.1", 0.1), ("1", 1.0), ("10", 10.0), ("100", 100.0)] {
+        let x = across(hz);
+        painter.line_segment([pos2(x, inside.top() - 3.0), pos2(x, inside.top())], Stroke::new(1.0, theme.ink[2]));
+        text(&painter, pos2(x, drawn.top() + 7.0), Align2::CENTER_CENTER, says, MONO.size(9.0), theme.ink[2]);
+    }
+    text(&painter, pos2(across(31.6), drawn.top() + 7.0), Align2::CENTER_CENTER, "Hz", MONO.size(9.0), theme.ink[2]);
+    for (says, beats) in TURNS {
+        let x = across(tempo / 60.0 / beats);
+        painter
+            .line_segment([pos2(x, inside.bottom()), pos2(x, inside.bottom() + 3.0)], Stroke::new(1.0, theme.ink[2]));
+        text(&painter, pos2(x, drawn.bottom() - 7.0), Align2::CENTER_CENTER, says, MONO.size(9.0), theme.ink[2]);
+    }
+    let beats_at = pos2(across(tempo / 60.0 / 0.25) + 16.0, drawn.bottom() - 7.0);
+    text(&painter, beats_at, Align2::LEFT_CENTER, "beats", MONO.size(9.0), theme.ink[2]);
+
+    let value = |param: usize| module.params.get(param).copied().unwrap_or(params[param].default);
+    let faint = mix(colour, 0.5, theme.well);
+    let mut set = None;
+    for (nth, param) in part.params.as_slice().iter().map(|param| *param as usize).enumerate() {
+        let Some(about) = params.get(param) else { continue };
+        let in_beats = about.unit.as_str() == "beats";
+        let hz = if in_beats { tempo / 60.0 / value(param).max(0.001) } else { value(param) };
+        let (x, y) = (across(hz), inside.top() + 8.0 + 20.0 * nth as f32);
+        // The rates that the module spreads round this setting, on a line under its name.
+        if nth < 2 {
+            let spread: Vec<f32> =
+                (0..rates::SPREAD).map(|at| app.reading(module.id, meter + nth * rates::SPREAD + at)).collect();
+            let (slowest, fastest) =
+                (spread.iter().copied().fold(f32::INFINITY, f32::min), spread.iter().copied().fold(0.0, f32::max));
+            if slowest > 0.0 {
+                let under = y + 9.0;
+                painter.line_segment(
+                    [pos2(across(slowest), under), pos2(across(fastest), under)],
+                    Stroke::new(1.0, colour),
+                );
+                for rate in spread {
+                    let x = across(rate);
+                    painter.line_segment([pos2(x, under - 3.0), pos2(x, under + 3.0)], Stroke::new(1.0, colour));
+                }
+            }
+        }
+        painter.line_segment([pos2(x, inside.top()), pos2(x, inside.bottom())], Stroke::new(1.0, faint));
+        // The name is at the side of the flag that has more room.
+        let turn =
+            if in_beats { format!("{:.3} Hz", hz) } else { format!("1 turn in {} beats", beats(tempo / 60.0 / hz)) };
+        let says = format!("{} {} - {turn}", about.name.as_str().to_uppercase(), show_value(about, value(param)));
+        let left = x > inside.center().x;
+        let (anchor, from) =
+            if left { (Align2::RIGHT_CENTER, pos2(x - 6.0, y)) } else { (Align2::LEFT_CENTER, pos2(x + 6.0, y)) };
+        let label = text(&painter, from, anchor, &says, CAPS.size(8.0), theme.ink[0]);
+        painter.circle_filled(pos2(x, y), 3.5, colour);
+        let handle = label.union(Rect::from_center_size(pos2(x, y), vec2(12.0, 14.0)));
+        let id = Id::unique(("rate", module.id, param));
+        // The flag keeps its distance from the pointer, so that a grab of its name does not move it.
+        let grab = ui.interact(handle, id, Sense::drag());
+        if grab.drag_started() {
+            let off = grab.interact_pointer_pos().map_or(0.0, |pointer| x - pointer.x);
+            ui.data_mut(|d| d.insert_temp(id.with("off"), off));
+        }
+        let off: f32 = ui.data(|d| d.get_temp(id.with("off"))).unwrap_or(0.0);
+        if let Some(([hz, _], done)) = dragged_by(ui, id, &grab, |at| [hz_at(at.x + off), 0.0]) {
+            let wanted = if in_beats { tempo / 60.0 / hz } else { hz };
+            set = Some(Action::SetParam { module: module.id, param, value: wanted.clamp(about.min, about.max), done });
+        }
+    }
+    set.into_iter().for_each(|action| app.run(action));
+    format!("at {tempo:.0} beats a minute")
+}
+
+/// A number of beats as it is written beside a rate: whole from ten up.
+fn beats(count: f32) -> String {
+    if count >= 10.0 { format!("{count:.0}") } else { format!("{count:.1}") }
 }
 
 /// The overtones of a note as bars, the first at the left. One of them is picked out by a

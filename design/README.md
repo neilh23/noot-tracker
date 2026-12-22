@@ -8,7 +8,8 @@ Everything that describes how NootTracker will look and how it will be built. Wh
 | [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) | What to build and in what order: Stage 0 to Stage 6 as work packages, with tests, performance checks and risks |
 | [MODULES.md](MODULES.md) | How to write a module of your own, and how to put it in the modules folder |
 | [diagrams/](diagrams/) | The 12 diagrams used by the two documents, as SVG |
-| [mockups/index.html](mockups/index.html) | The 37 screen mockups (A01 to D04), with screenshots in `mockups/screenshots/`. D01 to D04 are VocalNoot ("Vocal synth" in the screenshots), whose design is in [../VOCAL_SYNTH.md](../VOCAL_SYNTH.md) |
+| [DRONE.md](DRONE.md) | Research and design for the Drone module, with three ways to steer it. The user chose the map (A) with the displays of the field (C). It is built as S6.51, and section 3.9 says how |
+| [mockups/index.html](mockups/index.html) | The 43 screen mockups (A01 to F03), with screenshots in `mockups/screenshots/`. D01 to D04 are VocalNoot ("Vocal synth" in the screenshots), whose design is in [../VOCAL_SYNTH.md](../VOCAL_SYNTH.md). F01 to F03 are the drafts of the drone module |
 
 ## Diagrams
 

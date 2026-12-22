@@ -122,7 +122,9 @@ fn the_browser_lists_modules_presets_samples_and_projects_in_one_list() {
         tuned.into_iter().chain(["Tuned by a pattern, hard steps", "Tuned by a pattern, sung"]).collect();
     assert_eq!(that_come_with("AutoNoot"), tuned);
     assert_eq!(that_come_with("UtaNoot"), ["As recorded", "Larger", "Robot", "Smaller", "Soft choir"]);
-    assert_eq!(of_kind(ItemKind::Preset).len(), 86);
+    let moods = ["Black water", "Cathedral", "Endless fall", "Iron", "Swarm", "Torn", "Two rooms", "Wind"];
+    assert_eq!(that_come_with("Drone"), moods);
+    assert_eq!(of_kind(ItemKind::Preset).len(), 94);
 }
 
 #[test]
@@ -206,6 +208,7 @@ fn modules_are_listed_in_groups_by_what_they_do_and_are_found_by_the_name_of_the
             "Bowed strings",
             "Brass",
             "Chip synth",
+            "Drone",
             "Drum synth",
             "FM synth",
             "Noise source",

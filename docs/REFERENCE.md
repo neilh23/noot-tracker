@@ -101,7 +101,7 @@ Inputs: none. Outputs: out.
 | strike at | 0 % to 100 % | Where the bar is struck: 0 is its middle and 1 is its end. Some overtones do not move in the middle of a bar, so a bar struck there has a plainer sound. It is read when a note starts. |
 | ring | 0.2 x to 4.0 x | How long a note rings, as so many times what is usual for the instrument. A higher note rings for less time than a lower one. It is read when a note starts. |
 | tube | 0 % to 100 % | How much is heard of the tube under the bar. The tube sounds the note itself: with more of it the note is louder and fuller, and dies away a little sooner. It is read when a note starts. |
-| motor speed | 0 Hz to 12 Hz | The motor of the vibraphone: how many times a second its discs turn. The other instruments have no motor. |
+| motor speed | 0.500 Hz to 12.00 Hz | The motor of the vibraphone: how many times a second its discs turn. The other instruments have no motor. |
 | motor | 0 % to 100 % | The motor of the vibraphone: how deep the slow wobble is that its turning discs give. At 0 the motor is off. |
 | key up | rings on, damps | What letting go of the key does: the note rings on, or it is damped, as by the pedal of a vibraphone. |
 | volume | -inf dB to +6.0 dB | How loud the module is. |
@@ -379,6 +379,38 @@ Inputs: none. Outputs: out.
 | release | 1.0 ms to 10.00 s | While held: how long the noise takes to die away after the last key is let go. |
 | volume | -inf dB to +6.0 dB | How loud it is. |
 
+#### Drone
+
+A sound that is held for a long time and changes slowly, for dark and uneasy music. A note is eight tones. Each tone is two sines a little apart, so it swells and fades by itself. Under them is a low tone, and over them is noise at the pitches of the tones. Four settings steer all of it: tension, light, unrest and grit. Tension and light are a place on a map, and the sound moves about in the map by itself. Times are in beats, so they follow the tempo. Up to four notes sound at once. A song sounds the same each time it is played from the same place. While a pattern loops, the sound goes on changing.
+
+Inputs: none. Outputs: out.
+
+| Setting | Values | What it does |
+|---|---|---|
+| tension | 0 % to 100 % | Home on the map, across. It sets which tones a note is made of: from one note in octaves, through fifths, the overtones of the note, a minor chord, a chord with a tritone and a tight swarm, to the tones of a metal bar. With more tension, the eight tones swell at rates that are further apart. |
+| light | 0 % to 100 % | Home on the map, up. At the bottom only the low tones are heard, and the filter is closed. Higher, the high tones come up and the filter opens. From 40 % a noise of air comes in at the pitches of the tones. |
+| unrest | 0 % to 100 % | How much the tones move by themselves. At 0 nothing moves. Higher, the pitch of each tone drifts, up to half a semitone, its level swells, and it moves between left and right. The eight tones move at rates that are further apart. |
+| grit | 0 % to 100 % | How torn the sound is. At 0 the tones are pure. Higher, each tone bends the next tone and itself, and the wave is folded. That adds overtones that are not in tune. |
+| far tension | 0 % to 100 % | The second place on the map, across. Only the path "between" goes there. |
+| far light | 0 % to 100 % | The second place on the map, up. |
+| path | still, circle, wander, between | How the sound moves on the map by itself. Still: it stays at home. Circle: it goes round home. Wander: it moves round home with no pattern. Between: it stays near home or near the far place for a long time, and crosses at times that cannot be known. |
+| reach | 0 % to 50 % | How far from home the sound goes by itself, as a share of the map. |
+| cycle | 4.0 beats to 1024 beats | How many beats one turn of the path takes. With "wander" and "between" the sound has two new aims in that time. |
+| travel | 0.25 beats to 256 beats | How many beats the sound takes to get there when tension, light, the far place, unrest or grit is changed while a note sounds. A step in a pattern is then a slow move. |
+| beat | 0.001 Hz to 20.00 Hz | How far apart the two sines of a tone are, in Hz. That is how many times a second the tone swells. Under 1 Hz it is a slow swell, some Hz is a tremor, and over 15 Hz it is rough. |
+| motion | 0.001 Hz to 2.00 Hz | How fast the drift and the swell of unrest move, in Hz. 0.025 Hz is one new aim in 40 seconds. |
+| fade in | 0.25 beats to 256 beats | How many beats a note takes to come in. |
+| fade out | 0.25 beats to 256 beats | How many beats a note takes to fade out when it ends. |
+| glide | 0.25 beats to 256 beats | How many beats the pitch takes to get to the new note in a slide (effect G). |
+| slide | 4.0 beats to 256 beats | With the slide direction down or up: how many beats the tones take to slide one octave. |
+| slide direction | off, down, up | Down or up, all the tones slide with no end. A tone that leaves at one end comes back at the other, and it is silent there, so the slide never arrives. The tones are spread over four octaves. |
+| width | 0 % to 100 % | How far the tones are spread between left and right. |
+| volume | -inf dB to +6.0 dB | How loud the module is. |
+
+| Effect | Name | What it does, and what its number means |
+|---|---|---|
+| `G` | Slide | The pitch moves to this note from the note before, over the beats of the glide setting |
+
 #### Sine
 
 A plain sine wave for each note that is held. The simplest sound there is: for testing, and for sub bass.
@@ -444,14 +476,14 @@ Inputs: none. Outputs: out. 8 sample slots.
 | cut | off, on | On: a new clip ends the one that is sounding. Off: they sound together. |
 | pitch | -24 semitones to +24 semitones | Moves the clips up or down in pitch. They last as long. It does nothing to a clip that is fitted like a tape. |
 | volume | -inf dB to +6.0 dB | How loud the module is. |
-| beats 1 | 0.0 beats to 256.0 beats | How many beats the clip in this slot lasts. At 0 it is worked out from how long the clip is: 1, 2, 4, 8 beats and so on, whichever makes its own tempo nearest to 120. |
-| beats 2 | 0.0 beats to 256.0 beats | How many beats the clip in this slot lasts. At 0 it is worked out from how long the clip is: 1, 2, 4, 8 beats and so on, whichever makes its own tempo nearest to 120. |
-| beats 3 | 0.0 beats to 256.0 beats | How many beats the clip in this slot lasts. At 0 it is worked out from how long the clip is: 1, 2, 4, 8 beats and so on, whichever makes its own tempo nearest to 120. |
-| beats 4 | 0.0 beats to 256.0 beats | How many beats the clip in this slot lasts. At 0 it is worked out from how long the clip is: 1, 2, 4, 8 beats and so on, whichever makes its own tempo nearest to 120. |
-| beats 5 | 0.0 beats to 256.0 beats | How many beats the clip in this slot lasts. At 0 it is worked out from how long the clip is: 1, 2, 4, 8 beats and so on, whichever makes its own tempo nearest to 120. |
-| beats 6 | 0.0 beats to 256.0 beats | How many beats the clip in this slot lasts. At 0 it is worked out from how long the clip is: 1, 2, 4, 8 beats and so on, whichever makes its own tempo nearest to 120. |
-| beats 7 | 0.0 beats to 256.0 beats | How many beats the clip in this slot lasts. At 0 it is worked out from how long the clip is: 1, 2, 4, 8 beats and so on, whichever makes its own tempo nearest to 120. |
-| beats 8 | 0.0 beats to 256.0 beats | How many beats the clip in this slot lasts. At 0 it is worked out from how long the clip is: 1, 2, 4, 8 beats and so on, whichever makes its own tempo nearest to 120. |
+| beats 1 | 0.0 beats to 256 beats | How many beats the clip in this slot lasts. At 0 it is worked out from how long the clip is: 1, 2, 4, 8 beats and so on, whichever makes its own tempo nearest to 120. |
+| beats 2 | 0.0 beats to 256 beats | How many beats the clip in this slot lasts. At 0 it is worked out from how long the clip is: 1, 2, 4, 8 beats and so on, whichever makes its own tempo nearest to 120. |
+| beats 3 | 0.0 beats to 256 beats | How many beats the clip in this slot lasts. At 0 it is worked out from how long the clip is: 1, 2, 4, 8 beats and so on, whichever makes its own tempo nearest to 120. |
+| beats 4 | 0.0 beats to 256 beats | How many beats the clip in this slot lasts. At 0 it is worked out from how long the clip is: 1, 2, 4, 8 beats and so on, whichever makes its own tempo nearest to 120. |
+| beats 5 | 0.0 beats to 256 beats | How many beats the clip in this slot lasts. At 0 it is worked out from how long the clip is: 1, 2, 4, 8 beats and so on, whichever makes its own tempo nearest to 120. |
+| beats 6 | 0.0 beats to 256 beats | How many beats the clip in this slot lasts. At 0 it is worked out from how long the clip is: 1, 2, 4, 8 beats and so on, whichever makes its own tempo nearest to 120. |
+| beats 7 | 0.0 beats to 256 beats | How many beats the clip in this slot lasts. At 0 it is worked out from how long the clip is: 1, 2, 4, 8 beats and so on, whichever makes its own tempo nearest to 120. |
+| beats 8 | 0.0 beats to 256 beats | How many beats the clip in this slot lasts. At 0 it is worked out from how long the clip is: 1, 2, 4, 8 beats and so on, whichever makes its own tempo nearest to 120. |
 
 | Effect | Name | What it does, and what its number means |
 |---|---|---|
@@ -549,14 +581,14 @@ Inputs: in. Outputs: slot 1, slot 2, slot 3, slot 4, slot 5, slot 6, slot 7, slo
 | backwards 6 | off, on | On: the loop in slot 6 plays from its end to its start. |
 | backwards 7 | off, on | On: the loop in slot 7 plays from its end to its start. |
 | backwards 8 | off, on | On: the loop in slot 8 plays from its end to its start. |
-| beats 1 | 0.0 beats to 256.0 beats | How many beats the loop in slot 1 lasts. It is set when a loop is recorded. At 0, a sample that is put in the slot lasts the nearest whole number of beats. |
-| beats 2 | 0.0 beats to 256.0 beats | How many beats the loop in slot 2 lasts. It is set when a loop is recorded. At 0, a sample that is put in the slot lasts the nearest whole number of beats. |
-| beats 3 | 0.0 beats to 256.0 beats | How many beats the loop in slot 3 lasts. It is set when a loop is recorded. At 0, a sample that is put in the slot lasts the nearest whole number of beats. |
-| beats 4 | 0.0 beats to 256.0 beats | How many beats the loop in slot 4 lasts. It is set when a loop is recorded. At 0, a sample that is put in the slot lasts the nearest whole number of beats. |
-| beats 5 | 0.0 beats to 256.0 beats | How many beats the loop in slot 5 lasts. It is set when a loop is recorded. At 0, a sample that is put in the slot lasts the nearest whole number of beats. |
-| beats 6 | 0.0 beats to 256.0 beats | How many beats the loop in slot 6 lasts. It is set when a loop is recorded. At 0, a sample that is put in the slot lasts the nearest whole number of beats. |
-| beats 7 | 0.0 beats to 256.0 beats | How many beats the loop in slot 7 lasts. It is set when a loop is recorded. At 0, a sample that is put in the slot lasts the nearest whole number of beats. |
-| beats 8 | 0.0 beats to 256.0 beats | How many beats the loop in slot 8 lasts. It is set when a loop is recorded. At 0, a sample that is put in the slot lasts the nearest whole number of beats. |
+| beats 1 | 0.0 beats to 256 beats | How many beats the loop in slot 1 lasts. It is set when a loop is recorded. At 0, a sample that is put in the slot lasts the nearest whole number of beats. |
+| beats 2 | 0.0 beats to 256 beats | How many beats the loop in slot 2 lasts. It is set when a loop is recorded. At 0, a sample that is put in the slot lasts the nearest whole number of beats. |
+| beats 3 | 0.0 beats to 256 beats | How many beats the loop in slot 3 lasts. It is set when a loop is recorded. At 0, a sample that is put in the slot lasts the nearest whole number of beats. |
+| beats 4 | 0.0 beats to 256 beats | How many beats the loop in slot 4 lasts. It is set when a loop is recorded. At 0, a sample that is put in the slot lasts the nearest whole number of beats. |
+| beats 5 | 0.0 beats to 256 beats | How many beats the loop in slot 5 lasts. It is set when a loop is recorded. At 0, a sample that is put in the slot lasts the nearest whole number of beats. |
+| beats 6 | 0.0 beats to 256 beats | How many beats the loop in slot 6 lasts. It is set when a loop is recorded. At 0, a sample that is put in the slot lasts the nearest whole number of beats. |
+| beats 7 | 0.0 beats to 256 beats | How many beats the loop in slot 7 lasts. It is set when a loop is recorded. At 0, a sample that is put in the slot lasts the nearest whole number of beats. |
+| beats 8 | 0.0 beats to 256 beats | How many beats the loop in slot 8 lasts. It is set when a loop is recorded. At 0, a sample that is put in the slot lasts the nearest whole number of beats. |
 | length | as played, 1 bar, 2 bars, 4 bars, 8 bars | As played: a recording goes on until you press again. Or it ends by itself after this many bars. |
 | starts on | bar, beat, at once | What you press is done on the next bar, on the next beat, or at once. A press that is a little late still counts for the bar or beat before. |
 | button | play first, overdub first | What the button of a slot does after a recording: play the loop, or add a layer to it. |
@@ -901,7 +933,7 @@ Inputs: in. Outputs: out.
 
 | Setting | Values | What it does |
 |---|---|---|
-| rate | 0 Hz to 10 Hz | How fast the copy drifts back and forth. |
+| rate | 0.050 Hz to 10.00 Hz | How fast the copy drifts back and forth. |
 | depth | 0.0 ms to 10 ms | How far it drifts: more wavers the pitch more. |
 | delay | 5.0 ms to 40 ms | How late the copy is at the middle of its drift. |
 | spread | 0 % to 100 % | How far apart the two sides drift: 0 is together, 1 is opposite ways. More is wider. |
@@ -915,7 +947,7 @@ Inputs: in. Outputs: out.
 
 | Setting | Values | What it does |
 |---|---|---|
-| rate | 0 Hz to 10 Hz | How fast the sweep goes back and forth. |
+| rate | 0.020 Hz to 10.00 Hz | How fast the sweep goes back and forth. |
 | depth | 0 % to 100 % | How far the sweep goes: at 1, from the delay time down to nothing. |
 | delay | 0.2 ms to 10 ms | The longest the copy is late. Longer is a lower, deeper sweep. |
 | feedback | -95 % to 95 % | How much of the copy is fed back in, which sharpens the sweep. Below 0 it is hollower. |
@@ -930,7 +962,7 @@ Inputs: in. Outputs: out.
 
 | Setting | Values | What it does |
 |---|---|---|
-| rate | 0 Hz to 10 Hz | How fast the notches sweep up and down. |
+| rate | 0.020 Hz to 10.00 Hz | How fast the notches sweep up and down. |
 | depth | 0.0 oct to 4.0 oct | How far they sweep, in octaves. |
 | centre | 100 Hz to 5.00 kHz | The middle of the sweep. |
 | feedback | 0 % to 95 % | How much of what comes out is fed back in, which makes the sweep ring. |
@@ -945,7 +977,7 @@ Inputs: in, carrier. Outputs: out.
 
 | Setting | Values | What it does |
 |---|---|---|
-| frequency | 0 Hz to 5.00 kHz | How fast the wave inside goes round, when it is set by Hz. |
+| frequency | 0.100 Hz to 5.00 kHz | How fast the wave inside goes round, when it is set by Hz. |
 | note | C--1 to G-9 | The note the wave inside plays, when it is set by note. |
 | mix | 0 % to 100 % | The balance of the sound as it came in and the sound as it is multiplied: 1 is only the second. |
 | set by | Hz, note | Whether the wave inside is set in Hz or as a note. |

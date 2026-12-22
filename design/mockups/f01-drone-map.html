@@ -1,0 +1,84 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="mod.css"><script src="ui.js"></script><script src="mod.js"></script><script src="drone.js"></script>
+<style>
+.insp{width:900px}
+.insp .ibody{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.pcard{min-width:0}
+.leg{display:flex;flex-wrap:wrap;gap:5px 14px;font-size:10.5px;color:var(--ink2)}
+.leg span{display:flex;align-items:center;gap:5px}
+.say{font-size:10.5px;color:var(--ink2);line-height:1.45}
+</style></head><body><script>
+const c=C.teal;
+const home=[.30,.22],far=[.80,.62],along=.42,unrest=.45,grit=.2,reach=.14;
+const now=[home[0]+(far[0]-home[0])*along+.012,home[1]+(far[1]-home[1])*along-.03];
+const {mods,links}=droneGraph(c,[K('Tension',now[0],{mod:[home[0],far[0],now[0]]}),K('Light',now[1],{mod:[home[1],far[1],now[1]]}),K('Unrest',unrest,{mod:[.1,.7,unrest]}),K('Grit',grit)]);
+
+// ---- the map: Tension across, Light up ----
+const P=360,pl=26,pb=24,pt=8,pr=8,SW=P-pl-pr,SH=P-pt-pb,mx=t=>pl+t*SW,my=l=>P-pb-l*SH;
+let m=`<defs><linearGradient id="dl" x1="0" y1="1" x2="0" y2="0"><stop offset="0" style="stop-color:var(--m3)"/><stop offset=".55" style="stop-color:var(--well2)"/><stop offset="1" style="stop-color:#fff"/></linearGradient></defs>`;
+m+=`<rect x="${pl}" y="${pt}" width="${SW}" height="${SH}" rx="8" fill="url(#dl)" stroke="var(--m4)"/>`;
+STACKS.forEach((s,i)=>{const t=i/(STACKS.length-1);
+  if(i&&i<STACKS.length-1)m+=`<path d="M${mx(t)} ${pt+1}V${P-pb-1}" stroke="var(--m4)" stroke-width=".8" stroke-dasharray="2 4"/>`;
+  m+=`<text x="${mx(t)+(i?i<STACKS.length-1?0:-5:5)}" y="${P-pb-(i%2?19:7)}" text-anchor="${i?i<STACKS.length-1?'middle':'end':'start'}" ${M10} fill="var(--ink2)">${s[0]}</text>`});
+[['abyss',.16],['body',.42],['open',.7],['air',.95]].forEach(l=>{m+=`<text x="${mx(0)+6}" y="${my(l[1])+3}" ${M10} fill="var(--ink2)">${l[0]}</text>`});
+// the path Between: the line from home to far, and the reach round each
+m+=`<path d="M${mx(home[0])} ${my(home[1])}L${mx(far[0])} ${my(far[1])}" stroke="var(--ink4)" stroke-width="1" stroke-dasharray="1 5" stroke-linecap="round"/>`;
+[home,far].forEach((q,i)=>{m+=`<circle cx="${mx(q[0])}" cy="${my(q[1])}" r="${reach*SW}" fill="${c}" fill-opacity="${i?.05:.09}" stroke="${c}" stroke-width="1.2" stroke-dasharray="2 4" opacity="${i?.6:1}"/>`});
+// the trail of the last 64 beats: round home, then across
+const pts=[];for(let i=0;i<=150;i++){const t=i/150;let q;
+  if(t<.72){const a=t*17+1,r=reach*(.45+.4*Math.sin(t*9)+.15*Math.sin(t*23));q=[home[0]+r*Math.cos(a)*1.05,home[1]+r*Math.sin(a*1.13)*.9]}
+  else{const u=(t-.72)/.28,e=u*u*(3-2*u),a0=.72*17+1,r0=reach*(.45+.4*Math.sin(.72*9)+.15*Math.sin(.72*23));
+    const from=[home[0]+r0*Math.cos(a0)*1.05,home[1]+r0*Math.sin(a0*1.13)*.9];
+    q=[from[0]+(now[0]-from[0])*e+.03*Math.sin(u*Math.PI)*(1-u),from[1]+(now[1]-from[1])*e-.045*Math.sin(u*Math.PI)]}
+  pts.push(q)}
+for(let k=0;k<5;k++){const seg=pts.slice(k*30,k*30+31).map((q,i)=>`${i?'L':'M'}${mx(q[0]).toFixed(1)} ${my(q[1]).toFixed(1)}`).join('');
+  m+=`<path d="${seg}" fill="none" stroke="${c}" stroke-width="${1.2+k*.35}" stroke-linecap="round" stroke-linejoin="round" opacity="${.18+k*.19}"/>`}
+// home, far and the sound now
+m+=`<circle cx="${mx(home[0])}" cy="${my(home[1])}" r="9" fill="var(--m0)" stroke="var(--ink)" stroke-width="1.8" stroke-dasharray="3 2"/><text x="${mx(home[0])}" y="${my(home[1])+24}" text-anchor="middle" ${T10} font-weight="600" fill="var(--ink)">home</text>`;
+const fx=mx(far[0]),fy=my(far[1]);
+m+=`<path d="M${fx} ${fy-10}L${fx+10} ${fy}L${fx} ${fy+10}L${fx-10} ${fy}Z" fill="var(--m0)" stroke="var(--ink)" stroke-width="1.8"/><text x="${fx}" y="${fy-16}" text-anchor="middle" ${T10} font-weight="600" fill="var(--ink)">far</text>`;
+const nx=mx(now[0]),ny=my(now[1]);
+m+=`<circle cx="${nx}" cy="${ny}" r="${8+unrest*22}" fill="${c}" fill-opacity=".16"/><circle cx="${nx}" cy="${ny}" r="8" fill="${c}" stroke="#fff" stroke-width="2.2"/><text x="${nx+16}" y="${ny-12}" ${T10} font-weight="600" fill="${c}">the sound now</text>`;
+m+=`<text x="${pl+SW/2}" y="${P-6}" text-anchor="middle" ${CAP9} fill="var(--ink3)">CALM  -  TENSION  -  TENSE</text>`;
+m+=`<text transform="translate(11 ${pt+SH/2}) rotate(-90)" text-anchor="middle" ${CAP9} fill="var(--ink3)">DARK  -  LIGHT</text>`;
+const mark=(svg,t)=>`<span><svg width="18" height="16">${svg}</svg>${t}</span>`;
+const map=card('The map','Drag home or far. The sound takes Travel beats to follow.',
+ `<svg width="${P}" height="${P}" viewBox="0 0 ${P} ${P}" style="display:block;margin:0 auto">${m}</svg>
+  <div class="leg">${mark(`<circle cx="9" cy="8" r="6" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="3 2"/>`,'home: where you put the sound')}
+   ${mark(`<path d="M9 2l6 6-6 6-6-6z" fill="none" stroke="var(--ink)" stroke-width="1.5"/>`,'far: the other place')}
+   ${mark(`<circle cx="9" cy="8" r="5.5" fill="${c}"/>`,'the sound now: its halo is Unrest')}
+   ${mark(`<circle cx="9" cy="8" r="6" fill="none" stroke="${c}" stroke-width="1.3" stroke-dasharray="2 3"/>`,'reach')}
+   ${mark(`<path d="M2 11c4-9 8 4 14-6" fill="none" stroke="${c}" stroke-width="1.6" opacity=".6"/>`,'the last 64 beats')}</div>`);
+
+// ---- how it moves ----
+const moves=card('How it moves','The traveller takes the place of a row of LFOs.',
+ `<div class="row" style="gap:8px"><span class="cap">Path</span>${seg(['Still','Circle','Wander','Between'],3)}<span class="say">near home or far, and it crosses by chance</span></div>
+  <div class="pbody" style="justify-content:flex-start;gap:0">${param('Reach',.28,'14 %',{color:c})}${param('Cycle',.57,'96 beats',{color:c,hot:1})}${param('Travel',.5,'16 beats',{color:c})}<span class="sep" style="height:58px"></span>${param('Unrest',unrest,'45 %',{color:c,tag:1,mod:[.1,.7,unrest]})}${param('Grit',grit,'20 %',{color:c,tag:1})}</div>`);
+
+// ---- the eight tones now ----
+const tones=card('The eight tones now','A picture. Nothing in it is dragged.',
+ tonesField(411,184,tonesAt(now[0],now[1],unrest,11),{c,light:now[1],sub:.62,air:.25})+
+ `<div class="say">Pitch across, level up. A tone goes round its orbit: as wide as its pitch drifts (drawn 10 times as wide), as high as its level swells. The white dot is the second tone of its pair.</div>`);
+
+// ---- how fast ----
+const fast=card('How fast things move','Drag a flag. Hz above, beats for one turn below.',
+ ruler(411,116,[{hz:.3,label:'Beat 0.300 Hz',c,row:0,spread:2.2,handle:1},{hz:.025,label:'Motion 0.025 Hz',c:C.brown,row:1,spread:3,handle:1},{hz:hzOf(96),label:'Traveller 96 beats',c:'var(--ink2)',row:2,spread:1,handle:1}])+
+ `<div class="say"><b>Beat</b>: the gap of each pair, one swell in ${beatsText(beatsOf(.3))}. <b>Motion</b>: drift and swell, one turn in ${beatsText(beatsOf(.025))}. The eight tones are spread round each rate.</div>`);
+
+// ---- times in beats, and space ----
+const times=card('Times in beats, and space','',
+ `<div class="pbody" style="justify-content:flex-start;gap:0">${param('Fade in',.4,'8 beats',{color:c})}${param('Fade out',.62,'32 beats',{color:c})}${param('Glide',.3,'4 beats',{color:c})}${param('Slide',.7,'128 beats',{color:c})}<span class="sep" style="height:58px"></span>${param('Width',.7,'70 %',{color:c})}${param('Volume',.6,'-12.0 dB',{color:c})}</div>
+  <div class="row" style="gap:8px"><span class="cap">Slide</span>${seg(['Off','Down','Up'],1)}<span class="say">All the tones fall one octave in 128 beats, with no end.</span></div>
+  <div class="say"><b>Fade in</b>, <b>Fade out</b>: a note on, a note off. <b>Glide</b>: to a new note with <span class="mono">G</span>.</div>`);
+
+const body=nowStrip(`<span class="cap">Sounding now</span><b class="mono" style="font-size:13px">C-1</b><span class="mono dim">32.70 Hz</span><span class="sep"></span><span class="cap">For</span><b class="mono">212 beats</b><span class="sep"></span><span class="cap">At</span><b class="mono">Tension ${now[0].toFixed(2)}</b><b class="mono">Light ${now[1].toFixed(2)}</b><span class="dim">on the way to far</span>`)+
+ map+`<div class="col" style="gap:10px;min-width:0">${moves}${tones}</div>`+fast+times;
+const insp=droneInsp(c,{preset:'Black water',on:0,tagged:'2 tagged for controllers',body,
+ tabs:[['target','Map'],['sliders','All parameters'],['help','Help page'],['note','Patterns (2)']]});
+app({ws:'modules',project:'Undertow',title:'F01',
+ t:{playing:true,pos:'54.1.1',time:'2:56.6',bpm:'72.00',chord:'Cm',key:'C min',cpu:6,head:.1,mL:.55,mR:.5,db:'-9.8',mode:'Song',loop:false},
+ body:`<div class="wbar"><span class="ttl">Module editor</span>${seg(['Graph','Mixer'],0)}<span class="sep"></span><span class="btn sm">${icon('plus',12)}Add module ${kbd('Tab')}</span><span class="btn sm">${icon('group',12)}Group ${kbd('Ctrl+G')}</span><span class="grow"></span><span class="dim">3 modules - 3 links</span><span class="sep"></span><span class="btn sm on">${icon('expand',12)}Full view ${kbd('F')}</span><span class="btn sm sq">${icon('minus',12)}</span><span class="mono">100%</span><span class="btn sm sq">${icon('plus',12)}</span></div>
+ <div class="wbody">${graph({mods,links,extra:linkLegend()})}${insp}</div>`,
+ help:{ctx:'Drone - the map',keys:[['Drag','move home'],['Shift+drag','move far'],['Wheel','reach'],['Enter','type exact values'],['F1','help page']],tip:'Tension across: from one note to a swarm. Light up: from the abyss to air.'},
+ status:{msg:'Undertow: home at Tension 0.30, Light 0.22',undo:'Move home of Undertow',midiOn:true}
+});
+</script></body></html>

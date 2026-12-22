@@ -301,6 +301,7 @@ Built-in modules, user-made native modules (section 14) and plugins (VST3, CLAP,
 - **Woodwind** (see "Woodwind, brass and timpani details") - a flute, a piccolo, an oboe, a cor anglais, a clarinet, a bass clarinet or a bassoon.
 - **Brass** (see "Woodwind, brass and timpani details") - a trumpet, a French horn, a trombone or a tuba.
 - **Timpani** (see "Woodwind, brass and timpani details") - kettledrums, worked out from a model of the skin.
+- **Drone** (see "Drone details") - a sound that is held for a long time and changes slowly, steered by a place on a map. For dark ambient music and for film music that is to make the listener uneasy.
 - **Acid synth** - a bass synth that plays one note at a time through a squelchy filter, loosely after the Roland TB-303 and the ReBirth program that copied it.
 - **FM synth** - makes its tone by having one wave bend the pitch of another, very fast (FM synthesis). For electric pianos, bells, hard basses and metallic sounds.
 - **AutoNoot** (see "AutoNoot details") - plays a recording of a voice with its notes put on new pitches.
@@ -487,6 +488,27 @@ Woodwind, brass and timpani details (asked for on 2026-12-21: "a range that woul
   - Up to 8 drums ring at once.
 - Nobody listened to the three modules yet. Their sound was set by figures from published measurements of the instruments.
 - **Not built**, and noted here for later: the percussion of an orchestra that has no pitch (cymbals, bass drum, tam-tam, triangle, snare drum), a section of many string players as one module, and an electric piano of its own (the FM synth plays one).
+
+Drone details (asked for on 2026-12-22: "a drone machine, this should be able to create an interesting, evolving, deep shifting drone sound - the sort of sound typical of dark ambient music or horror film soundtracks. Look at ways of modelling frequency and amplitude modulation, and ways of controlling that beyond just having a row of LFOs with knobs for each thing - suggest some sort of dimensional control. Changes to the drone should be deliberately slow, I'd suggest measuring changes to the sound in beats, and allowing fractional Hz for the LFOs"; built):
+
+- The research, the design and three mockups (F01 to F03) are in `design/DRONE.md`. The user chose on 2026-12-22: "Lets go for F01 with the displays of F03. 2. Agree with those names 3. Up to 4 notes - allow up to 2 octaves variance between the notes 4. Don't need to have specific reverb in the module", and "Please just call it "Drone"".
+- **The sound.** A note is eight tones. Each tone is two sines a little apart, so it swells and fades by itself, as often in a second as the two are Hz apart. Under the tones is a low tone, one octave under the note. Over them is a noise of air at the pitches of the tones. Each note has its own filter.
+- **The map.** The sound is steered by a place on a map, not by a knob for each moving thing. The map has two directions, and two more are knobs:
+  - **Tension**, across the map: which tones a note is made of. From one note in octaves, through fifths, the overtones of the note, a minor chord, a chord with a tritone and a tight swarm, to the tones of a metal bar. More tension also spreads how fast the eight tones swell.
+  - **Light**, up the map: from only the low tones behind a closed filter, to all the tones, an open filter and the noise of air.
+  - **Unrest**: how much the tones move by themselves. At 0 nothing moves, and the sound is the same a minute later. Higher, the pitch of each tone drifts, its level swells and it moves between left and right, each tone at its own rate.
+  - **Grit**: how torn the sound is. The tones bend each other and themselves, and the wave is folded.
+- **Home, far and the path.** Home is the place on the map that the user sets. The sound moves by itself round home on a path: still, a circle, a wander with no pattern, or between home and a second place, far. Reach is how far from home it goes. Cycle is how many beats one turn takes.
+- **Slow on purpose.** Every time is in beats: the cycle, how long a note takes to come in and to fade out, how long a slide to a new note takes, and Travel. Travel is how many beats the sound takes to get there when a direction is changed while a note sounds. So a step in a pattern or one turn of a knob is a slow move, with no jump.
+- **Rates in parts of one Hz.** The two rates are in Hz, from 0.001 Hz: how far apart the two sines of a tone are, and how fast the unrest moves. A knob shows such a rate with three places (0.025 Hz).
+- **The endless slide.** With a switch, all the tones slide down or up with no end. A tone that leaves at one end comes back at the other, and it is silent there. The time for one octave is in beats.
+- **The same each time.** What moves by itself is worked out from the place in the song where it starts to play, not from chance. A song that is played from the same place sounds the same each time, and the same in a render.
+- **A loop holds the drone.** A pattern or a part of the song that loops does not set the sound back: it goes on changing. A note that starts at the pitch of a note that fades out takes it over, so a note that is written once in a pattern that loops is held, with no gap and no second note.
+- **Notes.** Up to 4 notes sound at once, and they can be two octaves apart or more: each has its own filter, which follows its pitch. A fifth note takes the voice that was let go longest ago. The effect G on a note slides the pitch from the note before.
+- **In the full view:** the map, with home and far to drag, the reach, and the place of the sound now with its trail. The eight tones of each note as they are now: pitch across, level up. A ruler of rates from 0.001 Hz to 100 Hz with the beats at the tempo of the song under it, on which the beat, the motion and the cycle are flags to drag.
+- No reverb is in the module: the reverb module is linked after it.
+- It comes with 8 presets.
+- Nobody listened to it yet. The numbers that say what a place on the map sounds like are starting values. They were set by measurement, not by ear.
 
 Organ details:
 
@@ -757,7 +779,7 @@ Choosing an effect:
 | `Xxx` set panning, `S8x` | **Now:** set panning (`X`). |
 | `SDx` note delay | There: delay (`Q`) and the delay column, in 256ths of a row. |
 | `SCx` note cut | There: cut (`C`), in 256ths of a row. |
-| `Gxx` tone portamento | There: slide (`G`) on the acid synth, the bowed strings, the woodwind, the brass, VocalNoot, UtaNoot and AutoNoot. **Earmarked** for the other synths. |
+| `Gxx` tone portamento | There: slide (`G`) on the acid synth, the bowed strings, the woodwind, the brass, the Drone, VocalNoot, UtaNoot and AutoNoot. **Earmarked** for the other synths. |
 | `Oxx` sample offset | There on the beat slicer and the clip player (`O`, as a share of the sound: 80 is half way). **Earmarked** for the sample player. Only for modules that play samples. |
 | `S9F` play backward | There on the beat slicer: reverse (`R`). **Earmarked** for the sample player. |
 | `Dxy` volume slide | **Earmarked:** the program can do it for every module that takes the volume of a note that sounds. |
@@ -1458,6 +1480,7 @@ Some things must be right from Stage 1, even though the features that use them c
 - What was asked for on 2026-12-18 (section 19): breaths for VocalNoot, and then UtaNoot. After that a piano, bowed strings, and an attempt at a build for Windows. JACK and Ableton Link are left out for now.
 - What was asked for on 2026-12-21 (section 19): the answers to the review, the effects, the numbers of the pattern panel, LADSPA effects, and bowed strings that sound more real.
 - What was asked for later on 2026-12-21: the output of a group (section 5), woodwind, brass and timpani (section 7), and the programs for Linux and for Windows as files that can be downloaded from the README.
+- What was asked for on 2026-12-22: the Drone (section 7), after research, a design and three mockups.
 
 **Later / maybe**
 - Piano roll view.
