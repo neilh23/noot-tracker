@@ -589,6 +589,17 @@ The sample editor is not a separate workspace. It opens from inside any module t
 - Distortion
 - **Fuzz** - a thick, sustaining fuzz, loosely after guitar pedals such as the Big Muff. Sustain, tone (with the scooped middle such pedals have) and volume. A module of its own, not a setting of the distortion.
 - **Overdrive** - the soft, uneven clipping of a valve amplifier pushed hard, which answers to how hard it is played. Turned up, it moves towards the sound of a Tube Screamer: less bass going in, a bump in the middle. Drive, tone and level. A module of its own as well.
+- **Feedbacker** (asked for on 2026-12-23, after research and a design: `design/FEEDBACK.md`) - the feedback of a guitar amplifier that is turned up loud. "This won't literally feed the sound back, but will be designed to mimic feedback from an amp".
+  - It does not feed its output back. It listens for the strongest tones of what comes in. A tone of its own rings at an overtone of each: the feedback tone. That tone is made from the input, so it moves when the note moves: vibrato and bends are in it.
+  - **The answers of the user to the five questions of the design (2026-12-23).** The name is "Feedbacker". "Likely, this will get a complex signal as input, not a single line": so up to three tones ring at once, and a chord gives a chord of feedback. It has no note input. The input goes through the tube stage too ("Have it go through the tube stage"). "There should be a dampening setting that is set half-way by the default, which if set to zero would cause it to go on forever."
+  - **The warmer sound of a tube amp.** The input and the feedback tone go through one tube stage together. A setting **drive** pushes them into it. A setting **warmth** makes its curve lean (this adds the octave of a tone), lets it give way under a loud sound and come back (sag), takes the top off the sound and lifts its body. The stage adds no harsh, fizzy overtones (see below).
+  - **A pleasant tail.** When the input has stopped, the feedback tone dies away evenly, by the same number of dB in each second. A setting **damping** says how fast: at 50 %, where a new Feedbacker has it, it is gone in about three seconds, and at 100 % in a third of a second. At 0 % it does not die away: the tone goes on for ever, until a new sound comes in or a setting is changed.
+  - **A limit.** The feedback tone holds at one level, however loud or quiet the input is. Each tone has a soft limit of its own in its loop, so one tone does not push the others out.
+  - **Riding.** A **pad** has a dot for two settings. Across the pad is **ride**: from the input alone (left) to the feedback tone alone (right), as loud in the middle as at the ends. Up the pad is **feedback**: how strong the feedback is. Under 50 % a tone is only held for longer. Over 50 % the feedback tone holds itself. Each of the two also has a knob, so the MIDI hardware can learn it, a modulator can move it and it can have an automation track. The feedback goes on ringing while "ride" keeps it out of what is heard.
+  - A button **Swell** is held. While it is held, the feedback is strong whatever "feedback" says, and it does not die away. It is a setting of its own and does not move the pad.
+  - **The frequencies that are most prominent.** A setting **voice** is the frequency that the feedback likes best, and **width** says how far from there a tone still rings. A setting **overtone** says which overtone of a tone rings: "auto" (the one nearest to the voice), the note, its octave, the octave and a fifth, two octaves, or two octaves and a third. It comes with presets that are mostly a voice: nine of them.
+  - A setting **onset** says how long the feedback takes to come. A short noise starts nothing. A setting **wakes at** says how loud the input must be for feedback to start. A setting **tones** says how many tones ring at once: 1, 2 or 3.
+  - A meter shows how loud the feedback tone is, also while it is not heard.
 - Multi-band EQ / compressor (see "Equaliser and compressor details")
 - **Ring modulator** - multiplies the sound by a second wave (the carrier), for bell-like and metallic tones, or a tremolo when the carrier is slow. The carrier is a wave inside the module (sine, triangle or square, set in Hz or as a note), or whatever is linked to its **carrier** input. Has a mix control.
 - Filter (low/high/band pass) with resonance
@@ -619,7 +630,7 @@ The sample editor is not a separate workspace. It opens from inside any module t
   - The sound that comes back is one chunk of 64 frames late (1.3 ms at 48 kHz). The module holds its dry sound back by the same time, and by more where an effect in the loop is late itself, so the dry sound and the sound of the effects are in step. The program lines every other sound up with the output, as it does for any late module (section 6).
   - A move of the pad and a press of the button fade over a few milliseconds, so they do not click.
 
-Fuzz and overdrive must not add the harsh, fizzy overtones that simple digital clipping gives (aliasing).
+Fuzz, overdrive and the tube stage of the Feedbacker must not add the harsh, fizzy overtones that simple digital clipping gives (aliasing).
 
 Arpeggiator details:
 
@@ -1534,7 +1545,7 @@ Some things must be right from Stage 1, even though the features that use them c
 - What was asked for later on 2026-12-21: the output of a group (section 5), woodwind, brass and timpani (section 7), and the programs for Linux and for Windows as files that can be downloaded from the README.
 - What was asked for on 2026-12-22: the Drone (section 7), after research, a design and three mockups.
 - What was asked for on 2026-12-23: a slower default for the Drone and a button that is held for the beat repeat (section 7), and the version of the program from the tag in git (section 3).
-- What was asked for later on 2026-12-23: the effects loop (sections 6 and 7), and then the marks on its box and the link that finds the return (section 7). After that, the pages of the list for adding a module (section 15).
+- What was asked for later on 2026-12-23: the effects loop (sections 6 and 7), and then the marks on its box and the link that finds the return (section 7). After that, the pages of the list for adding a module (section 15). Then the Feedbacker (section 7), after research, a design and five answers.
 - What was asked for later on 2026-12-22: the output of a group as a connector (section 5), automation tracks (section 10), and a recording from the launcher that clears the song and keeps knobs and notes (section 11).
 
 **Later / maybe**

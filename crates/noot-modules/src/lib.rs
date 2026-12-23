@@ -21,6 +21,7 @@ pub mod drums;
 pub mod effects_loop;
 pub mod envelope;
 pub mod eq;
+pub mod feedbacker;
 pub mod file;
 pub mod filter;
 pub mod flanger;
@@ -89,6 +90,7 @@ pub use drums::Drums;
 pub use effects_loop::EffectsLoop;
 pub use envelope::Envelope;
 pub use eq::Eq;
+pub use feedbacker::Feedbacker;
 pub use file::LongFile;
 pub use filter::Filter;
 pub use flanger::Flanger;
@@ -177,6 +179,7 @@ pub static MODULES: &[&ModuleTable] = &[
     table::<Distortion>(),
     table::<Fuzz>(),
     table::<Overdrive>(),
+    table::<Feedbacker>(),
     table::<Eq>(),
     table::<Compressor>(),
     table::<Multiband>(),

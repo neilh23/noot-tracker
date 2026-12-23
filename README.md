@@ -55,7 +55,7 @@ Version 0.0.1. Work in progress, and usable: a song can be written, recorded and
 
 Three things to know before you start:
 
-- Much of the sound was set by measuring, and nobody listened to some of it yet: the Drone with its slower default, the effects loop, the woodwind, the brass and the timpani, the bowed strings since the setting "player" was added, UtaNoot with a Japanese bank, and the sample recorder.
+- Much of the sound was set by measuring, and nobody listened to some of it yet: the Drone with its slower default, the effects loop, the Feedbacker, the woodwind, the brass and the timpani, the bowed strings since the setting "player" was added, UtaNoot with a Japanese bank, and the sample recorder.
 - It hosts CLAP, LV2, VST3 and LADSPA plugins on Linux. The real plugins that were tried were run without a sound card, and nobody listened to them: see the limits below.
 - The program for Windows was tried under Wine only, never on a Windows machine, and it hosts no plugins.
 
@@ -114,7 +114,7 @@ The [reference](docs/REFERENCE.md#modules) has every module with all its setting
 | Dynamics | Compressor (with a key input for side-chain). Multi-band compressor. Limiter. Gate |
 | EQ and filter | Filter. Six-band EQ |
 | Delay and reverb | Delay (with characters that are switched on: tape, digital, dub, duck, reverse). Reverb (room, chamber, hall, plate, spring, cloud, shimmer, bloom) |
-| Drive | Distortion. Fuzz. Overdrive. Bit crusher |
+| Drive | Distortion. Fuzz. Overdrive. Feedbacker (the feedback of a loud guitar amplifier, with no real sound fed back: tones ring at overtones of the notes that come in, a pad rides the input against the feedback, a button that is held makes it swell, and both go through a tube stage). Bit crusher |
 | Modulation effects | Chorus. Flanger. Phaser. Ring modulator. Pitch shifter |
 | Live effects | Beat repeat, with a button that is held. Glitch and tape stop, each with a switch or a chance to play. Effects loop (sends a sound out through other modules and mixes what comes back with it: a pad fades between two inputs and from dry to wet, and a button that is held leaves the effects to ring out alone) |
 | Note effects | Arpeggiator and chord generator. They turn held notes into a run, or each note into a chord, and play any source along a note link |
@@ -500,6 +500,7 @@ Each package in the plan lists its limits. The ones most likely to be met:
 - A fit is a setting of the pattern: every block of the pattern is fitted alike, and a fit that is typed leaves the blocks at the length they had. Lines drawn in the pattern are stretched with it. An LFO or a delay that keeps time with the tempo follows the beat of the song, not the beat of a fitted pattern. So do the metronome and the count-in. The fit and "Start again on the bar" cannot be set for the block of a group. Polymeter and fit were tested by their numbers, and not yet by ear.
 - The strongest tone that the envelope follower reads is the loudest one, which is not always the note that is heard. The reading is about a twelfth of a second late. The chord generator plays the chord it is set to, and does not follow the key of the song. The new modulators were tested by their numbers, and not yet by ear.
 - The effects loop (S6.54) was tested by its numbers. Its box in the graph got its marks ("A", "B", and "FX" with two arrows) after a first try by hand. Its sound and the feel of its pad were not yet judged by ear and by hand. Its output is 64 frames late (1.3 ms at 48 kHz), and the program lines the other sounds up with it. Bypassed, it passes input A on and sends nothing out: where an effect in its loop is late itself, input A then comes that much too early. An effect that is more than a second late is not made up for in full.
+- The Feedbacker (S6.56) was set by measuring, and nobody listened to it yet. Whether it sounds like an amplifier, whether its tail is pleasant and whether its nine presets are right can only be judged by ear. Its feedback tone follows a note with vibrato to within a few hundredths of a semitone, and a pure tone with no overtones less closely. With "tones" at 1, the note of a chord that rings is the one that was caught first, which is not always the loudest. A long hiss can start a tone near "voice". Its output can go a little over full level where a loud input is pushed hard into its tube stage with "level" at 0 dB or more. It takes about 5 % of one core of the processor, and its output is 24 frames late.
 - The list of modules to add has pages since S6.55: favourites, inputs, effects, modulators and plugins. Its tests click and press keys on a screen that is drawn in memory. Nobody turned the pages by hand yet. A page with many plugins scrolls, and has no search of its own: the command search and the browser find a plugin by its name.
 - The live effects were tested by their numbers, and not yet by ear. Two glitches with the same length of piece make the same choices at the same place in the song.
 - Sound in, recording, the looper and the routing matrix were tested by their numbers, over a virtual sound card and without one. No instrument or microphone was recorded, and nobody listened to them: how loops line up with a real player is the first thing to test.
@@ -601,6 +602,7 @@ Screens and keys:
 - The Drone (S6.51) listened to again with its slower default (S6.53), and the numbers of its map put right by ear.
 - The recording from the launcher (S6.52) played by hand: knobs turned and notes played while it records.
 - The effects loop (S6.54) played by hand and listened to: the feel of its pad and of its button, and its two fades.
+- The Feedbacker (S6.56) listened to, with a guitar or a synth before it: its tone, its tail, the feel of its pad and of its button, and the numbers of its presets put right by ear.
 - The pages of the list of modules (S6.55) tried by hand: Tab and Shift+Tab, the buttons, and the stars.
 - The program for Windows (S6.28) tried on a Windows machine, and made to use the folders of Windows. Plugins on Windows: the hosts, the guard against a crash and the windows of plugins are written for Linux only.
 - The language choice of UtaNoot (S6.32) listened to: English lyrics on a Japanese bank, and how clear the words are.

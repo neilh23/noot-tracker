@@ -124,7 +124,10 @@ fn the_browser_lists_modules_presets_samples_and_projects_in_one_list() {
     assert_eq!(that_come_with("UtaNoot"), ["As recorded", "Larger", "Robot", "Smaller", "Soft choir"]);
     let moods = ["Black water", "Cathedral", "Endless fall", "Iron", "Swarm", "Torn", "Two rooms", "Wind"];
     assert_eq!(that_come_with("Drone"), moods);
-    assert_eq!(of_kind(ItemKind::Preset).len(), 94);
+    let amps = ["Chord glow", "Edge of feedback", "For ever", "Hollow body", "Octave bloom", "Scream"];
+    let amps: Vec<_> = amps.into_iter().chain(["Singing", "Squeal", "Warm stack"]).collect();
+    assert_eq!(that_come_with("Feedbacker"), amps);
+    assert_eq!(of_kind(ItemKind::Preset).len(), 103);
 }
 
 #[test]
@@ -244,7 +247,7 @@ fn modules_are_listed_in_groups_by_what_they_do_and_are_found_by_the_name_of_the
     studio.run(Action::SearchBrowser("live effects".into()));
     assert_eq!(listed(&studio), ["Beat repeat", "Effects loop", "Glitch", "Tape stop"]);
     studio.run(Action::SearchBrowser("drive".into()));
-    assert_eq!(listed(&studio), ["Bit crusher", "Distortion", "Fuzz", "Overdrive"]);
+    assert_eq!(listed(&studio), ["Bit crusher", "Distortion", "Feedbacker", "Fuzz", "Overdrive"]);
 }
 
 #[test]

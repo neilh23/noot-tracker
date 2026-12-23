@@ -911,6 +911,28 @@ Inputs: in. Outputs: out.
 | tone | 500 Hz to 16.00 kHz | Takes the high end off what comes out. |
 | level | -36.0 dB to +6.0 dB | How loud what comes out is. |
 
+#### Feedbacker
+
+The feedback of a guitar amplifier that is turned up loud. It does not feed its output back. It listens for the strongest tones of the input, and a tone of its own starts to ring at an overtone of each: the feedback tone. That tone grows, holds at one level however loud the input is, and dies away when the input has stopped. The input and the feedback tone then go through a tube stage together. Drag the dot in the pad: across goes from the input alone to the feedback tone alone, and up is how strong the feedback is. Hold the button for feedback at once. It works best straight after the source, and before a delay or a reverb.
+
+Inputs: in. Outputs: out.
+
+| Setting | Values | What it does |
+|---|---|---|
+| ride | 0 % to 100 % | What is heard: the input alone at 0 %, the feedback tone alone at 100 %, and both in between. In the pad this is left to right. The feedback goes on ringing while it is not heard. |
+| feedback | 0 % to 100 % | How strong the feedback is. Under 50 % a tone of the input is only held for longer. Over 50 % the feedback tone holds itself for as long as the input goes on, and is louder and has more edge the further up this is. In the pad this is bottom to top. |
+| swell | off, on | On while the button is held: the feedback is strong whatever its setting is, and it does not die away. Let go, it is as its settings say. |
+| onset | 20 ms to 8.00 s | How long the feedback takes to come once a tone is heard. |
+| damping | 0 % to 100 % | How fast the feedback dies away once the input has stopped. At 100 % it is gone in a third of a second, and at 50 % in about three seconds. At 0 % it does not die away: with the feedback over 50 % the tone goes on until a new sound comes in, or this is turned up. |
+| overtone | auto, note, octave, octave + fifth, 2 octaves, 2 octaves + 3rd | Which overtone of a tone rings. Auto takes the one that is nearest to the voice: a low note then rings on an overtone and a high note on itself. The others are the note itself and the overtones above it. |
+| voice | 150 Hz to 4.00 kHz | The frequency that the feedback likes best. A tone rings strongest here, and less the further from here it is. |
+| width | 0.5 oct to 4.0 oct | How wide the voice is. Narrow, only tones close to the voice ring. Wide, tones far from it ring too. |
+| tones | 1, 2, 3 | How many tones of the input can ring at once. With more than one, a chord gives a chord of feedback. With one, one note of the chord rings. |
+| warmth | 0 % to 100 % | How warm the tube stage is: its curve leans so that it adds the octave, it gives way under a loud sound and comes back, the top of the sound is taken off and its body is lifted. |
+| drive | 0 % to 100 % | How hard the input and the feedback tone are pushed into the tube stage. At 0 % a quiet sound comes through as it was. |
+| level | -36.0 dB to +6.0 dB | How loud what comes out is. |
+| wakes at | -inf dB to -12.0 dB | How loud the input must be for feedback to start. Under this the input feeds nothing, and what rings starts to die away. |
+
 #### Bit crusher
 
 Makes a sound rough and digital, like an early sampler or a games console.

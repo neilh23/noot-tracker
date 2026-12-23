@@ -237,6 +237,21 @@ fn with_an_effects_loop() -> Document {
     edit.finish("").0
 }
 
+/// The bass through a Feedbacker, with its dot moved towards the feedback.
+fn with_a_feedbacker() -> Document {
+    use noot_modules::feedbacker::{FEEDBACK, RIDE};
+    let mut edit = Edit::new(&small());
+    let [out, bass] = [0, 2].map(|at| small().modules[at].id);
+    for link in small().links.iter().filter(|link| link.from == bass) {
+        edit.remove_link(link.id).unwrap();
+    }
+    let amp = add(&mut edit, "noot.feedbacker", "Amp feedback", [360.0, 450.0]);
+    edit.add_link(LinkKind::Audio, (bass, 0), (amp, 0)).unwrap();
+    edit.add_link(LinkKind::Audio, (amp, 0), (out, 0)).unwrap();
+    edit.change_module(amp, |m| (m.params[RIDE], m.params[FEEDBACK]) = (0.65, 0.7)).unwrap();
+    edit.finish("").0
+}
+
 /// The render dialog with stems asked for.
 fn stems() -> Action {
     Action::SetRender(Box::new(noot_app::RenderOptions { stems: true, ..Default::default() }))
@@ -1112,6 +1127,13 @@ fn cases() -> Vec<(&'static str, Document, Tab, Vec<Action>)> {
             with_an_effects_loop(),
             Tab::Modules,
             vec![Action::Select(Selected::Module(with_an_effects_loop().modules.last().unwrap().id))],
+        ),
+        // The Feedbacker of S6.56: its pad, its button and its meter.
+        (
+            "full-view-feedbacker",
+            with_a_feedbacker(),
+            Tab::Modules,
+            vec![Action::Select(Selected::Module(with_a_feedbacker().modules.last().unwrap().id))],
         ),
         // The Drone of S6.51: its map, its tones as they sound and its ruler of rates.
         (

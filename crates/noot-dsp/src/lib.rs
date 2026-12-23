@@ -216,6 +216,13 @@ impl Filter {
         self.k = 2.0 - 1.9 * resonance.clamp(0.0, 1.0);
     }
 
+    /// As `set`, for a band that is `wide_hz` wide around the cutoff. It can be far narrower
+    /// than `set` makes it, and it then rings for a long time.
+    pub fn narrow(&mut self, cutoff_hz: f32, wide_hz: f32, rate: f32) {
+        self.g = (PI * (cutoff_hz / rate).clamp(0.0001, 0.49)).tan();
+        self.k = wide_hz / cutoff_hz;
+    }
+
     /// The low, band and high parts of the sound. The band is as loud at the cutoff as the
     /// sound that went in, whatever the resonance.
     pub fn next(&mut self, x: f32) -> [f32; 3] {
@@ -632,6 +639,50 @@ mod tests {
         assert!((passed(BAND, 1000.0, 1000.0, 0.5) - 1.0).abs() < 0.05);
         assert!(passed(BAND, 100.0, 1000.0, 0.5) < 0.2);
         assert!(passed(BAND, 7000.0, 1000.0, 0.5) < 0.2);
+    }
+
+    #[test]
+    fn a_narrow_band_is_as_wide_as_it_is_set_and_as_loud_at_its_middle_as_what_went_in() {
+        let through = |hz: f32| {
+            let mut filter = Filter::default();
+            filter.narrow(997.0, 30.0, RATE);
+            let mut osc = Osc::default();
+            // It rings for a long time, so it takes long to settle.
+            let sound: Vec<f32> = (0..48_000).map(|_| filter.next(osc.next(Wave::Sine, hz / RATE))[BAND]).collect();
+            sound[24_000..].iter().fold(0.0, |peak: f32, s| peak.max(s.abs()))
+        };
+        assert!((through(997.0) - 1.0).abs() < 0.01, "{}", through(997.0));
+        // Half the width from the middle, the sound is 3 dB down.
+        assert!((through(982.0) - 0.707).abs() < 0.02 && (through(1012.0) - 0.707).abs() < 0.02);
+        assert!(through(1100.0) < 0.17);
+    }
+
+    #[test]
+    fn the_strongest_tones_of_a_sound_are_found_the_loudest_first_and_placed_to_a_tenth_of_a_hz() {
+        let mut tones = Strongest::new(RATE);
+        for i in 0..4096 {
+            let turn = |hz: f32| (std::f32::consts::TAU * hz * i as f32 / RATE).sin();
+            tones.hear(0.5 * turn(331.3) + 0.25 * turn(440.0) + 0.1 * turn(1003.7));
+        }
+        let mut found = [(0.0, 0.0); 3];
+        assert_eq!(tones.some(60.0, 2000.0, &mut found), 3);
+        for ((hz, level), (is_hz, is_level)) in found.into_iter().zip([(331.3, 0.5), (440.0, 0.25), (1003.7, 0.1)]) {
+            assert!((hz - is_hz).abs() < 0.1, "{hz} for {is_hz}");
+            // A tone that falls between two parts of the spectrum reads up to 1.5 dB low.
+            assert!(level <= is_level * 1.01 && level > is_level * 0.84, "{level} for {is_level}");
+        }
+        // With room for more, what comes after the three is far quieter: it is what spills over.
+        let mut found = [(0.0, 0.0); 8];
+        let count = tones.some(60.0, 2000.0, &mut found);
+        assert!(found[3..count].iter().all(|(_, level)| *level < 0.02), "{found:?}");
+        // Between two frequencies that hold one of the tones, that one is found.
+        assert_eq!(tones.some(400.0, 500.0, &mut found), 1);
+        assert_eq!(tones.find(400.0, 500.0), Some(found[0].0));
+
+        // In silence there is no tone.
+        (0..4096).for_each(|_| _ = tones.hear(0.0));
+        assert_eq!(tones.some(60.0, 2000.0, &mut found), 0);
+        assert_eq!(tones.find(60.0, 2000.0), None);
     }
 
     #[test]

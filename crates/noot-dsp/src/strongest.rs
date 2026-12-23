@@ -40,11 +40,19 @@ impl Strongest {
 
     /// The strongest tone between two frequencies, in Hz. None where there is none to speak of.
     pub fn find(&mut self, low: f32, high: f32) -> Option<f32> {
+        let mut one = [(0.0, 0.0)];
+        (self.some(low, high, &mut one) == 1).then_some(one[0].0)
+    }
+
+    /// The strongest tones between two frequencies, the strongest first: as many as `found`
+    /// has room for, or as there are. It says how many. Each is its frequency in Hz and how
+    /// loud it is, where a tone at full level is 1.
+    pub fn some(&mut self, low: f32, high: f32, found: &mut [(f32, f32)]) -> usize {
         let frames = self.kept.len();
         // Where the sound has just stopped, the little that is left of it says nothing of its pitch.
         let newest = (1..=frames / 4).map(|back| self.kept[(self.at + frames - back) % frames].abs());
         if (newest.fold(0.0, f32::max) as f64) < QUIET {
-            return None;
+            return 0;
         }
         for i in 0..frames {
             // Faded in and out, so that a tone does not spill over the whole spectrum.
@@ -55,16 +63,29 @@ impl Strongest {
         let size = |n: usize| self.re[n].hypot(self.im[n]);
         let first = ((low as f64 / self.apart) as usize).max(1);
         let last = ((high as f64 / self.apart).ceil() as usize).min(frames / 2 - 1);
-        // A tone is a peak: louder than what is on both sides of it. What spills over from a
-        // tone outside the two frequencies is not.
-        let peaks = (first..=last).filter(|n| size(*n) > size(n - 1) && size(*n) >= size(n + 1));
-        let loudest = peaks.max_by(|a, b| size(*a).total_cmp(&size(*b)))?;
-        if size(loudest) * 4.0 / (frames as f64) < QUIET {
-            return None;
+        // The peak that was found last: the next is the loudest of those that are quieter.
+        let mut before: Option<usize> = None;
+        let mut count = 0;
+        while count < found.len() {
+            // A tone is a peak: louder than what is on both sides of it. What spills over from
+            // a tone outside the two frequencies is not.
+            let peaks = (first..=last).filter(|n| size(*n) > size(n - 1) && size(*n) >= size(n + 1));
+            let quieter = peaks.filter(|n| before.is_none_or(|was| (size(*n), was) < (size(was), *n)));
+            let Some(loudest) = quieter.max_by(|a, b| size(*a).total_cmp(&size(*b)).then(b.cmp(a))) else { break };
+            let level = size(loudest) * 4.0 / (frames as f64);
+            if level < QUIET {
+                break;
+            }
+            // Where the top of the peak is between its parts. For a sound that is faded as it
+            // is here, the loudest part and the louder of its neighbours say so exactly.
+            let (side, beside) =
+                if size(loudest + 1) > size(loudest - 1) { (1.0, loudest + 1) } else { (-1.0, loudest - 1) };
+            let share = size(beside) / size(loudest);
+            let off = side * ((2.0 * share - 1.0) / (share + 1.0)).clamp(0.0, 0.5);
+            let hz = (((loudest as f64 + off) * self.apart) as f32).clamp(low, high.max(low));
+            found[count] = (hz, level as f32);
+            (before, count) = (Some(loudest), count + 1);
         }
-        // Where the top of the peak is between its three parts.
-        let [a, b, c] = [loudest - 1, loudest, loudest + 1].map(|n| size(n).max(1e-12).ln());
-        let off = 0.5 * (a - c) / (a - 2.0 * b + c);
-        Some((((loudest as f64 + off) * self.apart) as f32).clamp(low, high.max(low)))
+        count
     }
 }

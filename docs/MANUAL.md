@@ -190,7 +190,7 @@ The [reference](REFERENCE.md#modules) lists every module with all its settings. 
 | Dynamics | Compressor, multi-band compressor, limiter, gate |
 | EQ and filter | Filter, equaliser |
 | Delay and reverb | Delay, reverb |
-| Drive | Distortion, fuzz, overdrive, bit crusher |
+| Drive | Distortion, fuzz, overdrive, feedbacker, bit crusher |
 | Modulation effects | Chorus, flanger, phaser, ring modulator, pitch shifter |
 | Live effects | Beat repeat, tape stop, glitch, effects loop |
 | Note effects | Arpeggiator, chord generator |
@@ -308,6 +308,61 @@ Its panel has a pad and a button:
 A new effects loop has its dot at the bottom left: input A, dry. What is sent out does not change with the fade from dry to wet: only the output does.
 
 What comes back is 64 frames late (1.3 ms at 48 kHz). The effects loop holds its dry sound back by the same time, so the two are in step, and the program lines every other sound up with its output. You do not hear this, and you do not have to set anything.
+
+### The Feedbacker: the feedback of a loud amplifier
+
+The Feedbacker makes the sound of a guitar in front of an amplifier that is turned up loud: a note that is held starts to sing by itself, often at a higher pitch. It does not feed its output back. It listens for the strongest tones of what comes in, and a tone of its own starts to ring at an overtone of each. This is the feedback tone.
+
+![A Feedbacker after a bass: its pad, its button and its meter](images/feedbacker.png)
+
+To try it:
+
+1. Add a "Feedbacker" (it is under "Drive"). Link a source to it, and link it to "Main out".
+2. Play a note and hold it. After about half a second the feedback tone comes in.
+3. Drag the dot in the pad to the right. The note fades and the feedback tone stays.
+4. Stop the note. The feedback tone dies away in about three seconds.
+
+How the feedback tone behaves:
+
+- It **comes** in the time that "onset" says, once a tone was heard for a moment. A short noise starts nothing.
+- It **holds** at one level, however loud or quiet the input is. Only "feedback" sets how loud it is.
+- It **moves with the note**. The vibrato and the bends of the note are in the feedback tone too.
+- It **dies away** when the input has stopped, as fast as "damping" says.
+- With a new note, the tone of the old note dies away and a new tone comes in.
+
+Its panel has a pad, a button and a meter:
+
+- **Across the pad** is "ride": what you hear. At the left you hear the input alone. At the right you hear the feedback tone alone. The feedback goes on ringing while you do not hear it, so you can bring it in and take it out with one hand.
+- **Up the pad** is "feedback": how strong the feedback is. Under 50 % a tone of the input is only held for longer. Over 50 % the feedback tone holds itself for as long as the input goes on. Further up it is louder and has more edge.
+- Each of the two also has a **knob** under the pad. A right click on the knob has "MIDI learn" and "Automation track in the song".
+- **Swell** is a button that is held. While it is held, the feedback is strong whatever "feedback" says, and it does not die away. Let it go, and the feedback is again as its settings say. The button does not move the dot.
+- The meter **Feedback tone** shows how loud the feedback tone is. It also shows this while "ride" keeps the tone out of what you hear.
+
+The other settings:
+
+| Setting | What it does |
+|---|---|
+| onset | How long the feedback takes to come: 20 ms to 8 seconds. |
+| damping | How fast the feedback dies away once the input has stopped. A new Feedbacker has it at 50 %: about three seconds. At 100 % it is a third of a second. At 25 % it is about ten seconds. At 0 % the feedback does not die away. |
+| overtone | Which overtone of a tone rings: "auto", the note itself, its octave, the octave and a fifth, two octaves, or two octaves and a third. "Auto" takes the overtone that is nearest to "voice". A low note then rings on an overtone, and a high note on itself. |
+| voice | The frequency that the feedback likes best: 150 Hz to 4 kHz. A tone rings strongest here. |
+| width | How wide the voice is: half an octave to four octaves. With a narrow voice, only tones close to "voice" ring. |
+| tones | How many tones of the input can ring at once: 1, 2 or 3. With 2 or 3, a chord gives a chord of feedback. |
+| warmth | How warm the tube stage is. More warmth adds the octave of each tone, lets the stage give way under a loud sound, takes the top off the sound and lifts its body. |
+| drive | How hard the sound is pushed into the tube stage: up to 30 dB. At 0 % a quiet sound comes through as it was. |
+| level | How loud the output is. |
+| wakes at | How loud the input must be for feedback to start. Under this level the input feeds nothing, and what rings starts to die away. |
+
+Things to know:
+
+- **For ever.** With "damping" at 0 % and "feedback" over 50 %, the feedback tone goes on after the input has stopped. It stops when a new sound comes in, when you turn "damping" up, or when you bring "feedback" under 50 %. The preset "For ever" is set like this.
+- **The input goes through the tube stage too**, together with the feedback tone. With "drive" and "warmth" at 0 %, a quiet input comes through as it was.
+- **Where to put it.** It works best straight after the source, and before a delay or a reverb. An echo of an old note is a tone too, and the feedback follows it.
+- **Chords.** With "tones" at 1, one note of a chord rings: the one that was caught first.
+- **Noise.** A long hiss can start a tone near "voice". A short noise does not.
+- **It is 24 frames late** (half a millisecond at 48 kHz), because its tube stage works at four times the sample rate. The program lines every other sound up with it. You do not have to set anything.
+- **Its cost** is about 5 % of one core of the processor while a sound goes through it, and a third of that in silence.
+- It comes with nine presets: "Warm stack", "Singing", "Octave bloom", "Scream", "Squeal", "Hollow body", "Edge of feedback", "Chord glow" and "For ever".
 
 ---
 
