@@ -207,6 +207,7 @@ impl Play<'_> {
                 voice: std::ptr::null(),
                 scale: std::ptr::null(),
                 pieces: std::ptr::null(),
+                behind: 0,
             };
             assert!(module.process(&chunk));
             let mut all = self.sent.borrow_mut();
@@ -1834,6 +1835,7 @@ fn through(table: &'static ModuleTable, params: &[f32], levels: &[f32]) -> Vec<f
         voice: std::ptr::null(),
         scale: std::ptr::null(),
         pieces: std::ptr::null(),
+        behind: 0,
     };
     assert!(module.process(&chunk));
     outputs.iter().map(|output| output[CHUNK - 1]).collect()
@@ -6912,6 +6914,7 @@ fn played_at(table: &'static ModuleTable, rate: f64, params: &[f32]) -> Vec<f32>
             voice: std::ptr::null(),
             scale: std::ptr::null(),
             pieces: std::ptr::null(),
+            behind: 0,
         };
         assert!(module.process(&chunk), "{} stopped at {rate} Hz", table.descriptor.name.as_str());
         outputs.iter().for_each(|output| all.extend_from_slice(output));

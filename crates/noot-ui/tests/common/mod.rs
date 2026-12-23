@@ -39,6 +39,10 @@ pub struct Display {
     pub levels: Vec<(f32, f32, f32)>,
     /// The filled shapes of the last frame that have corners, each corner by corner.
     pub filled: Vec<Vec<Pos2>>,
+    /// The curved lines of the last frame, as a link between two modules is: where each
+    /// starts, the point that it sets off towards, the point that it comes in from, and where
+    /// it ends.
+    pub bends: Vec<[Pos2; 4]>,
     /// A folder of its own for settings and files.
     pub folder: PathBuf,
 }
@@ -69,8 +73,21 @@ impl Display {
         let (drawn, curves, uprights, filled, levels) = (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new());
         let screen = Screen::default();
         let size = SCREEN;
-        let mut display =
-            Self { app, screen, size, ctx, audio, time: 0.0, drawn, curves, uprights, levels, filled, folder };
+        let mut display = Self {
+            app,
+            screen,
+            size,
+            ctx,
+            audio,
+            time: 0.0,
+            drawn,
+            curves,
+            uprights,
+            levels,
+            filled,
+            bends: Vec::new(),
+            folder,
+        };
         display.settle();
         display
     }
@@ -83,8 +100,12 @@ impl Display {
         self.uprights.clear();
         self.levels.clear();
         self.filled.clear();
+        self.bends.clear();
         for clipped in &shapes {
             collect_text(&clipped.shape, &mut self.drawn);
+            if let Shape::CubicBezier(curve) = &clipped.shape {
+                self.bends.push(curve.points);
+            }
             if let Shape::Path(path) = &clipped.shape
                 && path.closed
                 && path.fill != egui::Color32::TRANSPARENT

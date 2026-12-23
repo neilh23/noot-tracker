@@ -59,6 +59,7 @@ impl Stage {
             voice: std::ptr::null(),
             scale: std::ptr::null(),
             pieces: std::ptr::null(),
+            behind: 0,
         };
         assert!(self.module.process(&chunk));
         self.frame += CHUNK;

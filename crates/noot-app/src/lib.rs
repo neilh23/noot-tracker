@@ -83,6 +83,7 @@ pub use module_files::{ModuleFile, ReadModules, kinds_with, modules_folder};
 pub use noot_doc::GROUP_OUT;
 pub use noot_engine::OUT;
 pub use noot_engine::{Clock, MidiMessage};
+pub use noot_engine::{LOOP, LOOP_RETURN, LOOP_SEND};
 pub use noot_plugins::{is_plugin, origin, scan::PluginFile};
 pub use noot_storage::sf2::Instrument;
 pub use pattern::{Block, COLUMNS, Cursor, MORE_PARTS, PARTS, effect_part, effect_place};
@@ -3433,6 +3434,13 @@ impl App {
 
     fn add_link(&mut self, (from, output): (Id, usize), to: Id, input: usize) {
         let (Some(a), Some(b)) = (self.doc.module(from), self.doc.module(to)) else { return };
+        // What an effects loop sent out can come back to its return alone. So a link that
+        // would go round by another input of the loop goes to its return.
+        let round = |input: usize| {
+            let mut e = Edit::new(&self.doc);
+            e.add_link(LinkKind::Audio, (from, output), (to, input)).is_ok() && noot_engine::run_order(e.doc()).is_err()
+        };
+        let input = if b.kind == LOOP && round(input) { LOOP_RETURN } else { input };
         let outputs = self.descriptor(&a.kind).map_or(&[][..], |d| d.outputs.as_slice());
         let port = |m: &Module, out: bool| {
             let d = self.descriptor(&m.kind)?;

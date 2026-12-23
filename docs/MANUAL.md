@@ -123,6 +123,8 @@ Click a link to select it. Its panel has:
 
 So a simple mix needs no mixer modules: the links are the faders.
 
+Links cannot go round in a loop: the program refuses a link that closes one, and says so in the status line. The one module that sound can leave and come back to is the effects loop (section 4).
+
 A **note link** passes notes, not sound: every note that plays the module at its start also plays the module at its end. A note effect (the arpeggiator, the chord generator) sends on notes of its own. Drag from the note port of a module (the small green port, lower on the side of its box) onto another module. A right click on a module that takes notes offers "Add an arpeggiator".
 
 ### Modulators: knobs that move by themselves
@@ -185,7 +187,7 @@ The [reference](REFERENCE.md#modules) lists every module with all its settings. 
 | Delay and reverb | Delay, reverb |
 | Drive | Distortion, fuzz, overdrive, bit crusher |
 | Modulation effects | Chorus, flanger, phaser, ring modulator, pitch shifter |
-| Live effects | Beat repeat, tape stop, glitch |
+| Live effects | Beat repeat, tape stop, glitch, effects loop |
 | Note effects | Arpeggiator, chord generator |
 | Utility | Stereo width, mixer, splitter, routing matrix |
 | Modulators | LFO, ADSR envelope, step sequencer, drawn curve, follower, level gate, note to value, MIDI CC, maths |
@@ -268,6 +270,39 @@ Things to know:
 - A song that is played from the same place sounds the same each time, and the same in a render. Nothing in the Drone is left to chance.
 - There is no reverb in the Drone. Link a "Reverb" after it for a room.
 - It comes with eight presets ("Presets" in its panel): Black water, Cathedral, Swarm, Iron, Wind, Endless fall, Two rooms and Torn.
+
+### The effects loop: sound that goes out and comes back
+
+The effects loop sends a sound out through other modules and mixes what comes back with it. It is for the stage: one hand on its pad fades effects in and out, and one button leaves the effects to ring out alone.
+
+![An effects loop: drums and bass go in, its send goes through an echo and comes back](images/effects-loop.png)
+
+It has three inputs and two outputs. Each is a small ring on the edge of its box:
+
+- **A** and **B** (left edge): the two sounds it fades between. One of them is enough.
+- **The ring on the right edge** is its output: the mix. Link it to "Main out" or to the next module.
+- **FX** (under the box) has two rings. The ring at the arrow that points down, away from the box, is the **send**: the effects out. The ring at the arrow that points up, to the box, is the **return**: the effects in.
+
+To set it up:
+
+1. Add an "Effects loop" (it is under "Live effects"). Drag a link from a source onto it.
+2. Add an effect, for example a "Delay". Set its "mix" all the way up, so that it puts out only its echoes. The space under the effects loop is a good place for it.
+3. Drag from the send ring of the effects loop onto the delay.
+4. Drag from the output of the delay onto the effects loop. You can let go anywhere on its box: the link goes to the return, because that is the only input that can take it.
+5. Link the output of the effects loop to "Main out".
+
+More effects than one can be in the loop, one after another. The program refuses a link that brings the main output of an effects loop back to it: only what leaves by the send can come back. So if a link back to the effects loop is refused, look where the effect gets its sound from. It must be the send ring under the box, and not the ring on the right edge.
+
+Its panel has a pad and a button:
+
+- **Across the pad** the sound fades from input A (left) to input B (right). With one input linked, this is its volume: input A is at full volume at the left, and input B at the right.
+- **Up the pad** the output fades from the dry sound (bottom) to what comes back (top).
+- Each of the two also has a **knob** under the pad. A right click on the knob has "MIDI learn" and "Automation track in the song".
+- **Cut/fx** is a button that is held. While it is held, nothing new is sent to the effects, and the output is only what comes back: the echoes ring out alone. Let it go, and the sound is again as the pad says. The button does not move the dot. Move the dot while the button is held, and you hear that when you let go.
+
+A new effects loop has its dot at the bottom left: input A, dry. What is sent out does not change with the fade from dry to wet: only the output does.
+
+What comes back is 64 frames late (1.3 ms at 48 kHz). The effects loop holds its dry sound back by the same time, so the two are in step, and the program lines every other sound up with its output. You do not hear this, and you do not have to set anything.
 
 ---
 
@@ -743,6 +778,8 @@ The [reference](REFERENCE.md#commands-and-keys) has all of them.
 The [README](../README.md#what-is-still-to-do) lists what is not done. The ones you are most likely to meet:
 
 - Until version 1.0.0, a module can change from one version of the program to the next. A song that was made with an older version can then sound different, or not play as it did.
+
+- An effects loop that is bypassed passes input A on and sends nothing out. Where an effect in its loop is late itself, input A then comes that much too early against the other sounds.
 
 - A setting with an automation track goes back to its track when you turn its knob while the song plays. The song ends at the end of its last block: what an automation track does after that is not played.
 - A recording from the launcher does not keep mute and solo, the faders of the mixer, or the tempo.

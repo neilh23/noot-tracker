@@ -39,6 +39,29 @@ pub const IN: &str = "noot.in";
 /// it was recorded, so it is never late.
 pub const LOOPER: &str = "noot.looper";
 
+/// The kind of module that is an effects loop: what leaves it by its send goes through other
+/// modules and comes back to its return. Its output is made of what came in and of what
+/// comes back, so it has two sides in the run order: the near side takes the sound in and
+/// sends it out, and the far side waits for what comes back. The module runs once, as the
+/// near side. What comes back is the sound of the chunk before, held back to exactly
+/// `MAX_CHUNK` frames, and the module holds its own sound back by as much (its latency).
+pub const LOOP: &str = "noot.effects_loop";
+/// The output of an effects loop that its sound leaves by, and the input it comes back to.
+pub const LOOP_SEND: usize = 1;
+pub const LOOP_RETURN: usize = 2;
+
+/// The link brings back to an effects loop what it sent out.
+fn comes_back(doc: &Document, link: &noot_doc::Link) -> bool {
+    link.kind == LinkKind::Audio && link.to_port == LOOP_RETURN && doc.module(link.to).is_some_and(|to| to.kind == LOOP)
+}
+
+/// The link leaves an effects loop by its send.
+fn is_sent(doc: &Document, link: &noot_doc::Link) -> bool {
+    link.kind == LinkKind::Audio
+        && link.from_port == LOOP_SEND
+        && doc.module(link.from).is_some_and(|from| from.kind == LOOP)
+}
+
 /// How many seconds of what the sound card was sent are kept for the meters to pick up.
 const HEARD_SECONDS: usize = 2;
 
@@ -146,12 +169,22 @@ fn past(doc: &Document, to: Id) -> Vec<(&noot_doc::Link, &noot_doc::Link)> {
             continue;
         };
         let inside = |id: Id| doc.groups_of(id).contains(&group.id);
-        // Whatever leads to where it comes from, inside the group.
-        let mut before = vec![out.from];
-        while let Some(link) = audio().find(|l| before.contains(&l.to) && inside(l.from) && !before.contains(&l.from)) {
-            before.push(link.from);
+        // Whatever leads to where it comes from, inside the group: each module, and whether
+        // all of its inputs lead there. What an effects loop sends out is not made of what
+        // comes back to it, so from its send only its other inputs lead on.
+        let mut before = vec![(out.from, true)];
+        let leads = |before: &[(Id, bool)], l: &noot_doc::Link| {
+            before.iter().any(|&(id, all)| id == l.to && (all || !comes_back(doc, l)))
+        };
+        while let Some(link) = audio().find(|l| {
+            leads(&before, l)
+                && inside(l.from)
+                && !before.contains(&(l.from, true))
+                && !before.contains(&(l.from, !is_sent(doc, l)))
+        }) {
+            before.push((link.from, !is_sent(doc, link)));
         }
-        for into in audio().filter(|l| l.to_port == 0 && !l.muted && before.contains(&l.to) && !inside(l.from)) {
+        for into in audio().filter(|l| l.to_port == 0 && !l.muted && leads(&before, l) && !inside(l.from)) {
             if !found.iter().any(|(there, other)| there.id == into.id && other.to_port == out.to_port) {
                 found.push((into, out));
             }
@@ -279,6 +312,7 @@ pub fn start(
         automation: Box::new([]),
         launcher: Box::new([]),
         fade: Box::new([]),
+        back: Box::new([]),
     };
     let engine = Engine {
         plan: Box::new(empty),
@@ -402,8 +436,9 @@ pub fn parts(doc: &Document) -> Vec<(Id, Vec<Id>)> {
 /// The modules in the order they must run, as places in `doc.modules`, each with its level:
 /// modules on one level do not depend on each other. A module runs after those whose sound
 /// it takes in, and after the modulators that move its parameters. A loop of audio links is
-/// refused. Control links may go round in a ring: one link of the ring is then left out of
-/// the order, and what it moves reads it one chunk late.
+/// refused, but for the one through an effects loop (`LOOP`): from its send to its return.
+/// Control links may go round in a ring: one link of the ring is then left out of the order,
+/// and what it moves reads it one chunk late.
 pub fn run_order(doc: &Document) -> Result<Vec<(usize, usize)>, String> {
     order(doc, &[])
 }
@@ -411,13 +446,40 @@ pub fn run_order(doc: &Document) -> Result<Vec<(usize, usize)>, String> {
 /// As `run_order`, with modules that run before others for a reason that is not a link: each
 /// of `passes` is the module that runs first, and the one that runs after it.
 fn order(doc: &Document, passes: &[(Id, Id)]) -> Result<Vec<(usize, usize)>, String> {
+    Ok(near(doc, with_far_sides(doc, passes)?))
+}
+
+/// The modules of an order that has the far sides of the effects loops in it.
+fn near(doc: &Document, mut order: Vec<(usize, usize)>) -> Vec<(usize, usize)> {
+    order.retain(|(side, _)| *side < doc.modules.len());
+    // A level that held nothing but far sides is not a level of the modules.
+    let mut levels: Vec<usize> = order.iter().map(|(_, level)| *level).collect();
+    levels.dedup();
+    order.iter_mut().for_each(|(_, level)| *level = levels.binary_search(level).unwrap());
+    order
+}
+
+/// As `order`, with the far side of each effects loop as well: the far side of the module at
+/// place `n` is at `n` plus the number of modules. The far side comes after every module
+/// that brings sound back to the loop, and before every module that hears its output.
+fn with_far_sides(doc: &Document, passes: &[(Id, Id)]) -> Result<Vec<(usize, usize)>, String> {
+    let modules = doc.modules.len();
     let place: HashMap<Id, usize> = doc.modules.iter().enumerate().map(|(i, m)| (m.id, i)).collect();
+    let is_loop = |at: usize| doc.modules[at].kind == LOOP;
     // Which module runs before which, and whether that is a control link.
     let mut before: Vec<(usize, usize, bool)> = doc
         .links
         .iter()
-        .filter_map(|l| Some((*place.get(&l.from)?, *place.get(&l.to)?, l.kind == LinkKind::Control)))
+        .filter_map(|l| {
+            let (from, to) = (*place.get(&l.from)?, *place.get(&l.to)?);
+            let audio = l.kind == LinkKind::Audio;
+            // The output of a loop is of its far side, and its return is too.
+            let from = if audio && is_loop(from) && l.from_port != LOOP_SEND { from + modules } else { from };
+            let to = if comes_back(doc, l) { to + modules } else { to };
+            Some((from, to, l.kind == LinkKind::Control))
+        })
         .collect();
+    before.extend((0..modules).filter(|at| is_loop(*at)).map(|at| (at, at + modules, false)));
     for (first, after) in passes {
         // One that would close a loop is left out.
         if let (Some(&first), Some(&after)) = (place.get(first), place.get(after))
@@ -427,10 +489,10 @@ fn order(doc: &Document, passes: &[(Id, Id)]) -> Result<Vec<(usize, usize)>, Str
         }
     }
     loop {
-        let mut waiting = vec![0; doc.modules.len()];
+        let mut waiting = vec![0; 2 * modules];
         before.iter().for_each(|&(_, to, _)| waiting[to] += 1);
-        let mut level = vec![0; doc.modules.len()];
-        let mut ready: Vec<usize> = (0..doc.modules.len()).filter(|&i| waiting[i] == 0).collect();
+        let mut level = vec![0; 2 * modules];
+        let mut ready: Vec<usize> = (0..2 * modules).filter(|&i| waiting[i] == 0).collect();
         let mut order = Vec::new();
         while let Some(i) = ready.pop() {
             order.push((i, level[i]));
@@ -442,7 +504,7 @@ fn order(doc: &Document, passes: &[(Id, Id)]) -> Result<Vec<(usize, usize)>, Str
                 }
             }
         }
-        if order.len() == doc.modules.len() {
+        if order.len() == 2 * modules {
             order.sort_by_key(|&(i, level)| (level, i));
             return Ok(order);
         }
@@ -451,8 +513,20 @@ fn order(doc: &Document, passes: &[(Id, Id)]) -> Result<Vec<(usize, usize)>, Str
         match before.iter().position(in_a_ring) {
             Some(link) => before.remove(link),
             None => {
+                // The output of an effects loop that comes back to its own return would go
+                // round for ever, and louder each time.
+                let goes_round = |far: &usize| before.iter().any(|&(a, b, _)| a == *far && reaches(&before, b, *far));
+                if let Some(far) = (modules..2 * modules).find(goes_round) {
+                    let name = &doc.modules[far - modules].name;
+                    return Err(format!(
+                        "the output of {name} comes back to its own return. Only what leaves by its send can come back"
+                    ));
+                }
                 let stuck = doc.modules.iter().zip(&waiting).find(|(_, w)| **w > 0).unwrap().0;
-                return Err(format!("the links make a loop through {}. A loop needs a delay in it", stuck.name));
+                return Err(format!(
+                    "the links make a loop through {}. Only an effects loop can have one, from its send to its return",
+                    stuck.name
+                ));
             }
         };
     }
@@ -975,7 +1049,8 @@ impl Controller {
         let parts = parts(doc);
         let passes: Vec<(Id, Id)> =
             parts.iter().flat_map(|(_, players)| players[1..].iter().map(|other| (players[0], *other))).collect();
-        let order = order(doc, &passes)?;
+        let with_far_sides = with_far_sides(doc, &passes)?;
+        let order = near(doc, with_far_sides.clone());
         let heard = heard(doc);
         let solo: HashSet<Id> = doc.soloed().collect();
 
@@ -1054,8 +1129,31 @@ impl Controller {
             levels.insert(key, cell.clone());
             cell
         };
-        // How many frames late the output of each module is, by the latest way into it.
-        let mut late: HashMap<Id, u32> = HashMap::new();
+        // How many frames late the output of each module is, by the latest way into it. What
+        // an effects loop sends out is as late as what came into it, and that time is kept
+        // apart: its output waits for what comes back, and is later.
+        let (mut late, mut sent): (HashMap<Id, u32>, HashMap<Id, u32>) = Default::default();
+        for (side, _) in with_far_sides {
+            let (module, far) = (&doc.modules[side % doc.modules.len()], side >= doc.modules.len());
+            let ways_in = doc.links.iter().filter(|l| l.kind == LinkKind::Audio && l.to == module.id);
+            let times = ways_in.filter(|l| comes_back(doc, l) == far).filter_map(|l| match is_sent(doc, l) {
+                true => sent.get(&l.from),
+                false => late.get(&l.from),
+            });
+            let arrives = times.max().copied().unwrap_or(0);
+            let latency = cells[&module.id].latency;
+            match (module.kind == LOOP, far) {
+                (true, false) => _ = sent.insert(module.id, arrives),
+                (true, true) => _ = late.insert(module.id, arrives.max(sent[&module.id]) + latency),
+                (false, false) => _ = late.insert(module.id, arrives + latency),
+                (false, true) => {}
+            }
+        }
+        // When the sound that a link carries left the module it comes from.
+        let time = |link: &noot_doc::Link| {
+            let time = if is_sent(doc, link) { sent.get(&link.from) } else { late.get(&link.from) };
+            time.copied().unwrap_or(0)
+        };
         let mut outside: HashSet<Id> = HashSet::new();
         let (mut nodes, mut links, mut keys, mut patterns) = (Vec::new(), Vec::new(), Vec::new(), HashMap::new());
         // A pattern that has not changed since the last plan is not worked out again.
@@ -1080,8 +1178,18 @@ impl Controller {
             if module.kind == IN || (hears && module.kind != LOOPER && module.kind != OUT) {
                 outside.insert(module.id);
             }
-            let arrives = incoming().filter_map(|l| late.get(&l.from)).max().copied().unwrap_or(0);
-            late.insert(module.id, arrives + cell.latency);
+            // An effects loop takes in what comes back apart from the rest: that is the sound
+            // of the chunk before, lined up with what the module holds back itself.
+            let arrives = match sent.get(&module.id) {
+                Some(arrives) => *arrives,
+                None => late[&module.id] - cell.latency,
+            };
+            let returns = late[&module.id] - cell.latency;
+            // How long the sound of a way in is held back, and whether it comes back to a loop.
+            let held = |from: &noot_doc::Link, to: &noot_doc::Link| match comes_back(doc, to) {
+                true => (MAX_CHUNK as u32 + returns - time(from), true),
+                false => (arrives - time(from), false),
+            };
             for link in incoming() {
                 let from = cells
                     .get(&link.from)
@@ -1097,6 +1205,7 @@ impl Controller {
                 if out.channels != input.channels {
                     return Err(format!("a link joins {} channels to {}", out.channels, input.channels));
                 }
+                let (held, back) = held(link, link);
                 links.push(Link {
                     from: from.outputs[link.from_port],
                     to: cell.inputs[link.to_port] as *mut f32,
@@ -1107,12 +1216,13 @@ impl Controller {
                         Level::NONE
                     },
                     stages: Stages::new(link.gate, link.dynamics, self.rate as f32),
-                    cell: level(Key::Link(link.id, arrives - late[&link.from]), arrives, out.channels as usize),
+                    cell: level(Key::Link(link.id, held), time(link) + held, out.channels as usize),
+                    back,
                 });
-                keys.push(Key::Link(link.id, arrives - late[&link.from]));
+                keys.push(Key::Link(link.id, held));
             }
             for (into, out) in past(doc, module.id) {
-                let (from, held) = (&cells[&into.from], arrives - late[&into.from]);
+                let (from, (held, back)) = (&cells[&into.from], held(into, out));
                 let port = from.table.descriptor.outputs.as_slice().get(into.from_port);
                 let channels = port.map_or(0, |port| port.channels);
                 let input = d.inputs.as_slice().get(out.to_port);
@@ -1127,7 +1237,8 @@ impl Controller {
                     channels: channels as usize,
                     gain: if heard { ways[0].then(ways[1]) } else { Level::NONE },
                     stages: Stages::new(into.gate, into.dynamics, self.rate as f32),
-                    cell: level(Key::Past(into.id, out.id, held), arrives, channels as usize),
+                    cell: level(Key::Past(into.id, out.id, held), time(into) + held, channels as usize),
+                    back,
                 });
                 keys.push(Key::Past(into.id, out.id, held));
             }
@@ -1273,6 +1384,7 @@ impl Controller {
                 takes_notes: false,
                 midi_out: module.kind == crate::MIDI_OUT,
                 hears,
+                behind: returns - arrives,
             });
         }
         // Each output module is heard through a link of its own to the sound card. They are
@@ -1300,6 +1412,7 @@ impl Controller {
                     },
                     stages: Stages::new(None, None, self.rate as f32),
                     cell: level(key, made_up, CHANNELS),
+                    back: false,
                 });
                 keys.push(key);
             }
@@ -1359,6 +1472,7 @@ impl Controller {
                 nodes[to].takes_notes = true;
             }
         }
+        let back = links.iter().enumerate().filter(|(_, link)| link.back).map(|(at, _)| at).collect();
         let plan = Plan {
             nodes: nodes.into(),
             levels: level_ranges.into(),
@@ -1386,6 +1500,7 @@ impl Controller {
             automation,
             launcher,
             fade,
+            back,
         };
         self.controls = controls;
         self.outside = outside;

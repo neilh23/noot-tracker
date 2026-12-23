@@ -114,6 +114,7 @@ impl Stage {
             voice: std::ptr::null(),
             scale: std::ptr::null(),
             pieces: std::ptr::null(),
+            behind: 0,
         };
         assert!(self.module.process(&chunk));
         for (out, port) in self.out.iter_mut().zip(&outputs) {

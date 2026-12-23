@@ -100,6 +100,7 @@ fn raw(frames: u32, inputs: &[*const f32], outputs: &[*mut f32], events: &[Event
         voice: std::ptr::null(),
         scale: std::ptr::null(),
         pieces: std::ptr::null(),
+        behind: 0,
     }
 }
 

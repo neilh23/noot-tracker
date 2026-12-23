@@ -55,7 +55,7 @@ Version 0.0.1. Work in progress, and usable: a song can be written, recorded and
 
 Three things to know before you start:
 
-- Much of the sound was set by measuring, and nobody listened to some of it yet: the Drone with its slower default, the woodwind, the brass and the timpani, the bowed strings since the setting "player" was added, UtaNoot with a Japanese bank, and the sample recorder.
+- Much of the sound was set by measuring, and nobody listened to some of it yet: the Drone with its slower default, the effects loop, the woodwind, the brass and the timpani, the bowed strings since the setting "player" was added, UtaNoot with a Japanese bank, and the sample recorder.
 - It hosts CLAP, LV2, VST3 and LADSPA plugins on Linux. The real plugins that were tried were run without a sound card, and nobody listened to them: see the limits below.
 - The program for Windows was tried under Wine only, never on a Windows machine, and it hosts no plugins.
 
@@ -72,7 +72,7 @@ Unpack the file and start the program that is in it. Nothing is installed. Besid
 
 - **Linux:** `tar xf noot-linux-x86_64.tar.xz`, then `noot-linux-x86_64/noottracker`. The program needs glibc 2.35 or newer (Ubuntu 22.04, Debian 12 and later), the ALSA library, and a graphics card with a Vulkan or OpenGL driver.
 - **Windows:** unpack the zip file and start `noottracker.exe`. The program was tried under Wine only, never on a Windows machine, and it hosts no plugins. With no folder named, it keeps its settings in a folder `noot` in the folder it is started from.
-- Both are version 0.0.1: they were built on 2026-12-23 from the source with the tag `0.0.1`, and each says so with `--version`. A later change to the source is not in them until they are made again: see [Passing it on](#passing-it-on).
+- Both are version 0.0.1: they were built on 2026-12-23 from the source with the tag `0.0.1`, and each says so with `--version`. A later change to the source is not in them until they are made again: see [Passing it on](#passing-it-on). The effects loop came after version 0.0.1, so it is not in them.
 - The two files were unpacked and tried on the machine that built them. Each prints its version and its help, renders a test song to the same file as the release build, and opens its window. The Windows program was tried under Wine. Nobody tried them on another machine yet.
 
 ## What works
@@ -116,7 +116,7 @@ The [reference](docs/REFERENCE.md#modules) has every module with all its setting
 | Delay and reverb | Delay (with characters that are switched on: tape, digital, dub, duck, reverse). Reverb (room, chamber, hall, plate, spring, cloud, shimmer, bloom) |
 | Drive | Distortion. Fuzz. Overdrive. Bit crusher |
 | Modulation effects | Chorus. Flanger. Phaser. Ring modulator. Pitch shifter |
-| Live effects | Beat repeat, with a button that is held. Glitch and tape stop, each with a switch or a chance to play |
+| Live effects | Beat repeat, with a button that is held. Glitch and tape stop, each with a switch or a chance to play. Effects loop (sends a sound out through other modules and mixes what comes back with it: a pad fades between two inputs and from dry to wet, and a button that is held leaves the effects to ring out alone) |
 | Note effects | Arpeggiator and chord generator. They turn held notes into a run, or each note into a chord, and play any source along a note link |
 | Utility | Stereo width. Mixer. Splitter. Routing matrix (eight sounds to four places, in a grid) |
 | Modulators | LFO (sine, triangle, saw, square, pulse, random). ADSR envelope (started by notes, with an inverse switch for ducking). Step sequencer. Drawn curve. Envelope follower (peaks, RMS or the strongest tone). Level gate. Note to value. MIDI CC. Maths |
@@ -499,6 +499,7 @@ Each package in the plan lists its limits. The ones most likely to be met:
 - The long file player plays wav files only, and only while the song plays: not in pattern mode, and not from the note keys. The file plays at its own speed, whatever the tempo is. The project keeps the path of the file as it was given, so on another machine the file is loaded into the slot again. After a jump to a far place in the song there is about a hundredth of a second of silence before the file comes in. It was tested by its numbers, and not yet by ear.
 - A fit is a setting of the pattern: every block of the pattern is fitted alike, and a fit that is typed leaves the blocks at the length they had. Lines drawn in the pattern are stretched with it. An LFO or a delay that keeps time with the tempo follows the beat of the song, not the beat of a fitted pattern. So do the metronome and the count-in. The fit and "Start again on the bar" cannot be set for the block of a group. Polymeter and fit were tested by their numbers, and not yet by ear.
 - The strongest tone that the envelope follower reads is the loudest one, which is not always the note that is heard. The reading is about a twelfth of a second late. The chord generator plays the chord it is set to, and does not follow the key of the song. The new modulators were tested by their numbers, and not yet by ear.
+- The effects loop (S6.54) was tested by its numbers. Its box in the graph got its marks ("A", "B", and "FX" with two arrows) after a first try by hand. Its sound and the feel of its pad were not yet judged by ear and by hand. Its output is 64 frames late (1.3 ms at 48 kHz), and the program lines the other sounds up with it. Bypassed, it passes input A on and sends nothing out: where an effect in its loop is late itself, input A then comes that much too early. An effect that is more than a second late is not made up for in full.
 - The live effects were tested by their numbers, and not yet by ear. Two glitches with the same length of piece make the same choices at the same place in the song.
 - Sound in, recording, the looper and the routing matrix were tested by their numbers, over a virtual sound card and without one. No instrument or microphone was recorded, and nobody listened to them: how loops line up with a real player is the first thing to test.
 - A loop is 60 seconds at most. It follows a change of tempo by playing faster or slower, so its pitch changes too: to keep the pitch, put the loop in a clip player (the menu of the slot). Where the song jumps to a place inside a bar, the loops play on as they were. The echo of one square of the routing matrix cannot be cut off: it rings out.
@@ -598,6 +599,7 @@ Screens and keys:
 - The woodwind, the brass and the timpani (S6.49) listened to, and their sound put right by ear.
 - The Drone (S6.51) listened to again with its slower default (S6.53), and the numbers of its map put right by ear.
 - The recording from the launcher (S6.52) played by hand: knobs turned and notes played while it records.
+- The effects loop (S6.54) played by hand and listened to: the feel of its pad and of its button, and its two fades.
 - The program for Windows (S6.28) tried on a Windows machine, and made to use the folders of Windows. Plugins on Windows: the hosts, the guard against a crash and the windows of plugins are written for Linux only.
 - The language choice of UtaNoot (S6.32) listened to: English lyrics on a Japanese bank, and how clear the words are.
 

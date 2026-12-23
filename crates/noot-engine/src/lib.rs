@@ -31,7 +31,8 @@ mod recorder;
 pub mod stream;
 
 pub use compile::{
-    Controller, IN, LOOPER, MOST_FASTER, OUT, SungAgain, find_notes, heard, leaves, notes_of, parts, run_order, start,
+    Controller, IN, LOOP, LOOP_RETURN, LOOP_SEND, LOOPER, MOST_FASTER, OUT, SungAgain, find_notes, heard, leaves,
+    notes_of, parts, run_order, start,
 };
 pub use control::{along, controller_sets, hardware_place};
 pub use crew::Crew;
@@ -345,6 +346,30 @@ impl Line {
         *at = (*at + frames) % held;
         &out[..channels * frames]
     }
+
+    /// Gives the frames from as long ago as it holds them, before the frames of now are
+    /// there: `keep` takes those in afterwards. It holds no less than a chunk.
+    fn earlier(&mut self, frames: usize, channels: usize) -> &[f32] {
+        let Line { kept, at, out } = self;
+        let held = kept.len() / channels;
+        for side in 0..channels {
+            for i in 0..frames {
+                out[side * frames + i] = kept[side * held + (*at + i) % held];
+            }
+        }
+        &out[..channels * frames]
+    }
+
+    /// Takes in the frames of a chunk whose place `earlier` has given away.
+    fn keep(&mut self, from: &[f32], frames: usize, channels: usize) {
+        let held = self.kept.len() / channels;
+        for side in 0..channels {
+            for i in 0..frames {
+                self.kept[side * held + (self.at + i) % held] = from[side * frames + i];
+            }
+        }
+        self.at = (self.at + frames) % held;
+    }
 }
 
 struct LinkState {
@@ -443,6 +468,8 @@ struct Node {
     midi_out: bool,
     /// What comes in at its first input has come in from the sound card.
     hears: bool,
+    /// For an effects loop: see `RawProcess::behind`.
+    behind: u32,
 }
 
 /// Has a module let go of every note.
@@ -531,6 +558,9 @@ struct Link {
     gain: Level,
     stages: Stages,
     cell: Arc<LinkCell>,
+    /// It brings back to an effects loop what the loop sent out: its sound is that of the
+    /// chunk before, which its line has kept.
+    back: bool,
 }
 
 /// What becomes of the two sides of a sound on its way along a link.
@@ -646,6 +676,8 @@ pub struct Plan {
     /// The links of the plan before this one that this plan does not have. They are faded
     /// out before this plan is taken up.
     fade: Box<[usize]>,
+    /// The links that bring back to an effects loop what it sent out.
+    back: Box<[usize]>,
 }
 
 unsafe impl Send for Plan {}
@@ -1667,6 +1699,12 @@ impl Engine {
             }
         }
         plan.links[fed..].iter().for_each(|link| mix(link, frames));
+        // What goes back to an effects loop is kept for the next chunk.
+        for link in plan.back.iter().map(|at| &plan.links[*at]) {
+            let from = unsafe { std::slice::from_raw_parts(link.from, link.channels * frames) };
+            let line = link.cell.line.as_ref().unwrap();
+            unsafe { &mut *line.get() }.keep(from, frames, link.channels);
+        }
         if let Some(voice) = &mut self.preview {
             let main = unsafe { std::slice::from_raw_parts_mut(self.main.ptr, CHANNELS * frames) };
             let (left, right) = main.split_at_mut(frames);
@@ -1872,6 +1910,7 @@ fn run(node: &Node, events: &[Event], frames: usize, rate: f64, telemetry: &Tele
             voice: node.voice.as_ref().map_or(std::ptr::null(), |(raw, _)| raw),
             scale: outside.scale,
             pieces: node.pieces.as_ref().map_or(std::ptr::null(), |(raw, _)| raw),
+            behind: node.behind,
         };
         let start = now();
         let ok = unsafe { &mut *cell.instance.get() }.process(&raw);
@@ -1976,6 +2015,8 @@ fn mix(link: &Link, frames: usize) {
     // The sound is held back first, and while the link is silent too, so that nothing old is
     // left in the line to come out when the link is heard again.
     let from = match &link.cell.line {
+        // What comes back to an effects loop is not made yet in this chunk.
+        Some(line) if link.back => unsafe { &mut *line.get() }.earlier(frames, link.channels),
         Some(line) => unsafe { &mut *line.get() }.through(from, frames, link.channels),
         None => from,
     };

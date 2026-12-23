@@ -283,6 +283,7 @@ impl Play {
                 voice: std::ptr::null(),
                 scale: std::ptr::null(),
                 pieces: if self.bank.is_some() { &pieces } else { std::ptr::null() },
+                behind: 0,
             };
             assert!(module.process(&chunk));
             left.extend_from_slice(&output[..n]);

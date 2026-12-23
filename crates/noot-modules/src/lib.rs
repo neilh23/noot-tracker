@@ -18,6 +18,7 @@ pub mod delay;
 pub mod distortion;
 pub mod drone;
 pub mod drums;
+pub mod effects_loop;
 pub mod envelope;
 pub mod eq;
 pub mod file;
@@ -85,6 +86,7 @@ pub use delay::Delay;
 pub use distortion::Distortion;
 pub use drone::Drone;
 pub use drums::Drums;
+pub use effects_loop::EffectsLoop;
 pub use envelope::Envelope;
 pub use eq::Eq;
 pub use file::LongFile;
@@ -189,6 +191,7 @@ pub static MODULES: &[&ModuleTable] = &[
     table::<Repeat>(),
     table::<TapeStop>(),
     table::<Glitch>(),
+    table::<EffectsLoop>(),
     table::<Arp>(),
     table::<Chord>(),
     table::<Gate>(),

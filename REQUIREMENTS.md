@@ -281,6 +281,7 @@ Built-in modules, user-made native modules (section 14) and plugins (VST3, CLAP,
 - "Side-chain" inputs: some effects (like a compressor) can have a second input so another module's sound can control them. Classic example: the kick drum makes the bass duck.
 - That second input has the same name, **key**, on every module that has one (the gate, the compressor, the ducking of the delay). A switch on the module says whether it listens to its own input or to the key input.
 - The program stops or warns about loops that would cause feedback, or allows them only through a module that adds a delay.
+- **The effects loop (section 7) is that module.** Links can go round from its send output, through other modules, to its return input. The program refuses every other loop of links. It also refuses a link that brings the main output of an effects loop back to its own return, because that sound goes round for ever.
 - The program automatically lines up timing when some modules add delay (latency compensation), so everything stays in time.
 - Changing a link's volume, muting it or moving it fades over a few milliseconds, so it never clicks. The gate opens and shuts with a short fade for the same reason.
 
@@ -604,6 +605,19 @@ The sample editor is not a separate workspace. It opens from inside any module t
   - **It has a button that is held, not a switch (asked for on 2026-12-23: "when it's pressed the repeats happen, then when it's depressed the repeats stop").** The repeats run for as long as the button in its panel is pressed, and stop when it is let go. A right-click on the button has the menu of a knob, so the MIDI hardware can learn it. The setting behind the button is still off or on: a button of the controller editor, a pad of the hardware, a column of a pattern and an automation track set it as before.
 - **Tape stop / slow down** - the sound slows to a stop, like turning off a turntable.
 - **Glitch** - keeps the last few beats of incoming sound in a buffer and, at random, plays small pieces of it back in the wrong order in place of the live sound.
+- **Effects loop** (asked for on 2026-12-23) - sends a sound out through other modules and mixes what comes back with it. It is a tool for the stage, as the effects sends of a DJ mixer are.
+  - It has three inputs: **in a**, **in b** and **return**. It has two outputs: **out** and **send**. A link from **send** goes to the first effect, and a link from the last effect comes back to **return**.
+  - **Its box in the graph says which port is which** (asked for on 2026-12-23, after the first try: "I'm finding it hard to work out which input/output is which"). The letters "A" and "B" are beside its two inputs on the left edge. The send and the return are next to each other under the bottom edge, with "FX" between them and two arrows: the arrow at the send points away from the box, and the arrow at the return points to it. The links of the two go downwards from the box.
+  - **A link from an effect of the loop goes to the return** wherever on the box of the loop it is let go: on the box, on input A or on input B. Nothing else can take it. A link from any other module goes to the input it is let go on.
+  - A **pad** has a dot for two settings. Across the pad, the sound fades from input A (left) to input B (right). With only one input linked, this is the volume of that input: input A is at full volume at the left. Up the pad, the output fades from the dry sound (bottom) to what comes back at the return (top).
+  - Each of the two settings also has a **knob**, so the MIDI hardware can learn it, a modulator can move it, and it can have an automation track.
+  - A button **Cut/fx** is held. While it is held, the input is cut: nothing new goes to the send, and the output is only what comes back. So an echo or a reverb rings out alone. When the button is let go, the sound is again as the pad says.
+  - The button is a setting of its own. It does not move the two settings of the pad. The pad can be moved while the button is held, and that is heard when the button is let go.
+  - A new effects loop passes input A through dry: the dot is at the bottom left.
+  - What is sent out is the mix of the two inputs. The fade from dry to wet does not change it.
+  - The two inputs are as loud together in the middle of the pad as one of them is at its end (each is 3 dB down there). The fade from dry to wet is a straight one, as the mix of the reverb and of the delay is.
+  - The sound that comes back is one chunk of 64 frames late (1.3 ms at 48 kHz). The module holds its dry sound back by the same time, and by more where an effect in the loop is late itself, so the dry sound and the sound of the effects are in step. The program lines every other sound up with the output, as it does for any late module (section 6).
+  - A move of the pad and a press of the button fade over a few milliseconds, so they do not click.
 
 Fuzz and overdrive must not add the harsh, fizzy overtones that simple digital clipping gives (aliasing).
 
@@ -1515,6 +1529,7 @@ Some things must be right from Stage 1, even though the features that use them c
 - What was asked for later on 2026-12-21: the output of a group (section 5), woodwind, brass and timpani (section 7), and the programs for Linux and for Windows as files that can be downloaded from the README.
 - What was asked for on 2026-12-22: the Drone (section 7), after research, a design and three mockups.
 - What was asked for on 2026-12-23: a slower default for the Drone and a button that is held for the beat repeat (section 7), and the version of the program from the tag in git (section 3).
+- What was asked for later on 2026-12-23: the effects loop (sections 6 and 7), and then the marks on its box and the link that finds the return (section 7).
 - What was asked for later on 2026-12-22: the output of a group as a connector (section 5), automation tracks (section 10), and a recording from the launcher that clears the song and keeps knobs and notes (section 11).
 
 **Later / maybe**

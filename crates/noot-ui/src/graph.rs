@@ -38,6 +38,9 @@ const FOOT: f32 = 18.0;
 const NOTE_PORT: f32 = 82.0;
 /// How far apart the ports of a module are that has a row of them down its edge.
 const PORT_GAP: f32 = 13.0;
+/// Where the way out to the effects and the way back of an effects loop are, from the middle
+/// of the bottom edge of its box: one to each side, and just under the words in the foot.
+const FX_PAIR: egui::Vec2 = vec2(22.0, 2.0);
 const PANEL: f32 = 380.0;
 /// Below this zoom the small print cannot be read, so a module is drawn as its box and name only.
 const FULL_DETAIL: f32 = 0.6;
@@ -104,11 +107,15 @@ fn group_colour(doc: &Document, group: &Group) -> Color32 {
 
 /// Where the links to an input of a module end. Its first input is in the middle of the left
 /// edge, and the ones after it are above that, under the head.
-/// More than two inputs are in a row down the edge.
+/// More than two inputs are in a row down the edge. The return of an effects loop is on the
+/// bottom edge, beside its send.
 fn input(app: &App, module: &Module, port: usize) -> Pos2 {
     let rect = rect_of(app, module);
     if module.kind == noot_app::GROUP_OUT {
         return rect.center();
+    }
+    if module.kind == noot_app::LOOP && port == noot_app::LOOP_RETURN {
+        return rect.center_bottom() + FX_PAIR;
     }
     match (app.descriptor(&module.kind).map_or(0, |d| d.inputs.as_slice().len()), port) {
         (..=2, 0) => rect.left_top() + vec2(0.0, BOX.y / 2.0),
@@ -123,6 +130,9 @@ fn output(app: &App, module: &Module, port: usize) -> Pos2 {
     let rect = rect_of(app, module);
     if module.kind == noot_app::GROUP_OUT {
         return rect.center();
+    }
+    if module.kind == noot_app::LOOP && port == noot_app::LOOP_SEND {
+        return rect.center_bottom() + vec2(-FX_PAIR.x, FX_PAIR.y);
     }
     match app.descriptor(&module.kind).map_or(0, |d| d.outputs.as_slice().len()) {
         ..=1 => rect.right_center(),
@@ -370,9 +380,11 @@ fn add_list(ui: &Ui, app: &mut App, theme: &Theme, at: Pos2, bottom: f32, new_mo
 }
 
 /// A link's curve from an output to an input. Returns the middle of it, where its handle goes.
-fn wire(painter: &egui::Painter, from: Pos2, to: Pos2, colour: Color32, theme: &Theme) -> Pos2 {
-    let reach = vec2(((to.x - from.x) / 2.0).abs().max(40.0), 0.0);
-    let points = [from, from + reach, to - reach, to];
+/// `below` says which of its two ends is on the bottom edge of a box: there it goes downwards.
+fn wire(painter: &egui::Painter, from: Pos2, to: Pos2, below: [bool; 2], colour: Color32, theme: &Theme) -> Pos2 {
+    let reach = ((to.x - from.x) / 2.0).abs().max(40.0);
+    let away = |below: bool, side: f32| if below { vec2(0.0, 60.0) } else { vec2(side * reach, 0.0) };
+    let points = [from, from + away(below[0], 1.0), to + away(below[1], -1.0), to];
     let curve = CubicBezierShape::from_points_stroke(points, false, Color32::TRANSPARENT, Stroke::new(2.5, colour));
     let handle = curve.sample(0.5);
     painter.add(curve);
@@ -423,6 +435,14 @@ fn show_floor(ui: &mut Ui, app: &mut App, theme: &Theme, surfaces: &Surfaces, st
             if shut_from.is_some() && shut_from.map(|group| group.id) == shut_to.map(|group| group.id) {
                 continue;
             }
+            // The way out to the effects and the way back of an effects loop are under its box.
+            let under = |module: &Module, shut: Option<&Group>, port: usize, pair: usize| {
+                link.kind == LinkKind::Audio && shut.is_none() && module.kind == noot_app::LOOP && port == pair
+            };
+            let below = [
+                under(from, shut_from, link.from_port, noot_app::LOOP_SEND),
+                under(to, shut_to, link.to_port, noot_app::LOOP_RETURN),
+            ];
             let (from, to) = match link.kind {
                 LinkKind::Control => (output(app, from, link.from_port), under_the_knob(app, to, link.to_port)),
                 LinkKind::Note => (note_output(app, from), note_input(app, to)),
@@ -445,7 +465,7 @@ fn show_floor(ui: &mut Ui, app: &mut App, theme: &Theme, surfaces: &Surfaces, st
             let colour = if link.muted || shut { colour.gamma_multiply(0.35) } else { colour };
             let handle = match control {
                 true => control_wire(ui.painter(), from, to, colour, theme),
-                false => wire(ui.painter(), from, to, colour, theme),
+                false => wire(ui.painter(), from, to, below, colour, theme),
             };
             let on_handle = Rect::from_center_size(handle, vec2(18.0, 18.0));
             if ui.interact(on_handle, ui.scope_id().with(("link", link.id)), Sense::click()).clicked() {
@@ -524,8 +544,9 @@ fn show_floor(ui: &mut Ui, app: &mut App, theme: &Theme, surfaces: &Surfaces, st
                 let words = "Let go on a knob to move it";
                 text(ui.painter(), to + vec2(14.0, 16.0), Align2::LEFT_CENTER, words, SMALL, theme.ink[0]);
             }
+            let below = [!notes && from.kind == noot_app::LOOP && port == noot_app::LOOP_SEND, false];
             let from = if notes { note_output(app, from) } else { output(app, from, port) };
-            wire(ui.painter(), from, to, theme.sel, theme);
+            wire(ui.painter(), from, to, below, theme.sel, theme);
         }
         ui.allocate_rect(bounds(app, &doc), Sense::hover());
     });
@@ -796,6 +817,9 @@ fn module_box(
         let over = ui.interact(Rect::from_center_size(at, vec2(14.0, 12.0)), id.with(("in", port)), Sense::hover());
         over.on_hover_text(format!("The {} input: drop a link on it", about.name.as_str()));
     }
+    if module.kind == noot_app::LOOP {
+        loop_marks(painter, app, module, theme);
+    }
     let outputs = descriptor.map_or(&[][..], |d| d.outputs.as_slice());
     let modulator = app.is_modulator(module);
     // An output of a module that has several is smaller, and it says which it is.
@@ -843,6 +867,26 @@ fn module_box(
 }
 
 /// What a link does that is pulled out of an output and let go of on a module.
+/// What tells the ports of an effects loop apart. A letter is beside each of its two inputs.
+/// Under its bottom edge, "FX" is between the way out to the effects and the way back. An
+/// arrow beside the way out points away from the box, and one beside the way back points to
+/// it. The arrows are between the two, where a link to an effect under the box does not go.
+fn loop_marks(painter: &egui::Painter, app: &App, module: &Module, theme: &Theme) {
+    let ink = theme.ink[0];
+    for (port, letter) in ["A", "B"].into_iter().enumerate() {
+        text(painter, input(app, module, port) + vec2(9.0, 0.0), Align2::LEFT_CENTER, letter, SMALL, ink);
+    }
+    let (out, back) = (output(app, module, noot_app::LOOP_SEND), input(app, module, noot_app::LOOP_RETURN));
+    text(painter, pos2((out.x + back.x) / 2.0, out.y + 10.0), Align2::CENTER_CENTER, "FX", CAPS, ink);
+    // Each arrow is a line with a head at its tip: the tip of the first is its lower end.
+    for (x, tip, end) in [(out.x + 9.0, out.y + 14.0, out.y + 3.0), (back.x - 9.0, back.y + 3.0, back.y + 14.0)] {
+        let head = (end - tip).signum() * 4.5;
+        painter.vline(x, egui::Rangef::new(tip.min(end), tip.max(end)), Stroke::new(1.5, ink));
+        let corners = vec![pos2(x, tip), pos2(x - 3.5, tip + head), pos2(x + 3.5, tip + head)];
+        painter.add(egui::Shape::convex_polygon(corners, ink, Stroke::NONE));
+    }
+}
+
 fn let_go_on(app: &App, onto: &Module, at: Pos2, from: noot_doc::Id, out: usize, modulator: bool) -> Action {
     // A modulator let go of over a knob moves that knob.
     let knob = knobs_on(app, onto).into_iter().find(|(.., centre)| modulator && centre.distance(at) <= 16.0);

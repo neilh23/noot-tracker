@@ -172,6 +172,16 @@ As built in Stage 2: `latency` is an entry of the module table (since interface 
 
 **Feedback.** A loop is refused (the status message in A12) unless it passes through an input that a module has declared as "delayed". The engine feeds such an input through its own 64-frame delay line, so the order of the nodes is still well defined, and tells the module, which takes those 64 frames off its own delay time. Control links may form a ring: one link in the ring is read one chunk late.
 
+As built in Stage 6 (S6.54, interface 0.34), the effects loop is the one module with such an input. The engine knows it by its kind (`LOOP` in `compile.rs`, "noot.effects_loop"), as it knows the outputs and the looper, and no module declares anything.
+
+- **The run order.** The loop has two sides in the order (`with_far_sides`). The near side takes the two inputs and gives the send. The far side takes the return and gives the main output, and comes after the near side. So send, effects, return is no ring, and the main output back to the return is one: the sort finds it, and the message names the loop. The module runs once, at the place of its near side. A far side has no node, and `near` takes the far sides out of the order.
+- **What comes back.** A link to the return is marked (`Link::back`). Its delay line gives the frames of `MAX_CHUNK` (64) frames ago before the module runs (`Line::earlier`), and takes the frames of this chunk in at the end of the chunk, when the effects have run (`Line::keep`). So chunks of any length give the same sound.
+- **The times.** The lateness of every module is worked out before the nodes are built, along the order with the far sides. What the loop sends is as late as what came into it. Its output is later: by the latest of what comes back and its own dry sound, and then by its latency, which is one chunk. A link that comes back sooner than the latest is held longer, as any way in is.
+- **The dry sound.** The module holds its dry sound back itself, by its latency and by `RawProcess::behind`: how many frames what comes back is behind because an effect on the way is late. The engine works that out from the times.
+- A loop inside the loop of another works the same way: each adds one chunk.
+- **On the screen.** The graph knows the kind too. It puts the send and the return under the bottom edge of the box, marks them, and draws their links downwards. The app sends a link that would go round by another input of the loop to its return: it asks the engine for the run order of the document with that link in it.
+- **Past a bypassed group.** `past` walks back from each way out of the group to the ways in that lead to it. At an effects loop it keeps the two sides apart: from the send, only the two inputs lead on. From the main output, the return leads on too.
+
 As built in Stage 3 (S3.1): audio links and control links both order the modules. When the order cannot go on, a control link that is on a ring is left out of the ordering (the module it goes to reads what the modulator put out in the chunk before), and the order is tried again. A ring with no control link in it is refused as before. A module can move a setting of its own in this way.
 
 **Mute, solo, bypass.** All three are gain ramps worked out by the compiler and the engine, not by modules. Bypass crossfades to the dry signal, delayed to match.

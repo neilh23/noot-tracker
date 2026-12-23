@@ -217,6 +217,26 @@ fn with_a_drone() -> Document {
     edit.finish("").0
 }
 
+/// The small project with the drums and the bass through an effects loop: what the loop
+/// sends out goes through an echo and comes back.
+fn with_an_effects_loop() -> Document {
+    use noot_modules::effects_loop::{A_B, DRY_WET, IN_B, RETURN, SEND};
+    let mut edit = Edit::new(&small());
+    let [out, drums, bass] = [0, 1, 2].map(|at| small().modules[at].id);
+    for link in small().links.iter().filter(|link| link.from == drums || link.from == bass) {
+        edit.remove_link(link.id).unwrap();
+    }
+    let echo = add(&mut edit, "noot.delay", "Echo", [360.0, 480.0]);
+    let around = add(&mut edit, "noot.effects_loop", "Dub send", [360.0, 120.0]);
+    edit.add_link(LinkKind::Audio, (drums, 0), (around, 0)).unwrap();
+    edit.add_link(LinkKind::Audio, (bass, 0), (around, IN_B)).unwrap();
+    edit.add_link(LinkKind::Audio, (around, SEND), (echo, 0)).unwrap();
+    edit.add_link(LinkKind::Audio, (echo, 0), (around, RETURN)).unwrap();
+    edit.add_link(LinkKind::Audio, (around, 0), (out, 0)).unwrap();
+    edit.change_module(around, |m| (m.params[A_B], m.params[DRY_WET]) = (0.3, 0.6)).unwrap();
+    edit.finish("").0
+}
+
 /// The render dialog with stems asked for.
 fn stems() -> Action {
     Action::SetRender(Box::new(noot_app::RenderOptions { stems: true, ..Default::default() }))
@@ -1084,6 +1104,13 @@ fn cases() -> Vec<(&'static str, Document, Tab, Vec<Action>)> {
             with_a_sample_recorder(),
             Tab::Modules,
             vec![Action::Select(Selected::Module(with_a_sample_recorder().modules.last().unwrap().id))],
+        ),
+        // The effects loop of S6.54: its pad, its button, and the links that go round.
+        (
+            "full-view-effects-loop",
+            with_an_effects_loop(),
+            Tab::Modules,
+            vec![Action::Select(Selected::Module(with_an_effects_loop().modules.last().unwrap().id))],
         ),
         // The Drone of S6.51: its map, its tones as they sound and its ruler of rates.
         (

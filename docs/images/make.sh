@@ -23,6 +23,7 @@ shot mixer mixer
 shot full-view-wavetable wavetable
 # The panel of the drone is taller than the others.
 shot full-view-drone drone light 900
+shot full-view-effects-loop effects-loop
 shot pattern-full pattern
 shot pattern-full dark dark
 shot pattern-params pattern-columns

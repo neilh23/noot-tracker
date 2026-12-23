@@ -9,7 +9,7 @@ pub mod host;
 
 /// A module is refused unless its major version is this one. Minor versions only add.
 pub const ABI_MAJOR: u32 = 0;
-pub const ABI_MINOR: u32 = 33;
+pub const ABI_MINOR: u32 = 34;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -407,6 +407,12 @@ pub struct RawProcess {
     /// The pieces of the voice bank in the first sample slot, for a module with a bank part
     /// (`part::BANK`), or null. Since 0.27.
     pub pieces: *const RawPieces,
+    /// For a module whose sound goes out to other modules and comes back to it, as the sound
+    /// of an effects loop does: how many frames what comes back is behind what it was made
+    /// from, above the latency of the module itself. It is more than 0 where a module on the
+    /// way is late. The module holds its own sound back by as much, so that the two are in
+    /// step. 0 for any other module. Since 0.34.
+    pub behind: u32,
 }
 
 /// The pieces of a voice bank. Since 0.27.
@@ -1361,6 +1367,8 @@ pub struct Process<'a> {
     pub scale: Scale,
     /// The pieces of the voice bank of a module with a bank part.
     pub pieces: Pieces<'a>,
+    /// See `RawProcess::behind`.
+    pub behind: usize,
 }
 
 /// The pieces of a voice bank. Since 0.27.
@@ -1683,6 +1691,7 @@ impl<M: Module> Glue<M> {
                     marks: raw_slice(raw.marks, raw.n_marks as usize),
                     breath: (raw.breath != piece::NONE).then_some(raw.breath as usize),
                 }),
+                behind: raw.behind as usize,
             }
         };
         guard(|| module.process(&mut p))

@@ -1034,6 +1034,18 @@ Inputs: in. Outputs: out.
 | piece | 10 ms to 2.00 s | How long each piece is. A new glitch holds this in beats: a quarter of one. The pieces then start on the beat. |
 | chance | 0 % to 100 % | How likely each piece is to be replaced. At the bottom the sound passes through untouched. At the top every piece is replaced. |
 
+#### Effects loop
+
+Sends a sound out through other modules and mixes what comes back with it. Its output "send" is the way out to the effects, and its input "return" is the way back in: link "send" to the first effect, and the last effect to "return". On its box in the graph, the two are the rings under the box at "FX": the arrow at the send points away from the box, and the arrow at the return points to it. This is the one place where links can go round in a loop. Drag the dot in the pad: across fades from input A to input B, and up fades from the dry sound to what comes back. With one input linked, across is its volume. Hold the button to cut the input and hear only what comes back: an echo or a reverb then rings out alone. The output is one chunk of 64 frames late, and the program lines the other sounds up with it.
+
+Inputs: in a, in b, return. Outputs: out, send.
+
+| Setting | Values | What it does |
+|---|---|---|
+| a/b | 0 % to 100 % | Which input is heard and sent out: input A at 0 %, input B at 100 %, and both in between. With only one input linked it is the volume of that input. In the pad this is left to right. |
+| dry/wet | 0 % to 100 % | How much of the output is what comes back at the return. At 0 % the output is the dry sound alone, and at 100 % it is only what comes back. In the pad this is bottom to top. |
+| cut/fx | off, on | On while the button is held: nothing new is sent out, and the output is only what comes back. It does not move the other two settings, so they can be changed while it is held, for when it is let go. |
+
 ### Note effects
 
 #### Arpeggiator
