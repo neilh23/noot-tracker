@@ -758,8 +758,10 @@ From the command line:
 
 ```sh
 target/release/noottracker song.noot --render song.flac
-target/release/noottracker song.noot --render stems --stems
+target/release/noottracker song.noot --render song.wav --stems    # into the folder "song stems"
 ```
+
+A module or a sample that the project uses and the program does not find is named, and the render is made without it. If there is nothing to render, the program says why and ends with an error.
 
 ---
 
@@ -840,6 +842,8 @@ The [reference](REFERENCE.md#commands-and-keys) has all of them.
 | Ctrl+D / Ctrl+U | Song editor: a linked copy of a block / make it unique |
 | Shift+F6 | The launcher, or back to the timeline |
 | `[` / `]` | The note keys play an octave lower / higher |
+
+A key that is held down goes on if it moves something, takes something away, undoes or types: the arrows, Page Up, Page Down, Home, End, Tab, Backspace, Delete, Insert, `.`, `[`, `]`, Z and 1. The command of any other key runs once for each press.
 
 ---
 

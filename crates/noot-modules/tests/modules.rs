@@ -3330,6 +3330,13 @@ fn the_volume_of_a_zone_waits_comes_up_is_held_falls_and_dies_away_as_its_envelo
 }
 
 #[test]
+fn a_zone_with_no_delay_sounds_from_the_first_frames_of_its_note() {
+    let sound = two_waves();
+    let heard = second_of(instrument(&sound, &[low()]).at(0, on(57)));
+    assert!(peak(&heard[..32]) > 0.01, "{}", peak(&heard[..32]));
+}
+
+#[test]
 fn the_hold_and_the_fall_of_a_zone_can_be_shorter_for_a_higher_key() {
     let sound = two_waves();
     // The fall takes a second at the middle key, and half as long for each octave above it.
@@ -6852,6 +6859,36 @@ fn the_effects_that_each_module_lists_fit_the_ones_that_are_written_down_once() 
     };
     for slides in [table::<Acid>(), table::<Bowed>(), table::<Vocal>(), table::<noot_modules::AutoNoot>()] {
         assert_eq!(named(slides, effect::SLIDE), Some("Slide"), "{}", slides.descriptor.name.as_str());
+    }
+}
+
+#[test]
+fn the_first_note_of_a_new_synth_is_not_faded_in() {
+    for table in [table::<Synth>(), table::<Fm>(), table::<Wavetable>()] {
+        // The first hundredth of a second of a note that is the first thing a new module
+        // plays, and of the same note in a module that was silent for a second before it.
+        let new = Play::new(table).at(0, on(60)).run(table, 480).0;
+        let later = Play::new(table).at(48_000, on(60)).run(table, 48_480).0;
+        let (new, later) = (peak(&new), peak(&later[48_000..]));
+        let name = table.descriptor.name.as_str();
+        assert!(later > 0.001 && (new / later - 1.0).abs() < 0.02, "{name}: {new} against {later}");
+    }
+}
+
+#[test]
+fn the_volume_of_a_synth_glides_to_where_it_is_turned() {
+    use noot_modules::synth;
+    for (table, volume) in
+        [(table::<Synth>(), synth::VOLUME), (table::<Fm>(), fm::VOLUME), (table::<Wavetable>(), wavetable::VOLUME)]
+    {
+        // A held note, and the same note with the volume turned right down after a fifth of
+        // a second. How much of the note is left is looked at over 2 ms.
+        let held = Play::new(table).at(0, on(60)).run(table, 14_496).0;
+        let turned = Play::new(table).at(0, on(60)).turn(9600, volume, -60.0).run(table, 14_496).0;
+        let left = |from: usize| peak(&turned[from..from + 96]) / peak(&held[from..from + 96]);
+        let name = table.descriptor.name.as_str();
+        assert!(left(9600) > 0.5, "{name}: no step down at once, which would click: {}", left(9600));
+        assert!(left(14_400) < 0.01, "{name}: down after a tenth of a second: {}", left(14_400));
     }
 }
 

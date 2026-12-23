@@ -47,6 +47,19 @@ fn a_file_is_tried_once_and_again_when_it_has_changed() {
 }
 
 #[test]
+#[cfg(unix)]
+fn a_plugin_with_a_link_that_leads_nowhere_in_its_folder_is_found_all_the_same() {
+    let folder = folder("link");
+    let plugin = folder.join("plugins/organ.lv2");
+    std::fs::create_dir_all(&plugin).unwrap();
+    std::fs::write(plugin.join("manifest.ttl"), "what the plugin is").unwrap();
+    std::os::unix::fs::symlink(folder.join("gone/presets.ttl"), plugin.join("presets.ttl")).unwrap();
+    let try_out = |_: &Path| Ok("noot-plugins: []\n".to_string());
+    let found = scan::look(&[folder.join("plugins")], &folder.join("cache.json"), false, &try_out);
+    assert_eq!(found.iter().map(|file| &file.path).collect::<Vec<_>>(), [&plugin]);
+}
+
+#[test]
 fn a_file_that_crashes_is_not_used_and_not_tried_again_until_it_is_asked_for() {
     let folder = folder("crash");
     std::fs::create_dir_all(folder.join("plugins")).unwrap();

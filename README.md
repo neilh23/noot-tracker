@@ -505,6 +505,7 @@ Each package in the plan lists its limits. The ones most likely to be met:
 - The effects loop (S6.54) was tested by its numbers. Its box in the graph got its marks ("A", "B", and "FX" with two arrows) after a first try by hand. Its sound and the feel of its pad were not yet judged by ear and by hand. Its output is 64 frames late (1.3 ms at 48 kHz), and the program lines the other sounds up with it. Bypassed, it passes input A on and sends nothing out: where an effect in its loop is late itself, input A then comes that much too early. An effect that is more than a second late is not made up for in full.
 - The Feedbacker (S6.56) was set by measuring, and nobody listened to it yet. Whether it sounds like an amplifier, whether its tail is pleasant and whether its nine presets are right can only be judged by ear. Its feedback tone follows a note with vibrato to within a few hundredths of a semitone, and a pure tone with no overtones less closely. With "tones" at 1, the note of a chord that rings is the one that was caught first, which is not always the loudest. A long hiss can start a tone near "voice". Its output can go a little over full level where a loud input is pushed hard into its tube stage with "level" at 0 dB or more. It takes about 5 % of one core of the processor, and its output is 24 frames late.
 - The versions of a module (S6.57) are built before they are needed: no module gets a new version until 1.0.0 is released. The piano has two versions to test the way, and nobody changed a version by hand yet. At a change of version, ports and sample slots are matched by their number, and a setting by its name, unit, range, curve and positions. A favourite is kept for one version. Nothing checks yet that a kept version still sounds as it did: [design/MODULE_VERSIONS.md](design/MODULE_VERSIONS.md) lists what is left for 1.0.0.
+- The small faults that were put right on 2026-12-23 (S6.58) were tested by their numbers and on a screen that is drawn in memory. Three of them change what is heard, a little: the first note of a new synth is not faded in, a note of the SF2 player with no delay starts 32 frames sooner, and a switch that is automated goes to whole positions. Nobody listened to them or held a key down by hand yet.
 - The list of modules to add has pages since S6.55: favourites, inputs, effects, modulators and plugins. Its tests click and press keys on a screen that is drawn in memory. Nobody turned the pages by hand yet. A page with many plugins scrolls, and has no search of its own: the command search and the browser find a plugin by its name.
 - The live effects were tested by their numbers, and not yet by ear. Two glitches with the same length of piece make the same choices at the same place in the song.
 - Sound in, recording, the looper and the routing matrix were tested by their numbers, over a virtual sound card and without one. No instrument or microphone was recorded, and nobody listened to them: how loops line up with a real player is the first thing to test.
@@ -550,51 +551,35 @@ Each package in the plan lists its limits. The ones most likely to be met:
 
 ### Small faults that the review found and that are not put right yet
 
-The code was reviewed on 2026-12-20 and 21. The faults that matter were put right. These were left: each is small, or needs a damaged file or an unusual set-up to be met. The notes of the review, with the place of each in the code and ideas for improvements, are in `design/review`.
+The code was reviewed on 2026-12-20 and 21. The faults that matter were put right then, and eighteen of the small ones on 2026-12-23 (S6.58). These are left: each is small, or needs a damaged file or an unusual set-up to be met. The notes of the review, with the place of each in the code and ideas for improvements, are in `design/review`.
 
 Plugins:
 
 - A plugin in a process of its own that hangs while a large state is sent to it can hang the program.
 - A plugin whose list of ports and settings is longer than about 128 KiB of text cannot be put in a process of its own.
 - If one plugin of a CLAP or VST3 file cannot be made, none of the plugins of that file is listed.
-- A plugin whose folder has a file in it that cannot be read (a link that leads nowhere) is not listed.
 - A plugin in a process of its own that does not answer can leave values that are not numbers in its settings.
 - A plugin in a process of its own that crashed keeps a little memory until the program ends.
 - Looking for plugins does not end if a plugin starts a program of its own that keeps running.
 
 Samples, files and the command line:
 
-- In the sample editor, a paste over a selection that is the whole sample is refused.
-- Nothing bounds the length of a MIDI file that is imported: a damaged file can use up the memory.
 - The readers of voice banks and SoundFont files trust the sizes that a file gives: a damaged file can use a lot of memory.
-- A damaged project file of a save format below 24 can end the program while it is upgraded.
-- An argument on the command line that is not UTF-8 ends the program with an error of Rust, not with a message.
-- `--render` ends with the code 0 also when nothing was rendered or samples were missing.
 
 Modules and sound:
 
-- The first note of a new simple synth, FM synth, wavetable synth, granular synth or AutoNoot fades in over 20 ms.
-- A note of the SF2 player starts 32 frames late where its zone has no delay.
 - A plucked string with the longest ring time does not always go fully silent.
 - The flanger, the chorus, the sine, the compressor and the multi-band compressor take their settings once a chunk: a setting that is moved fast can be heard to step.
-- A switch that a pattern column sets to a value between two positions can show one position and play the other.
 - After a bypass, the pieces of a live effect (glitch, stutter and the like) can be off the beat. A tape stop that is asked for within 2 ms of a restart leaves the dry sound playing.
 - A loop that is closed on the beat after less than a quarter of a beat can get no length. This was found by reading the code, and did not happen in a test.
 - A sample that is not a number from a module is passed on to the next module: only what comes from plugins is cleaned.
-- What a drop-in module says of itself is not checked: one that says a least value above its greatest can end the program. One function of the module interface (`Asked::answer`) trusts that the left and the right side are as long as each other.
-- In the words of a sung line, letters straight after a closing slash are added to the sounds before it and those sounds are lost: `/m ee/ku` is sung as "m".
 
 Screens and keys:
 
 - Changing the rows to the beat moves each note to its new row, but leaves delays and the numbers of `Q`, `C` and `S` as they are. They are parts of a row, so their timing changes with the length of a row.
-- A command whose key is held down runs again and again: a switch flips for as long as its key is held.
 - On a keyboard that is not laid out like a US one, a key with no command can run the command of the key at the same place on a US keyboard: Ctrl+Y on a German keyboard is Undo.
-- Esc that gives up a text field also runs the command of Esc.
 - The tempo field is dragged and stepped from the tempo of the project, not from the tempo it shows after a change of tempo in the song.
-- After "Fit" in the song editor, "-" can zoom in.
-- A click on the sign of a fine tune puts the cursor in the column to its left.
-- A marker that is dragged jumps to the pointer, and a drag to the right of the last section takes the last marker.
-- In the sample editor, places in a sample of more than about 16.7 million frames (six minutes) are drawn a little off.
+- A marker that is dragged goes to where the pointer is, and not as far as the pointer moved.
 
 ### Stage 6 - open it up
 
@@ -608,6 +593,7 @@ Screens and keys:
 - The effects loop (S6.54) played by hand and listened to: the feel of its pad and of its button, and its two fades.
 - The Feedbacker (S6.56) listened to, with a guitar or a synth before it: its tone, its tail, the feel of its pad and of its button, and the numbers of its presets put right by ear.
 - The pages of the list of modules (S6.55) tried by hand: Tab and Shift+Tab, the buttons, and the stars.
+- The small faults of S6.58 tried by hand: a key that is held down, Esc in a text field, "-" after "Fit" on a long song, and the first note of a synth listened to.
 - The versions of a module (S6.57) tried by hand: the row "Versions" at the bottom of the full view of a piano. Before 1.0.0: a check that a kept version still sounds as it did, favourites kept for a module and not for one version, and the answers to the five questions of [design/MODULE_VERSIONS.md](design/MODULE_VERSIONS.md).
 - The program for Windows (S6.28) tried on a Windows machine, and made to use the folders of Windows. Plugins on Windows: the hosts, the guard against a crash and the windows of plugins are written for Linux only.
 - The language choice of UtaNoot (S6.32) listened to: English lyrics on a Japanese bank, and how clear the words are.

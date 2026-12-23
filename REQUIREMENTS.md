@@ -1554,7 +1554,7 @@ Some things must be right from Stage 1, even though the features that use them c
 - What was asked for later on 2026-12-21: the output of a group (section 5), woodwind, brass and timpani (section 7), and the programs for Linux and for Windows as files that can be downloaded from the README.
 - What was asked for on 2026-12-22: the Drone (section 7), after research, a design and three mockups.
 - What was asked for on 2026-12-23: a slower default for the Drone and a button that is held for the beat repeat (section 7), and the version of the program from the tag in git (section 3).
-- What was asked for later on 2026-12-23: the effects loop (sections 6 and 7), and then the marks on its box and the link that finds the return (section 7). After that, the pages of the list for adding a module (section 15). Then the Feedbacker (section 7), after research, a design and five answers. Last, the versions of a module (section 5).
+- What was asked for later on 2026-12-23: the effects loop (sections 6 and 7), and then the marks on its box and the link that finds the return (section 7). After that, the pages of the list for adding a module (section 15). Then the Feedbacker (section 7), after research, a design and five answers. Then the versions of a module (section 5). Last, "up to 4 hours of tidy-up and low-priority fixes on the code": small faults from the list of the review were put right, and no requirement changed (S6.58 in the plan).
 - What was asked for later on 2026-12-22: the output of a group as a connector (section 5), automation tracks (section 10), and a recording from the launcher that clears the song and keeps knobs and notes (section 11).
 
 **Later / maybe**

@@ -79,6 +79,37 @@ fn it_plays_along_with_its_pattern_as_it_was_sung() {
 }
 
 #[test]
+fn a_new_one_is_at_its_volume_from_the_first_frame_and_is_not_faded_in() {
+    // One module plays the pattern with the first frames that it makes. The other was silent
+    // for a second before. The engine lets the sound of a new link in over its first frames,
+    // so the level is taken after those, to the end of the first hundredth of a second.
+    let level = |sound: &[f32]| sound[noot_engine::FADE..480].iter().map(|x| x * x).sum::<f32>().sqrt();
+    let (mut new, ..) = voice(&[]);
+    assert!(new.sync().unwrap());
+    new.controller.play(0);
+    let new = level(&new.run(BEAT));
+    let (mut later, ..) = voice(&[]);
+    assert!(later.sync().unwrap());
+    later.run(2 * BEAT);
+    later.controller.play(0);
+    let later = level(&later.run(BEAT));
+    assert!(later > 0.001 && (new / later - 1.0).abs() < 0.02, "{new} against {later}");
+}
+
+#[test]
+fn its_volume_glides_to_where_it_is_turned() {
+    let level = |sound: &[f32]| sound.iter().map(|x| x * x).sum::<f32>().sqrt();
+    let (mut rig, module, _) = voice(&[]);
+    rig.play();
+    let before = level(&rig.run(BEAT)[BEAT - 96..]);
+    rig.set(module, autonoot::VOLUME, -60.0);
+    assert!(rig.sync().unwrap());
+    let after = rig.run(4896);
+    assert!(level(&after[..96]) > 0.5 * before, "no step down at once, which would click");
+    assert!(level(&after[4800..]) < 0.01 * before, "down after a tenth of a second");
+}
+
+#[test]
 fn played_from_the_middle_it_is_in_the_middle_of_the_recording() {
     let (mut rig, ..) = voice(&[]);
     assert!(rig.sync().unwrap());

@@ -63,6 +63,8 @@ pub struct Screen {
     said: (String, f64),
     /// When full-screen editing was switched on.
     full_since: Option<f64>,
+    /// A text field had the keyboard when the last frame was drawn.
+    typed: bool,
 }
 
 const TOP: f32 = 40.0;
@@ -121,6 +123,9 @@ impl Screen {
             (self.session, self.graph, self.timeline) = (app.session(), Default::default(), Default::default());
         }
         let typing = ctx.text_edit_focused();
+        // Esc gives up a text field, and the toolkit has taken the keyboard from the field
+        // before this frame is drawn. That Esc is not a command as well.
+        let gave_up = self.typed && !typing && ui.input(|i| i.key_pressed(egui::Key::Escape));
         let asking = app.dialog.is_some()
             || app.picker.is_some()
             || app.render.open
@@ -136,7 +141,7 @@ impl Screen {
         }
         let capturing = self.capture.is_some();
         app.live().set_enabled(!typing && !asking && !capturing);
-        if !typing && !asking && !capturing {
+        if !typing && !asking && !capturing && !gave_up {
             hold_keyboard(ui);
             keys::handle(ui, app);
         }
@@ -231,6 +236,7 @@ impl Screen {
         help::show(&ctx, app, theme);
         dialogs::show(&ctx, app, theme, &mut self.file_name, &mut self.scale_search);
         self.surfaces = Some(surfaces);
+        self.typed = ctx.text_edit_focused();
     }
 }
 

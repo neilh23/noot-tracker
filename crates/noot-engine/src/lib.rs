@@ -1345,7 +1345,7 @@ impl Engine {
                 if let (Some(knob), Some(param)) =
                     (line.at(at), cell.table.descriptor.params.as_slice().get(line.param))
                 {
-                    unsafe { (*cell.slots.get()).base[line.param] = from_knob(param, knob) };
+                    unsafe { (*cell.slots.get()).base[line.param] = value_at(param, knob) };
                 }
             }
         }
@@ -1737,6 +1737,13 @@ impl Engine {
     }
 }
 
+/// The value a setting has when its knob stands at `at`. A setting with named positions has
+/// a whole one: the nearest, which is the position that the screen shows.
+fn value_at(param: &noot_module_api::Param, at: f32) -> f32 {
+    let value = from_knob(param, at);
+    if param.labels.as_slice().is_empty() { value } else { value.round() }
+}
+
 /// Works out what a module is given for each parameter in this chunk: the base value of the
 /// slot, or the milliseconds of one that is held in beats, moved by its control links.
 fn give(node: &Node, tempo: f64) {
@@ -1758,7 +1765,7 @@ fn give(node: &Node, tempo: f64) {
             // Up towards the top of the link's range, or down towards the bottom of it.
             knob += part * if part > 0.0 { (link.high - base).max(0.0) } else { (base - link.low).max(0.0) };
         }
-        slots.given[moved.param] = from_knob(param, knob);
+        slots.given[moved.param] = value_at(param, knob);
     }
     for (shown, given) in cell.values.iter().zip(slots.given.iter()) {
         shown.store(given.to_bits(), Relaxed);
@@ -1779,7 +1786,7 @@ fn write(plan: &Plan, pattern: &Events, origin: Tick, part: Range<Tick>) {
         let params = node.cell.table.descriptor.params.as_slice();
         for line in pattern.lines.iter() {
             if let (Some(knob), Some(param)) = (line.at(at), params.get(line.param)) {
-                unsafe { (*node.cell.slots.get()).base[line.param] = from_knob(param, knob) };
+                unsafe { (*node.cell.slots.get()).base[line.param] = value_at(param, knob) };
             }
         }
     }
@@ -1798,7 +1805,7 @@ fn write(plan: &Plan, pattern: &Events, origin: Tick, part: Range<Tick>) {
                 continue;
             };
             if let Some(param) = node.cell.table.descriptor.params.as_slice().get(write.param) {
-                unsafe { (*node.cell.slots.get()).base[write.param] = from_knob(param, write.knob) };
+                unsafe { (*node.cell.slots.get()).base[write.param] = value_at(param, write.knob) };
             }
         }
         tick = loop_start + end;

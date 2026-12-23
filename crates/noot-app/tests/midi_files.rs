@@ -184,6 +184,24 @@ fn a_file_that_cannot_be_read_changes_nothing_and_says_why() {
     assert_eq!(*studio.app.doc(), before);
 }
 
+#[test]
+fn a_file_whose_song_is_longer_than_a_day_changes_nothing_and_says_why() {
+    let mut studio = Studio::new();
+    let before = studio.app.doc().clone();
+    // A damaged file can have a note a long way after the others.
+    let notes = [note(0.0, 1.0, 36, 100), note(200_000.0, 1.0, 36, 100)];
+    import(&mut studio, &file(vec![track("Bass", 0, &notes)]));
+    assert_eq!(studio.app.status, "tune.mid was not read: the song in it is longer than 172800 beats");
+    assert_eq!(*studio.app.doc(), before);
+
+    // A tempo that is set a long way after the last note is as much a part of the song.
+    let mut tune = file(vec![track("Bass", 0, &notes[..1])]);
+    tune.tempos = vec![(0, 120.0), (200_000 * BEAT_OF_FILE, 90.0)];
+    import(&mut studio, &tune);
+    assert_eq!(studio.app.status, "tune.mid was not read: the song in it is longer than 172800 beats");
+    assert_eq!(*studio.app.doc(), before);
+}
+
 /// A song of 16 beats with notes on rows 0 and 1 of its pattern. Returns the module.
 fn two_notes(studio: &mut Studio, kind: &str) -> Id {
     let module = studio.add_wired(kind);

@@ -144,6 +144,17 @@ fn a_paste_takes_the_place_of_what_is_selected() {
 }
 
 #[test]
+fn a_paste_over_all_of_the_sample_leaves_what_was_pasted() {
+    let (mut studio, _) = editing(&ramp(30));
+    select(&mut studio, 0, 5);
+    studio.keys(&["Ctrl+C"]);
+    select(&mut studio, 0, 30);
+    studio.keys(&["Ctrl+V"]);
+    assert_eq!(wave(&studio), ramp(30)[..5]);
+    assert_eq!(selection(&studio), (0, 5), "what was pasted is selected");
+}
+
+#[test]
 fn delete_takes_the_selection_out_without_keeping_it() {
     let (mut studio, _) = editing(&ramp(30));
     select(&mut studio, 10, 30);

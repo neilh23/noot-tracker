@@ -33,6 +33,22 @@ fn swing(studio: &mut Studio, module: Id, param: usize) -> (f32, f32) {
 }
 
 #[test]
+fn a_modulator_moves_a_switch_from_one_of_its_positions_to_the_next_and_never_between_two() {
+    let (mut studio, lfo, _) = an_lfo_and_a_sine();
+    let filter = studio.add("noot.filter");
+    studio.run(Action::AddControl { from: lfo, to: filter, param: filter::KIND });
+    studio.settle();
+    let mut positions = Vec::new();
+    for _ in 0..100 {
+        studio.sound(RATE / 100);
+        positions.push(studio.app.moved(filter, filter::KIND).unwrap());
+    }
+    positions.sort_by(f32::total_cmp);
+    positions.dedup();
+    assert_eq!(positions, [0.0, 1.0, 2.0], "low pass, band pass and high pass");
+}
+
+#[test]
 fn a_modulator_linked_to_a_setting_moves_it_and_the_knob_stays_where_it_is_set() {
     let (mut studio, lfo, sine) = an_lfo_and_a_sine();
     studio.run(Action::AddControl { from: lfo, to: sine, param: sine::LEVEL });

@@ -322,6 +322,9 @@ fn tokens(text: &str) -> (Vec<Token>, usize) {
     let (mut open, mut in_slashes) = (false, false);
     let mut letters = text.chars();
     while let Some(letter) = letters.next() {
+        // The sounds between slashes end at the closing slash. What is typed straight after
+        // it is not one of them: a letter starts a word of its own.
+        let after_sounds = !in_slashes && matches!(tokens.last(), Some(Token::Word { spelled: true, .. }));
         match letter {
             '[' => {
                 let mark = mark(&letters.by_ref().take_while(|letter| *letter != ']').collect::<String>());
@@ -360,7 +363,7 @@ fn tokens(text: &str) -> (Vec<Token>, usize) {
                 open = false;
             }
             _ if in_slashes || letter.is_alphabetic() || (letter == '\'' && open) => {
-                if !open {
+                if !open || after_sounds {
                     tokens.push(Token::Word { letters: String::new(), marks: Vec::new(), spelled: false });
                 }
                 if let Some(Token::Word { letters, .. }) = tokens.last_mut() {

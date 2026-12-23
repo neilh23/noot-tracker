@@ -119,6 +119,19 @@ fn a_corner_is_taken_out_of_a_line_and_a_line_out_of_the_pattern() {
 }
 
 #[test]
+fn a_line_for_a_switch_puts_it_on_the_nearest_of_its_positions() {
+    let (mut studio, lfo, _) = with_a_line();
+    studio.run(Action::AddLine(lfo::SHAPE));
+    // The shape has six positions. 0.35 of the way up is between the triangle and the saw.
+    studio.run(Action::SetLinePoint { param: lfo::SHAPE, point: Some(0), tick: 0, knob: 0.35, done: true });
+    studio.settle();
+
+    studio.run(Action::Play);
+    studio.sound(BEAT);
+    assert_eq!(studio.app.moved(lfo, lfo::SHAPE), Some(lfo::SAW as f32));
+}
+
+#[test]
 fn while_the_pattern_plays_the_setting_follows_the_line_and_what_it_moves_follows_with_it() {
     let (mut studio, lfo, sine) = with_a_line();
     // The depth falls from all the way up to nothing over the first two beats.

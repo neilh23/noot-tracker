@@ -102,6 +102,8 @@ pub enum LoadError {
     },
     /// A module lists effects that do not fit the ones that are written down once.
     Effects(String),
+    /// A module says of a setting what cannot be worked with.
+    Settings(String),
 }
 
 impl fmt::Display for LoadError {
@@ -111,12 +113,38 @@ impl fmt::Display for LoadError {
             Self::Version { major, minor } => {
                 write!(f, "made for module interface {major}.{minor}, and this program has {ABI_MAJOR}.{ABI_MINOR}")
             }
-            Self::Effects(why) => write!(f, "{why}"),
+            Self::Effects(why) | Self::Settings(why) => write!(f, "{why}"),
         }
     }
 }
 
 pub fn check(entry: &Entry) -> Result<&'static [&'static ModuleTable], LoadError> {
+    settings_fit(tables(entry)?)
+}
+
+/// The tables, if the program can work with what each module says of its settings. It keeps
+/// a value between the least and the greatest of its setting, and it takes the logarithm of
+/// the least value of an exponential one.
+fn settings_fit(tables: &'static [&'static ModuleTable]) -> Result<&'static [&'static ModuleTable], LoadError> {
+    for table in tables {
+        for param in table.descriptor.params.as_slice() {
+            let (min, max) = (param.min, param.max);
+            let in_order = min.is_finite() && max.is_finite() && min <= max;
+            let wrong = match in_order {
+                false => format!("goes from {min} to {max}"),
+                true if param.curve == crate::EXPONENTIAL && min <= 0.0 => {
+                    format!("is exponential from {min}: it must start above 0")
+                }
+                true => continue,
+            };
+            let (module, name) = (table.descriptor.name.as_str(), param.name.as_str());
+            return Err(LoadError::Settings(format!("{module}: the setting {name} {wrong}")));
+        }
+    }
+    Ok(tables)
+}
+
+fn tables(entry: &Entry) -> Result<&'static [&'static ModuleTable], LoadError> {
     // A module made for a later minor version may read what this program does not give it.
     if entry.abi_major != ABI_MAJOR || entry.abi_minor > ABI_MINOR {
         return Err(LoadError::Version { major: entry.abi_major, minor: entry.abi_minor });

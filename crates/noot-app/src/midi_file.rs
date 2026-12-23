@@ -69,6 +69,7 @@ impl App {
         let read = std::fs::read(path).map_err(|e| e.to_string()).and_then(|bytes| MidiFile::read(&bytes));
         let file = match read {
             Ok(file) if file.tracks.is_empty() => Err("there are no notes in it".to_string()),
+            Ok(file) if beats_of(&file) > LONGEST => Err(format!("the song in it is longer than {LONGEST} beats")),
             read => read,
         };
         let file = match file {
@@ -92,6 +93,17 @@ impl App {
             self.status = format!("{name}: {}, {}{lost}", counted(parts, "part"), counted(notes, "note"));
         }
     }
+}
+
+/// The longest song that is taken from a file, in beats: a day at 120 beats a minute. A
+/// damaged file can say that a note is much later than that.
+const LONGEST: u64 = 172_800;
+
+/// How many beats it is to the end of the last note, or to the last tempo or time signature.
+fn beats_of(file: &MidiFile) -> u64 {
+    let notes = file.tracks.iter().flat_map(|track| &track.notes).map(|note| note.start.saturating_add(note.length));
+    let changes = file.tempos.iter().map(|(at, _)| *at).chain(file.signatures.iter().map(|(at, _)| *at));
+    notes.chain(changes).max().unwrap_or(0) / file.beat as u64
 }
 
 /// The song as a MIDI file: a track for each module that is played a note.

@@ -39,6 +39,14 @@ fn a_tone_at_minus_23_db_on_both_sides_is_as_loud_as_minus_23_lufs() {
 }
 
 #[test]
+fn a_sample_that_is_not_a_number_does_not_stay_in_the_loudness() {
+    let mut meter = heard(&[f32::NAN, f32::INFINITY]);
+    meter.take(&tone(1000.0, -23.0, 5.0));
+    assert!(near(meter.momentary(), -23.0, 0.1), "over 0.4 seconds: {}", meter.momentary());
+    assert!(near(meter.integrated(), -23.0, 0.1), "over all of it: {}", meter.integrated());
+}
+
+#[test]
 fn a_tone_is_as_loud_at_another_sample_rate() {
     let wave = (0..5 * 44_100).map(|i| 10f32.powf(-23.0 / 20.0) * (TAU * 1000.0 * i as f32 / 44_100.0).sin());
     let mut meter = Analysis::new(44_100);

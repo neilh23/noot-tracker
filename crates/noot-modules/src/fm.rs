@@ -172,7 +172,8 @@ pub struct Fm {
     rate: f32,
     voices: [Voice; VOICES],
     notes: u32,
-    gain: f32,
+    /// The volume as it is now. None until the first sound, so that it is not faded in.
+    gain: Option<f32>,
 }
 
 impl Module for Fm {
@@ -395,7 +396,7 @@ impl Module for Fm {
     ];
 
     fn new() -> Self {
-        Self { rate: 48_000.0, voices: [Voice::default(); VOICES], notes: 0, gain: 0.0 }
+        Self { rate: 48_000.0, voices: [Voice::default(); VOICES], notes: 0, gain: None }
     }
 
     fn activate(&mut self, sample_rate: f64, _max_frames: usize) {
@@ -418,11 +419,13 @@ impl Module for Fm {
 
         let target = db_to_gain(p.params[VOLUME]);
         let glide = approach(20.0, self.rate);
+        let mut gain = self.gain.unwrap_or(target);
         for (l, r) in left.iter_mut().zip(right) {
-            self.gain += (target - self.gain) * glide;
-            *l *= self.gain;
-            *r *= self.gain;
+            gain += (target - gain) * glide;
+            *l *= gain;
+            *r *= gain;
         }
+        self.gain = Some(gain);
     }
 }
 

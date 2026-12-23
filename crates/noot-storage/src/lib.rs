@@ -574,8 +574,10 @@ impl Modulators {
                 }
                 (Some(0), Some(was)) => {
                     let points = line.get_mut("points").and_then(Value::as_array_mut);
-                    for point in points.into_iter().flatten() {
-                        point[1] = cycle_knob(point[1].as_f64().unwrap_or_default(), was).into();
+                    // A point is a place and where the knob is there. One that is not, in a
+                    // damaged file, is left as it is.
+                    for knob in points.into_iter().flatten().filter_map(|point| point.get_mut(1)) {
+                        *knob = cycle_knob(knob.as_f64().unwrap_or_default(), was).into();
                     }
                 }
                 _ => {}

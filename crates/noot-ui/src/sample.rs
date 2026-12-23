@@ -460,7 +460,9 @@ pub(crate) struct Lane {
 impl Lane {
     pub fn x(&self, frame: usize) -> f32 {
         let (from, to) = self.frames;
-        self.rect.left() + (frame as f32 - from as f32) / (to - from).max(1) as f32 * self.rect.width()
+        // A place in a sample of some minutes is a larger number than an f32 holds exactly.
+        let along = (frame as f64 - from as f64) / (to - from).max(1) as f64;
+        self.rect.left() + (along * self.rect.width() as f64) as f32
     }
 
     fn frame(&self, x: f32) -> usize {
@@ -493,6 +495,23 @@ impl Lane {
             let (low, high) = peaks.range(sound, channel, under(pixel)..under(pixel + 1).max(under(pixel) + 1));
             let x = self.rect.left() + pixel as f32 + 0.5;
             painter.vline(x, y(high) - 0.5..=y(low) + 0.5, Stroke::new(1.0, colour));
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_place_far_into_a_long_sample_is_drawn_where_it_is() {
+        // Ten frames, seven minutes into a sample at 48 kHz, on 100 points: 10 points a frame.
+        let from = 20_000_001;
+        let lane = Lane { rect: Rect::from_min_size(pos2(50.0, 0.0), vec2(100.0, 20.0)), frames: (from, from + 10) };
+        for step in 0..=10 {
+            let x = 50.0 + 10.0 * step as f32;
+            assert!((lane.x(from + step) - x).abs() < 0.001, "frame {step} is at {}", lane.x(from + step));
+            assert_eq!(lane.frame(x), from + step);
         }
     }
 }

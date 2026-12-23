@@ -4,6 +4,7 @@ use noot_app::{Action, App, LiveInput, MidiPorts, ModuleFile, Offline, Range, Re
 use noot_module_api::ModuleTable;
 use noot_plugins::scan::PluginFile;
 use noot_ui::window::{self, WindowSpec};
+use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::Arc;
@@ -59,9 +60,12 @@ struct Options {
 
 fn options() -> Result<Options, String> {
     let mut o = Options::default();
-    let mut args = std::env::args().skip(1);
-    while let Some(name) = args.next() {
+    // The name of a file need not be text, so an argument is taken as the system gives it.
+    let mut args = std::env::args_os().skip(1);
+    while let Some(arg) = args.next() {
+        let name = arg.to_string_lossy().into_owned();
         let mut value = || args.next().ok_or(format!("{name} needs a value"));
+        let text = |value: OsString| value.into_string().map_err(|_| format!("{name}: its value is not text"));
         match name.as_str() {
             "--help" => {
                 print!("{USAGE}");
@@ -76,11 +80,11 @@ fn options() -> Result<Options, String> {
             "--list-plugins" => o.list_plugins = true,
             "--try-module" => o.try_module = Some(value()?.into()),
             "--try-plugin" => o.try_plugin = Some(value()?.into()),
-            noot_plugins::bridge::OPTION => o.host_plugin = Some((value()?.into(), value()?)),
+            noot_plugins::bridge::OPTION => o.host_plugin = Some((value()?.into(), text(value()?)?)),
             "--config" => o.config = Some(value()?.into()),
             "--module" => o.module = Some(value()?.into()),
             "--seconds" => {
-                let text = value()?;
+                let text = text(value()?)?;
                 o.seconds = Some(text.parse().map_err(|_| format!("--seconds: {text} is not a number it can use"))?);
             }
             "--no-window" => o.no_window = true,
@@ -88,7 +92,7 @@ fn options() -> Result<Options, String> {
             "--stems" => o.stems = true,
             _ if name.starts_with("--") => return Err(format!("unknown option {name}\n\n{USAGE}")),
             _ if o.project.is_some() => return Err(format!("one project at a time: {name} is one too many")),
-            _ => o.project = Some(name.into()),
+            _ => o.project = Some(arg.into()),
         }
     }
     Ok(o)
@@ -110,6 +114,9 @@ fn open(app: &mut App, project: &Path) -> Result<(), String> {
         None => {
             for kind in app.missing_kinds() {
                 eprintln!("there is no module of the kind {kind}: the project plays without it");
+            }
+            for sample in app.ready().missing {
+                eprintln!("the sample {sample} was not found: the project plays without it");
             }
             Ok(())
         }
@@ -134,6 +141,10 @@ fn render(
     }
     app.run(Action::SetRender(Box::new(RenderOptions { format, file: Some(to.into()), stems, ..Default::default() })));
     app.run(Action::Render);
+    // Where there is nothing to render, no render starts, and the status says why.
+    if app.render_progress().is_none() {
+        return Err(app.status.clone());
+    }
     app.wait();
     match &app.dialog {
         Some(dialog) => Err(format!("{}: {}", dialog.title, dialog.text)),

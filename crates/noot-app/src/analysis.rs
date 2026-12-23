@@ -178,8 +178,9 @@ impl Analysis {
                 let loudest = self.between.iter().map(part).fold(sample.abs(), |peak, x| peak.max(x.abs()));
                 self.true_peak = self.true_peak.max(loudest);
 
+                // A sample that is not a number would stay in the filters for good.
                 let [lift, cut] = &mut self.weigh[side];
-                let weighted = cut.run(lift.run(*sample as f64));
+                let weighted = cut.run(lift.run(if sample.is_finite() { *sample as f64 } else { 0.0 }));
                 energy += weighted * weighted;
             }
             self.filling = (self.filling.0 + energy, self.filling.1 + 1);

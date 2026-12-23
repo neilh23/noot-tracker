@@ -437,6 +437,27 @@ fn a_line_for_the_cycle_of_an_lfo_in_an_older_project_still_means_the_same_times
 }
 
 #[test]
+fn a_damaged_point_on_a_line_of_an_older_project_does_not_stop_it_from_opening() {
+    // The first point of the line for the cycle of the LFO has lost where its knob is.
+    let path = scratch("damaged-line");
+    std::fs::copy(with_a_random_modulator(), &path).unwrap();
+    let db = Connection::open(&path).unwrap();
+    let saved: String = db.query_row("SELECT json FROM document", [], |row| row.get(0)).unwrap();
+    let mut document: serde_json::Value = serde_json::from_str(&saved).unwrap();
+    let lfo = named(&document, "modules", "LFO")["id"].clone();
+    let of_the_lfo = |document: &serde_json::Value| {
+        document["patterns"].as_array().unwrap().iter().position(|pattern| pattern["module"] == lfo).unwrap()
+    };
+    let pattern = of_the_lfo(&document);
+    document["patterns"][pattern]["lines"][0]["points"][0] = json!([0]);
+    db.execute("UPDATE document SET json = ?1", [document.to_string()]).unwrap();
+    drop(db);
+
+    let document = open(&path).unwrap().document;
+    assert_eq!(document["patterns"][of_the_lfo(&document)]["lines"][0]["points"][0], json!([0]), "left as it is");
+}
+
+#[test]
 fn the_history_of_an_older_project_has_its_random_modulators_as_lfos_too() {
     // Each step holds the whole of what it changed, to put back on undo or redo.
     let steps = noot_storage::history(&with_a_random_modulator());

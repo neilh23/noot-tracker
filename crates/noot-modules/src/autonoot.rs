@@ -123,7 +123,8 @@ pub struct AutoNoot {
     round: i64,
     /// Where the next note has the recording go on from, in beats of it.
     jump: Option<f64>,
-    gain: f32,
+    /// The volume as it is now. None until the first sound, so that it is not faded in.
+    gain: Option<f32>,
 }
 
 impl Module for AutoNoot {
@@ -231,7 +232,7 @@ impl Module for AutoNoot {
             jumped: 0.0,
             round: 0,
             jump: None,
-            gain: 0.0,
+            gain: None,
         }
     }
 
@@ -271,11 +272,13 @@ impl Module for AutoNoot {
             self.ended();
         }
         let (target, glide) = (db_to_gain(p.params[VOLUME]), approach(20.0, self.rate));
+        let mut gain = self.gain.unwrap_or(target);
         for (left, right) in left.iter_mut().zip(right) {
-            self.gain += (target - self.gain) * glide;
-            *left *= self.gain;
-            *right *= self.gain;
+            gain += (target - gain) * glide;
+            *left *= gain;
+            *right *= gain;
         }
+        self.gain = Some(gain);
         if let Some(meter) = p.meters.first_mut() {
             let here = (self.at / sample.frames as f64) as f32;
             *meter = if self.is_playing(&set) && (0.0..1.0).contains(&here) { here } else { -1.0 };

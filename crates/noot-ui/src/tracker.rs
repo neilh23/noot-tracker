@@ -900,7 +900,10 @@ fn show_grid(ui: &mut Ui, app: &mut App, theme: &Theme, pattern: &Pattern) {
         let starts = |(column, letter): (usize, usize)| {
             let before = ORDER.into_iter().take_while(|c| *c != column).filter(|c| shown[*c]);
             let column_starts = before.map(column_width).sum::<f32>() + if column > 0 { sung_wide } else { 0.0 };
-            if letter == 0 { column_starts } else { column_starts + BETWEEN / 2.0 + letter as f32 * CHAR }
+            // The first place of a column starts where the column starts. The sign of a fine
+            // tune is no place for the cursor: a click on it is a click on the fine tune.
+            let first = !PARTS.iter().any(|(of, earlier)| *of == column && *earlier < letter);
+            if first { column_starts } else { column_starts + BETWEEN / 2.0 + letter as f32 * CHAR }
         };
         let part = places.iter().rev().find(|part| inside >= starts(PARTS[**part])).copied().unwrap_or(0);
         Some(Cursor { row, track, part })

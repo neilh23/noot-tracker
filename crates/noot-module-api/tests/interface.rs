@@ -422,6 +422,85 @@ fn a_module_file_whose_effects_do_not_fit_is_refused_and_the_message_names_the_m
     assert_eq!(error.to_string(), "Takes a letter: the letter Q of the effect Quiet is Delay in every module");
 }
 
+/// A module that makes no sound and has one setting, which is the thing that a test looks at.
+macro_rules! with_the_setting {
+    ($module:ident, $name:literal, $setting:expr) => {
+        struct $module;
+
+        impl Module for $module {
+            const DESCRIPTOR: Descriptor = Descriptor::new("test.setting", $name).params(&[$setting]);
+
+            fn new() -> Self {
+                $module
+            }
+
+            fn activate(&mut self, _sample_rate: f64, _max_frames: usize) {}
+
+            fn process(&mut self, _: &mut Process) {}
+        }
+    };
+}
+
+with_the_setting!(BackToFront, "Back to front", Param::new("level", "", 1.0, 0.0, 0.5));
+with_the_setting!(NoEnd, "No end", Param::new("level", "", 0.0, f32::INFINITY, 0.5));
+with_the_setting!(FromNothing, "From nothing", Param::new("time", "ms", 0.0, 100.0, 10.0).exponential());
+with_the_setting!(Plain, "Plain", Param::new("time", "ms", 0.0, 100.0, 10.0));
+
+#[test]
+fn a_module_file_that_says_of_a_setting_what_cannot_be_is_refused_and_the_message_names_the_setting() {
+    fn said(tables: &'static [&'static ModuleTable]) -> String {
+        host::check(&Entry::new(tables)).map_or_else(|error| error.to_string(), |_| "taken".into())
+    }
+    static BACK: [&ModuleTable; 1] = [table::<BackToFront>()];
+    assert_eq!(said(&BACK), "Back to front: the setting level goes from 1 to 0");
+    static ENDLESS: [&ModuleTable; 1] = [table::<NoEnd>()];
+    assert_eq!(said(&ENDLESS), "No end: the setting level goes from 0 to inf");
+    // The place of an exponential knob is worked out with a logarithm, and 0 has none.
+    static NOTHING: [&ModuleTable; 1] = [table::<FromNothing>()];
+    assert_eq!(said(&NOTHING), "From nothing: the setting time is exponential from 0: it must start above 0");
+    static PLAIN: [&ModuleTable; 1] = [table::<Plain>()];
+    assert_eq!(said(&PLAIN), "taken", "a plain knob can start at 0");
+}
+
+#[test]
+fn a_text_part_that_does_not_say_how_many_slots_it_has_has_none() {
+    let part =
+        Part { kind: part::TEXT, name: Str::new("Words"), params: Slice::new(&[]), unit: Str::new(""), full: 0.0 };
+    assert_eq!(text_slots(&[part]), 0);
+}
+
+/// Makes no sound. It holds a sound whose right side is shorter than its left side.
+struct Lopsided;
+
+impl Module for Lopsided {
+    const DESCRIPTOR: Descriptor = Descriptor::new("test.lopsided", "Lopsided");
+
+    fn new() -> Self {
+        Lopsided
+    }
+
+    fn activate(&mut self, _sample_rate: f64, _max_frames: usize) {}
+
+    fn process(&mut self, p: &mut Process) {
+        if let Some(asked) = p.asked.as_mut() {
+            asked.answer(&[0.1, 0.2, 0.3, 0.4], &[0.5, 0.6]);
+        }
+    }
+}
+
+#[test]
+fn a_sound_that_a_module_hands_over_is_as_long_as_the_shorter_of_its_sides() {
+    let mut module = Instance::new(table::<Lopsided>(), 48_000.0, 64).unwrap();
+    let (mut left, mut right) = ([9.0f32; 4], [9.0f32; 4]);
+    let (to_left, to_right) = (left.as_mut_ptr(), right.as_mut_ptr());
+    let mut asked = RawAsked { slot: 0, from: 0, room: 4, left: to_left, right: to_right, count: 0, length: 0 };
+    let chunk = RawProcess { asked: &mut asked, ..raw(4, &[], &[], &[], &[]) };
+    assert!(module.process(&chunk));
+    assert_eq!((asked.count, asked.length), (2, 2));
+    assert_eq!(left, [0.1, 0.2, 9.0, 9.0]);
+    assert_eq!(right, [0.5, 0.6, 9.0, 9.0], "nothing past the end of the right side is read");
+}
+
 #[test]
 fn a_retrigger_says_how_many_times_and_how_much_louder_or_softer_each_time() {
     use effect::{retrigger, times};

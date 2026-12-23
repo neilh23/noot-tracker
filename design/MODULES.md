@@ -41,6 +41,11 @@ in it, or why it is not used. To try a file without the folder, use
   to the next.
 - `p.params` has the settings in the order of the descriptor. They can change with each call.
   Let a setting that would click glide to its new value.
+- The least value of a setting is not above its greatest, and both are numbers. An exponential
+  setting starts above 0. A file with a setting that breaks one of these is not used, and the
+  program says why.
+- A switch is given whole numbers only: a pattern or a modulator that puts it between two
+  positions gives it the nearest one.
 - A source plays the notes in `p.events`. `crates/noot-modules/src/sine.rs` is a short example.
 - Add new settings at the end of the list. A project keeps the settings by their place.
 - A module can list effects of its own for the effect column of a pattern, in its `LISTING`

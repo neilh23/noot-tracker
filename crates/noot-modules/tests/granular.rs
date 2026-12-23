@@ -118,6 +118,31 @@ fn level(sound: &[f32]) -> f32 {
 }
 
 #[test]
+fn the_first_note_of_a_new_granular_synth_is_not_faded_in() {
+    // The first hundredth of a second of a note that is the first thing a new module plays,
+    // and of the same note in a module that was silent for a second before it.
+    let mut new = Stage::new(tone(400.0, RATE));
+    new.key(NOTE_ON, 0, 1.0);
+    let new = level(&new.run(480)[0]);
+    let mut later = Stage::new(tone(400.0, RATE));
+    later.run(RATE);
+    later.key(NOTE_ON, 0, 1.0);
+    let later = level(&later.run(480)[0]);
+    assert!(later > 0.001 && (new / later - 1.0).abs() < 0.02, "{new} against {later}");
+}
+
+#[test]
+fn the_volume_of_the_granular_synth_glides_to_where_it_is_turned() {
+    let mut stage = Stage::new(tone(400.0, RATE));
+    stage.key(NOTE_ON, 0, 1.0);
+    let before = level(&stage.run(RATE / 5)[0][RATE / 5 - 960..]);
+    stage.params[granular::VOLUME] = -60.0;
+    let after = stage.run(5760)[0].clone();
+    assert!(level(&after[..96]) > 0.5 * before, "no step down at once, which would click");
+    assert!(level(&after[4800..]) < 0.01 * before, "down after a tenth of a second");
+}
+
+#[test]
 fn a_held_key_holds_the_moment_of_the_sample_that_the_position_is_at() {
     for (position, hz) in [(0.1, 200.0), (0.35, 400.0), (0.6, 800.0), (0.85, 1600.0)] {
         let stage = Stage::new(four_tones()).set(granular::POSITION, position).set(granular::SCATTER, 20.0);

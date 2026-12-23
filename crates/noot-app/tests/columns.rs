@@ -106,6 +106,21 @@ fn what_is_written_in_a_parameter_column_is_where_the_setting_is_from_that_row_o
 }
 
 #[test]
+fn a_column_for_a_switch_puts_it_on_the_nearest_of_its_positions() {
+    let (mut studio, _) = with_a_column();
+    let filter = studio.add("noot.filter");
+    studio.run(Action::AddParamColumn { module: filter, param: filter::KIND });
+    // E0 is seven eighths of the way up a switch with three positions: nearest to the third.
+    studio.run(Action::Type('E'));
+    studio.run(Action::Type('0'));
+    studio.settle();
+
+    studio.keys(&["Space"]);
+    studio.sound(2 * ROW);
+    assert_eq!(studio.app.moved(filter, filter::KIND), Some(2.0), "high pass, and not a place between two");
+}
+
+#[test]
 fn a_column_for_another_module_sets_that_module() {
     let (mut studio, _) = with_a_column();
     let filter = studio.add("noot.filter");

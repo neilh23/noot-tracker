@@ -143,10 +143,11 @@ fn without(sample: &Sample, frames: Range<usize>) -> Sample {
     remade(sample, |wave| [&wave[..frames.start], &wave[frames.end..]].concat())
 }
 
-/// `piece` put in before the frame `at`. The two are of the same kind.
-fn inserted(sample: &Sample, at: usize, piece: &Sample) -> Sample {
+/// `piece` in the place of some frames of the sample, which can be all of them. The two are
+/// of the same kind.
+fn replaced(sample: &Sample, frames: Range<usize>, piece: &Sample) -> Sample {
     let mut pieces = channels(piece);
-    remade(sample, |wave| [&wave[..at], pieces.next().unwrap_or(&[]), &wave[at..]].concat())
+    remade(sample, |wave| [&wave[..frames.start], pieces.next().unwrap_or(&[]), &wave[frames.end..]].concat())
 }
 
 /// Each frame of each part multiplied by a gain, which is worked out from how far into its
@@ -568,8 +569,7 @@ impl App {
                     after if after >= b => Some(after - cut + pasted),
                     _ => None,
                 };
-                let new = inserted(&without(&sound, a..b), a, &piece);
-                ("Paste into sample".into(), new, Box::new(moved), (a, a + pasted))
+                ("Paste into sample".into(), replaced(&sound, a..b, &piece), Box::new(moved), (a, a + pasted))
             }
             FadeIn => {
                 let starts: Vec<_> = parts.iter().map(|part| part.start..part.start + fade(part)).collect();

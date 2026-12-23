@@ -38,7 +38,13 @@ impl PluginFile {
         let inside = files_of(&path).chain(files_of(&inside(&path)));
         let (mut size, mut changed) = (0, 0);
         for file in inside.chain([path.clone()]) {
-            let about = file.metadata().ok()?;
+            // A file inside it that cannot be read, such as a link that leads nowhere, is left
+            // out. The plugin is still there.
+            let about = match file.metadata() {
+                Ok(about) => about,
+                Err(_) if file != path => continue,
+                Err(_) => return None,
+            };
             let since = about.modified().ok()?.duration_since(UNIX_EPOCH).unwrap_or_default();
             (size, changed) = (size + about.len(), changed.max(since.as_secs()));
         }

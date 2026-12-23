@@ -25,6 +25,33 @@ fn cursor(row: u32, track: usize, part: usize) -> Cursor {
     Cursor { row, track, part }
 }
 
+/// A key that goes down and is held: the system sends its press again, three times.
+fn hold(display: &mut Display, key: Key) {
+    let press = |repeat| Event::Key { key, physical_key: None, pressed: true, repeat, modifiers: Modifiers::NONE };
+    display.frame(vec![press(false)], Modifiers::NONE);
+    (0..3).for_each(|_| display.frame(vec![press(true)], Modifiers::NONE));
+}
+
+#[test]
+fn a_held_key_goes_on_moving_and_typing_and_runs_any_other_command_once() {
+    let mut display = with_a_pattern();
+    hold(&mut display, Key::ArrowDown);
+    assert_eq!(display.app.view.cursor, cursor(4, 0, 0), "the cursor goes on down");
+    hold(&mut display, Key::Space);
+    assert!(display.app.playing(), "play is switched on once, and not on and off again");
+    hold(&mut display, Key::F11);
+    assert!(display.app.view.full_screen, "and so is full-screen editing");
+
+    // A digit in the volume column is typed for as long as its key is held.
+    display.run(Action::SetCursor { cursor: cursor(8, 0, 1), select: false });
+    hold(&mut display, Key::Num4);
+    assert_eq!([8, 9].map(|row| cell(&display, 0, row).volume), [Some(0x44); 2]);
+    // So is a note off in the note column, which is a command with a key.
+    display.run(Action::SetCursor { cursor: cursor(16, 0, 0), select: false });
+    hold(&mut display, Key::Num1);
+    assert!((16..20).all(|row| cell(&display, 0, row).note == Note::Off), "one for each time the key is sent");
+}
+
 #[test]
 fn a_module_gets_its_first_pattern_from_the_plus_beside_its_name() {
     let mut display = Display::new();
@@ -366,6 +393,8 @@ fn a_click_reaches_the_digits_of_a_column_that_is_in_view() {
     assert_eq!(display.app.view.cursor, cursor(8, 1, 9), "the second digit of the delay of track 2");
     display.click(pos2(tune + 9.0, row_8));
     assert_eq!(display.app.view.cursor, cursor(8, 1, 11), "the ones of the fine tune");
+    display.click(pos2(tune - 9.0, row_8));
+    assert_eq!(display.app.view.cursor, cursor(8, 1, 10), "on the sign of the fine tune: the tens, not the delay");
 
     let track_3_note = display.all("NOTE")[2].x;
     display.click(pos2(track_3_note, row_8));

@@ -72,7 +72,8 @@ pub struct Granular {
     rate: f64,
     voices: [Voice; VOICES],
     notes: u32,
-    gain: f32,
+    /// The volume as it is now. None until the first sound, so that it is not faded in.
+    gain: Option<f32>,
 }
 
 impl Module for Granular {
@@ -175,7 +176,7 @@ only the part between them is used.",
     ];
 
     fn new() -> Self {
-        Self { rate: 48_000.0, voices: [Voice::default(); VOICES], notes: 0, gain: 0.0 }
+        Self { rate: 48_000.0, voices: [Voice::default(); VOICES], notes: 0, gain: None }
     }
 
     fn activate(&mut self, sample_rate: f64, _max_frames: usize) {
@@ -199,11 +200,13 @@ only the part between them is used.",
 
         let target = db_to_gain(p.params[VOLUME]);
         let glide = approach(20.0, self.rate as f32);
+        let mut gain = self.gain.unwrap_or(target);
         for (l, r) in left.iter_mut().zip(right) {
-            self.gain += (target - self.gain) * glide;
-            *l *= self.gain;
-            *r *= self.gain;
+            gain += (target - gain) * glide;
+            *l *= gain;
+            *r *= gain;
         }
+        self.gain = Some(gain);
         // Where the newest note has got to in the sample, for the full view to show.
         if let Some((reads, sample)) = p.meters.first_mut().zip(sample) {
             let newest = self.voices.iter().filter(|voice| !voice.amp.idle()).max_by_key(|voice| voice.started);

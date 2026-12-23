@@ -1469,15 +1469,16 @@ impl Asked<'_> {
     }
 
     /// Hands over the next part of the sound: its left and its right side, all of it. True
-    /// when that was the last part.
+    /// when that was the last part. The sound is as long as the shorter of its sides.
     pub fn answer(&mut self, left: &[f32], right: &[f32]) -> bool {
-        let from = (self.raw.from as usize).min(left.len());
-        let count = (left.len() - from).min(self.raw.room as usize);
-        (self.raw.count, self.raw.length) = (count as u32, left.len() as u32);
+        let length = left.len().min(right.len());
+        let from = (self.raw.from as usize).min(length);
+        let count = (length - from).min(self.raw.room as usize);
+        (self.raw.count, self.raw.length) = (count as u32, length as u32);
         for (to, side) in [(self.raw.left, left), (self.raw.right, right)] {
             unsafe { std::ptr::copy_nonoverlapping(side[from..].as_ptr(), to, count) };
         }
-        from + count == left.len()
+        from + count == length
     }
 }
 
@@ -1710,7 +1711,8 @@ impl<M: Module> Glue<M> {
 
 /// How many text slots a module with these parts has.
 pub fn text_slots(parts: &[Part]) -> usize {
-    parts.iter().find(|part| part.kind == part::TEXT).map_or(0, |part| part.params.as_slice()[0] as usize)
+    let text = parts.iter().find(|part| part.kind == part::TEXT);
+    text.and_then(|part| part.params.as_slice().first()).map_or(0, |slots| *slots as usize)
 }
 
 fn guard(f: impl FnOnce()) -> i32 {

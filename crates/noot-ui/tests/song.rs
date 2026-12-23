@@ -220,6 +220,16 @@ fn a_double_click_on_the_sections_row_adds_a_marker_which_can_be_renamed_and_mov
 }
 
 #[test]
+fn a_drag_that_starts_after_the_last_section_moves_no_marker() {
+    let mut display = with_a_block();
+    // The song ends with bar 8, and so does the section of the marker at bar 5.
+    display.run(Action::AddMarker { tick: 16 * BEAT, name: "Verse".into() });
+    let sections = row(&display, "SECTIONS");
+    display.drag(pos2(across(&display, 12.0), sections), pos2(across(&display, 14.0), sections));
+    assert_eq!(display.app.doc().markers[0].tick, 16 * BEAT);
+}
+
+#[test]
 fn a_section_is_copied_to_the_cursor_with_the_blocks_under_it() {
     let mut display = with_a_block();
     display.run(Action::AddMarker { tick: 16 * BEAT, name: "Verse".into() });
@@ -283,6 +293,34 @@ fn the_zoom_buttons_show_more_or_less_of_the_song_and_fit_shows_all_of_it() {
     display.click(display.beside("Song editor", "-"));
     assert!(display.screen.timeline.beat < fitted);
     display.click_on("Fit");
+    assert_eq!(display.screen.timeline.beat, fitted);
+}
+
+#[test]
+fn a_long_song_that_was_fitted_shows_less_of_each_beat_after_zooming_out() {
+    let mut display = with_a_block();
+    // A block 1000 bars into the song: fitted, a beat is less than a point wide.
+    let pattern = display.app.doc().patterns[0].id;
+    display.run(Action::AddBlock { pattern, start: 4000 * BEAT });
+    display.click_on("Fit");
+    let fitted = display.screen.timeline.beat;
+    assert!(fitted < 1.0, "{fitted}");
+    display.click(display.beside("Song editor", "-"));
+    assert!((display.screen.timeline.beat / fitted - 0.8).abs() < 0.001, "it zooms out, as from any other width");
+
+    // The wheel with Ctrl, or two fingers that close, do the same over the song.
+    let over_the_song = pos2(HEADS + 100.0, row(&display, "Lead"));
+    display.frame(vec![Event::PointerMoved(over_the_song), Event::Zoom(0.5)], Modifiers::NONE);
+    assert!((display.screen.timeline.beat / fitted - 0.4).abs() < 0.001);
+
+    // A song of 25 000 bars is fitted with beats that are narrower than zooming goes. From
+    // there "-" and the wheel leave the view as it is: they do not zoom in.
+    display.run(Action::AddBlock { pattern, start: 100_000 * BEAT });
+    display.click_on("Fit");
+    let fitted = display.screen.timeline.beat;
+    assert!(fitted < 0.05, "{fitted}");
+    display.click(display.beside("Song editor", "-"));
+    display.frame(vec![Event::PointerMoved(over_the_song), Event::Zoom(0.5)], Modifiers::NONE);
     assert_eq!(display.screen.timeline.beat, fitted);
 }
 

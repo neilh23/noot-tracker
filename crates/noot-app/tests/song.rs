@@ -435,3 +435,19 @@ fn a_block_too_small_for_its_display_falls_back_to_a_simpler_one_down_to_the_nam
     assert_eq!(display_that_fits(Roll, [200.0, 0.0], 3.0, 4), Name, "a folded lane has room for nothing");
     assert_eq!(display_that_fits(Activity, [5.0, 24.0], 0.1, 4), Name, "a sliver of a block");
 }
+
+#[test]
+fn an_automation_track_for_a_switch_puts_it_on_the_nearest_of_its_positions() {
+    let (mut studio, _, pattern) = sine_with_a_pattern();
+    block_at(&mut studio, pattern, 0);
+    let filter = studio.add("noot.filter");
+    studio.run(Action::AddAutomation { module: filter, param: noot_modules::filter::KIND });
+    // 0.9 of the way up a switch with three positions is nearest to the third.
+    let track = studio.app.doc().automation[0].id;
+    studio.run(Action::SetAutomationPoint { track, point: Some(0), tick: 0, knob: 0.9, done: true });
+    studio.settle();
+
+    studio.run(Action::Play);
+    studio.sound(BEAT);
+    assert_eq!(studio.app.moved(filter, noot_modules::filter::KIND), Some(2.0), "high pass");
+}

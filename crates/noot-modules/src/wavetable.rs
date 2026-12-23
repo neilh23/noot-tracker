@@ -95,7 +95,8 @@ pub struct Wavetable {
     tables: &'static [Table],
     voices: [Voice; VOICES],
     notes: u32,
-    gain: f32,
+    /// The volume as it is now. None until the first sound, so that it is not faded in.
+    gain: Option<f32>,
 }
 
 impl Module for Wavetable {
@@ -246,7 +247,7 @@ file is cut into shapes of 2048 frames each.",
             (0..NAMES.len()).map(table).collect()
         };
         let tables = BUILT_IN.get_or_init(made);
-        Self { rate: 48_000.0, tables, voices: [Voice::default(); VOICES], notes: 0, gain: 0.0 }
+        Self { rate: 48_000.0, tables, voices: [Voice::default(); VOICES], notes: 0, gain: None }
     }
 
     fn activate(&mut self, sample_rate: f64, _max_frames: usize) {
@@ -277,11 +278,13 @@ file is cut into shapes of 2048 frames each.",
 
         let target = db_to_gain(p.params[VOLUME]);
         let glide = approach(20.0, self.rate);
+        let mut gain = self.gain.unwrap_or(target);
         for (l, r) in left.iter_mut().zip(right) {
-            self.gain += (target - self.gain) * glide;
-            *l *= self.gain;
-            *r *= self.gain;
+            gain += (target - gain) * glide;
+            *l *= gain;
+            *r *= gain;
         }
+        self.gain = Some(gain);
         // Where in the table the newest note is, for the full view to light.
         if let Some(reads) = p.meters.first_mut() {
             let newest = self.voices.iter().filter(|voice| !voice.amp.idle()).max_by_key(|voice| voice.started);

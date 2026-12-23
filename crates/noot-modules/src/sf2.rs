@@ -43,7 +43,9 @@ struct Envelope {
 impl Envelope {
     /// `times` are the eight numbers of the envelope in the zone.
     fn start(times: &[f64]) -> Self {
-        Self { stage: Stage::Delay, level: 0.0, left: times[zone::DELAY] as f32 }
+        // With no delay it comes up from the first step on.
+        let left = times[zone::DELAY] as f32;
+        Self { stage: if left > 0.0 { Stage::Delay } else { Stage::Attack }, level: 0.0, left }
     }
 
     fn off(&mut self) {

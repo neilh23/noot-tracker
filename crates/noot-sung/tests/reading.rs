@@ -78,6 +78,8 @@ fn sounds_are_typed_in_plain_letters_with_a_hyphen_where_a_syllable_starts() {
     assert_eq!(spelled_out(&typed("m ee k oo")), "m ee - k oo", "with no hyphen the syllables are worked out");
     assert_eq!(spelled_out(&typed("m xx ee")), "m ee", "what is not a sound is left out");
     assert_eq!(words("/m ee - k oo/ /sh/"), ["m ee - k oo", "sh"], "between slashes in a line");
+    assert_eq!(words("/m ee/and"), ["m ee", "uh n d"], "letters straight after the closing slash are a word");
+    assert_eq!(words("/m ee/'/sh/"), ["m ee", "sh"], "and an apostrophe there is nothing");
 }
 
 #[test]

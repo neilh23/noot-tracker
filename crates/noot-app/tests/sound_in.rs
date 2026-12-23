@@ -227,9 +227,12 @@ fn a_recording_whose_file_cannot_be_written_ends_and_says_so() {
     std::os::unix::fs::symlink(studio.folder.join("gone/away.wav"), folder.join("Untitled 1.wav")).unwrap();
 
     studio.run(Action::RecordToFile);
-    studio.with(&vec![0.25; 5000]);
-    studio.app.wait();
-    studio.with(&vec![0.25; 64]);
+    // The thread that writes the file finds this out, and the program hears of it at its
+    // next tick. How soon that is depends on the computer, so sound goes in until then.
+    let started = std::time::Instant::now();
+    while studio.app.recording_sound() && started.elapsed().as_secs() < 5 {
+        studio.with(&vec![0.25; 1024]);
+    }
     assert!(studio.app.status.starts_with("The recording was not written: "), "{}", studio.app.status);
     assert!(!studio.app.recording_sound(), "and the next recording can start");
 }

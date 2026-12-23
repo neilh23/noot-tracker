@@ -245,6 +245,21 @@ fn a_module_is_renamed_in_the_panel_and_its_keys_are_not_taken_for_commands_or_n
 }
 
 #[test]
+fn esc_gives_up_a_name_that_is_being_typed_and_is_not_a_command_as_well() {
+    let (mut display, synth) = with_a_synth();
+    let field = *display.all("Lead").last().unwrap();
+    display.click(field);
+    // The list of modules to add is open. Esc is the key that shuts it.
+    display.app.view.adding = true;
+    display.type_text("Bass");
+    display.press(Key::Escape);
+    assert_eq!(display.app.doc().module(synth).unwrap().name, "Lead", "the name is as it was");
+    assert!(display.app.view.adding, "that Esc was for the name");
+    display.press(Key::Escape);
+    assert!(!display.app.view.adding, "the next one shuts the list");
+}
+
+#[test]
 fn a_name_that_was_typed_is_kept_when_a_tap_on_the_floor_or_on_a_tab_leaves_its_field() {
     // A tap on a touchpad: the button goes down and up before the next frame is drawn.
     let tap = |display: &mut Display, at: egui::Pos2| {

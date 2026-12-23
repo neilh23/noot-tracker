@@ -31,6 +31,13 @@ const OVERVIEW: f32 = 30.0;
 const EDGE: f32 = 6.0;
 const SECTION_COLOURS: [u32; 6] = [0x3f7fc4, 0x3f9a6b, 0xc8683a, 0x8a5fc0, 0xc2a23a, 0x3aa3ad];
 
+/// How narrow and how wide a beat can be drawn by zooming. A long song that is fitted into
+/// the window has beats of less than a point, and a very long one beats that are narrower
+/// than this: from there the view does not zoom out, and it never zooms in when asked to
+/// zoom out.
+const NARROWEST: f32 = 0.05;
+const WIDEST: f32 = 240.0;
+
 /// What a window keeps about its view of the song. None of it is part of the project.
 #[derive(Default)]
 pub struct State {
@@ -407,8 +414,8 @@ pub fn tools(ui: &Ui, app: &mut App, theme: &Theme, tools: Rect, state: &mut Sta
         let rect = Rect::from_min_size(pos2(x - wide, centre - 12.0), vec2(wide, 24.0));
         if theme::button(ui, Id::unique(("song zoom", label)), rect, label, false, theme).clicked() {
             state.beat = match label {
-                "+" => (state.beat * 1.25).min(240.0),
-                "-" => (state.beat / 1.25).max(1.0),
+                "+" => (state.beat * 1.25).min(WIDEST),
+                "-" => (state.beat / 1.25).max(NARROWEST.min(state.beat)),
                 _ => 0.0,
             };
         }
@@ -540,7 +547,7 @@ fn zoom_and_scroll(ui: &Ui, state: &mut State, grid: Rect) {
     let (zoom, along) = ui.input(|i| (i.zoom_delta(), i.smooth_scroll_delta.x));
     if zoom != 1.0 {
         let under = (pointer.x - grid.left()) / state.beat + state.first;
-        state.beat = (state.beat * zoom).clamp(1.0, 240.0);
+        state.beat = (state.beat * zoom).clamp(NARROWEST.min(state.beat), WIDEST);
         state.first = under - (pointer.x - grid.left()) / state.beat;
     }
     state.first = (state.first - along / state.beat).max(0.0);
@@ -619,9 +626,13 @@ fn show_sections(ui: &Ui, app: &mut App, theme: &Theme, state: &mut State, doc: 
     let response = ui.interact(grid, Id::unique("song sections"), Sense::click_and_drag());
     let pointer = response.interact_pointer_pos().or(response.hover_pos());
     let end = doc.song_end();
+    // Where the section of a marker ends: at the next marker, or with the song.
+    let until = |n: usize, marker: &noot_doc::Marker| {
+        doc.markers.get(n + 1).map_or(end.max(marker.tick + 4 * TICKS_PER_BEAT), |next| next.tick)
+    };
     let mut under = None;
     for (n, marker) in doc.markers.iter().enumerate() {
-        let until = doc.markers.get(n + 1).map_or(end.max(marker.tick + 4 * TICKS_PER_BEAT), |next| next.tick);
+        let until = until(n, marker);
         let section =
             Rect::from_x_y_ranges(scale.x(marker.tick) + 1.0..=scale.x(until) - 1.0, grid.y_range().shrink(3.0));
         let colour = theme::colour(SECTION_COLOURS[n % SECTION_COLOURS.len()]);
@@ -646,10 +657,10 @@ fn show_sections(ui: &Ui, app: &mut App, theme: &Theme, state: &mut State, doc: 
 
     if response.drag_started() {
         let origin = ui.input(|i| i.pointer.press_origin());
-        let held = doc.markers.iter().enumerate().rev().find(|(n, marker)| {
-            let until = doc.markers.get(n + 1).map_or(Tick::MAX, |next| next.tick);
-            origin.is_some_and(|at| (marker.tick..until).contains(&scale.tick(at.x)))
-        });
+        let held =
+            doc.markers.iter().enumerate().rev().find(|(n, marker)| {
+                origin.is_some_and(|at| (marker.tick..until(*n, marker)).contains(&scale.tick(at.x)))
+            });
         state.drag = held.map(|(_, marker)| Drag::Marker(marker.id));
     }
     let to = pointer.map(|at| app.snap(scale.tick(at.x)));

@@ -1,4 +1,4 @@
-use noot_app::{Action, App, LiveInput, Offline, Selected, Tab};
+use noot_app::{Action, App, Flag, LiveInput, Offline, Selected, Tab};
 use noot_module_api::{ModuleTable, table};
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -48,6 +48,13 @@ fn project_through(folder: &Path, effect: Option<&'static ModuleTable>) -> PathB
     app.wait();
     assert_eq!(app.file(), Some(file.as_path()), "{}", app.status);
     file
+}
+
+/// The program with no window and no sound card, to make a project with. Its settings are
+/// not those that `noottracker` is given.
+fn an_app(folder: &Path) -> App {
+    let (config, live) = (folder.join("made-with"), Arc::new(LiveInput::default()));
+    App::new(noot_modules::MODULES.to_vec(), Box::new(Offline::default()), config, live)
 }
 
 fn text(bytes: &[u8]) -> String {
@@ -120,6 +127,79 @@ fn a_project_with_an_empty_song_is_not_rendered() {
     let output = noottracker(&folder, &[empty.to_str().unwrap(), "--render", wav.to_str().unwrap()]);
     assert_eq!(text(&output.stderr), format!("noottracker: {} has no song to render\n", empty.display()));
     assert!(!wav.exists());
+}
+
+#[test]
+fn stems_of_a_song_in_which_no_module_is_heard_are_an_error() {
+    let folder = folder("render-no-stems");
+    let song = project(&folder);
+    // The same song with its synth muted.
+    let mut app = an_app(&folder);
+    app.run(Action::Open(song.clone()));
+    app.wait();
+    let synth = app.doc().modules.iter().find(|module| module.kind == "noot.synth").unwrap().id;
+    app.run(Action::Toggle(synth, Flag::Mute));
+    app.run(Action::Save);
+    app.wait();
+
+    let wav = folder.join("song.wav");
+    let output = noottracker(&folder, &[song.to_str().unwrap(), "--render", wav.to_str().unwrap(), "--stems"]);
+    assert_eq!(text(&output.stderr), "noottracker: No module that makes a sound is heard: there are no stems\n");
+    assert!(!output.status.success() && !folder.join("song stems").exists());
+}
+
+#[test]
+fn a_sound_file_of_the_project_that_has_gone_is_named_and_the_rest_is_rendered() {
+    let folder = folder("render-gone");
+    let song = project(&folder);
+    // The same song with a long file player, whose file is then taken away.
+    let take = folder.join("take.wav");
+    let spec = hound::WavSpec {
+        channels: 1,
+        sample_rate: 48_000,
+        bits_per_sample: 16,
+        sample_format: hound::SampleFormat::Int,
+    };
+    let mut writer = hound::WavWriter::create(&take, spec).unwrap();
+    (0..4800).for_each(|_| writer.write_sample(1000i16).unwrap());
+    writer.finalize().unwrap();
+    let mut app = an_app(&folder);
+    app.run(Action::Open(song.clone()));
+    app.wait();
+    app.run(Action::AddModule { kind: "noot.file".into(), pos: [0.0, 0.0] });
+    let Selected::Module(player) = app.view.selected else { panic!("{}", app.status) };
+    app.run(Action::LoadSample { module: player, slot: 0, path: take.clone() });
+    app.wait();
+    app.run(Action::Save);
+    app.wait();
+    std::fs::remove_file(&take).unwrap();
+
+    let wav = folder.join("song.wav");
+    let output = noottracker(&folder, &[song.to_str().unwrap(), "--render", wav.to_str().unwrap()]);
+    assert_eq!(text(&output.stderr).trim(), "the sample take.wav was not found: the project plays without it");
+    assert!(output.status.success() && wav.exists());
+}
+
+#[cfg(unix)]
+#[test]
+fn an_argument_that_is_not_text_is_an_error_with_a_message() {
+    use std::os::unix::ffi::OsStrExt;
+    let folder = folder("not-text");
+    let run = |args: &[&std::ffi::OsStr]| {
+        let mut program = Command::new(env!("CARGO_BIN_EXE_noottracker"));
+        program.args(args).arg("--config").arg(folder.join("config"));
+        program.env("HOME", &folder).current_dir(&folder).output().unwrap()
+    };
+    let (not_text, render, wav) =
+        (std::ffi::OsStr::from_bytes(b"caf\xe9.noot"), "--render".as_ref(), "never.wav".as_ref());
+    // The name of a project is a path, and a path need not be text.
+    let output = run(&[not_text, render, wav]);
+    assert_eq!(output.status.code(), Some(1), "{}", text(&output.stderr));
+    assert!(text(&output.stderr).starts_with("noottracker: caf"), "{}", text(&output.stderr));
+    assert!(text(&output.stderr).contains("was not opened"), "{}", text(&output.stderr));
+    // A number is text.
+    let output = run(&["--seconds".as_ref(), not_text]);
+    assert_eq!(text(&output.stderr), "noottracker: --seconds: its value is not text\n");
 }
 
 #[test]
