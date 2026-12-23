@@ -4,8 +4,8 @@
 
 use std::f32::consts::{PI, TAU};
 
-/// The most overtones a bar can have.
-pub const OVERTONES: usize = 8;
+/// The most overtones a bar can have. A kettledrum has the most: eight and its sub-bass.
+pub const OVERTONES: usize = 9;
 /// A bar is quiet when every overtone is below this.
 const QUIET: f32 = 1e-5;
 /// The pitch at which an overtone rings for as long as its table says.

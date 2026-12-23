@@ -65,7 +65,7 @@ fn the_file_is_a_database_that_any_sqlite_tool_can_read() {
     let json: String = db.query_row("SELECT json FROM document", [], |r| r.get(0)).unwrap();
 
     let text = |a: &str, b: &str| (a.to_string(), b.to_string());
-    assert_eq!(meta, [text("format", "45"), text("needs", "0.0.1"), text("written_by", "0.0.1")]);
+    assert_eq!(meta, [text("format", "46"), text("needs", "0.0.2"), text("written_by", "0.0.1")]);
     assert_eq!(json, r#"{"tempo":110.0}"#);
 }
 
@@ -423,6 +423,106 @@ fn what_moved_or_was_moved_by_a_random_modulator_goes_on_as_it_did() {
     assert_eq!(lines[1]["param"], 0);
     assert!((cycle_at(&every[0]) - 200.0).abs() < 0.001, "{}", cycle_at(&every[0]));
     assert!((cycle_at(&every[1]) - 100.0).abs() < 0.001, "{}", cycle_at(&every[1]));
+}
+
+/// A project saved by the last version that had a Timpani module (format 45). Its Timpani,
+/// Kettle, has wooden sticks, is struck 0.6 of the way out, rings twice as long, is damped
+/// when the key goes up and is at -6 dB. Its "key up" is a fourth knob on its box. Its mallet
+/// has a line in its pattern and a knob in the controller editor, its "strike at" has a column
+/// in the pattern of a synth called Lead, its ring is tagged and has an automation track, and
+/// an LFO called Swell moves its volume. Swell moves the mix of Lead too, which is its fifth
+/// setting, and the second pitch of Lead, its third setting, is tagged. A second Timpani,
+/// Gone, had its volume tagged and was deleted then: it is only in the history.
+fn with_a_timpani() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/corpus/format-45-timpani.noot")
+}
+
+/// The settings of the tuned percussion that a Timpani module had too, and its timpani type.
+const KETTLEDRUMS: f64 = 6.0;
+const MALLET: u64 = 1;
+const STRIKE_AT: u64 = 2;
+const RING: u64 = 3;
+const KEY_UP: u64 = 7;
+const VOLUME: u64 = 8;
+
+#[test]
+fn a_timpani_module_in_an_older_project_opens_as_tuned_percussion_of_the_timpani_type() {
+    let document = open(&with_a_timpani()).unwrap().document;
+    let kettle = named(&document, "modules", "Kettle");
+    assert_eq!(kettle["kind"], "noot.bars");
+    // The type, then the mallet, "strike at" and the ring as they were. The tube, which is
+    // the sub-bass, and the two settings of the motor as a new module has them. "Key up" and
+    // the volume as they were.
+    let (tube, motor_speed, motor) = (0.5, 5.0, 0.5);
+    let now = json!([KETTLEDRUMS, 0.9f32, 0.6f32, 2.0, tube, motor_speed, motor, 1.0, -6.0]);
+    assert_eq!(kettle["params"], now);
+    assert_eq!(kettle["small"], json!([MALLET, STRIKE_AT, RING, KEY_UP]), "the same knobs are on its box");
+}
+
+#[test]
+fn what_named_a_setting_of_a_timpani_module_names_that_setting_of_the_tuned_percussion() {
+    let document = open(&with_a_timpani()).unwrap().document;
+    let id = |name: &str| &named(&document, "modules", name)["id"];
+    let (kettle, swell, lead) = (id("Kettle"), id("Swell"), id("Lead"));
+
+    let links = document["links"].as_array().unwrap().iter().filter(|link| link["kind"] == "Control");
+    let moved: Vec<_> = links.map(|link| (&link["from"], &link["to"], link["to_port"].as_u64().unwrap())).collect();
+    assert_eq!(moved, [(swell, kettle, VOLUME), (swell, lead, 4)], "the fifth setting of Lead is still its fifth");
+    assert_eq!(document["tagged"], json!([{"module": kettle, "param": RING}, {"module": lead, "param": 2}]));
+    let knob = &document["desks"][0]["controllers"][0]["kind"]["Knob"];
+    assert_eq!(knob["target"], json!({"module": kettle, "param": MALLET}));
+
+    let patterns = document["patterns"].as_array().unwrap();
+    let pattern_of = |module| patterns.iter().find(|pattern| &pattern["module"] == module).unwrap();
+    assert_eq!(pattern_of(kettle)["lines"], json!([{"param": MALLET, "points": [[0, 0.9f32], [1_476_034_560, 0.25]]}]));
+    assert_eq!(pattern_of(lead)["columns"], json!([{"module": kettle, "param": STRIKE_AT, "cells": {"0": 128}}]));
+    let track = &document["automation"][0];
+    let up_the_ring = json!({"param": RING, "points": [[0, 0.0], [2_952_069_120u64, 0.5]]});
+    assert_eq!((&track["module"], &track["line"]), (kettle, &up_the_ring));
+
+    // The settings of the other modules have the numbers they had.
+    assert_eq!(named(&document, "modules", "Swell")["small"], json!([0, 2]));
+    assert_eq!(named(&document, "modules", "Lead")["small"], json!([5, 6, 17]));
+}
+
+#[test]
+fn the_history_of_an_older_project_has_its_timpani_as_tuned_percussion_too() {
+    let steps = noot_storage::history(&with_a_timpani());
+    assert_eq!(steps.len(), 37);
+    assert!(steps.iter().all(|step| !step.contains("noot.timpani")));
+
+    let step = |label: &str| -> serde_json::Value {
+        let mut read = steps.iter().map(|step| serde_json::from_str::<serde_json::Value>(step).unwrap());
+        read.rfind(|step| step["label"] == label).unwrap()
+    };
+    // A Timpani module as it was made, with its three knobs on its box.
+    let added = &step("Add Timpani")["ops"][1]["PutModule"]["module"];
+    assert_eq!(added["kind"], "noot.bars");
+    assert_eq!(added["params"], json!([KETTLEDRUMS, 0.4, 0.75, 1.0, 0.5, 5.0, 0.5, 0.0, -12.0]));
+    assert_eq!(added["small"], json!([MALLET, STRIKE_AT, RING]));
+
+    // What a step did to one of its settings, it does to that setting now. So does what undoes it.
+    let linked = step("Link Swell to Kettle volume");
+    assert_eq!(linked["ops"][1]["PutLink"]["link"]["to_port"], VOLUME);
+    assert_eq!(linked["inverses"][1]["PutLink"]["link"]["to_port"], VOLUME);
+    // The tags, when there were most of them: the ring of Kettle, the volume of the Timpani
+    // that is not in the project any more, and the second pitch of Lead.
+    let tags = step("Tag Lead pitch 2 for the controller editor")["ops"][0]["SetTagged"].clone();
+    let tagged: Vec<u64> = tags.as_array().unwrap().iter().map(|tag| tag["param"].as_u64().unwrap()).collect();
+    assert_eq!(tagged, [RING, VOLUME, 2]);
+    assert_eq!(step("Link Swell to Lead mix")["ops"][1]["PutLink"]["link"]["to_port"], 4);
+    let controller = &step("Add the controller Kettle mallet")["ops"][1]["PutDesk"]["desk"]["controllers"][0];
+    assert_eq!(controller["kind"]["Knob"]["target"]["param"], MALLET);
+    assert_eq!(step("Draw the line for Kettle mallet")["ops"][0]["PutPattern"]["pattern"]["lines"][0]["param"], MALLET);
+    let column = &step("Enter Kettle strike at")["ops"][0]["PutPattern"]["pattern"]["columns"][0];
+    assert_eq!(column["param"], STRIKE_AT);
+    let drawn = step("Draw the automation track of Kettle ring");
+    assert_eq!(drawn["ops"][0]["PutAutomation"]["track"]["line"]["param"], RING);
+    assert_eq!(drawn["inverses"][0]["PutAutomation"]["track"]["line"]["param"], RING);
+
+    // The synth of the project has the settings and the knobs it had.
+    let synth = &step("Rename Simple synth to Lead")["ops"][0]["PutModule"]["module"];
+    assert_eq!((&synth["kind"], &synth["small"]), (&json!("noot.synth"), &json!([5, 6, 17])));
 }
 
 #[test]

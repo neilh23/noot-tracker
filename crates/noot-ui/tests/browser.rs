@@ -71,7 +71,7 @@ fn the_browser_is_opened_from_the_top_bar_and_lists_what_was_found_under_heading
     scroll_down(&mut display);
     // No preset has been saved: the presets are those that come with the modules. There are
     // more of them than fit above the samples, so the first of them are out of view.
-    for text in ["Whistled throat singing", "Wooden sticks", "SAMPLES", "Snare.wav", "Tom.wav"] {
+    for text in ["Whistled throat singing", "Timpani, wooden sticks", "SAMPLES", "Snare.wav", "Tom.wav"] {
         assert!(display.shows(text), "{text}");
     }
     assert!(!display.shows("GROUPS"), "there are none, so there is no heading for them");

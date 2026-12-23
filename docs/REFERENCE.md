@@ -90,20 +90,20 @@ Inputs: none. Outputs: out.
 
 #### Tuned percussion
 
-Bars, plates and tubes that are hit with a mallet. The sound is worked out from a model, not from a recording: each instrument is the set of overtones it has and the time each of them rings. A note that is played harder is brighter as well as louder. Several notes can ring at once.
+Bars, plates, tubes and kettledrums that are hit with a mallet. The sound is worked out from a model, not from a recording: each instrument is the set of overtones it has and the time each of them rings. A note that is played harder is brighter as well as louder. Several notes can ring at once. With the timpani, each note is a kettledrum that is tuned to it. A second stroke on a drum that still rings adds to its ring, so notes that follow each other fast make a roll. Such a stroke meets the skin a few thousandths of a second late, by chance, as the hands of a player do.
 
 Inputs: none. Outputs: out.
 
 | Setting | Values | What it does |
 |---|---|---|
-| type | marimba, xylophone, vibraphone, glockenspiel, celesta, tubular bells | The instrument: marimba, xylophone, vibraphone, glockenspiel, celesta or tubular bells. |
+| type | marimba, xylophone, vibraphone, glockenspiel, celesta, tubular bells, timpani | The instrument: marimba, xylophone, vibraphone, glockenspiel, celesta, tubular bells or timpani. |
 | mallet | 0 % to 100 % | How hard the mallet is. A soft one gives a dark and round sound. A hard one gives a bright sound with a click at its start. It is read when a note starts. |
-| strike at | 0 % to 100 % | Where the bar is struck: 0 is its middle and 1 is its end. Some overtones do not move in the middle of a bar, so a bar struck there has a plainer sound. It is read when a note starts. |
+| strike at | 0 % to 100 % | Where the bar is struck: 0 is its middle and 1 is its end. Some overtones do not move in the middle of a bar, so a bar struck there has a plainer sound. The skin of a kettledrum is struck about three quarters of the way out, where the note is clearest. In its middle there is a dull thump with almost no note. It is read when a note starts. |
 | ring | 0.2 x to 4.0 x | How long a note rings, as so many times what is usual for the instrument. A higher note rings for less time than a lower one. It is read when a note starts. |
-| tube | 0 % to 100 % | How much is heard of the tube under the bar. The tube sounds the note itself: with more of it the note is louder and fuller, and dies away a little sooner. It is read when a note starts. |
+| tube | 0 % to 100 % | How much is heard of the tube under the bar. The tube sounds the note itself: with more of it the note is louder and fuller, and dies away a little sooner. For the timpani it is the sub-bass: a tone an octave under the note, which gives the drum weight. At 0 there is none. It is read when a note starts. |
 | motor speed | 0.500 Hz to 12.00 Hz | The motor of the vibraphone: how many times a second its discs turn. The other instruments have no motor. |
 | motor | 0 % to 100 % | The motor of the vibraphone: how deep the slow wobble is that its turning discs give. At 0 the motor is off. |
-| key up | rings on, damps | What letting go of the key does: the note rings on, or it is damped, as by the pedal of a vibraphone. |
+| key up | rings on, damps | What letting go of the key does: the note rings on, or it is damped, as by the pedal of a vibraphone or by a hand on the skin of a kettledrum. |
 | volume | -inf dB to +6.0 dB | How loud the module is. |
 
 #### Piano
@@ -200,20 +200,6 @@ Inputs: none. Outputs: out.
 | Effect | Name | What it does, and what its number means |
 |---|---|---|
 | `G` | Slide | The pitch moves to this note from the note before, in one breath and with no new start |
-
-#### Timpani
-
-Kettledrums. The sound is worked out from a model of the skin, not from a recording: the ways the skin of a kettledrum moves, how long each of them rings, and how much of each a stroke at one place brings out. Each note is a drum that is tuned to it. A second stroke on a drum that still rings adds to its ring, so notes that follow each other fast make a roll. Such a stroke meets the skin a few thousandths of a second late, by chance, as the hands of a player do. A note that is played harder is brighter as well as louder.
-
-Inputs: none. Outputs: out.
-
-| Setting | Values | What it does |
-|---|---|---|
-| mallet | 0 % to 100 % | How hard the mallet is. A soft felt mallet gives a dark and round sound. A hard one gives a bright sound. A note that is played more softly sounds as if the mallet is softer. It is read when a note starts. |
-| strike at | 0 % to 100 % | Where the skin is struck: 0 is its middle and 1 is its edge. A player strikes about three quarters of the way out, where the note is clearest. In the middle there is a dull thump with almost no note. It is read when a note starts. |
-| ring | 0.2 x to 4.0 x | How long a note rings, as so many times what is usual. A higher note rings for less time than a lower one. It is read when a note starts. |
-| key up | rings on, damps | What letting go of the key does: the note rings on, or a hand stops the skin. |
-| volume | -inf dB to +6.0 dB | How loud the module is. |
 
 #### Acid synth
 

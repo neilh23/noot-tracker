@@ -14,7 +14,7 @@ use std::sync::Arc;
 /// What the name of a saved group ends in.
 pub const GROUP: &str = "nootgroup";
 /// Goes up when the way a group is written changes.
-const GROUP_FORMAT: u32 = 11;
+const GROUP_FORMAT: u32 = 12;
 
 /// A group as a file: its modules as they are set, the links between them, and the group
 /// with the groups inside it. The ids are those of the project it was saved from.
@@ -41,7 +41,8 @@ pub(crate) fn read_group(path: &Path) -> Result<SavedGroup, String> {
     // not there. Up to format 8 two kinds of module had other names. Up to format 9 a VocalNoot
     // took no breaths. Up to format 10 a group had no output of its own, and the links that left
     // it were not saved: `load_group` gives one from before its output, and links to it what
-    // went nowhere inside the group.
+    // went nowhere inside the group. Up to format 11 there was a Timpani module, which is the
+    // timpani type of the tuned percussion now.
     if saved["format"].as_u64() == Some(1) {
         noot_storage::the_random_modulator_became_a_shape(&mut saved);
     }
@@ -59,6 +60,9 @@ pub(crate) fn read_group(path: &Path) -> Result<SavedGroup, String> {
     }
     if saved["format"].as_u64().is_some_and(|format| format < 10) {
         noot_storage::a_singer_takes_breaths(&mut saved);
+    }
+    if saved["format"].as_u64().is_some_and(|format| format < 12) {
+        noot_storage::the_timpani_are_a_type_of_tuned_percussion(&mut saved);
     }
     let group: SavedGroup = serde_json::from_value(saved).map_err(not_a_group)?;
     if group.format > GROUP_FORMAT {

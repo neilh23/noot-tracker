@@ -14,7 +14,7 @@ use noot_doc::{
     FollowTo, Gate, KeyZone, Line, Link, LinkKind, MidiTarget, Note, ParamRef, Pattern, Plays, Progression, Timing,
     Way, over,
 };
-use noot_modules::{clip, delay, lfo, reverb, synth};
+use noot_modules::{bars, clip, delay, lfo, reverb, synth};
 use noot_storage::FORMAT;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -563,7 +563,8 @@ fn opened_from_the_corpus(format: u32) -> Studio {
 /// with a volume, a pan and a solo, a track that one module plays alone, makeup gain on a link,
 /// a plugin with a state of its own, a row with two effects, a sample recorder with the slot
 /// it records into, an automation track that takes the resonance of the synth up over the
-/// first four bars of the song, and the history of how it was made.
+/// first four bars of the song, tuned percussion that plays kettledrums with more of their
+/// sub-bass, and the history of how it was made.
 /// Run by hand, once, when `FORMAT` goes up: `cargo test -p noot-app --test files -- --ignored`
 #[test]
 #[ignore]
@@ -930,6 +931,10 @@ fn add_this_format_to_the_corpus() {
     let track = studio.app.doc().automation[0].id;
     studio.run(Action::SetAutomationPoint { track, point: Some(0), tick: 0, knob: 0.0, done: true });
     studio.run(Action::SetAutomationPoint { track, point: None, tick: 16 * beats, knob: 0.5, done: true });
+    // Tuned percussion that plays kettledrums, with more of their sub-bass.
+    let kettle = studio.add_wired("noot.bars");
+    studio.run(Action::SetParam { module: kettle, param: bars::TYPE, value: bars::TIMPANI, done: true });
+    studio.run(Action::SetParam { module: kettle, param: bars::TUBE, value: 0.75, done: true });
     studio.run(Action::SaveAs(path));
     studio.app.wait();
     assert!(!studio.app.dirty(), "{}", studio.app.status);
@@ -1063,6 +1068,72 @@ fn the_history_of_a_project_with_a_random_modulator_is_undone_step_by_step_and_s
     studio.app.wait();
     let undone = undo_everything(&mut studio);
     assert_eq!(undone.len(), 29, "every step since the project was new: {undone:?}");
+    assert_eq!(studio.app.doc().modules.len(), 1);
+}
+
+/// A session that has opened a copy of the project that the last version with a Timpani
+/// module saved (format 45). What it holds is told in the tests of `noot-storage`: a Timpani
+/// called Kettle, an LFO called Swell that moves its volume and the mix of a synth, and a
+/// pattern with one note.
+fn opened_with_a_timpani() -> Studio {
+    let mut studio = Studio::new();
+    let copy = studio.folder.join("old.noot");
+    let saved = Path::new(env!("CARGO_MANIFEST_DIR")).join("../noot-storage/tests/corpus/format-45-timpani.noot");
+    std::fs::copy(saved, &copy).unwrap();
+    studio.run(Action::Open(copy));
+    studio.app.wait();
+    assert_eq!(studio.app.dialog, None);
+    studio
+}
+
+#[test]
+fn a_timpani_module_in_an_older_project_is_tuned_percussion_that_plays_kettledrums() {
+    let mut studio = opened_with_a_timpani();
+    let doc = studio.app.doc().clone();
+    let named = |name: &str| doc.modules.iter().find(|m| m.name == name).unwrap();
+    let (kettle, swell) = (named("Kettle"), named("Swell"));
+    assert_eq!(kettle.kind, "noot.bars");
+    assert_eq!((kettle.params[bars::TYPE], kettle.params[bars::TUBE]), (bars::TIMPANI, 0.5));
+    assert_eq!((kettle.params[bars::MALLET], kettle.params[bars::AT], kettle.params[bars::RING]), (0.9, 0.6, 2.0));
+    assert_eq!((kettle.params[bars::KEY_UP], kettle.params[bars::VOLUME]), (bars::DAMPS, -6.0));
+    assert_eq!(kettle.small, [bars::MALLET, bars::AT, bars::RING, bars::KEY_UP]);
+    let moves: Vec<String> = studio.app.moves(swell.id).into_iter().map(|(_, what, _)| what).collect();
+    assert_eq!(moves, ["Kettle volume", "Lead mix"]);
+    assert_eq!(studio.app.moved_by(kettle.id, bars::VOLUME).as_deref(), Some("Moved by Swell"));
+    let automation = Some("Moved by its automation track in the song");
+    assert_eq!(studio.app.moved_by(kettle.id, bars::RING).as_deref(), automation);
+
+    // Its pattern has one note, at the start of the song.
+    studio.settle();
+    assert!(peak(&studio.sound(RATE / 2)) == 0.0);
+    studio.run(Action::Play);
+    assert!(peak(&studio.sound(RATE / 2)) > 0.01, "the kettledrum is heard");
+}
+
+#[test]
+fn the_history_of_a_project_with_a_timpani_module_is_undone_step_by_step_and_saved_up_to_date() {
+    let mut studio = opened_with_a_timpani();
+    assert_eq!(studio.app.undo_label(), Some("Delete Gone"));
+    assert_eq!(studio.app.status, "", "all of the history could be used");
+
+    // Each step holds the whole of what it changed, and said "noot.timpani" of the module.
+    // Saved, every step is written again as it is now.
+    let file = studio.folder.join("old.noot");
+    studio.run(Action::Save);
+    studio.app.wait();
+    let steps = noot_storage::history(&file);
+    assert_eq!(steps.len(), 37);
+    assert!(steps.iter().all(|step| !step.contains("noot.timpani")));
+
+    studio.run(Action::Open(file));
+    studio.app.wait();
+    // The Timpani that was deleted comes back as tuned percussion, with the tag on its volume.
+    studio.run(Action::Undo);
+    let gone = studio.app.doc().modules.iter().find(|module| module.name == "Gone").unwrap().clone();
+    assert_eq!((gone.kind.as_str(), gone.params[bars::TYPE]), ("noot.bars", bars::TIMPANI));
+    assert!(studio.app.doc().tagged.contains(&ParamRef { module: gone.id, param: bars::VOLUME }));
+    let undone = undo_everything(&mut studio);
+    assert_eq!(undone.len(), 36, "every other step since the project was new: {undone:?}");
     assert_eq!(studio.app.doc().modules.len(), 1);
 }
 
@@ -1334,6 +1405,14 @@ fn a_project_saved_in_format_43_opens_with_both_effects_of_a_row_and_the_slot_th
     let recorder = doc.modules.iter().find(|module| module.kind == "noot.sample_recorder").unwrap();
     let player = doc.modules.iter().find(|module| module.kind == "noot.sampler").unwrap();
     assert_eq!(recorder.records_into, Some((player.id, 1)));
+}
+
+#[test]
+fn a_project_saved_in_format_46_opens_with_its_kettledrums() {
+    let studio = opened_from_the_corpus(46);
+    let doc = studio.app.doc();
+    let kettle = doc.modules.iter().find(|module| module.kind == "noot.bars").unwrap();
+    assert_eq!((kettle.params[bars::TYPE], kettle.params[bars::TUBE]), (bars::TIMPANI, 0.75));
 }
 
 #[test]

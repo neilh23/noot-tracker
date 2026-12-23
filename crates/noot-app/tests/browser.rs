@@ -107,7 +107,9 @@ fn the_browser_lists_modules_presets_samples_and_projects_in_one_list() {
     assert_eq!(that_come_with("Woodwind"), woodwind);
     let brass = ["French horn", "Soft horn", "Trombone", "Trombone slide", "Trumpet", "Tuba"];
     assert_eq!(that_come_with("Brass"), brass);
-    assert_eq!(that_come_with("Timpani"), ["Damped by hand", "Felt mallets", "Soft mallets", "Wooden sticks"]);
+    let timpani =
+        ["damped by hand", "felt mallets", "soft mallets", "wooden sticks"].map(|with| format!("Timpani, {with}"));
+    assert_eq!(that_come_with("Tuned percussion"), timpani);
     assert_eq!(that_come_with("FM synth"), ["Bell", "Brass", "Electric piano", "FM bass", "Organ"]);
     let voices = ["Child", "Deep throat singing", "Low drone", "Man", "Robot", "Soft choir", "Whisper"];
     let sung: Vec<_> = voices.into_iter().chain(["Whistled throat singing", "Woman"]).collect();
@@ -222,7 +224,6 @@ fn modules_are_listed_in_groups_by_what_they_do_and_are_found_by_the_name_of_the
             "Plucked string",
             "Simple synth",
             "Sine",
-            "Timpani",
             "Tuned percussion",
             "Wavetable synth",
             "Woodwind"
@@ -1034,7 +1035,7 @@ fn a_group_saved_when_there_was_a_random_modulator_is_added_with_an_lfo_in_its_p
     let mut saved: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&file).unwrap()).unwrap();
     assert_eq!(
         (&saved["format"], &saved["modules"][1]["kind"]),
-        (&serde_json::json!(11), &serde_json::json!("noot.lfo"))
+        (&serde_json::json!(12), &serde_json::json!("noot.lfo"))
     );
     saved["format"] = 1.into();
     saved["modules"][1]["kind"] = "noot.random".into();
@@ -1053,6 +1054,48 @@ fn a_group_saved_when_there_was_a_random_modulator_is_added_with_an_lfo_in_its_p
     let on_its_box = noot_doc::ParamRef { module: added.id, param: lfo::SMOOTH };
     assert_eq!(doc.group(new).unwrap().shown, [on_its_box], "the knob on its box is still its smooth");
     assert_eq!(studio.app.moves(added.id).len(), 1, "and it moves the cutoff of the synth beside it");
+}
+
+#[test]
+fn a_group_saved_with_a_timpani_module_is_added_with_tuned_percussion_of_the_timpani_type() {
+    use noot_modules::bars;
+    let mut studio = browsing();
+    let (lead, kettle) = (studio.add("noot.synth"), studio.add("noot.bars"));
+    studio.run(Action::Select(Selected::Module(lead)));
+    studio.run(Action::SelectAlso(kettle));
+    studio.run(Action::GroupSelected);
+    let Selected::Group(group) = studio.app.view.selected else { panic!("no group is selected") };
+    studio.run(Action::RenameGroup { id: group, name: "Drums".into() });
+    let ring = noot_doc::ParamRef { module: kettle, param: bars::RING };
+    studio.run(Action::ShowOutside { group, param: ring, show: true });
+    studio.run(Action::SaveGroup(group));
+    studio.app.wait();
+
+    // The file as it was written when there was a Timpani module. Its settings were the
+    // mallet, "strike at", the ring, "key up" and the volume: the ring was the third, and
+    // was the knob on the box of the group. Its own box had the mallet and "key up".
+    let file = studio.folder.join("config/groups/Drums.nootgroup");
+    let mut saved: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&file).unwrap()).unwrap();
+    assert_eq!(saved["modules"][1]["kind"], "noot.bars");
+    saved["format"] = 11.into();
+    saved["modules"][1]["kind"] = "noot.timpani".into();
+    saved["modules"][1]["params"] = serde_json::json!([0.9, 0.6, 2.0, 1.0, -6.0]);
+    saved["modules"][1]["small"] = serde_json::json!([0, 3]);
+    saved["groups"][0]["shown"][0]["param"] = 2.into();
+    std::fs::write(&file, saved.to_string()).unwrap();
+
+    use_item(&mut studio, "Drums", Target::Floor([600.0, 400.0]));
+    assert_eq!(studio.app.status, "Added the group Drums with its 2 modules");
+    let doc = studio.app.doc();
+    let added = last_put_in(doc);
+    assert_eq!(added.kind, "noot.bars");
+    // The type, the mallet, "strike at", the ring, the sub-bass and the motor of a new
+    // module, "key up" and the volume.
+    assert_eq!(added.params, [bars::TIMPANI, 0.9, 0.6, 2.0, 0.5, 5.0, 0.5, bars::DAMPS, -6.0]);
+    assert_eq!(added.small, [bars::MALLET, bars::KEY_UP]);
+    let Selected::Group(new) = studio.app.view.selected else { panic!("the group that was added is not selected") };
+    let on_its_box = noot_doc::ParamRef { module: added.id, param: bars::RING };
+    assert_eq!(doc.group(new).unwrap().shown, [on_its_box], "the knob on its box is still the ring");
 }
 
 #[test]

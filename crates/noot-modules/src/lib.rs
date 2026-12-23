@@ -66,7 +66,6 @@ pub mod splitter;
 pub mod steps;
 pub mod synth;
 pub mod tape_stop;
-pub mod timpani;
 pub mod uta;
 pub mod vocal;
 pub mod wavetable;
@@ -134,7 +133,6 @@ pub use splitter::Splitter;
 pub use steps::Steps;
 pub use synth::Synth;
 pub use tape_stop::TapeStop;
-pub use timpani::Timpani;
 pub use uta::Uta;
 pub use vocal::Vocal;
 pub use wavetable::Wavetable;
@@ -160,7 +158,6 @@ pub static MODULES: &[&ModuleTable] = &[
     table::<Bowed>(),
     table::<Woodwind>(),
     table::<Brass>(),
-    table::<Timpani>(),
     table::<Acid>(),
     table::<Fm>(),
     table::<Vocal>(),

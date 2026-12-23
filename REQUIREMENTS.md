@@ -311,10 +311,9 @@ Built-in modules, user-made native modules (section 14) and plugins (VST3, CLAP,
 - **Plucked string** - a string that is plucked. The sound is worked out from a model of the string as it plays, not from a recording. For guitars, harps, basses and the sounds in between.
 - **Piano** (see "Piano and bowed strings details") - a piano, worked out from a model of its strings and hammers, that sounds as real as it can.
 - **Bowed strings** (see "Piano and bowed strings details") - a violin, a viola, a cello or a double bass, worked out from a model of a string under a bow, that sounds as real as it can.
-- **Tuned percussion** - bars, plates and tubes hit with a mallet, worked out from a model in the same way: marimba, xylophone, vibraphone, glockenspiel, celesta and tubular bells.
+- **Tuned percussion** - bars, plates, tubes and kettledrums hit with a mallet, worked out from a model in the same way: marimba, xylophone, vibraphone, glockenspiel, celesta, tubular bells and timpani (see "Woodwind, brass and timpani details").
 - **Woodwind** (see "Woodwind, brass and timpani details") - a flute, a piccolo, an oboe, a cor anglais, a clarinet, a bass clarinet or a bassoon.
 - **Brass** (see "Woodwind, brass and timpani details") - a trumpet, a French horn, a trombone or a tuba.
-- **Timpani** (see "Woodwind, brass and timpani details") - kettledrums, worked out from a model of the skin.
 - **Drone** (see "Drone details") - a sound that is held for a long time and changes slowly, steered by a place on a map. For dark ambient music and for film music that is to make the listener uneasy.
 - **Acid synth** - a bass synth that plays one note at a time through a squelchy filter, loosely after the Roland TB-303 and the ReBirth program that copied it.
 - **FM synth** - makes its tone by having one wave bend the pitch of another, very fast (FM synthesis). For electric pianos, bells, hard basses and metallic sounds.
@@ -349,7 +348,7 @@ Plucked string details:
 
 Tuned percussion details:
 
-- A **type** switch chooses the instrument: marimba, xylophone, vibraphone, glockenspiel, celesta or tubular bells. Each type is the set of overtones and the ring time of that instrument. More types can be added later.
+- A **type** switch chooses the instrument: marimba, xylophone, vibraphone, glockenspiel, celesta, tubular bells or timpani. Each type is the set of overtones and the ring time of that instrument. More types can be added later.
 - What can be set, for every type: how hard the mallet is (a soft one is dark and round, a hard one is bright and has a click), where the bar is struck, how long it rings, and how much is heard of the tube under the bar.
 - The vibraphone has its **motor**: the slow wobble that its turning discs give, with a speed and an amount.
 - A switch says what letting go of the key does: the note rings on, or it is damped (the pedal of a vibraphone).
@@ -492,7 +491,7 @@ Woodwind, brass and timpani details (asked for on 2026-12-21: "a range that woul
   - What can be set: the instrument, the tongue, the brightness, the air, how far and how fast the vibrato shakes and after how long it starts, the slur, how long a slide takes, the player, and the volume.
   - Up to 8 notes sound at once.
   - Each module comes with a preset for each of its instruments, and a few more.
-- **Timpani:** the eight ways the skin of a kettledrum moves that are heard most, each with its own pitch, level and time to die away. The kettle tunes them so that the drum has a pitch: a fifth, an octave and a tenth above the note.
+- **Timpani:** a type of the tuned percussion, and not a module of their own (asked for on 2026-12-23: "fold the "timpani" module into the tuned percussion module, it's too similar and should just be a mode on tuned percussion. It's still a little bit too metallic, can you add a bit of sub-bass to the sound?"). A project or a saved group with a Timpani module opens with tuned percussion of the timpani type, set as it was. The "tube" setting is the sub-bass of a kettledrum: a tone an octave under the note, none of it at 0. The four presets of the tuned percussion are the timpani with felt mallets, soft mallets and wooden sticks, and damped by hand. What a kettledrum is: the eight ways the skin of a kettledrum moves that are heard most, each with its own pitch, level and time to die away. The kettle tunes them so that the drum has a pitch: a fifth, an octave and a tenth above the note.
   - Each note is a drum that is tuned to it. A lower drum rings for longer.
   - Where the skin is struck sets how much of each way of moving there is. A player strikes about three quarters of the way out. In the middle there is a dull thump with almost no note.
   - A soft mallet gives a dark sound and a hard one a bright sound. A note that is played harder is brighter as well as louder.

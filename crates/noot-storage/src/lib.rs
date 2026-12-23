@@ -12,9 +12,9 @@ use std::fmt;
 use std::path::{Component, Path, PathBuf};
 
 /// The save format this version writes. It goes up only when older versions could not read the result.
-pub const FORMAT: u32 = 45;
+pub const FORMAT: u32 = 46;
 /// The oldest NootTracker that reads `FORMAT`.
-const NEEDS: &str = "0.0.1";
+const NEEDS: &str = "0.0.2";
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// `UPGRADES[n]` turns a format n document into a format n + 1 document.
@@ -64,6 +64,7 @@ const UPGRADES: [fn(&mut Value); FORMAT as usize] = [
     a_row_has_more_than_one_effect,
     a_group_has_an_output,
     the_output_of_a_group_is_a_connector,
+    the_timpani_are_a_type_of_tuned_percussion,
 ];
 
 fn tempo_was_called_bpm(document: &mut Value) {
@@ -473,6 +474,105 @@ pub fn the_drum_synth_has_more_drums(document: &mut Value) {
     }
 }
 
+/// Format 46 is the first with no Timpani module: kettledrums are a type of the tuned
+/// percussion, whose "tube" setting is their sub-bass. A Timpani module from before becomes a
+/// tuned percussion module of that type, set as it was and with the sub-bass of a new one.
+/// Whatever named its settings by their numbers names the settings of the tuned percussion.
+/// The same is done to a step of the history and to a saved group from before.
+pub fn the_timpani_are_a_type_of_tuned_percussion(document: &mut Value) {
+    let mut timpani = Timpani::default();
+    timpani.find(document);
+    timpani.bring_up_to_date(document);
+}
+
+/// The type of the tuned percussion that is kettledrums.
+const KETTLEDRUMS: f64 = 6.0;
+/// Where the five settings of a Timpani module are among those of the tuned percussion: the
+/// mallet, the place of the stroke, the ring, what letting go of the key does, and the volume.
+const OF_A_TIMPANI: [u64; 5] = [1, 2, 3, 7, 8];
+
+/// The ids of the Timpani modules of a project from before format 46.
+#[derive(Default)]
+struct Timpani(Vec<u64>);
+
+impl Timpani {
+    /// Takes note of every Timpani module in a document, or in a step of the history.
+    fn find(&mut self, value: &Value) {
+        match value {
+            Value::Array(items) => items.iter().for_each(|item| self.find(item)),
+            Value::Object(object) => {
+                if let (Some("noot.timpani"), Some(id)) =
+                    (object.get("kind").and_then(Value::as_str), number(object, "id"))
+                {
+                    self.0.push(id);
+                }
+                object.values().for_each(|inner| self.find(inner));
+            }
+            _ => {}
+        }
+    }
+
+    fn bring_up_to_date(&self, value: &mut Value) {
+        let object = match value {
+            Value::Array(items) => return items.iter_mut().for_each(|item| self.bring_up_to_date(item)),
+            Value::Object(object) => object,
+            _ => return,
+        };
+        // The number that a setting of a Timpani module has now.
+        let now = |setting: u64| OF_A_TIMPANI.get(setting as usize).copied();
+        let renumber = |holder: &mut Map<String, Value>, key: &str| {
+            if let Some(setting) = number(holder, key).and_then(now) {
+                holder.insert(key.into(), setting.into());
+            }
+        };
+        // The module itself, with the knobs on its box.
+        if object.get("kind").and_then(Value::as_str) == Some("noot.timpani") {
+            object.insert("kind".into(), "noot.bars".into());
+            if let Some(Value::Array(params)) = object.get_mut("params") {
+                let was = |setting: usize, usual: f64| params.get(setting).cloned().unwrap_or(usual.into());
+                let (tube, motor_speed, motor) = (0.5, 5.0, 0.5);
+                *params = vec![
+                    KETTLEDRUMS.into(),
+                    was(0, 0.4),
+                    was(1, 0.75),
+                    was(2, 1.0),
+                    tube.into(),
+                    motor_speed.into(),
+                    motor.into(),
+                    was(3, 0.0),
+                    was(4, -12.0),
+                ];
+            }
+            if let Some(Value::Array(small)) = object.get_mut("small") {
+                for knob in small {
+                    if let Some(setting) = knob.as_u64().and_then(now) {
+                        *knob = setting.into();
+                    }
+                }
+            }
+        }
+        // A control link that moves one of its settings.
+        let of_one = |id: Option<u64>| id.is_some_and(|id| self.0.contains(&id));
+        if object.get("kind").and_then(Value::as_str) == Some("Control") && of_one(number(object, "to")) {
+            renumber(object, "to_port");
+        }
+        if of_one(number(object, "module")) {
+            // A setting that is named by its module and its number: a tag, what a controller
+            // or a MIDI control moves, a knob on the box of a group, or a column of a pattern.
+            renumber(object, "param");
+            // The line of an automation track, and the lines drawn in a pattern of the module.
+            if let Some(line) = object.get_mut("line").and_then(Value::as_object_mut) {
+                renumber(line, "param");
+            }
+            let lines = object.get_mut("lines").and_then(Value::as_array_mut);
+            for line in lines.into_iter().flatten().filter_map(Value::as_object_mut) {
+                renumber(line, "param");
+            }
+        }
+        object.values_mut().for_each(|inner| self.bring_up_to_date(inner));
+    }
+}
+
 /// The LFO as format 24 has it: the numbers of its shape and smooth settings, the random
 /// shape, and the longest cycle.
 const LFO_SMOOTH: u64 = 5;
@@ -732,7 +832,8 @@ pub fn snapshots(path: &Path) -> Vec<StoredSnapshot> {
 /// from an older format says of a module that has changed since: a Random modulator or the
 /// cycle of an LFO from before format 24, a reverb from before format 25, a drum synth from
 /// before format 31, whose part a module plays from before format 36, and the names of two
-/// kinds of module from before format 40. Those are brought up to date. A history that cannot be read is an empty one: it never stops a
+/// kinds of module from before format 40, and a Timpani module from before format 46. Those
+/// are brought up to date. A history that cannot be read is an empty one: it never stops a
 /// project opening.
 pub fn history(path: &Path) -> Vec<String> {
     let read = || -> rusqlite::Result<(Vec<String>, u32, String)> {
@@ -749,12 +850,14 @@ pub fn history(path: &Path) -> Vec<String> {
     let read: Vec<Option<Value>> = steps.iter().map(|step| serde_json::from_str(step).ok()).collect();
     let mut project: Value = serde_json::from_str(&document).unwrap_or_default();
     UPGRADES[format as usize..].iter().for_each(|upgrade| upgrade(&mut project));
-    let mut modulators = Modulators::default();
+    // A module that is no longer in the project is still in the steps that made it.
+    let as_saved: Option<Value> = serde_json::from_str(&document).ok();
+    let places = || as_saved.iter().chain(read.iter().flatten());
+    let (mut modulators, mut timpani) = (Modulators::default(), Timpani::default());
     if format < 24 {
-        // A module that is no longer in the project is still in the steps that made it.
-        let places = serde_json::from_str(&document).ok().into_iter().chain(read.iter().flatten().cloned());
-        places.for_each(|place: Value| modulators.find(&place));
+        places().for_each(|place| modulators.find(place));
     }
+    places().for_each(|place| timpani.find(place));
     let up_to_date = |(step, text): (Option<Value>, String)| match step {
         Some(mut step) => {
             if format < 24 {
@@ -765,6 +868,7 @@ pub fn history(path: &Path) -> Vec<String> {
             plays_as_in_the_project(&mut step, &project);
             two_modules_have_other_names(&mut step);
             a_singer_takes_breaths(&mut step);
+            timpani.bring_up_to_date(&mut step);
             step.to_string()
         }
         None => text,
