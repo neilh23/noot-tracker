@@ -322,7 +322,7 @@ Map. Please just call it "Drone"". The questions were:
 
 ### 3.9 As built
 
-The module is `noot.drone` in `crates/noot-modules/src/drone.rs`. It has 19 settings: tension,
+The module is `noot.drone` in `crates/noot-modules/src/drone/v1/mod.rs`. It has 19 settings: tension,
 light, unrest, grit, far tension, far light, path, reach, cycle, travel, beat, motion, fade in,
 fade out, glide, slide, slide direction, width and volume. It has 8 presets.
 

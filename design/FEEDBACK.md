@@ -286,7 +286,7 @@ is likely to be a complex sound and not a single line. There is no note input. T
 goes through the tube stage. A setting "damping" stands at half by default, and at zero the
 feedback goes on for ever.
 
-The module is `crates/noot-modules/src/feedbacker.rs`, kind "noot.feedbacker", under
+The module is `crates/noot-modules/src/feedbacker/v1/mod.rs`, kind "noot.feedbacker", under
 "Drive". It is way A of section 3.1. The manual has its settings. This section says where
 the build differs from the design above, and what was measured.
 

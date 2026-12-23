@@ -1,8 +1,9 @@
 # Versions of a module - design
 
 Date: 2026-12-23. Status: the mechanism is built, and one module (the piano) has two versions
-to test it. The rules of section 6 start when version 1.0.0 of the program is released, not
-before. Section 9 has the questions for the user.
+to test it. Every module is in a folder `v1` (the piano in `v1` and `v2`). The rules of section
+6 start when version 1.0.0 of the program is released, not before. Section 9 has the five
+questions that the design left, with the answers of the user.
 
 ## 1. What was asked
 
@@ -72,7 +73,7 @@ Two ways were compared:
 ### 3.2 What "no version saved" means
 
 The user asked: "default to the latest version if no version is saved". The design differs
-in one point, and question 2 of section 9 asks if that is right.
+in one point, which the user accepted (question 2 of section 9).
 
 A file from before the versions names `noot.piano`. It loads the version that this kind is:
 the version that the file was made with. Today that is the newest version of every module.
@@ -85,15 +86,23 @@ which is the thing that the versions are there to stop.
 ### 3.3 Where the versions are in the source
 
 ```
-crates/noot-modules/src/piano/mod.rs      the newest version, under the names it always had
-crates/noot-modules/src/piano/v1/mod.rs   version 1
+crates/noot-modules/src/delay/mod.rs      names the versions, and gives the newest under the
+                                          names that the rest of the code uses
+crates/noot-modules/src/delay/v1/mod.rs   version 1 (the file that was delay.rs, unchanged)
+
+crates/noot-modules/src/piano/mod.rs
+crates/noot-modules/src/piano/v1/mod.rs   version 1, the test
 crates/noot-modules/src/piano/v2/mod.rs   version 2 (the file that was piano.rs, unchanged)
 ```
 
-Only the piano has these folders now. Every other module is still one file, and has one
-version. Question 3 asks whether all modules move into a folder `v1` when 1.0.0 is released.
-The move costs nothing at run time, and `git mv` keeps the history. Before 1.0.0 it only makes
-paths longer.
+Every module has such a folder, since the answer to question 3: "May as well move everything
+into a v1 folder now so the structure is in place". The files moved with `git mv`, so their
+history is kept, and no line of them changed. The move costs nothing at run time. The piano
+is the only module with two versions.
+
+Three files stay beside the folders, because more than one module uses them and they are not
+modules: `choir.rs`, `pieces.rs` and `sample_voices.rs`. The folder `wind` holds two modules,
+the woodwind and the brass, with the player that both use.
 
 ### 3.4 What the user sees
 
@@ -176,9 +185,10 @@ These are the costs. Most of them start at 1.0.0.
 ## 5. What "significantly alters the sound" means
 
 The rule needs a line that a person can apply. The line chosen: a listener can hear the
-difference in a project that uses the module with its settings unchanged. A fix of a fault
-counts if it can be heard, because somebody may have built a song around the fault. A change
-that only removes a click or a crash that nobody wants does not count.
+difference in a project that uses the module with its settings unchanged. A change that only
+removes a click or a crash that nobody wants does not count. A fix of a fault that can be
+heard is a case of its own, because somebody may have built a song around the fault: section
+6 says what is done with it.
 
 ## 6. The rules
 
@@ -187,39 +197,50 @@ The same rules are in `CLAUDE.md`, in a shorter form.
 **Before 1.0.0 is tagged:** change a module in place. Make no new version. The two versions
 of the piano only test the feature.
 
-**From 1.0.0 on,** for a module that is in a tagged release, make a new version and leave the
-old one intact when a change:
-
-- removes, renames or reorders a setting, a port or a sample slot,
-- changes the range, the unit, the curve, the default or the switch positions of a setting,
-  or what a value of the setting means,
-- removes a pattern effect of the module, or changes what its number means,
-- significantly alters the sound (section 5).
-
-Make no new version for:
+**From 1.0.0 on,** a version that is in a tagged release changes in these ways only. In the
+words of the user: "the only changes to existing versions should be new settings whose
+default gives the old sound ..., and bug fixes".
 
 - a new setting at the end of the list whose default gives the old sound,
-- a new preset, a help text, a name on the screen that is not the name of a setting,
-- speed, or a fix of a crash,
-- a change to a module or a version that is in no tagged release yet.
+- a fix of a fault,
+- what no project holds and no listener hears: a new preset, a help text, a name on the
+  screen that is not the name of a setting, speed.
+
+For every other change, make a new version and leave the old one intact. These are the
+changes that:
+
+- remove, rename or reorder a setting, a port or a sample slot,
+- change the range, the unit, the curve, the default or the switch positions of a setting,
+  or what a value of the setting means,
+- remove a pattern effect of the module, or change what its number means,
+- significantly alter the sound (section 5).
 
 A default counts as a reason because two things take the default: a file from before the
 setting was there, and a preset that does not name the setting.
 
+One case is between the two lists: a fix of a fault that a listener can hear in a project
+that uses the module. Section 5 counts it as a change of the sound, and the user counts a fix
+as a change that an existing version takes. The rule for it: ask the user which it is. The
+user has not been asked about this case as such.
+
+A module or a version that is in no tagged release yet changes in place.
+
 **How a new version is made:**
 
-1. If the module is one file `src/<module>.rs`, move it to `src/<module>/v1/mod.rs` with
-   `git mv`, and add `src/<module>/mod.rs`, which gives the newest version under the names
-   that the rest of the code uses.
-2. Copy the folder of the newest version to the next number. Change only the copy.
-3. The kind of the copy is `noot.<module>.v<N>`. The kind of the old version does not
+1. Copy the folder of the newest version to the next number: `src/<module>/v2` from
+   `src/<module>/v1`. Change only the copy.
+2. The kind of the copy is `noot.<module>.v<N>`. The kind of the old version does not
    change, also when it ends in no number.
-4. Add the new version to `MODULES` in `crates/noot-modules/src/lib.rs`. The old one stays.
-5. Search the crates for the old kind, and decide for each place which version it means.
-6. The tests of the old version stay as they are. The new version gets its own.
+3. In `src/<module>/mod.rs`, add `pub mod v<N>;` and give that version under the names that
+   the rest of the code uses: `pub use v<N>::*;`.
+4. Add the new version to `MODULES` in `crates/noot-modules/src/lib.rs`. The old one stays,
+   named by its folder: `table::<piano::v1::Piano>()`.
+5. For a new version of the woodwind or of the brass, take the other of the two out of the
+   copy of the folder `wind`.
+6. Search the crates for the old kind, and decide for each place which version it means.
+7. The tests of the old version stay. The new version gets its own.
 
-An old version changes only as much as it must to still build. Shared code that an old
-version uses does not change what that version does.
+Shared code that an old version uses does not change what that version does.
 
 ## 7. The test of the feature: the first piano
 
@@ -263,9 +284,10 @@ Left for the work on 1.0.0, in the order that I suggest:
 
 1. The check that a released version still sounds the same (point 2 of section 4).
 2. Favourites by module (point 6).
-3. The move of every module into a folder `v1`, if the user wants it (question 3).
-4. Ports matched by name at a change of version (point 11).
-5. A preset of an older version offered for a newer one (point 5).
+3. Ports matched by name at a change of version (point 11).
+4. A preset of an older version offered for a newer one (point 5).
+
+The move of every module into a folder `v1` was on this list. It is done (section 3.3).
 
 Small limits of what is built:
 
@@ -274,15 +296,22 @@ Small limits of what is built:
 - The words that a singing module sings for each note stay as they are at a change of
   version.
 
-## 9. Questions for the user
+## 9. The questions, and the answers of the user
+
+The user answered on 2026-12-23.
 
 1. **The version is recorded as part of the kind** (`"kind": "noot.piano.v1"`), not as a
-   number of its own in the file. Is that acceptable?
+   number of its own in the file. Is that acceptable? Answer: "Yes".
 2. **A file with no version loads the version that it was made with**, not the newest for
-   ever (section 3.2). Is that right?
+   ever (section 3.2). Is that right? Answer: "Yes".
 3. **Only a module that has more than one version has version folders.** Shall every module
-   move into a folder `v1` when 1.0.0 is released?
+   move into a folder `v1` when 1.0.0 is released? Answer: "May as well move everything into
+   a v1 folder now so the structure is in place." Done (section 3.3).
 4. **The rules of section 6**: are the two lists right? The two points that can be argued
    are "a new setting at the end needs no new version" and "a changed default needs one".
+   Answer: "Yes, that's correct - the only changes to existing versions should be new
+   settings whose default gives the old sound needs no new version, and bug fixes." Section 6
+   and `CLAUDE.md` say so now.
 5. **`noot.wav` must be in the repository**, because the build reads it. The repository is
-   public. Is the sound yours to publish?
+   public. Is the sound yours to publish? Answer: "Yes, it's public domain". The file is in
+   the repository.

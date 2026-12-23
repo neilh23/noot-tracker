@@ -46,7 +46,7 @@ in it, or why it is not used. To try a file without the folder, use
   program says why.
 - A switch is given whole numbers only: a pattern or a modulator that puts it between two
   positions gives it the nearest one.
-- A source plays the notes in `p.events`. `crates/noot-modules/src/sine.rs` is a short example.
+- A source plays the notes in `p.events`. `crates/noot-modules/src/sine/v1/mod.rs` is a short example.
 - Add new settings at the end of the list. A project keeps the settings by their place.
 - A module can list effects of its own for the effect column of a pattern, in its `LISTING`
   (`Listing::new(group).effects(&[...])`). The letters `Q`, `C`, `S` and `X` belong to the

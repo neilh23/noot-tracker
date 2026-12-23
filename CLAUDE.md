@@ -34,19 +34,26 @@
 
 ## Module Versions
 - Design and reasons: `design/MODULE_VERSIONS.md`. A version of a module is a module with a kind of its own: `noot.<module>.v<N>`.
+- Each module has a folder. `crates/noot-modules/src/<module>/v<N>/mod.rs` is version N. `src/<module>/mod.rs` names the versions and gives the newest under the names that the rest of the code uses.
+- The kind of the first version of a module has no number: `noot.<module>`.
 - Until version 1.0.0 is tagged: change a module in place. Make no new version. The two versions of the piano only test the feature.
-- From 1.0.0 on, for a module that is in a tagged release: make a new version, and leave the old one intact, when a change
-  - removes, renames or reorders a setting, a port or a sample slot,
-  - changes the range, unit, curve, default or switch positions of a setting, or what a value of it means,
-  - removes a pattern effect of the module, or changes what its number means,
-  - significantly alters the sound: a listener can hear the difference in a project that uses the module with its settings unchanged. A fix of a fault that can be heard counts.
-- Make no new version for: a new setting at the end of the list whose default gives the old sound, a new preset, help text, speed, a fix of a crash, or a change to a version that is in no tagged release yet.
+- From 1.0.0 on, a version that is in a tagged release changes in these ways only:
+  - a new setting at the end of the list whose default gives the old sound,
+  - a fix of a fault,
+  - what no project holds and no listener hears: a new preset, help text, speed.
+- For every other change, make a new version and leave the old one intact. These are the changes that
+  - remove, rename or reorder a setting, a port or a sample slot,
+  - change the range, unit, curve, default or switch positions of a setting, or what a value of it means,
+  - remove a pattern effect of the module, or change what its number means,
+  - significantly alter the sound: a listener can hear the difference in a project that uses the module with its settings unchanged.
+- If a fix of a fault significantly alters the sound, ask the user which it is: a fix in the old version, or a new version.
+- A version that is in no tagged release yet changes in place.
 - How to make a new version:
-  - If the module is one file `crates/noot-modules/src/<module>.rs`, `git mv` it to `src/<module>/v1/mod.rs` and add `src/<module>/mod.rs` that gives the newest version under the old names.
-  - Copy the folder of the newest version to the next number. Change only the copy.
+  - Copy the folder of the newest version to the next number: `src/<module>/v2` from `src/<module>/v1`. Change only the copy.
   - The kind of the copy is `noot.<module>.v<N>`. The kind of an old version never changes, also when it ends in no number.
-  - Add the new version to `MODULES` in `crates/noot-modules/src/lib.rs`. The old one stays there.
+  - In `src/<module>/mod.rs`, add `pub mod v<N>;` and give that version under the old names: `pub use v<N>::*;`.
+  - Add the new version to `MODULES` in `crates/noot-modules/src/lib.rs`. The old one stays there, named by its folder: `table::<piano::v1::Piano>()`.
+  - The folder `wind` holds two modules, the woodwind and the brass. For a new version of one of them, take the other out of the copy.
   - Search the crates for the old kind and decide for each place which version it means.
-- An old version changes only as much as it must to still build.
 - Shared code that an old version uses must not change what that version does. Put the new behaviour in a new function.
-- The tests of an old version stay, unchanged.
+- The tests of an old version stay. A fix of a fault changes the tests that held the fault, and no others.
