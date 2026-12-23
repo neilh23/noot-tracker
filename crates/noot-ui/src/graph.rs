@@ -816,10 +816,14 @@ fn module_box(
         let (kind, ink) = match app.failed(module.id) {
             true => ("Stopped: it failed".to_string(), theme.rec),
             false if frozen => ("Frozen".to_string(), theme.ink[1]),
-            false => match descriptor {
-                Some(descriptor) => (descriptor.name.as_str().to_string(), theme.ink[2]),
+            false => match (descriptor, app.version(&module.kind)) {
+                // An older version of a module says that it is one: a newer one is there.
+                (Some(descriptor), Some((number, of))) if number < of => {
+                    (format!("{} v{number} of {of}", descriptor.name.as_str()), theme.accent)
+                }
+                (Some(descriptor), _) => (descriptor.name.as_str().to_string(), theme.ink[2]),
                 // It was made with a module file that this program does not have.
-                None => (format!("Not here: {}", module.kind), theme.rec),
+                (None, _) => (format!("Not here: {}", module.kind), theme.rec),
             },
         };
         // A modulator says how many settings it moves. One that is linked to nothing says so,
@@ -827,7 +831,7 @@ fn module_box(
         let moves = doc.links.iter().filter(|l| l.kind == LinkKind::Control && l.from == module.id).count();
         let idle = app.is_modulator(module) && !doc.links.iter().any(|l| l.from == module.id);
         let kind = match moves {
-            _ if ink == theme.rec || frozen => kind,
+            _ if ink != theme.ink[2] || frozen => kind,
             0 if idle => "Moves nothing yet".to_string(),
             0 => match doc.part_of(module.id) {
                 Some(part) if part != module.id => format!("Plays {}", app.name_of(part)),
@@ -1582,7 +1586,12 @@ fn module_panel(
         + switches.len() as f32 * SWITCH
         + knob_rows as f32 * CELL.y
         + samples
-        + 100.0;
+        + 100.0
+        + match (app.versions(&module.kind).is_empty(), app.view.versions == Some(id)) {
+            (true, _) => 0.0,
+            (false, false) => VERSIONS,
+            (false, true) => VERSIONS + VERSIONS_SHOWN,
+        };
     let colour = theme::colour(module.colour);
 
     crate::scrolled(ui, panel, "module panel", height, |ui, origin| {
@@ -1613,6 +1622,9 @@ fn module_panel(
             app.run(Action::Freeze(id));
         }
         let mut kind = app.descriptor(&module.kind).map_or(module.kind.clone(), |d| d.name.as_str().to_string());
+        if let Some((number, of)) = app.version(&module.kind).filter(|(number, of)| number < of) {
+            kind += &format!(", version {number} of {of}");
+        }
         if let Some(maker) = app.maker(&module.kind) {
             kind += &format!(" by {maker}");
         }
@@ -1899,7 +1911,44 @@ fn module_panel(
             app.run(Action::DeleteSelected);
         }
         groups_around(ui, app, theme, id, module.group, at(16.0, y + 46.0), panel.width() - 32.0);
+        versions_of(ui, app, theme, &module, at(16.0, y + 84.0));
     });
+}
+
+/// How much room the row "Versions" takes at the bottom of the panel of a module, and how
+/// much more the versions take when they are shown.
+const VERSIONS: f32 = 34.0;
+const VERSIONS_SHOWN: f32 = 62.0;
+
+/// The versions of a module that has more than one, at the very bottom of its panel. They
+/// are hidden until they are asked for, because the newest is nearly always the one to use.
+fn versions_of(ui: &Ui, app: &mut App, theme: &Theme, module: &noot_doc::Module, from: Pos2) {
+    let versions = app.versions(&module.kind).to_vec();
+    if versions.is_empty() {
+        return;
+    }
+    let shown = app.view.versions == Some(module.id);
+    let label = if shown { "Hide versions" } else { "Versions" };
+    let toggle = Rect::from_min_size(from, vec2(theme::width(ui.painter(), label, BODY) + 20.0, 24.0));
+    if theme::flat_button(ui, Id::unique("panel versions"), toggle, label, theme).clicked() {
+        app.run(Action::ShowVersions((!shown).then_some(module.id)));
+    }
+    if !shown {
+        return;
+    }
+    let mut next = from + vec2(0.0, 30.0);
+    for (at, kind) in versions.iter().enumerate() {
+        let newest = if at + 1 == versions.len() { " (newest)" } else { "" };
+        let label = format!("Version {}{newest}", at + 1);
+        let button = Rect::from_min_size(next, vec2(theme::width(ui.painter(), &label, BODY) + 24.0, 26.0));
+        let in_use = *kind == module.kind;
+        if theme::button(ui, Id::unique(("panel version", at)), button, &label, in_use, theme).clicked() {
+            app.run(Action::UseVersion { id: module.id, kind: kind.to_string() });
+        }
+        next.x = button.right() + 8.0;
+    }
+    let note = "A setting that both versions have keeps its value.";
+    text(ui.painter(), from + vec2(2.0, 72.0), Align2::LEFT_CENTER, note, SMALL, theme.ink[1]);
 }
 
 /// The group that a module or a group is in, with the way out of it, or the groups it can be

@@ -2090,3 +2090,188 @@ fn clearing_the_song_takes_out_every_block_and_every_automation_track_and_nothin
     assert_eq!((cleared.markers.len(), cleared.changes.len()), (1, 1), "the markers and the changes stay");
     assert_eq!(history.undo(&cleared).unwrap(), song);
 }
+
+// ---- A module that becomes another version of itself
+
+/// The small project with a second input on its output, and with one of everything that
+/// points at a setting of its synth, for each of the two settings of the synth. A modulator
+/// moves both. Returns (document, synth, output, modulator).
+fn with_all_that_points_at_a_setting() -> (Document, Id, Id, Id) {
+    let (doc, synth, out, _, pattern) = small_project();
+    let mut edit = Edit::new(&doc);
+    let lfo = edit.add_module("noot.lfo", "Wobble", vec![1.0], 0, [0.0, 200.0]);
+    let desk = edit.add_desk("Mix");
+    for param in 0..2 {
+        let target = ParamRef { module: synth, param };
+        edit.add_link(LinkKind::Control, (lfo, 0), (synth, param)).unwrap();
+        edit.add_automation(synth, param, vec![(0, 0.25 + param as f32 / 2.0)]).unwrap();
+        let way = Way { target, ..way(synth) };
+        edit.add_controller(desk, "Knob", [0.0, 0.0], [112.0, 161.0], ControllerKind::Knob(way)).unwrap();
+        edit.change_pattern(pattern, |pattern| {
+            pattern.columns.push(ParamColumn { module: synth, param, cells: [(param as u32, 9)].into() });
+            pattern.lines.push(Line { param, points: vec![(0, param as f32)] });
+        })
+        .unwrap();
+    }
+    let both = [0, 1].map(|param| ParamRef { module: synth, param });
+    edit.set_tagged(both.to_vec()).unwrap();
+    edit.set_midi(both.map(|target| MidiLink { channel: 0, control: 20, target: MidiTarget::Param(target) }).to_vec())
+        .unwrap();
+    edit.change_module(synth, |synth| (synth.small, synth.beats) = (vec![0, 1], [(1, 2.0)].into())).unwrap();
+    edit.add_link(LinkKind::Audio, (synth, 0), (out, 1)).unwrap();
+    (edit.finish("Point at the settings").0, synth, out, lfo)
+}
+
+/// The numbers of the settings of a module that each kind of thing points at, in order:
+/// control links, automation tracks, columns and lines of patterns, tags, controllers,
+/// controls of MIDI hardware, the knobs on its box, and the settings held in beats.
+fn pointed_at(doc: &Document, module: Id) -> [Vec<usize>; 9] {
+    let of = |targets: Vec<ParamRef>| targets.iter().filter(|t| t.module == module).map(|t| t.param).collect();
+    let control = |link: &&Arc<noot_doc::Link>| link.kind == LinkKind::Control && link.to == module;
+    let learned = |link: &MidiLink| match link.target {
+        MidiTarget::Param(target) => Some(target),
+        MidiTarget::Controller { .. } => None,
+    };
+    let patterns = || doc.patterns.iter().filter(|pattern| pattern.module == module);
+    [
+        doc.links.iter().filter(control).map(|link| link.to_port).collect(),
+        doc.automation.iter().filter(|track| track.module == module).map(|track| track.line.param).collect(),
+        patterns().flat_map(|pattern| pattern.columns.iter().map(|column| column.param)).collect(),
+        patterns().flat_map(|pattern| pattern.lines.iter().map(|line| line.param)).collect(),
+        of(doc.tagged.clone()),
+        of(doc.desks.iter().flat_map(|desk| desk.controllers.iter().flat_map(|c| c.kind.targets())).collect()),
+        of(doc.midi.iter().filter_map(learned).collect()),
+        doc.module(module).unwrap().small.clone(),
+        doc.module(module).unwrap().beats.keys().copied().collect(),
+    ]
+}
+
+#[test]
+fn a_module_that_becomes_another_version_keeps_what_points_at_a_setting_that_the_version_has() {
+    let (doc, synth, ..) = with_all_that_points_at_a_setting();
+    let both = || vec![0, 1];
+    assert_eq!(pointed_at(&doc, synth), [both(), both(), both(), both(), both(), both(), both(), both(), vec![1]]);
+
+    // In the other version the two settings have changed places.
+    let mut history = History::default();
+    let swapped = edit(&doc, &mut history, "Use version 2", |e| {
+        e.use_kind(synth, "noot.synth.v2", vec![0.2, 0.5], 0, [0, 1], &[Some(1), Some(0)]).unwrap()
+    });
+    let other = || vec![1, 0];
+    let at = pointed_at(&swapped, synth);
+    assert_eq!(at, [other(), other(), other(), other(), other(), other(), other(), other(), vec![0]]);
+    // Each still holds what it held: the track of the first setting is now a track of the second.
+    assert_eq!(swapped.automation[0].line, Line { param: 1, points: vec![(0, 0.25)] });
+    assert_eq!(swapped.patterns[0].columns[0].cells, [(0, 9)].into());
+
+    let module = swapped.module(synth).unwrap();
+    assert_eq!(
+        (module.kind.as_str(), module.name.as_str(), &module.params),
+        ("noot.synth.v2", "Bass", &vec![0.2, 0.5])
+    );
+    assert_eq!(history.undo(&swapped).unwrap(), doc, "it is one step, and undo takes all of it back");
+}
+
+#[test]
+fn what_points_at_a_setting_or_a_port_that_the_other_version_does_not_have_is_taken_away() {
+    let (doc, synth, out, lfo) = with_all_that_points_at_a_setting();
+    let mut edit = Edit::new(&doc);
+    // The other version has one setting, which is the second of this one. It has no output.
+    edit.use_kind(synth, "noot.synth.v2", vec![0.2], 2, [0, 0], &[None, Some(0)]).unwrap();
+    let less = edit.finish("Use version 2").0;
+    let one = || vec![0];
+    assert_eq!(pointed_at(&less, synth), [one(), one(), one(), one(), one(), one(), one(), one(), one()]);
+    assert_eq!(less.automation[0].line, Line { param: 0, points: vec![(0, 0.75)] }, "the track of the second");
+    assert_eq!(less.desks[0].controllers.len(), 1, "a knob for a setting that is gone goes too");
+
+    assert!(!less.links.iter().any(|link| link.from == synth), "it has no output, so nothing comes from it");
+    assert!(less.module(out).is_some() && less.module(lfo).is_some());
+    let module = less.module(synth).unwrap();
+    assert_eq!(module.samples, [None, None], "it has the sample slots of the other version");
+    assert_eq!(less.patterns[0].module, synth, "its pattern stays");
+}
+
+#[test]
+fn a_link_of_sound_stays_where_the_other_version_has_its_port() {
+    let (doc, synth, out, ..) = with_all_that_points_at_a_setting();
+    let mut edit = Edit::new(&doc);
+    edit.use_kind(synth, "noot.synth.v2", vec![0.5, 0.2], 0, [0, 1], &[Some(0), Some(1)]).unwrap();
+    let same = edit.finish("Use version 2").0;
+    let sound =
+        |doc: &Document| doc.links.iter().filter(|l| l.kind == LinkKind::Audio).map(|l| l.id).collect::<Vec<_>>();
+    assert_eq!((sound(&same).len(), sound(&same)), (2, sound(&doc)));
+
+    // The output loses its second input: the link that went there goes, and the other stays.
+    let mut edit = Edit::new(&doc);
+    edit.use_kind(out, "noot.out.v2", vec![0.0], 0, [1, 0], &[Some(0)]).unwrap();
+    let narrower = edit.finish("Use version 2").0;
+    assert_eq!(sound(&narrower), sound(&doc)[..1]);
+}
+
+#[test]
+fn a_controller_that_sets_several_settings_keeps_those_that_the_other_version_has() {
+    let (doc, synth, out, desk) = with_a_desk();
+    let of = |param: usize| ParamRef { module: synth, param };
+    let to = |param: usize| Way { target: of(param), ..way(synth) };
+    let mut edit = Edit::new(&doc);
+    let both_ends = ControllerKind::CrossFader { ends: [Some(to(0)), Some(to(1))], at: 0.5 };
+    edit.add_controller(desk, "Blend", [0.0, 400.0], [420.0, 132.0], both_ends).unwrap();
+    let corners = |param| Corners { target: of(param), values: [0.0, 1.0, 0.0, 1.0] };
+    let pad = ControllerKind::Viewport { sets: vec![corners(0), corners(1)], curves: [Curve::Linear; 2], at: [0.5; 2] };
+    edit.add_controller(desk, "Space", [0.0, 600.0], [368.0, 330.0], pad).unwrap();
+    let positions = vec![Position { name: "On".into(), sets: vec![(of(0), 1.0), (of(1), 0.5)] }];
+    edit.add_controller(desk, "Section", [0.0, 900.0], [300.0, 220.0], ControllerKind::Switch { positions, at: 0 })
+        .unwrap();
+    let targets = |doc: &Document| -> Vec<(String, Vec<usize>)> {
+        let of_the_synth = |c: &noot_doc::Controller| c.kind.targets().iter().map(|target| target.param).collect();
+        doc.desk(desk).unwrap().controllers.iter().map(|c| (c.name.clone(), of_the_synth(c))).collect()
+    };
+    let named = |sets: [&[usize]; 5]| -> Vec<(String, Vec<usize>)> {
+        let names = ["Bass level", "Out", "Blend", "Space", "Section"];
+        names.iter().zip(sets).map(|(name, sets)| (name.to_string(), sets.to_vec())).collect()
+    };
+    assert_eq!(targets(edit.doc()), named([&[0], &[], &[0, 1], &[0, 1], &[0, 1]]));
+
+    // The two settings change places.
+    let mut swapped = Edit::new(edit.doc());
+    swapped.use_kind(synth, "noot.synth.v2", vec![0.2, 0.5], 0, [0, 1], &[Some(1), Some(0)]).unwrap();
+    assert_eq!(targets(swapped.doc()), named([&[1], &[], &[1, 0], &[1, 0], &[1, 0]]));
+    // The desk came with a tag on the first setting of the synth and one on that of the
+    // output. The settings of the output are where they were.
+    let tagged = [ParamRef { module: synth, param: 1 }, ParamRef { module: out, param: 0 }];
+    assert_eq!(swapped.doc().tagged, tagged);
+
+    // The other version has the second setting only: the knob for the first goes, and what
+    // set both sets the one that is left.
+    edit.use_kind(synth, "noot.synth.v2", vec![0.2], 0, [0, 1], &[None, Some(0)]).unwrap();
+    let mut left = named([&[], &[], &[0], &[0], &[0]]);
+    left.remove(0);
+    assert_eq!(targets(edit.doc()), left);
+    let blend = &edit.doc().desk(desk).unwrap().controllers[1].kind;
+    assert_eq!(*blend, ControllerKind::CrossFader { ends: [None, Some(to(0))], at: 0.5 }, "its end stays its end");
+}
+
+#[test]
+fn the_knobs_on_the_box_of_a_group_and_a_recorder_follow_a_module_to_its_other_version() {
+    let (doc, synth, ..) = small_project();
+    let mut edit = Edit::new(&doc);
+    let group = edit.add_group("Rack", &[synth]).unwrap();
+    let both = [0, 1].map(|param| ParamRef { module: synth, param });
+    edit.change_group(group, |group| group.shown = both.to_vec()).unwrap();
+    let recorder = edit.add_module("noot.recorder", "Rec", vec![], 0, [0.0, 0.0]);
+    edit.change_module(synth, |synth| synth.samples = vec![None, None]).unwrap();
+    edit.change_module(recorder, |recorder| recorder.records_into = Some((synth, 1))).unwrap();
+    let doc = edit.finish("Set up").0;
+
+    // The other version has the second setting only, and both sample slots.
+    let mut edit = Edit::new(&doc);
+    edit.use_kind(synth, "noot.synth.v2", vec![0.2], 2, [0, 1], &[None, Some(0)]).unwrap();
+    let kept = edit.finish("Use version 2").0;
+    assert_eq!(kept.group(group).unwrap().shown, [ParamRef { module: synth, param: 0 }]);
+    assert_eq!(kept.module(recorder).unwrap().records_into, Some((synth, 1)));
+
+    // With one sample slot, the slot that the recorder records into is gone.
+    let mut edit = Edit::new(&doc);
+    edit.use_kind(synth, "noot.synth.v2", vec![0.2], 1, [0, 1], &[None, Some(0)]).unwrap();
+    assert_eq!(edit.finish("Use version 2").0.module(recorder).unwrap().records_into, None);
+}

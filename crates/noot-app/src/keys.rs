@@ -164,7 +164,7 @@ impl App {
         });
         // A module of every kind can be added from here too.
         let on_the_floor = self.view.tab == Tab::Modules && self.view.sample.is_none() && !self.view.mixer;
-        let kinds = self.kinds.iter().map(|kind| kind.descriptor).map(|d| Found {
+        let kinds = self.kinds_to_add().map(|kind| kind.descriptor).map(|d| Found {
             name: format!("Add module: {}", d.name.as_str()),
             help: String::new(),
             place: Context::Modules.place(),
@@ -172,8 +172,10 @@ impl App {
             here: on_the_floor,
             action: Action::AddModule { kind: d.id.as_str().into(), pos: [0.0, 0.0] },
         });
-        // And the help page of every kind can be read.
-        let pages = self.kinds.iter().map(|kind| kind.descriptor).map(|d| Found {
+        // And the help page of every kind can be read. That of an older version of a module
+        // is reached from a module of that version.
+        let newest = self.kinds.iter().map(|kind| kind.descriptor).filter(|d| self.is_newest(d.id.as_str()));
+        let pages = newest.map(|d| Found {
             name: format!("Help page: {}", d.name.as_str()),
             help: "What it is for, and what each of its settings does".into(),
             place: Context::Anywhere.place(),
@@ -189,7 +191,8 @@ impl App {
 
     /// How many things the command search looks through.
     pub fn searchable(&self) -> usize {
-        COMMANDS.len() + 2 * self.kinds.len()
+        let pages = self.kinds.iter().filter(|kind| self.is_newest(kind.descriptor.id.as_str())).count();
+        COMMANDS.len() + self.kinds_to_add().count() + pages
     }
 
     /// The help page that is open.

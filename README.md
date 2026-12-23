@@ -8,7 +8,7 @@ A modular music studio with a tracker at its heart. Modules (synths, samplers, e
 
 The project name is NootTracker. The program calls itself noot. It is written in Rust, for Linux, with a first build for Windows.
 
-**This is version 0.0.1.** Until release 1.0.0, we cannot promise that the modules stay as they are. A module can change from one version to the next, and such a change can break a song that was made with an older version: it can sound different, or not play as it did.
+**This is version 0.0.1.** Until release 1.0.0, we cannot promise that the modules stay as they are. A module can change from one version to the next, and such a change can break a song that was made with an older version: it can sound different, or not play as it did. From 1.0.0 on, a module that changes in such a way is to keep its older version beside the new one. The way to do that is built: [design/MODULE_VERSIONS.md](design/MODULE_VERSIONS.md).
 
 | To read | What it is |
 |---|---|
@@ -98,6 +98,7 @@ Unpack the file and start the program that is in it. Nothing is installed. Besid
   - the arrangement of an FM synth
   - the lines of words of a VocalNoot with how each will be sung, its mouth as a dot that is dragged, and its overtones
 - Presets that come with a module, chosen in its full view.
+- Versions of a module. A module can be kept as it was beside a newer version of itself, so that an old song plays as before. The lists offer the newest version. A project keeps the version of each module, the box of an older version says so, and "Versions" at the bottom of the full view changes the version.
 - A help page for each module.
 - The list for adding a module, and the browser, show the modules in groups by what they do.
 
@@ -231,6 +232,8 @@ The [reference](docs/REFERENCE.md#modules) has every module with all its setting
 ```sh
 cargo build --release -p noottracker
 ```
+
+The build packs the sound file `noot.wav`, which is in the root of the project, into the program.
 
 The program is then `target/release/noottracker`. A debug build (`cargo build -p noottracker`) also works, and stops with "memory allocation failed" if the audio callback ever allocates: use the release build for music.
 
@@ -501,6 +504,7 @@ Each package in the plan lists its limits. The ones most likely to be met:
 - The strongest tone that the envelope follower reads is the loudest one, which is not always the note that is heard. The reading is about a twelfth of a second late. The chord generator plays the chord it is set to, and does not follow the key of the song. The new modulators were tested by their numbers, and not yet by ear.
 - The effects loop (S6.54) was tested by its numbers. Its box in the graph got its marks ("A", "B", and "FX" with two arrows) after a first try by hand. Its sound and the feel of its pad were not yet judged by ear and by hand. Its output is 64 frames late (1.3 ms at 48 kHz), and the program lines the other sounds up with it. Bypassed, it passes input A on and sends nothing out: where an effect in its loop is late itself, input A then comes that much too early. An effect that is more than a second late is not made up for in full.
 - The Feedbacker (S6.56) was set by measuring, and nobody listened to it yet. Whether it sounds like an amplifier, whether its tail is pleasant and whether its nine presets are right can only be judged by ear. Its feedback tone follows a note with vibrato to within a few hundredths of a semitone, and a pure tone with no overtones less closely. With "tones" at 1, the note of a chord that rings is the one that was caught first, which is not always the loudest. A long hiss can start a tone near "voice". Its output can go a little over full level where a loud input is pushed hard into its tube stage with "level" at 0 dB or more. It takes about 5 % of one core of the processor, and its output is 24 frames late.
+- The versions of a module (S6.57) are built before they are needed: no module gets a new version until 1.0.0 is released. The piano has two versions to test the way, and nobody changed a version by hand yet. At a change of version, ports and sample slots are matched by their number, and a setting by its name, unit, range, curve and positions. A favourite is kept for one version. Nothing checks yet that a kept version still sounds as it did: [design/MODULE_VERSIONS.md](design/MODULE_VERSIONS.md) lists what is left for 1.0.0.
 - The list of modules to add has pages since S6.55: favourites, inputs, effects, modulators and plugins. Its tests click and press keys on a screen that is drawn in memory. Nobody turned the pages by hand yet. A page with many plugins scrolls, and has no search of its own: the command search and the browser find a plugin by its name.
 - The live effects were tested by their numbers, and not yet by ear. Two glitches with the same length of piece make the same choices at the same place in the song.
 - Sound in, recording, the looper and the routing matrix were tested by their numbers, over a virtual sound card and without one. No instrument or microphone was recorded, and nobody listened to them: how loops line up with a real player is the first thing to test.
@@ -604,6 +608,7 @@ Screens and keys:
 - The effects loop (S6.54) played by hand and listened to: the feel of its pad and of its button, and its two fades.
 - The Feedbacker (S6.56) listened to, with a guitar or a synth before it: its tone, its tail, the feel of its pad and of its button, and the numbers of its presets put right by ear.
 - The pages of the list of modules (S6.55) tried by hand: Tab and Shift+Tab, the buttons, and the stars.
+- The versions of a module (S6.57) tried by hand: the row "Versions" at the bottom of the full view of a piano. Before 1.0.0: a check that a kept version still sounds as it did, favourites kept for a module and not for one version, and the answers to the five questions of [design/MODULE_VERSIONS.md](design/MODULE_VERSIONS.md).
 - The program for Windows (S6.28) tried on a Windows machine, and made to use the folders of Windows. Plugins on Windows: the hosts, the guard against a crash and the windows of plugins are written for Linux only.
 - The language choice of UtaNoot (S6.32) listened to: English lyrics on a Japanese bank, and how clear the words are.
 

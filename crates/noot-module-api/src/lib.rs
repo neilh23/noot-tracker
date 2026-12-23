@@ -1578,8 +1578,8 @@ impl Samples<'_> {
     }
 }
 
-impl Sample<'_> {
-    pub fn channel(&self, c: usize) -> &[f32] {
+impl<'a> Sample<'a> {
+    pub fn channel(&self, c: usize) -> &'a [f32] {
         &self.data[c * self.frames..][..self.frames]
     }
 

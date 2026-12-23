@@ -728,19 +728,34 @@ impl ControllerKind {
 
     /// The controller without what it has to do with a module that is going away, or None
     /// if nothing would be left of it.
-    pub fn without(mut self, module: Id) -> Option<Self> {
-        match &mut self {
-            Self::Knob(way) | Self::Slider(way) | Self::Button { way, .. } if way.target.module == module => {
-                return None;
-            }
+    pub fn without(self, module: Id) -> Option<Self> {
+        match &self {
             Self::Meter(of) | Self::Loops(of) | Self::Grid(of) if *of == module => return None,
             Self::Launch { part: Some(part), .. } | Self::Play(Some(part)) if *part == module => return None,
+            _ => {}
+        }
+        self.aimed(|target| (target.module != module).then_some(target))
+    }
+
+    /// The controller with each setting that it sets where `now` says the setting is. `now`
+    /// gives None for a setting that is gone: the controller then sets it no longer. None if
+    /// nothing would be left of the controller.
+    pub fn aimed(mut self, now: impl Fn(ParamRef) -> Option<ParamRef>) -> Option<Self> {
+        match &mut self {
+            Self::Knob(way) | Self::Slider(way) | Self::Button { way, .. } => way.target = now(way.target)?,
             Self::CrossFader { ends, .. } => {
-                ends.iter_mut().for_each(|end| *end = end.filter(|way| way.target.module != module));
+                let moved = |way: Way| Some(Way { target: now(way.target)?, ..way });
+                ends.iter_mut().for_each(|end| *end = end.and_then(moved));
             }
-            Self::Viewport { sets, .. } => sets.retain(|corners| corners.target.module != module),
+            Self::Viewport { sets, .. } => {
+                let moved = |corners: Corners| Some(Corners { target: now(corners.target)?, ..corners });
+                *sets = std::mem::take(sets).into_iter().filter_map(moved).collect();
+            }
             Self::Switch { positions, .. } => {
-                positions.iter_mut().for_each(|position| position.sets.retain(|(target, _)| target.module != module));
+                let moved = |(target, value): (ParamRef, f32)| Some((now(target)?, value));
+                for position in positions {
+                    position.sets = std::mem::take(&mut position.sets).into_iter().filter_map(moved).collect();
+                }
             }
             _ => {}
         }

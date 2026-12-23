@@ -56,6 +56,7 @@ mod split;
 mod start;
 mod sung;
 mod variations;
+mod versions;
 mod voice;
 
 pub use analysis::{Analysis, BARS, FLOOR};
@@ -371,6 +372,8 @@ pub struct View {
     pub adding: bool,
     /// Which of `ADD_PAGES` that list shows.
     pub add_page: usize,
+    /// The versions of this module are shown at the bottom of its full view.
+    pub versions: Option<Id>,
     /// Only the settings with this in their name are listed, for a plugin that has many.
     pub settings_like: String,
     /// The start screen is open, with this template of `TEMPLATES` chosen.
@@ -459,6 +462,7 @@ impl Default for View {
             voice: None,
             adding: false,
             add_page: 0,
+            versions: None,
             settings_like: String::new(),
             start: None,
             history: HistoryView::default(),
@@ -707,6 +711,13 @@ pub enum Action {
     AddModule {
         kind: String,
         pos: [f32; 2],
+    },
+    /// Shows the versions of this module at the bottom of its full view. None hides them.
+    ShowVersions(Option<Id>),
+    /// Makes a module the version of itself that has this kind.
+    UseVersion {
+        id: Id,
+        kind: String,
     },
     Select(Selected),
     /// Picks a module or a group as one more of what is selected, or lets go of it.
@@ -1734,6 +1745,9 @@ pub struct App {
     /// Goes up when another project is opened, so that work started for the last one is ignored.
     session: u64,
     kinds: Vec<&'static ModuleTable>,
+    /// The modules among `kinds` that have more than one version: the kinds of each, from
+    /// version 1 up.
+    versions: Vec<Vec<&'static str>>,
     engine: Controller,
     cue: cue::CueDesk,
     telemetry: Arc<Telemetry>,
@@ -1913,6 +1927,7 @@ impl App {
             autosave_every: Duration::from_secs(60),
             file: None,
             session: 0,
+            versions: versions::families(&kinds),
             kinds,
             telemetry: engine.telemetry(),
             engine,
@@ -2089,9 +2104,10 @@ impl App {
     }
 
     /// The kinds of module that can be added by hand: all but the output of a group, which
-    /// is made with its group.
+    /// is made with its group, and the older versions of a module.
     pub fn kinds_to_add(&self) -> impl Iterator<Item = &&'static ModuleTable> {
-        self.kinds.iter().filter(|kind| kind.descriptor.id.as_str() != GROUP_OUT)
+        let offered = |kind: &str| kind != GROUP_OUT && self.is_newest(kind);
+        self.kinds.iter().filter(move |kind| offered(kind.descriptor.id.as_str()))
     }
 
     pub fn descriptor(&self, kind: &str) -> Option<&'static Descriptor> {
@@ -2727,6 +2743,8 @@ impl App {
                     self.input_was_added(id);
                 }
             }
+            ShowVersions(of) => self.view.versions = of,
+            UseVersion { id, kind } => self.use_version(id, &kind),
             Select(selected) => {
                 self.view.selected = selected;
                 self.view.also.clear();

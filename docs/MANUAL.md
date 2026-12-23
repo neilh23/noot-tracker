@@ -175,6 +175,16 @@ Ctrl+Shift+G takes a group apart.
 
 "Presets" in the panel of a module lists the presets that come with it and your own. "Save preset" keeps the settings as they are now. Presets are in the browser too.
 
+### Versions of a module
+
+A module can have more than one version. When a module changes in a way that changes how a song sounds, the module as it was is kept as an older version, and a song that was made with it plays as before.
+
+- The list of modules, the browser and the command search offer the newest version only.
+- A project keeps the version of each module. A module of an older version says so at the foot of its box, for example "Piano v1 of 2", and at the top of its panel.
+- To change the version of a module, scroll to the bottom of its panel and click "Versions". Then click the version that you want. Most modules have one version and have no such row.
+- A setting that both versions have keeps its value, and so does what moves it: a modulator, an automation track, a controller. The other settings start as in a new module, and what pointed at a setting that is gone is removed. Undo takes the change back.
+- A frozen module does not change its version. Unfreeze it first.
+
 ---
 
 ## 4. The modules
@@ -837,7 +847,7 @@ The [reference](REFERENCE.md#commands-and-keys) has all of them.
 
 The [README](../README.md#what-is-still-to-do) lists what is not done. The ones you are most likely to meet:
 
-- Until version 1.0.0, a module can change from one version of the program to the next. A song that was made with an older version can then sound different, or not play as it did.
+- Until version 1.0.0, a module can change from one version of the program to the next. A song that was made with an older version can then sound different, or not play as it did. From 1.0.0 on, a module that changes in such a way is to keep its older version: see [Versions of a module](#versions-of-a-module).
 
 - An effects loop that is bypassed passes input A on and sends nothing out. Where an effect in its loop is late itself, input A then comes that much too early against the other sounds.
 

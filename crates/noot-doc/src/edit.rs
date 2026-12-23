@@ -3,7 +3,8 @@
 use crate::{
     Automation, Block, BlockDisplay, Cell, Change, ChangeTo, Controller, ControllerKind, Desk, Document, Follow,
     FollowMode, GROUP_OUT, Group, Id, KeyChange, KeyZone, Lane, Launcher, Line, Link, LinkKind, MOST_IN_ORDER, Marker,
-    MidiLink, MidiTarget, Module, Op, ParamRef, Pattern, Plays, Progression, SILENT, Scene, Slot, SongChord, Track,
+    MidiLink, MidiTarget, Module, Op, ParamColumn, ParamRef, Pattern, Plays, Progression, SILENT, Scene, Slot,
+    SongChord, Track,
 };
 use noot_core::Tick;
 use noot_music::{Chord, Key};
@@ -679,6 +680,118 @@ impl Edit {
             self.change_module(module, |module| module.records_into = None)?;
         }
         Ok(())
+    }
+
+    /// Makes a module one of another kind that takes its place: another version of the same
+    /// module. `params` are the settings that it starts with, and `ports` are how many
+    /// inputs and outputs the new kind has. `moved` says where each setting of the old kind
+    /// is in the new one, with None for a setting that the new kind does not have. Whatever
+    /// points at a setting that moved points at its new place. Whatever points at a setting
+    /// or a port that is gone is taken away. The name, the patterns and the notes stay.
+    pub fn use_kind(
+        &mut self,
+        id: Id,
+        kind: &str,
+        params: Vec<f32>,
+        sample_slots: usize,
+        ports: [usize; 2],
+        moved: &[Option<usize>],
+    ) -> Result<(), String> {
+        let to = |param: usize| moved.get(param).copied().flatten();
+        let now = |target: ParamRef| match target.module == id {
+            true => Some(ParamRef { module: id, param: to(target.param)? }),
+            false => Some(target),
+        };
+        self.change_module(id, |module| {
+            module.kind = kind.into();
+            module.params = params;
+            module.samples.resize(sample_slots, None);
+            module.small = module.small.iter().filter_map(|param| to(*param)).collect();
+            let beats = std::mem::take(&mut module.beats).into_iter();
+            module.beats = beats.filter_map(|(param, beats)| Some((to(param)?, beats))).collect();
+        })?;
+
+        // A control link goes to a setting. A link of sound or of notes goes to a port.
+        for link in self.doc.links.clone().iter().filter(|link| link.from == id || link.to == id) {
+            let moves_a_setting = link.kind == LinkKind::Control && link.to == id;
+            let port = match moves_a_setting {
+                true => to(link.to_port),
+                false if link.to == id && link.to_port >= ports[0] => None,
+                false if link.from == id && link.from_port >= ports[1] => None,
+                false => continue,
+            };
+            match port {
+                Some(port) => self.change_link(link.id, |link| link.to_port = port)?,
+                None => self.remove_link(link.id)?,
+            }
+        }
+        for track in self.doc.automation.clone().iter().filter(|track| track.module == id) {
+            match to(track.line.param) {
+                Some(param) => {
+                    let line = Line { param, points: track.line.points.clone() };
+                    self.apply(Op::PutAutomation {
+                        track: Arc::new(Automation { line, ..Automation::clone(track) }),
+                        at: 0,
+                    })?
+                }
+                None => self.remove_automation(track.id)?,
+            }
+        }
+        // The columns of any pattern that set it, and the lines of its own patterns.
+        let points = |pattern: &Pattern| {
+            pattern.columns.iter().any(|column| column.module == id)
+                || pattern.module == id && !pattern.lines.is_empty()
+        };
+        let patterns: Vec<Id> = self.doc.patterns.iter().filter(|p| points(p)).map(|p| p.id).collect();
+        for pattern in patterns {
+            self.change_pattern(pattern, |pattern| {
+                let columns = std::mem::take(&mut pattern.columns).into_iter();
+                let moved = |column: ParamColumn| match column.module == id {
+                    true => Some(ParamColumn { param: to(column.param)?, ..column }),
+                    false => Some(column),
+                };
+                pattern.columns = columns.filter_map(moved).collect();
+                if pattern.module == id {
+                    let lines = std::mem::take(&mut pattern.lines).into_iter();
+                    pattern.lines = lines.filter_map(|line| Some(Line { param: to(line.param)?, ..line })).collect();
+                }
+            })?;
+        }
+        // The knobs on the boxes of groups, the tags for the controller editor, the
+        // controllers, and what the MIDI hardware learned.
+        let shows = |group: &&Group| group.shown.iter().any(|shown| shown.module == id);
+        let groups: Vec<Id> = self.doc.groups.iter().filter(shows).map(|group| group.id).collect();
+        for group in groups {
+            self.change_group(group, |group| {
+                group.shown = group.shown.iter().filter_map(|shown| now(*shown)).collect()
+            })?;
+        }
+        if self.doc.tagged.iter().any(|tag| tag.module == id) {
+            self.set_tagged(self.doc.tagged.iter().filter_map(|tag| now(*tag)).collect())?;
+        }
+        let uses = |controller: &Controller| controller.kind.targets().iter().any(|target| target.module == id);
+        let desks: Vec<Id> = self.doc.desks.iter().filter(|d| d.controllers.iter().any(uses)).map(|d| d.id).collect();
+        for desk in desks {
+            self.change_desk(desk, |desk| {
+                let controllers = std::mem::take(&mut desk.controllers).into_iter();
+                desk.controllers =
+                    controllers.filter_map(|c| Some(Controller { kind: c.kind.clone().aimed(now)?, ..c })).collect();
+            })?;
+        }
+        let learned = |link: &MidiLink| match link.target {
+            MidiTarget::Param(target) => Some(MidiLink { target: MidiTarget::Param(now(target)?), ..*link }),
+            MidiTarget::Controller { .. } => Some(*link),
+        };
+        if self.doc.midi.iter().any(|link| matches!(link.target, MidiTarget::Param(target) if target.module == id)) {
+            self.set_midi(self.doc.midi.iter().filter_map(learned).collect())?;
+        }
+        // What recorded into a sample slot that it no longer has records into none.
+        let lost = |m: &Module| m.records_into.is_some_and(|(into, slot)| into == id && slot >= sample_slots);
+        let recorders: Vec<Id> = self.doc.modules.iter().filter(|m| lost(m)).map(|m| m.id).collect();
+        for module in recorders {
+            self.change_module(module, |module| module.records_into = None)?;
+        }
+        self.forget_what_is_gone()
     }
 
     /// Whose part a module plays. A ring, in which modules play the parts of each other, is

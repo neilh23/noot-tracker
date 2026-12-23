@@ -378,7 +378,7 @@ impl App {
             (kind.descriptor.id.as_str().to_string(), kind.descriptor.name.as_str().to_string(), crate::group_of(kind))
         };
         let kinds = self.kinds_to_add().map(name).collect();
-        let presets = self.kinds.iter().flat_map(|kind| come_with(kind)).collect();
+        let presets = self.kinds_to_add().flat_map(|kind| come_with(kind)).collect();
         self.job(move || Done::Found(found(folders, recent, kinds, presets)));
     }
 

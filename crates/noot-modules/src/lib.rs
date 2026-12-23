@@ -56,6 +56,7 @@ pub mod repeat;
 pub mod reverb;
 pub mod ring;
 pub mod sample_recorder;
+mod sample_voices;
 pub mod sampler;
 pub mod sf2;
 pub mod sine;
@@ -155,6 +156,7 @@ pub static MODULES: &[&ModuleTable] = &[
     table::<Plucked>(),
     table::<Bars>(),
     table::<Piano>(),
+    table::<piano::v1::Piano>(),
     table::<Bowed>(),
     table::<Woodwind>(),
     table::<Brass>(),

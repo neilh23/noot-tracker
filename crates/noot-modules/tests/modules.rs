@@ -3889,6 +3889,87 @@ fn the_piano_comes_with_five_presets() {
     assert!(bright > 1.2 * soft, "{bright} {soft}");
 }
 
+// ---- The first piano, and the versions of a module
+
+#[test]
+fn the_two_versions_of_the_piano_have_one_name_and_the_kind_of_the_first_ends_in_its_number() {
+    let (first, second) = (first_piano().descriptor, table::<Piano>().descriptor);
+    assert_eq!((first.id.as_str(), second.id.as_str()), ("noot.piano.v1", "noot.piano"));
+    assert_eq!(first.name.as_str(), second.name.as_str());
+    let kinds = || noot_modules::MODULES.iter().map(|table| table.descriptor.id.as_str());
+    assert!(kinds().any(|kind| kind == "noot.piano.v1") && kinds().any(|kind| kind == "noot.piano"));
+}
+
+fn first_piano() -> &'static ModuleTable {
+    table::<piano::v1::Piano>()
+}
+
+/// The sound of `noot.wav` at the top of the project, with its two sides put together.
+fn noot_wav() -> Vec<f32> {
+    let wav = include_bytes!("../../../noot.wav");
+    let data = wav.windows(4).position(|name| name == b"data").unwrap() + 8;
+    let frames = u32::from_le_bytes([wav[data - 4], wav[data - 3], wav[data - 2], wav[data - 1]]) as usize / 4;
+    let side = |frame: usize, side: usize| {
+        let at = data + 4 * frame + 2 * side;
+        i16::from_le_bytes([wav[at], wav[at + 1]]) as f32 / 32768.0
+    };
+    (0..frames).map(|frame| (side(frame, 0) + side(frame, 1)) / 2.0).collect()
+}
+
+#[test]
+fn the_first_piano_plays_the_sound_of_noot_wav() {
+    // The sound has 44100 frames a second, and its own pitch is taken as 600 Hz. So a note of
+    // this pitch plays one frame of it for each frame of 48 kHz.
+    let own_speed = Event { pitch: 600.0 * 48_000.0 / 44_100.0, ..on(74) };
+    let (played, wav) = (Play::new(first_piano()).at(0, own_speed).run(first_piano(), 16_000).0, noot_wav());
+    assert_eq!(wav.len(), 15_948);
+    // How alike the two are, from -1 to 1. The sound is packed into four bits a frame, so
+    // what is played is close to the file, and not the same.
+    let dot = |a: &[f32], b: &[f32]| a.iter().zip(b).map(|(a, b)| a * b).sum::<f32>();
+    let (played, wav) = (&played[100..15_900], &wav[100..15_900]);
+    let alike = dot(played, wav) / (dot(played, played) * dot(wav, wav)).sqrt();
+    assert!(alike > 0.99, "{alike}");
+    // It is played 6 dB under the file, so that a chord has room.
+    let louder = (dot(wav, wav) / dot(played, played)).sqrt();
+    assert!((louder - 2.0).abs() < 0.05, "{louder}");
+}
+
+#[test]
+fn the_first_piano_plays_its_sound_at_the_pitch_of_the_note() {
+    // An octave down, the sound is played at half the speed: every second frame of the low
+    // note is a frame of the high note.
+    let played = |step: i32| Play::new(first_piano()).at(0, on(step)).run(first_piano(), 20_000).0;
+    let (high, low) = (played(74), played(62));
+    assert!(peak(&high[4000..8000]) > 0.1);
+    for frame in 100..8000 {
+        assert!((low[2 * frame] - high[frame]).abs() < 1e-5, "frame {frame}: {} and {}", low[2 * frame], high[frame]);
+    }
+    // At the D above the middle C it is a little under its own speed: 15948 frames last 0.37 s.
+    assert_eq!(peak(&high[17_800..]), 0.0, "it has ended");
+    assert_eq!(played(62), low, "and it plays the same each time");
+}
+
+#[test]
+fn the_knobs_of_the_first_piano_do_nothing() {
+    let played = |knobs: f32| {
+        let play = (0..piano::v1::KNOBS).fold(Play::new(first_piano()), |play, knob| play.set(knob, knobs));
+        play.at(0, on(60)).at(4800, on(67)).run(first_piano(), 12_000)
+    };
+    assert_eq!(first_piano().descriptor.params.as_slice().len(), piano::v1::KNOBS);
+    assert!(first_piano().descriptor.params.as_slice().iter().all(|knob| knob.name.as_str() == "noot"));
+    assert!(peak(&played(0.0).0) > 0.1);
+    assert_eq!(played(0.0), played(1.0));
+}
+
+#[test]
+fn a_note_of_the_first_piano_stops_soon_after_its_key_goes_up() {
+    let held = Play::new(first_piano()).at(0, on(50)).run(first_piano(), 24_000).0;
+    let let_go = Play::new(first_piano()).at(0, on(50)).at(4800, off(50)).run(first_piano(), 24_000).0;
+    assert_eq!(held[..4800], let_go[..4800]);
+    assert!(peak(&held[14_400..]) > 0.1, "a low note is long: {}", peak(&held[14_400..]));
+    assert!(peak(&let_go[14_400..]) < 0.001, "{}", peak(&let_go[14_400..]));
+}
+
 // ---- Bowed strings
 
 /// One of the four instruments at full volume, with a smooth bow, a still finger and no

@@ -169,6 +169,8 @@ fn a_module_of_any_kind_is_added_from_the_search_in_the_module_editor() {
     let mut studio = Studio::new();
     assert_eq!(names(&studio, "add simple synth"), ["Add module: Simple synth"]);
     assert_eq!(names(&studio, "add arp"), ["Add module: Arpeggiator"]);
+    // The output of a group is made with its group, and is not added by hand.
+    assert!(names(&studio, "add module group out").is_empty());
     let synth = studio.app.search("add simple synth").remove(0);
     assert!(synth.here);
     studio.app.run_found(synth);

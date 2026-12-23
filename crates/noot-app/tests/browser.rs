@@ -79,8 +79,10 @@ fn the_browser_lists_modules_presets_samples_and_projects_in_one_list() {
         items.map(|item| (item.name.as_str(), item.note.as_str())).collect::<Vec<_>>()
     };
     assert!(of_kind(ItemKind::Module).contains(&("Simple synth", "")));
-    // Every kind but the output of a group, which is made with its group.
-    assert_eq!(of_kind(ItemKind::Module).len(), noot_modules::MODULES.len() - 1);
+    // Every kind but the output of a group, which is made with its group, and the first
+    // version of the piano: only the newest version of a module is listed.
+    assert_eq!(of_kind(ItemKind::Module).len(), noot_modules::MODULES.len() - 2);
+    assert_eq!(of_kind(ItemKind::Module).iter().filter(|(name, _)| *name == "Piano").count(), 1);
     assert!(!of_kind(ItemKind::Module).contains(&("Group out", "")));
     // A file has the folder it is in beside its name. Folders are looked through all the way down.
     assert_eq!(

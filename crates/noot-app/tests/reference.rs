@@ -1,9 +1,12 @@
 //! `docs/REFERENCE.md` is written from what the program knows: every module with its settings
-//! and its effects, and every command with its key. To write it again after a change:
+//! and its effects, and every command with its key. Of a module that has more than one
+//! version, it has the newest. To write it again after a change:
 //!
 //! ```sh
 //! WRITE_REFERENCE=1 cargo test -p noot-app --test reference
 //! ```
+
+mod common;
 
 use noot_app::{COMMANDS, Context, MODULE_GROUPS, effects_of_the_program, group_of, show_value};
 use noot_modules::MODULES;
@@ -15,9 +18,11 @@ fn cell(text: &str) -> String {
 }
 
 fn modules(page: &mut String) {
+    let app = common::Studio::new().app;
+    let newest = MODULES.iter().filter(|table| app.is_newest(table.descriptor.id.as_str()));
     for (at, (_, heading)) in MODULE_GROUPS.iter().enumerate() {
         writeln!(page, "### {heading}\n").unwrap();
-        for table in MODULES.iter().filter(|table| group_of(table) == at) {
+        for table in newest.clone().filter(|table| group_of(table) == at) {
             let d = table.descriptor;
             writeln!(page, "#### {}\n", d.name.as_str()).unwrap();
             let about = table.help.about.as_str();

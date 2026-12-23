@@ -91,6 +91,7 @@ impl App {
             return;
         }
         self.kinds = kinds;
+        self.versions = crate::versions::families(&self.kinds);
         self.start_sound_again();
         self.status = "The modules folder was read again".into();
         if let Some(error) = &self.audio_error {

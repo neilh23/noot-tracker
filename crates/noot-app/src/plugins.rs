@@ -124,6 +124,7 @@ impl App {
         self.kinds.retain(|kind| !noot_plugins::is_plugin(kind.descriptor.id.as_str()));
         let plugins: Vec<_> = self.plugin_modules().collect();
         self.kinds = module_files::each_once(self.kinds.iter().copied().chain(plugins));
+        self.versions = crate::versions::families(&self.kinds);
         self.engine.set_modules(self.kinds.clone());
         self.cue.engine.set_modules(self.kinds.clone());
         self.look_for_items();
