@@ -278,6 +278,11 @@ fn top_bar(ui: &Ui, app: &mut App, theme: &Theme, surfaces: &Surfaces, top: Rect
     let brand = theme::Type { weight: 600.0, ..BODY.size(14.0) };
     let title =
         text(painter, pos2(mark.right() + 8.0, top.center().y), Align2::LEFT_CENTER, "noot", brand, theme.ink[0]);
+    // A click on the mark or the name says which version this is.
+    let about = ui.interact(mark.union(title), Id::unique("about"), Sense::click());
+    if tip(app, about, &Action::About).clicked() {
+        app.run(Action::About);
+    }
     painter.vline(title.right() + 14.0, top.y_range().shrink(9.0), border);
     let name = pos2(title.right() + 28.0, top.center().y);
     let name = text(painter, name, Align2::LEFT_CENTER, &app.name(), STRONG, theme.ink[0]);

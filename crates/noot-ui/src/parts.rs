@@ -50,7 +50,7 @@ pub fn alone(part: &Part, param: usize) -> bool {
         part::GRID => shown.contains(&(param as u32)),
         // The language of the words.
         part::BANK => shown.get(1) == Some(&(param as u32)),
-        part::RECORDER => shown.contains(&(param as u32)),
+        part::RECORDER | part::HOLD => shown.contains(&(param as u32)),
         _ => false,
     }
 }
@@ -71,7 +71,7 @@ pub fn height(ui: &Ui, module: &Module, part: &Part) -> f32 {
         part::FILE | part::PLACE => 84.0,
         part::BANK => BANK,
         part::VOICE => VOICE,
-        part::RECORDER => 30.0,
+        part::RECORDER | part::HOLD => 30.0,
         part::MAP => MAP,
         part::TONES => TONES,
         part::RATES => RATES,
@@ -135,6 +135,7 @@ pub fn show(
             let right = pos2(drawn.right(), from.y + 7.0);
             text(ui.painter(), right, Align2::RIGHT_CENTER, &reads, MONO.size(10.0), theme.ink[1]);
         }
+        part::HOLD => hold(ui, app, theme, module, params, part, drawn),
         part::RECORDER => {
             let reads = recorder(ui, app, theme, module, part, drawn);
             let right = pos2(drawn.right(), from.y + 7.0);
@@ -1222,6 +1223,28 @@ pub fn squares(
         actions.extend(crate::graph::knob_menu(&response, app, theme, module.id, param, about));
     }
     actions
+}
+
+/// A switch as a button that is held: the setting is on for as long as the button is pressed.
+fn hold(ui: &mut Ui, app: &mut App, theme: &Theme, module: &Module, params: &[Param], part: &Part, drawn: Rect) {
+    let switch = part.params.as_slice()[0] as usize;
+    let Some(param) = params.get(switch) else { return };
+    let set = module.params.get(switch).copied().unwrap_or(0.0);
+    let on = app.moved(module.id, switch).unwrap_or(set) >= 0.5;
+    let name = param.name.as_str();
+    let label = name[..1].to_uppercase() + &name[1..];
+    let rect = Rect::from_min_size(drawn.left_top() + vec2(0.0, 1.0), vec2(drawn.width(), 24.0));
+    let id = Id::unique(("hold", module.id, switch));
+    let button = theme::button(ui, id, rect, &label, on, theme);
+    // The left button of the mouse holds it. The right one opens the menu a knob has.
+    let down = button.is_pointer_button_down_on() && ui.input(|i| i.pointer.primary_down());
+    let was: bool = ui.data(|d| d.get_temp(id)).unwrap_or(false);
+    ui.data_mut(|d| d.insert_temp(id, down));
+    if down != was {
+        app.run(Action::SetParam { module: module.id, param: switch, value: down as u8 as f32, done: !down });
+    }
+    let chosen = crate::graph::knob_menu(&button, app, theme, module.id, switch, param);
+    chosen.into_iter().for_each(|action| app.run(action));
 }
 
 /// The switch of a module that records into a sample slot, and the slot, as a button that

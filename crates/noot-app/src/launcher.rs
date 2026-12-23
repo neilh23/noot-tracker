@@ -1,8 +1,12 @@
 //! The launcher: patterns that are started by hand, and the recording of what was started.
 
-use crate::{Action, App, Tab};
-use noot_core::Tick;
-use noot_doc::{FollowOn, Id, Scene, Slot, Timing};
+use crate::automation::Turned;
+use crate::pattern::{MAX_ROWS, MAX_TRACKS};
+use crate::record_notes::NoteTake;
+use crate::{Action, App, Dialog, TAP_KEY, Tab, counted};
+use noot_core::{TICKS_PER_BEAT, Tick};
+use noot_doc::{Edit, FollowOn, Id, Scene, Slot, Timing};
+use noot_engine::Played;
 use std::collections::{BTreeSet, HashMap};
 use std::time::Duration;
 
@@ -31,6 +35,55 @@ pub(crate) struct Performance {
     open: HashMap<Id, (Id, Tick, Tick)>,
     /// A pattern, where it was started, and from where to where it was recorded.
     done: Vec<(Id, Tick, Tick, Tick)>,
+    /// The knobs that were turned by hand.
+    pub(crate) turned: Vec<Turned>,
+    /// The keys that were played by hand while the song ran.
+    notes: Vec<Played>,
+}
+
+impl Performance {
+    /// Takes in the keys that were just played.
+    pub(crate) fn hear(&mut self, played: &[Played]) {
+        self.notes.extend(played.iter().filter(|note| note.running && note.key != TAP_KEY));
+    }
+}
+
+/// Notes that were played by hand in a recording, and the pattern they go into: one time
+/// round of the pattern that their lane played, or whole bars where the lane played nothing.
+struct Phrase {
+    part: Id,
+    /// Which of the stretches that were recorded the lane played, if it played one.
+    played: Option<usize>,
+    /// Where in the song the pattern of the phrase starts, and how long it lasts there.
+    start: Tick,
+    length: Tick,
+    /// Where the lane next plays something else: a phrase of whole bars ends there at the latest.
+    until: Tick,
+    /// How many rows to the beat a new pattern for the phrase has.
+    to_the_beat: u32,
+    /// The keys, with their times counted from `start`.
+    notes: Vec<Played>,
+}
+
+/// The pattern that the notes of a phrase go into: a new variation of the pattern that the
+/// lane played, or a new pattern of whole bars, with its block, where the lane played nothing.
+fn pattern_for(e: &mut Edit, performance: &Performance, phrase: &Phrase) -> Result<Option<Id>, String> {
+    if let Some(played) = phrase.played {
+        // A pattern that can have no variation keeps its notes as they are.
+        return Ok(e.add_variation(performance.done[played].0).ok());
+    }
+    let (doc, to_the_beat) = (e.doc(), phrase.to_the_beat);
+    let rows = (phrase.length * to_the_beat as Tick + TICKS_PER_BEAT - 1) / TICKS_PER_BEAT;
+    let named = |pattern: &&std::sync::Arc<noot_doc::Pattern>| {
+        pattern.module == phrase.part && pattern.name.starts_with("Played")
+    };
+    let name = format!("Played {}", doc.patterns.iter().filter(named).count() + 1);
+    let signature = doc.bar_at(phrase.start).time_signature;
+    let id = e.add_pattern(phrase.part, &name, (rows as u32).clamp(1, MAX_ROWS), to_the_beat, 1)?;
+    // It was played against straight rows, and is played back as it was.
+    e.change_pattern(id, |pattern| (pattern.time_signature, pattern.swing) = (signature, Some(0)))?;
+    e.add_block(id, phrase.start, phrase.length)?;
+    Ok(Some(id))
 }
 
 impl App {
@@ -72,8 +125,9 @@ impl App {
         if self.recording() && self.launching() && self.performance.is_none() {
             // What plays already is recorded from here on.
             let playing = self.lanes_now.iter().filter_map(|(part, now)| Some((*part, now.plays?)));
-            let open = playing.map(|(part, playing)| (part, (playing.pattern, playing.since, here)));
-            self.performance = Some(Performance { start: here, open: open.collect(), done: Vec::new() });
+            let open = playing.map(|(part, playing)| (part, (playing.pattern, playing.since, here))).collect();
+            let (done, turned, notes) = (Vec::new(), Vec::new(), Vec::new());
+            self.performance = Some(Performance { start: here, open, done, turned, notes });
         }
         for told in self.engine.launched() {
             let lane = self.lanes_now.entry(told.part).or_default();
@@ -101,37 +155,180 @@ impl App {
         }
     }
 
-    /// Writes what was launched into the song as blocks. The lanes that were played hold
-    /// nothing else in that stretch, so the song sounds as the performance did.
+    /// The notes of a recording, each with the pattern it goes into. A note that was played
+    /// to a module is of the part of that module. In a time round of a pattern that the lane
+    /// played, it goes with that time round. Where the lane played nothing, it goes with
+    /// the other notes of that stretch, in whole bars from the bar of the first of them.
+    fn phrases(&self, performance: &Performance, here: Tick) -> Vec<Phrase> {
+        let mut phrases: Vec<Phrase> = Vec::new();
+        // A note that is a little early is of the row it was played for.
+        let per_second = self.doc.tempo / 60.0 * TICKS_PER_BEAT as f64;
+        let early = self.settings.recording.snap_ms as f64 / 1000.0 * per_second;
+        let part_of = |pattern: Id| self.doc.pattern(pattern).map(|pattern| pattern.module);
+        for (n, note) in performance.notes.iter().enumerate().filter(|(_, note)| note.on) {
+            let Some(part) = self.doc.part_of(note.module) else { continue };
+            let at = (note.at - self.heard_late(note) + early) as Tick;
+            if self.first_player(note.module) != Some(note.module) || !(performance.start..here).contains(&at) {
+                continue;
+            }
+            // A new pattern has as many rows to the beat as the one that the part loops.
+            let looped = self.doc.looped(part).and_then(|id| self.doc.pattern(id));
+            let to_the_beat = looped.map_or(4, |pattern| pattern.rows_per_beat).max(1);
+            let of_part = || performance.done.iter().enumerate().filter(|(_, done)| part_of(done.0) == Some(part));
+            let played = of_part().find(|(_, done)| (done.2..done.3).contains(&at));
+            let (played, start, length, until) = match played {
+                Some((i, &(pattern, since, ..))) => {
+                    let length = self.doc.pattern(pattern).map_or(1, |pattern| pattern.length()).max(1);
+                    (Some(i), since + (at - since).div_euclid(length) * length, length, here)
+                }
+                None => {
+                    let after = of_part().map(|(_, done)| done.3).filter(|end| *end <= at).max();
+                    let until = of_part().map(|(_, done)| done.2).filter(|start| *start > at).min().unwrap_or(here);
+                    // A pattern has no more rows than this. A longer stretch has more than one.
+                    let most = MAX_ROWS as Tick * TICKS_PER_BEAT / to_the_beat as Tick;
+                    let open =
+                        phrases.iter().rev().find(|open| (open.part, open.played, open.until) == (part, None, until));
+                    match open.filter(|open| at < open.start + most) {
+                        Some(open) => (None, open.start, most, until),
+                        None => {
+                            let from = open.map(|open| open.start + open.length).or(after);
+                            (None, self.doc.bar_at(at).start.max(from.unwrap_or(performance.start)), most, until)
+                        }
+                    }
+                }
+            };
+            let same = |phrase: &Phrase| (phrase.part, phrase.played, phrase.start) == (part, played, start);
+            let phrase = match phrases.iter().position(same) {
+                Some(i) => &mut phrases[i],
+                None => {
+                    phrases.push(Phrase { part, played, start, length, until, to_the_beat, notes: Vec::new() });
+                    phrases.last_mut().expect("it was just put there")
+                }
+            };
+            if played.is_none() {
+                // As far as the end of the bar of its last note.
+                let bar = self.doc.bar_at(at);
+                phrase.length = (bar.start + bar.length).min(until).min(phrase.start + length) - phrase.start;
+            }
+            // A key that was down at the end is let go there.
+            let up = |off: &&Played| !off.on && (off.key, off.module) == (note.key, note.module);
+            let off = performance.notes[n + 1..].iter().find(up).copied();
+            let off = off.unwrap_or(Played { on: false, at: here as f64, ..*note });
+            let from = phrase.start as f64;
+            phrase.notes.extend([*note, off].map(|key| Played { at: key.at - from, ..key }));
+        }
+        phrases.iter_mut().for_each(|phrase| phrase.notes.sort_by(|a, b| a.at.total_cmp(&b.at)));
+        phrases
+    }
+
+    /// Writes a recording into the song: what was launched as blocks, the knobs that were
+    /// turned as automation tracks, and the notes that were played as variations of the
+    /// patterns they were played over. The lanes that were played hold nothing else in that
+    /// stretch, so the song sounds as the performance did. Record is off after it.
     fn end_performance(&mut self, here: Tick) {
         let Some(mut performance) = self.performance.take() else { return };
-        let open = performance.open.into_values().map(|(pattern, since, from)| (pattern, since, from, here));
-        performance.done.extend(open);
+        self.view.record = false;
+        let open = std::mem::take(&mut performance.open).into_values();
+        performance.done.extend(open.map(|(pattern, since, from)| (pattern, since, from, here)));
         performance.done.retain(|(pattern, _, from, to)| from < to && self.doc.pattern(*pattern).is_some());
         // As they were played, so that the new ones get their numbers in that order.
         performance.done.sort_by_key(|(pattern, _, from, _)| (*from, *pattern));
-        if performance.done.is_empty() {
-            return;
-        }
-        let blocks = crate::counted(performance.done.len(), "block");
-        let written = self.as_played(|app| {
-            app.edit("Record the performance", |e| {
+        let phrases = self.phrases(&performance, here);
+        let label = "Record the performance";
+        let (mut blocks, mut tracks) = (0, 0);
+        let mut made: Vec<Option<Id>> = Vec::new();
+        self.dragging = None;
+        self.as_played(|app| {
+            app.drag(label.into(), false, |e| {
                 let part = |pattern: Id| e.doc().pattern(pattern).map(|pattern| pattern.module);
-                let played: BTreeSet<Id> = performance.done.iter().filter_map(|done| part(done.0)).collect();
+                let played = performance.done.iter().filter_map(|done| part(done.0));
+                let played: BTreeSet<Id> = played.chain(phrases.iter().map(|phrase| phrase.part)).collect();
                 for part in played {
                     e.clear_lane(part, performance.start, here)?;
                 }
-                for (pattern, since, from, to) in &performance.done {
-                    let length = e.doc().pattern(*pattern).map_or(1, |pattern| pattern.length()).max(1);
-                    let block = e.add_block(*pattern, *from, to - from)?;
-                    e.change_block(block, |block| block.offset = (from - since).rem_euclid(length))?;
+                for phrase in &phrases {
+                    made.push(pattern_for(e, &performance, phrase)?);
                 }
+                for (i, (pattern, since, from, to)) in performance.done.iter().enumerate() {
+                    let length = e.doc().pattern(*pattern).map_or(1, |pattern| pattern.length()).max(1);
+                    // A time round that was played in has its variation, and the rest the pattern.
+                    let of_this = phrases.iter().zip(&made).filter(|(phrase, _)| phrase.played == Some(i));
+                    let mut rounds: Vec<(Tick, Id)> =
+                        of_this.filter_map(|(p, made)| Some((p.start, (*made)?))).collect();
+                    rounds.sort();
+                    let mut stretches = Vec::new();
+                    let mut at = *from;
+                    for (start, variation) in rounds {
+                        let (a, b) = (start.max(*from), (start + length).min(*to));
+                        stretches.extend([(*pattern, at, a), (variation, a, b)]);
+                        at = b;
+                    }
+                    stretches.push((*pattern, at, *to));
+                    for (pattern, a, b) in stretches.into_iter().filter(|(_, a, b)| a < b) {
+                        let block = e.add_block(pattern, a, b - a)?;
+                        e.change_block(block, |block| block.offset = (a - since).rem_euclid(length))?;
+                        blocks += 1;
+                    }
+                }
+                tracks = Self::write_turns(e, &performance.turned, here)?;
                 Ok(())
-            })
+            });
+            // The notes go into the patterns that were made for them.
+            for (phrase, id) in phrases.iter().zip(&made).filter_map(|(phrase, made)| Some((phrase, (*made)?))) {
+                let Some(pattern) = app.doc.pattern(id) else { continue };
+                // After every track that has something in it, so that nothing is written over.
+                let free = pattern.tracks.iter().rposition(|track| !track.cells.is_empty()).map_or(0, |last| last + 1);
+                let mut take = NoteTake::new(id, free.min(MAX_TRACKS - 1));
+                (take.once, take.waiting) = (true, phrase.notes.clone());
+                app.write_notes(&mut take, label, false, f64::MAX);
+            }
+            app.dragging = None;
         });
-        if written {
-            self.status = format!("What was launched is in the song now, as {blocks}. The timeline shows it");
+        let with_a_pattern = phrases.iter().zip(&made).filter(|(_, made)| made.is_some());
+        let notes: usize = with_a_pattern.map(|(phrase, _)| phrase.notes.iter().filter(|note| note.on).count()).sum();
+        let kept = [(blocks, "block"), (tracks, "automation track"), (notes, "played note")];
+        let kept: Vec<String> = kept.into_iter().filter(|(n, _)| *n > 0).map(|(n, what)| counted(n, what)).collect();
+        self.status = match kept.is_empty() {
+            true => "Recording is over. Nothing was started, turned or played".into(),
+            false => format!("The recording is in the song now: {}. The timeline shows it", kept.join(", ")),
+        };
+    }
+
+    /// The record button in the launcher: record goes on to write a new song. A song
+    /// that has something in it is asked about first, because it is cleared.
+    fn record_from_launcher(&mut self, sure: bool) {
+        let blocks: usize = self.doc.lanes.iter().map(|lane| lane.blocks.len()).sum();
+        let tracks = self.doc.automation.len();
+        if !sure && blocks + tracks > 0 {
+            let goes = [(blocks, "block"), (tracks, "automation track")];
+            let goes: Vec<String> =
+                goes.into_iter().filter(|(n, _)| *n > 0).map(|(n, what)| counted(n, what)).collect();
+            self.dialog = Some(Dialog {
+                title: "Clear the song and record a new one?".into(),
+                text: format!(
+                    "A recording from the launcher writes a new song. It clears what the song holds now: {}. \
+                     The patterns, the scenes, the modules, the chords, the changes of tempo and the markers stay. \
+                     Undo brings the song back.",
+                    goes.join(" and ")
+                ),
+                choices: vec![
+                    ("Clear the song and record".into(), Action::RecordFromLauncher { sure: true }),
+                    ("Keep the song".into(), Action::CloseDialog),
+                ],
+            });
+            return;
         }
+        self.dialog = None;
+        if self.playing {
+            self.run(Action::Stop);
+        }
+        if blocks + tracks > 0 && !self.edit("Clear the song to record", |e| e.clear_song()) {
+            return;
+        }
+        self.view.record = true;
+        self.status = "Record is on. Start a slot: the song is written from bar 1, with what you start, the knobs \
+                       you turn and the notes you play. Stop, or record again, ends it"
+            .into();
     }
 
     /// Has the launcher play, if it does not yet.
@@ -298,6 +495,7 @@ impl App {
                     e.change_launcher(|launcher| launcher.scenes.retain(|s| s.id != scene))
                 });
             }
+            RecordFromLauncher { sure } => self.record_from_launcher(sure),
             SetLaunchTiming(timing) => {
                 let when = match timing {
                     Timing::Bar => "on the bar",

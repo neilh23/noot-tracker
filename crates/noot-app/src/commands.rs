@@ -152,6 +152,7 @@ pub static COMMANDS: &[Command] = &[
         Action::ShowHistory(true),
     ),
     command("file.render", "Render", "Ctrl+R", Anywhere, Play, "Writes the song to a sound file", Action::ShowRender),
+    command("file.about", "About noot", "", Anywhere, Play, "Says which version of the program this is", Action::About),
     command(
         "file.import_midi",
         "Import a MIDI file",

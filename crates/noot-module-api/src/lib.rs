@@ -9,7 +9,7 @@ pub mod host;
 
 /// A module is refused unless its major version is this one. Minor versions only add.
 pub const ABI_MAJOR: u32 = 0;
-pub const ABI_MINOR: u32 = 32;
+pub const ABI_MINOR: u32 = 33;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -953,6 +953,11 @@ pub mod part {
     /// 0.32.
     pub const RATES: u32 = 20;
 
+    /// A button that is on while it is pressed. Its setting is a switch with two positions:
+    /// the button puts it at 1 when it is pressed, and at 0 when it is let go. The button
+    /// has the name of the setting. Since 0.33.
+    pub const HOLD: u32 = 21;
+
     /// True for a part that has values for the module to write: a meter, a table, loops, a
     /// place in a sample, a voice, a recorder, a map, tones or rates.
     pub const fn reads(kind: u32) -> bool {
@@ -1197,6 +1202,12 @@ impl Part {
     /// Since 0.30.
     pub const fn recorder(name: &'static str, switch: &'static [u32; 1]) -> Self {
         Self::new(part::RECORDER, name, switch)
+    }
+
+    /// See `part::HOLD`. The setting is the switch that is on while the button is pressed.
+    /// Since 0.33.
+    pub const fn hold(name: &'static str, switch: &'static [u32; 1]) -> Self {
+        Self::new(part::HOLD, name, switch)
     }
 
     /// See `part::FILE`. It shows no settings. Since 0.17.

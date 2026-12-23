@@ -280,3 +280,25 @@ fn a_knob_on_a_box_has_the_menu_of_the_knob_in_the_panel() {
     assert_eq!((link.from, link.to, link.to_port), (lfo, sine, sine::ATTACK));
     assert!(display.shows("Wobble moves Sine attack"));
 }
+
+#[test]
+fn the_menu_of_a_knob_gives_its_setting_an_automation_track_in_the_song() {
+    let mut display = Display::new();
+    let sine = display.add("noot.sine", [200.0, 100.0]);
+    display.right_click(knob_in_the_panel(&display, "LEVEL"));
+    display.click_on("Automation track in the song");
+    // The level of a new sine is half way up its knob, and the track is level there.
+    let track = display.app.doc().automation_of(sine, sine::LEVEL).expect("a track for the level").clone();
+    assert_eq!(track.line.points, [(0, 0.5)]);
+    assert!(display.shows("Sine level has an automation track: draw its line in the song editor"));
+
+    // The menu says that the setting has one, and a setting has no second track.
+    display.right_click(knob_in_the_panel(&display, "LEVEL"));
+    assert!(display.shows("has one"));
+    display.click_on("Automation track in the song");
+    assert_eq!(display.app.doc().automation.len(), 1);
+    assert!(display.shows("Sine level has an automation track already: it is in the song editor"));
+
+    display.rest_on(knob_in_the_panel(&display, "LEVEL"));
+    assert!(display.shows("Moved by its automation track in the song"));
+}

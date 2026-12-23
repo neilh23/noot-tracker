@@ -198,6 +198,10 @@ impl App {
                     self.status = format!("The scene {name} has where {stored} stand now");
                 }
             }
+            // In the launcher, record writes a new song, and asks first.
+            ToggleRecord if !self.view.record && self.view.song_mode && self.view.launcher => {
+                self.run(RecordFromLauncher { sure: false })
+            }
             ToggleRecord => {
                 self.view.record = !self.view.record;
                 self.status = match (self.view.record, self.records()) {

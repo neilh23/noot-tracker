@@ -65,7 +65,7 @@ fn the_file_is_a_database_that_any_sqlite_tool_can_read() {
     let json: String = db.query_row("SELECT json FROM document", [], |r| r.get(0)).unwrap();
 
     let text = |a: &str, b: &str| (a.to_string(), b.to_string());
-    assert_eq!(meta, [text("format", "44"), text("needs", "0.1.0"), text("written_by", "0.1.0")]);
+    assert_eq!(meta, [text("format", "45"), text("needs", "0.0.1"), text("written_by", "0.0.1")]);
     assert_eq!(json, r#"{"tempo":110.0}"#);
 }
 
@@ -131,7 +131,7 @@ fn a_newer_format_is_refused_with_the_version_it_needs() {
     assert_eq!(refused, Error::Newer { format: newer, needs: "0.9".into() });
     assert_eq!(
         refused.to_string(),
-        format!("saved in format {newer}, and noot 0.1.0 reads up to format {FORMAT}. It needs noot 0.9 or later")
+        format!("saved in format {newer}, and noot 0.0.1 reads up to format {FORMAT}. It needs noot 0.9 or later")
     );
     assert_eq!(std::fs::read(&path).unwrap(), before);
 }
@@ -142,7 +142,7 @@ fn a_newer_format_from_a_build_with_the_same_version_number_asks_for_a_newer_bui
     let refused = Error::Newer { format: newer, needs: env!("CARGO_PKG_VERSION").into() };
     assert_eq!(
         refused.to_string(),
-        format!("saved in format {newer}, and noot 0.1.0 reads up to format {FORMAT}. It needs a newer build of noot")
+        format!("saved in format {newer}, and noot 0.0.1 reads up to format {FORMAT}. It needs a newer build of noot")
     );
 }
 
@@ -810,4 +810,33 @@ fn in_a_group_that_played_its_sources_together_the_others_play_the_part_of_the_f
     // Taking back the turn of a knob of the second synth leaves it playing that part.
     let step: serde_json::Value = serde_json::from_str(&noot_storage::history(&path)[0]).unwrap();
     assert_eq!(step["modules"][0][1]["plays"], json!({"Part": 2}));
+}
+
+#[test]
+fn a_muted_or_soloed_output_of_a_group_in_an_older_project_gives_that_to_its_group() {
+    // In format 44 the output of a group was a box with buttons. Three groups, whose outputs
+    // were muted, soloed and bypassed, and a synth outside them that was muted.
+    let out = |name: &str, group: u64, switch: &str| {
+        let mut out = json!({"kind": "noot.group-out", "name": name, "group": group});
+        out[switch] = json!(true);
+        out
+    };
+    let document = json!({
+        "modules": [out("Out of drums", 7, "mute"), out("Out of pads", 8, "solo"), out("Out of keys", 9, "bypass"),
+                    {"kind": "noot.synth", "name": "Lead", "mute": true}],
+        "groups": [{"id": 7, "name": "Drums"}, {"id": 8, "name": "Pads"}, {"id": 9, "name": "Keys"}],
+    });
+    let path = scratch("output-switches");
+    save(&path, &document).unwrap();
+    Connection::open(&path).unwrap().execute("UPDATE meta SET value = '44' WHERE key = 'format'", []).unwrap();
+
+    let document = open(&path).unwrap().document;
+    let on = |list: &str, name: &str, switch: &str| named(&document, list, name)[switch] == json!(true);
+    // The output is a connector with no buttons now, so the group has the switch.
+    assert!(on("groups", "Drums", "mute") && !on("modules", "Out of drums", "mute"));
+    assert!(on("groups", "Pads", "solo") && !on("modules", "Out of pads", "solo"));
+    assert!(!on("groups", "Drums", "solo") && !on("groups", "Pads", "mute"), "each group has its own");
+    // A bypassed output let its sound through, as it does now: the group is not bypassed.
+    assert!(!on("groups", "Keys", "bypass") && !on("modules", "Out of keys", "bypass"));
+    assert!(on("modules", "Lead", "mute"), "no other module is touched");
 }

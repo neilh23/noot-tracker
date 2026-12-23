@@ -336,6 +336,14 @@ starting values: nobody has set them by ear.
 | Unrest | At 1 the pitch of a tone drifts 50 cents to each side, its level swells down to nothing, its place between left and right moves by a quarter of the width, and the rates of the 8 tones are spread two octaves to each side of Motion. |
 | Grit | At 1 the next tone bends the phase of a tone by 2 radians and the tone bends itself by 0.8. The wave is driven into a sine fold by up to 4.7 radians. |
 
+A new Drone has a cycle of 192 beats, since 2026-12-23. It was 96 beats. The user listened to
+the default and found that the pitches changed too fast ("a nauseous feeling"), and asked for
+about half the rate. In the default sound the pitch of a tone moves because the sound travels
+across the map through the tension: at 120 beats a minute, by 15 cents a second as a mean and
+119 at the most over eight minutes. The drift of unrest is 0.4 cents a second. Twice the
+beats for a turn is the same path at half the speed: 6 cents a second as a mean, and 51 at the
+most. The two presets that do not set their cycle ("Black water" and "Torn") have the new one.
+
 Where the build differs from the design in 3.1 to 3.7:
 
 - The "metal" stack is the overtones of a free bar (1, 2.756, 5.404, 8.933) with the same one
@@ -354,7 +362,7 @@ Where the build differs from the design in 3.1 to 3.7:
 - The clocks of the slow lines, of the traveller and of the slide run on while the song is
   stopped. When the song starts they are set from the place in the song. A song that loops or
   jumps while it plays leaves them: a pattern of 16 beats that loops does not cut a cycle of
-  96 beats short each time round.
+  192 beats short each time round.
 - A note at the pitch of a note that fades out takes its voice over, and the voice fades in
   again from where it is. A pattern that loops ends its note and starts it again in the same
   moment, and the drone is held through that as if the note went on.

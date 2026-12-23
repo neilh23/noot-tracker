@@ -342,6 +342,16 @@ fn with_chords() -> Document {
     edit.finish("").0
 }
 
+/// The song with chords, and an automation track that opens the filter of the bass through
+/// the verses, holds it open in the chorus, and shuts it again at the end.
+fn with_automation() -> Document {
+    let mut edit = Edit::new(&with_chords());
+    let bass = edit.doc().modules.iter().find(|m| m.name == "Bass").unwrap().id;
+    let line = vec![(16 * BEAT, 0.3), (48 * BEAT, 0.85), (80 * BEAT, 0.85), (96 * BEAT, 0.35)];
+    edit.add_automation(bass, noot_modules::synth::CUTOFF, line).unwrap();
+    edit.finish("").0
+}
+
 /// The song with chords, and a line on the pad that was written against A minor and follows
 /// them: one note of it is pinned and one has a mapping of its own. It plays in the first
 /// eight bars, the last of them under a chord that is outside the key.
@@ -1137,7 +1147,7 @@ fn cases() -> Vec<(&'static str, Document, Tab, Vec<Action>)> {
         ("block-displays", with_block_displays(), Tab::Song, vec![]),
         (
             "song-chords",
-            with_chords(),
+            with_automation(),
             Tab::Song,
             vec![Action::Select(Selected::Chord(with_chords().chords[7].id)), Action::SetSongCursor(7 * 4 * BEAT)],
         ),

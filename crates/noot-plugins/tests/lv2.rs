@@ -104,7 +104,11 @@ fn a_button_is_let_go_again_and_what_it_has_done_is_kept_as_the_state() {
     rig.hear(4096);
     assert!(!rig.plugin(sine).has_more_to_keep());
     rig.edit(|e| e.change_module(sine, |m| m.params[OCTAVE_UP] = 1.0)).unwrap();
-    let up = |rig: &mut Rig| (pitch(&rig.hear(4800)) - 880.0).abs() < 12.0;
+    // The worker is a thread of its own. Each turn gives it a moment to be run.
+    let up = |rig: &mut Rig| {
+        std::thread::sleep(std::time::Duration::from_millis(1));
+        (pitch(&rig.hear(4800)) - 880.0).abs() < 12.0
+    };
     assert!((0..200).any(|_| up(&mut rig)), "the worker had two hundred turns");
     assert_eq!(rig.plugin(sine).moved(), [(OCTAVE_UP, 0.0)]);
     assert!(rig.plugin(sine).has_more_to_keep(), "it says so itself");

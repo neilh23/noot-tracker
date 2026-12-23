@@ -614,11 +614,11 @@ fn a_flag_on_the_ruler_of_rates_is_dragged_to_set_a_rate_in_hz_or_the_beats_of_a
         setting(&display, drone, drone::BEAT)
     );
 
-    // The cycle is 96 beats. At 120 beats a minute that is one turn in 48 seconds, and a
+    // The cycle is 192 beats. At 120 beats a minute that is one turn in 96 seconds, and a
     // turn in 8 seconds is 16 beats.
-    assert_eq!(display.starting("CYCLE ").0, "CYCLE 96 beats - 0.021 Hz");
+    assert_eq!(display.starting("CYCLE ").0, "CYCLE 192 beats - 0.010 Hz");
     let line = display.starting("CYCLE ").1.y;
-    display.drag(pos2(across(&display, 2.0 / 96.0), line), pos2(across(&display, 0.125), line));
+    display.drag(pos2(across(&display, 2.0 / 192.0), line), pos2(across(&display, 0.125), line));
     assert!(
         (setting(&display, drone, drone::CYCLE) / 16.0 - 1.0).abs() < 0.03,
         "{}",

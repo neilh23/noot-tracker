@@ -55,6 +55,19 @@ fn text(bytes: &[u8]) -> String {
 }
 
 #[test]
+fn version_prints_what_git_calls_the_source_and_the_version_of_the_package_where_there_is_no_git() {
+    let printed = text(&noottracker(&folder("version"), &["--version"]).stdout);
+    // At a tag this is the tag, as "0.0.1". After it, it is as "0.0.1-3-g1a2b3c4".
+    let mut git = Command::new("git");
+    git.args(["describe", "--tags", "--always"]).current_dir(env!("CARGO_MANIFEST_DIR"));
+    let wanted = match git.output() {
+        Ok(said) if said.status.success() => text(&said.stdout).trim().to_string(),
+        _ => env!("CARGO_PKG_VERSION").to_string(),
+    };
+    assert_eq!(printed, format!("noottracker {wanted}\n"));
+}
+
+#[test]
 fn render_writes_the_song_of_a_project_as_a_stereo_wav_file() {
     let folder = folder("render");
     let (song, wav) = (project(&folder), folder.join("song.wav"));

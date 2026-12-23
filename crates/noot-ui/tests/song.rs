@@ -634,3 +634,106 @@ fn a_midi_file_is_imported_from_the_panel_beside_the_song() {
     display.click_on("Export a MIDI file");
     assert!(display.shows("Export the notes of the song as a MIDI file"));
 }
+
+// ---- Automation tracks
+
+/// The Lead with an automation track for its mix: level, a quarter of the way up the knob.
+fn with_automation() -> Display {
+    let mut display = with_a_lane();
+    let lead = display.app.doc().modules.iter().find(|module| module.name == "Lead").unwrap().id;
+    display.run(Action::AddAutomation { module: lead, param: noot_modules::synth::MIX });
+    let track = display.app.doc().automation[0].id;
+    display.run(Action::SetAutomationPoint { track, point: Some(0), tick: 0, knob: 0.25, done: true });
+    display
+}
+
+/// A place in the row of the track: at a bar, and so far up the knob. The row is 40 high,
+/// and its line has the 26 in the middle of that.
+fn on_track(display: &Display, bar: f32, knob: f32) -> Pos2 {
+    pos2(across(display, bar), row(display, "Lead mix") + 13.0 - 26.0 * knob)
+}
+
+/// The corners of the track as (bar, how far up the knob to the nearest twentieth: a place
+/// on the screen is found to half a pixel).
+fn corners(display: &Display) -> Vec<(f32, f32)> {
+    let round = |x: f32, parts: f32| (x * parts).round() / parts;
+    let points = &display.app.doc().automation[0].line.points;
+    let bar = |tick: i64| round(tick as f32 / (4 * BEAT) as f32 + 1.0, 100.0);
+    points.iter().map(|(tick, knob)| (bar(*tick), round(*knob, 20.0))).collect()
+}
+
+#[test]
+fn an_automation_track_is_a_row_under_the_lane_of_its_module_and_a_folded_lane_hides_it() {
+    let mut display = with_automation();
+    let (lane, track) = (row(&display, "Lead"), row(&display, "Lead mix"));
+    assert!(track > lane && track < lane + 60.0, "the row is right under the lane: {lane} {track}");
+    // Its line is level across the grid, a quarter of the way up.
+    let level = on_track(&display, 1.0, 0.25).y;
+    let across_the_grid = |curve: &&Vec<Pos2>| curve.iter().all(|at| (at.y - level).abs() < 1.0) && curve[0].x <= HEADS;
+    assert_eq!(display.curves.iter().filter(across_the_grid).count(), 1);
+
+    // The arrow at the left of the lane folds it, and the row of the track goes with it.
+    display.click(pos2(24.0, lane + 7.0));
+    assert!(!display.shows("Lead mix"));
+    display.click(pos2(24.0, row(&display, "Lead")));
+    assert!(display.shows("Lead mix"));
+}
+
+#[test]
+fn the_line_of_an_automation_track_is_drawn_with_the_mouse() {
+    let mut display = with_automation();
+    // A click makes a corner.
+    display.click(on_track(&display, 5.0, 1.0));
+    assert_eq!(corners(&display), [(1.0, 0.25), (5.0, 1.0)]);
+    assert_eq!(display.app.undo_label(), Some("Draw the automation track of Lead mix"));
+    let said = display.starting("Lead mix is ").0;
+    assert!(said.ends_with(" at bar 5, beat 1"), "the status line says where the corner is: {said}");
+
+    // A drag moves the corner it starts on.
+    display.drag(on_track(&display, 5.0, 1.0), on_track(&display, 9.0, 0.5));
+    assert_eq!(corners(&display), [(1.0, 0.25), (9.0, 0.5)]);
+    // A drag that starts where there is no corner makes one, and moves that.
+    display.drag(on_track(&display, 3.0, 0.0), on_track(&display, 4.0, 0.0));
+    assert_eq!(corners(&display), [(1.0, 0.25), (4.0, 0.0), (9.0, 0.5)]);
+    // A corner does not go past the one after it: it stops just before bar 9.
+    display.drag(on_track(&display, 4.0, 0.0), on_track(&display, 12.0, 0.0));
+    assert_eq!(corners(&display), [(1.0, 0.25), (9.0, 0.0), (9.0, 0.5)]);
+    let points = &display.app.doc().automation[0].line.points;
+    assert_eq!(points[1].0, points[2].0 - 1);
+
+    // A right-click takes a corner out. The line keeps its last corner.
+    display.right_click(on_track(&display, 9.0, 0.5));
+    display.right_click(on_track(&display, 9.0, 0.0));
+    assert_eq!(corners(&display), [(1.0, 0.25)]);
+    display.right_click(on_track(&display, 1.0, 0.25));
+    assert_eq!(corners(&display), [(1.0, 0.25)]);
+    assert!(display.shows("The line of Lead mix keeps one corner. The x at the left of its row deletes the track"));
+}
+
+#[test]
+fn the_automation_track_of_a_module_that_has_no_lane_is_after_the_lanes() {
+    let mut display = with_automation();
+    // The main output has no lane in the song.
+    let out = display.main_out();
+    display.run(Action::AddAutomation { module: out, param: 0 });
+    let name = display.app.setting_name(out, 0);
+    assert!(row(&display, &name) > row(&display, "Lead mix"), "{name}");
+}
+
+#[test]
+fn a_corner_of_an_automation_track_goes_to_the_snap_of_the_song_unless_shift_is_held() {
+    let mut display = with_automation();
+    display.click(on_track(&display, 5.4, 1.0));
+    assert_eq!(corners(&display), [(1.0, 0.25), (5.0, 1.0)], "the nearest bar");
+    display.click_with(Modifiers::SHIFT, on_track(&display, 7.4, 1.0));
+    let free = corners(&display)[2].0;
+    assert!((free - 7.4).abs() < 0.05, "{free}");
+}
+
+#[test]
+fn the_x_at_the_left_of_an_automation_track_deletes_it() {
+    let mut display = with_automation();
+    display.click(display.beside("Lead mix", "x"));
+    assert!(display.app.doc().automation.is_empty() && !display.shows("Lead mix"));
+    assert_eq!(display.app.undo_label(), Some("Delete the automation track of Lead mix"));
+}

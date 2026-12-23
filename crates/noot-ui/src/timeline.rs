@@ -6,7 +6,8 @@ use egui::{Align2, Color32, CursorIcon, Id, Painter, Popup, Pos2, Rect, RichText
 use egui::{Ui, pos2, vec2};
 use noot_app::{Action, App, Flag, GROUP_OUT, KeyFor, OUT, Purpose, Selected, Snap, Tab, counted, display_that_fits};
 use noot_core::{Step, TICKS_PER_BEAT, Tick};
-use noot_doc::{Block, BlockDisplay, ChangeTo, Desk, Document, Group, Module, NoteSpan, Pattern, SongChord};
+use noot_doc::SongChord;
+use noot_doc::{Automation, Block, BlockDisplay, ChangeTo, Desk, Document, Group, Module, NoteSpan, Pattern};
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 
@@ -21,6 +22,10 @@ const CHORDS: f32 = 44.0;
 const KEYS: f32 = 15.0;
 pub const LANE: f32 = 46.0;
 const FOLDED: f32 = 22.0;
+/// How high the row of an automation track is.
+const AUTOMATION: f32 = 40.0;
+/// How near the pointer has to be to a corner of an automation track to take hold of it.
+const REACH: f32 = 9.0;
 const OVERVIEW: f32 = 30.0;
 /// How near an end of a block the pointer takes hold of that end, not of the block.
 const EDGE: f32 = 6.0;
@@ -296,6 +301,21 @@ fn lanes(doc: &Document) -> Vec<Owner<'_>> {
     let recorded = |view: &&Arc<Desk>| doc.lanes.iter().any(|lane| lane.module == view.id);
     lanes.extend(doc.desks.iter().filter(recorded).map(|view| Owner::View(view)));
     lanes
+}
+
+/// A row of the song under the chords: a lane, or an automation track.
+enum Row<'a> {
+    Lane(Owner<'a>),
+    Track(&'a Arc<Automation>),
+}
+
+/// The lane that the automation tracks of a module are shown under: the lane of the module,
+/// or of the group that has one lane for it. A module with no lane has None: its tracks are
+/// shown after the lanes.
+fn lane_of(doc: &Document, lanes: &[Owner], module: noot_doc::Id) -> Option<noot_doc::Id> {
+    let lane = doc.lane_group(module).unwrap_or(module);
+    let whole = |owner: &Owner| matches!(owner, Owner::Module(_) | Owner::Group(..)) && owner.id() == lane;
+    lanes.iter().any(whole).then_some(lane)
 }
 
 fn blocks_of(doc: &Document, module: noot_doc::Id) -> &[Block] {
@@ -870,26 +890,149 @@ fn show_lanes(ui: &mut Ui, app: &mut App, theme: &Theme, state: &mut State, doc:
         true => FOLDED,
         false => state.heights.get(&module).copied().unwrap_or(LANE),
     };
-    let total: f32 = lanes(doc).iter().map(|owner| height(state, owner.id())).sum();
-    if lanes(doc).is_empty() {
+    let lanes = lanes(doc);
+    if lanes.is_empty() {
         let how = "No modules to play yet. Add one in the module editor, and it gets a lane here.";
         text(ui.painter(), area.center(), Align2::CENTER_CENTER, how, BODY.size(13.0), theme.ink[2]);
     }
+    // Each lane, and under it the automation tracks of its modules. A folded lane shows none.
+    let tracks = |under: Option<noot_doc::Id>| {
+        let lanes = &lanes;
+        doc.automation.iter().filter(move |track| lane_of(doc, lanes, track.module) == under)
+    };
+    let mut rows: Vec<(Row, f32)> = Vec::new();
+    for owner in &lanes {
+        rows.push((Row::Lane(*owner), height(state, owner.id())));
+        if !state.folded.contains(&owner.id()) {
+            rows.extend(tracks(Some(owner.id())).map(|track| (Row::Track(track), AUTOMATION)));
+        }
+    }
+    rows.extend(tracks(None).map(|track| (Row::Track(track), AUTOMATION)));
+    let total: f32 = rows.iter().map(|row| row.1).sum();
     let bars = bars_in_view(doc, scale, area.right());
     crate::scrolled(ui, area, "lanes", total.max(area.height()), |ui, origin| {
         let mut y = origin.y;
-        for owner in lanes(doc) {
-            let row = Rect::from_min_size(pos2(area.left(), y), vec2(area.width(), height(state, owner.id())));
+        for (what, height) in rows {
+            let row = Rect::from_min_size(pos2(area.left(), y), vec2(area.width(), height));
             y = row.bottom();
             if !ui.is_rect_visible(row) {
                 continue;
             }
             let grid = row.with_min_x(row.left() + HEADS);
-            lane_grid(ui, app, theme, state, doc, scale, owner, grid, &bars);
-            lane_head(ui, app, theme, state, owner, row.with_max_x(grid.left()));
+            match what {
+                Row::Lane(owner) => {
+                    lane_grid(ui, app, theme, state, doc, scale, owner, grid, &bars);
+                    lane_head(ui, app, theme, state, owner, row.with_max_x(grid.left()));
+                }
+                Row::Track(track) => automation_row(ui, app, theme, doc, scale, track, row, &bars),
+            }
             ui.painter().hline(row.x_range(), row.bottom() - 0.5, Stroke::new(1.0, theme.line2));
         }
     });
+}
+
+/// The row of an automation track: the name of its setting, a button that deletes the
+/// track, and its line across the song. A drag moves a corner or makes one, a click makes
+/// one, and a right-click takes one out. A corner goes to the snap of the song unless Shift
+/// is held.
+#[allow(clippy::too_many_arguments)]
+fn automation_row(
+    ui: &Ui,
+    app: &mut App,
+    theme: &Theme,
+    doc: &Document,
+    scale: Scale,
+    track: &Automation,
+    row: Rect,
+    bars: &[(noot_doc::Bar, f32, f32)],
+) {
+    let (head, grid) = (row.with_max_x(row.left() + HEADS), row.with_min_x(row.left() + HEADS));
+    let colour = doc.module(track.module).map_or(theme.control, |module| theme::colour(module.colour));
+    let painter = ui.painter_at(head);
+    painter.rect_filled(head, 0.0, theme.m[0]);
+    painter.rect_filled(
+        Rect::from_x_y_ranges(head.left() + 8.0..=head.left() + 12.0, head.y_range().shrink(5.0)),
+        2.0,
+        colour.gamma_multiply(0.5),
+    );
+    let name = app.setting_name(track.module, track.line.param);
+    let at = pos2(head.left() + 38.0, head.center().y);
+    let room = head.right() - 34.0 - at.x;
+    theme::text_within(&painter, at, Align2::LEFT_CENTER, &name, BODY, theme.control, room, 1);
+    let delete = Rect::from_center_size(pos2(head.right() - 18.0, head.center().y), vec2(18.0, 17.0));
+    let button = theme::button(ui, Id::unique(("delete automation", track.id)), delete, "x", false, theme);
+    if button.on_hover_text("Delete this automation track").clicked() {
+        app.run(Action::RemoveAutomation(track.id));
+    }
+    painter.vline(head.right() - 0.5, head.y_range(), Stroke::new(1.0, theme.m[4]));
+
+    let painter = ui.painter_at(grid);
+    painter.rect_filled(grid, 0.0, theme.m[0]);
+    for (bar, x, width) in bars {
+        if bar.number % numbered_every(*width) == 0 {
+            painter.vline(*x, grid.y_range(), Stroke::new(1.0, theme.line2));
+        }
+    }
+    let plot = grid.shrink2(vec2(0.0, 7.0));
+    let place_of = |(tick, knob): (Tick, f32)| pos2(scale.x(tick), plot.bottom() - knob * plot.height());
+    let corners: Vec<Pos2> = track.line.points.iter().map(|corner| place_of(*corner)).collect();
+    let (Some(first), Some(last)) = (corners.first(), corners.last()) else { return };
+    // The line is level before its first corner and after its last one.
+    let ends = (pos2(grid.left().min(first.x), first.y), pos2(grid.right().max(last.x), last.y));
+    let run: Vec<Pos2> = [ends.0].into_iter().chain(corners.iter().copied()).chain([ends.1]).collect();
+    let id = Id::unique(("automation", track.id));
+    let response = ui.interact(grid, id, Sense::click_and_drag());
+    let near = |at: Pos2| corners.iter().position(|corner| corner.distance(at) <= REACH);
+    let pointed = response.hover_pos().and_then(near);
+    painter.add(Shape::line(run, Stroke::new(1.8, theme.control)));
+    for (c, corner) in corners.iter().enumerate().filter(|(_, corner)| grid.expand(REACH).contains(**corner)) {
+        let size = if pointed == Some(c) { 5.5 } else { 3.5 };
+        painter.circle(*corner, size, theme.control, Stroke::new(1.5, theme.m[0]));
+    }
+
+    let fine = ui.input(|i| i.modifiers.shift);
+    let place = |app: &App, at: Pos2| {
+        let tick = scale.tick(at.x).max(0);
+        let tick = if fine { tick } else { app.snap(tick) };
+        (tick, ((plot.bottom() - at.y) / plot.height()).clamp(0.0, 1.0))
+    };
+    let track = track.id;
+    let pointer = response.interact_pointer_pos().or(ui.input(|i| i.pointer.latest_pos()));
+    if response.drag_started()
+        && let Some(from) = ui.input(|i| i.pointer.press_origin())
+    {
+        // A drag takes hold of the corner it starts on, or makes one there.
+        let held = near(from).or_else(|| {
+            let (tick, knob) = place(app, from);
+            app.run(Action::SetAutomationPoint { track, point: None, tick, knob, done: false });
+            let now = app.doc().automation.iter().find(|now| now.id == track)?;
+            now.line.points.iter().position(|corner| corner.0 == tick)
+        });
+        ui.data_mut(|data| match held {
+            Some(corner) => drop(data.insert_temp(id, corner)),
+            None => data.remove::<usize>(id),
+        });
+    }
+    let held = ui.data(|data| data.get_temp::<usize>(id));
+    if let (Some(point), Some(at)) = (held, pointer)
+        && (response.dragged() || response.drag_stopped())
+    {
+        let (tick, knob) = place(app, at);
+        let done = response.drag_stopped();
+        app.run(Action::SetAutomationPoint { track, point: Some(point), tick, knob, done });
+    }
+    if response.drag_stopped() {
+        ui.data_mut(|data| data.remove::<usize>(id));
+    }
+    if let Some(at) = pointer.filter(|_| response.clicked())
+        && near(at).is_none()
+    {
+        let (tick, knob) = place(app, at);
+        app.run(Action::SetAutomationPoint { track, point: None, tick, knob, done: true });
+    }
+    if let Some(point) = pointer.filter(|_| response.secondary_clicked()).and_then(near) {
+        app.run(Action::RemoveAutomationPoint { track, point });
+    }
 }
 
 fn lane_head(ui: &Ui, app: &mut App, theme: &Theme, state: &mut State, owner: Owner, head: Rect) {

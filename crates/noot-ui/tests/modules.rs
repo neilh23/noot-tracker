@@ -200,6 +200,30 @@ fn a_switch_in_the_panel_is_set_by_clicking_one_of_its_positions() {
 }
 
 #[test]
+fn the_beat_repeat_has_a_button_that_repeats_for_as_long_as_it_is_held() {
+    let mut display = Display::new();
+    let repeat = display.add("noot.repeat", [300.0, 200.0]);
+    display.settle();
+    let repeats = |display: &Display| display.app.doc().module(repeat).unwrap().params[noot_modules::repeat::REPEAT];
+    // The button has the name of the setting. There is no switch with "off" and "on".
+    assert!(display.shows("HOLD TO REPEAT") && !display.shows("on"));
+    let button = display.find("Repeat");
+    display.drag_and_hold(button, button, 3);
+    assert_eq!(repeats(&display), 1.0, "pressed, it repeats");
+    display.let_go(button);
+    assert_eq!(repeats(&display), 0.0, "let go, it stops");
+
+    // The right button of the mouse does not hold it: it opens the menu a knob has.
+    display.right_click(button);
+    assert!(display.shows("Automation track in the song"));
+    assert_eq!(repeats(&display), 0.0);
+    // One hold is one step of the history.
+    assert_eq!(display.app.undo_label(), Some("Change Beat repeat repeat"));
+    display.run(Action::Undo);
+    assert_eq!(display.app.undo_label(), Some("Add Beat repeat"));
+}
+
+#[test]
 fn a_module_is_renamed_in_the_panel_and_its_keys_are_not_taken_for_commands_or_notes() {
     let (mut display, synth) = with_a_synth();
     let field = *display.all("Lead").last().unwrap();

@@ -6838,6 +6838,11 @@ fn every_part_shows_settings_that_its_module_has() {
                     assert_eq!(switch.labels.as_slice().len(), 2, "{name}: off and on");
                     assert!(!table.descriptor.inputs.as_slice().is_empty(), "{name}: an input to record from");
                 }
+                part::HOLD => {
+                    assert_eq!(params.len(), 1, "{name}: the switch that is on while the button is held");
+                    let switch = &table.descriptor.params.as_slice()[params[0] as usize];
+                    assert_eq!(switch.labels.as_slice().len(), 2, "{name}: off and on");
+                }
                 part::MAP => {
                     assert_eq!(params.len(), 7, "{name}: see Part::map");
                     let path = &table.descriptor.params.as_slice()[params[5] as usize];
@@ -7922,6 +7927,20 @@ fn a_circle_comes_back_to_the_same_place_after_the_beats_of_its_cycle() {
     assert!((across - again).abs() < 0.001 && (up - again_up).abs() < 0.001);
     // Half a cycle on it is at the far side of home.
     assert!((across + far_across - 1.0).abs() < 0.001 && (up + far_up - 1.0).abs() < 0.001);
+}
+
+#[test]
+fn a_new_drone_takes_192_beats_for_one_turn_of_its_path_so_that_its_tones_slide_slowly() {
+    // Only the path is chosen: a circle shows where one turn ends. At 120 beats a minute,
+    // 192 beats are 96 seconds.
+    let play = Play::new(table::<Drone>()).set(drone::PATH, map::CIRCLE);
+    drone_for(&play, 98.0);
+    let ([across, up], [far_across, far_up], [again, again_up]) =
+        (on_the_map(&play, 1.0), on_the_map(&play, 49.0), on_the_map(&play, 97.0));
+    assert!((across - again).abs() < 0.001 && (up - again_up).abs() < 0.001, "it is back after one turn");
+    // Half a turn on it is at the far side of home, which is at a tension of 0.15 and a
+    // light of 0.3.
+    assert!((across + far_across - 0.3).abs() < 0.001 && (up + far_up - 0.6).abs() < 0.001);
 }
 
 #[test]

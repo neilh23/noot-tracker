@@ -489,3 +489,57 @@ fn in_the_song_the_metronome_follows_the_time_signatures_of_the_song() {
     ];
     assert_eq!(heard, expected);
 }
+
+/// A steady level of 1 through a gain with an automation track: the gain is 0 at the start
+/// of the song and 2, the top of its knob, from beat 4 on. Its knob is at 1. The song is 8
+/// beats long: the gain has a block of an empty pattern.
+fn gain_with_a_track() -> (Rig, Id) {
+    let mut rig = Rig::new();
+    let steady = rig.add_alone(table::<Steady>());
+    let gain = rig.add(table::<Gain>());
+    rig.link(steady, gain);
+    rig.edit(|e| e.add_automation(gain, 0, vec![(0, 0.0), (4 * TICKS_PER_BEAT, 1.0)]).unwrap());
+    let pattern = rig.pattern(gain, 4, 1, &[]);
+    rig.block(pattern, 0, 8);
+    (rig, gain)
+}
+
+/// The level at each of these beats, to a tenth.
+fn levels(sound: &[f32], beats: [usize; 4]) -> [f32; 4] {
+    beats.map(|beat| (sound[beat * BEAT] * 10.0).round() / 10.0)
+}
+
+#[test]
+fn an_automation_track_has_its_setting_while_the_song_plays() {
+    let (mut rig, _) = gain_with_a_track();
+    rig.play_song();
+    assert_eq!(levels(&rig.run(7 * BEAT), [1, 2, 4, 6]), [0.5, 1.0, 2.0, 2.0]);
+}
+
+#[test]
+fn an_automation_track_has_its_setting_while_the_launcher_plays() {
+    let (mut rig, _) = gain_with_a_track();
+    rig.settle();
+    rig.controller.play_launcher(0);
+    assert_eq!(levels(&rig.run(7 * BEAT), [1, 2, 4, 6]), [0.5, 1.0, 2.0, 2.0]);
+}
+
+#[test]
+fn an_automation_track_does_nothing_while_patterns_play_and_the_knob_has_the_setting() {
+    let (mut rig, gain) = gain_with_a_track();
+    rig.play();
+    assert_eq!(levels(&rig.run(7 * BEAT), [1, 2, 4, 6]), [1.0; 4]);
+    rig.set(gain, 0, 0.5);
+    rig.settle();
+    assert_eq!(levels(&rig.run(7 * BEAT), [1, 2, 4, 6]), [0.5; 4]);
+}
+
+#[test]
+fn a_knob_that_is_turned_while_the_song_plays_goes_back_to_its_automation_track() {
+    let (mut rig, gain) = gain_with_a_track();
+    rig.play_song();
+    rig.run(5 * BEAT);
+    rig.set(gain, 0, 0.5);
+    rig.settle();
+    assert_eq!(levels(&rig.run(2 * BEAT), [0, 1, 1, 1]), [2.0; 4]);
+}

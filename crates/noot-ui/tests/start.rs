@@ -36,6 +36,28 @@ fn new_in_the_top_bar_opens_the_start_screen_with_the_starter_kit_chosen() {
 }
 
 #[test]
+fn the_start_screen_and_about_say_which_version_of_the_program_this_is() {
+    let mut display = Display::new();
+    // The program sets this to what git calls its source.
+    display.app.version = "1.2.3-4-g0a1b2c3".into();
+    display.click_on("New");
+    (0..30).for_each(|_| display.settle());
+    assert!(display.shows("Version 1.2.3-4-g0a1b2c3"));
+    display.click_on("Close");
+    (0..30).for_each(|_| display.settle());
+
+    // A click on the name of the program in the top bar opens "About".
+    display.click_on("noot");
+    (0..30).for_each(|_| display.settle());
+    assert!(display.shows("About noot"));
+    let about = display.starting("Version 1.2.3-4-g0a1b2c3").0;
+    assert!(about.contains("Until version 1.0.0, a module can change from one version to the next"), "{about}");
+    display.click_on("Close");
+    (0..30).for_each(|_| display.settle());
+    assert!(!display.shows("About noot"));
+}
+
+#[test]
 fn create_project_starts_the_chosen_template_and_the_screen_goes() {
     let mut display = starting();
     display.click_on("Create project");

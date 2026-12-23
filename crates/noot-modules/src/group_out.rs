@@ -7,8 +7,8 @@ impl Module for GroupOut {
     const DESCRIPTOR: Descriptor =
         Descriptor::new("noot.group-out", "Group out").inputs(&[Port::stereo("in")]).outputs(&[Port::stereo("out")]);
     const HELP: Help = Help::new(
-        "The output of a group. Link the modules of the group to it, and link it to what is outside the group. \
-         Every group has one, and it goes when the group does.",
+        "The output of a group: the connector on the right side of its frame. Link the modules of the group to it, \
+         and link it to what is outside the group. Every group has one, and it goes when the group does.",
         &[],
     );
 

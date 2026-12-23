@@ -1,9 +1,9 @@
 //! Edits made of several operations, and the list of them that undo works through.
 
 use crate::{
-    Block, BlockDisplay, Cell, Change, ChangeTo, Controller, ControllerKind, Desk, Document, Follow, FollowMode,
-    GROUP_OUT, Group, Id, KeyChange, KeyZone, Lane, Launcher, Link, LinkKind, MOST_IN_ORDER, Marker, MidiLink,
-    MidiTarget, Module, Op, ParamRef, Pattern, Plays, Progression, SILENT, Scene, Slot, SongChord, Track,
+    Automation, Block, BlockDisplay, Cell, Change, ChangeTo, Controller, ControllerKind, Desk, Document, Follow,
+    FollowMode, GROUP_OUT, Group, Id, KeyChange, KeyZone, Lane, Launcher, Line, Link, LinkKind, MOST_IN_ORDER, Marker,
+    MidiLink, MidiTarget, Module, Op, ParamRef, Pattern, Plays, Progression, SILENT, Scene, Slot, SongChord, Track,
 };
 use noot_core::Tick;
 use noot_music::{Chord, Key};
@@ -460,6 +460,14 @@ impl Edit {
         self.set_key_changes(self.doc.key_changes.iter().map(|c| KeyChange { tick: later(c.tick), ..*c }).collect())?;
         self.set_markers(self.doc.markers.iter().map(|m| Marker { tick: later(m.tick), ..m.clone() }).collect())?;
         self.set_changes(self.doc.changes.iter().map(|c| Change { tick: later(c.tick), ..*c }).collect())?;
+        // An automation track is level through the time that is put in.
+        for track in self.doc.automation.clone() {
+            let level = track.line.at(at).filter(|_| track.line.runs_through(at));
+            let level = level.into_iter().flat_map(|level| [(at, level), (at + length, level)]);
+            let moved = track.line.points.iter().filter(|corner| corner.0 != at || level.clone().next().is_none());
+            let points = moved.map(|corner| (later(corner.0), corner.1)).chain(level.clone()).collect();
+            self.set_automation(track.id, points)?;
+        }
         self.set_loop(self.doc.loop_region.map(|(start, end)| (later(start), later(end))))
     }
 
@@ -488,6 +496,17 @@ impl Edit {
         let markers = self.doc.markers.iter().filter(|m| m.tick < from || m.tick >= to);
         self.set_markers(markers.map(|m| Marker { tick: earlier(m.tick), ..m.clone() }).collect())?;
         self.set_changes(self.doc.changes.iter().map(|c| Change { tick: earlier(c.tick), ..*c }).collect())?;
+        // An automation track goes at once from where it was at `from` to where it was at `to`.
+        for track in self.doc.automation.clone() {
+            let line = &track.line;
+            let cut = line.points.iter().any(|corner| (from..to).contains(&corner.0)) || line.runs_through(from);
+            let ends = line.at(from).zip(line.at(to)).filter(|_| cut);
+            let ends = ends.into_iter().flat_map(|(before, after)| [(from, before), (from + 1, after)]);
+            // A corner at `to` lands on `from`, where the one that was made for `from` is kept.
+            let kept = line.points.iter().filter(|corner| corner.0 < from || corner.0 >= to);
+            let points = kept.map(|corner| (earlier(corner.0), corner.1)).chain(ends).collect();
+            self.set_automation(track.id, points)?;
+        }
         let region = self.doc.loop_region.map(|(start, end)| (earlier(start), earlier(end)));
         self.set_loop(region.filter(|(start, end)| end > start))
     }
@@ -516,7 +535,21 @@ impl Edit {
         let keys: Vec<KeyChange> =
             self.doc.key_changes.iter().filter(|c| c.tick >= from && c.tick < to).copied().collect();
         let (starts_in, follows) = (self.doc.key_at(from), self.doc.key_at(at));
+        // The line of each automation track in the time that is copied, and where it is at `at`.
+        let line_of = |track: &Arc<Automation>| (track.id, track.line.part(from, to), track.line.at(at));
+        let lines: Vec<_> = self.doc.automation.iter().map(line_of).collect();
         self.insert_time(at, to - from)?;
+        for (id, copied, level) in lines {
+            let (Some(level), Some(track)) = (level, self.doc.automation.iter().find(|track| track.id == id)) else {
+                continue;
+            };
+            // The copy is between the line as it was just before `at` and as it goes on after.
+            let (end, last) = (at + to - from, to - from - 1);
+            let kept = track.line.points.iter().filter(|corner| corner.0 < at - 1 || corner.0 > end).copied();
+            let copy = copied.into_iter().map(|(into, knob)| (at + into.min(last), knob));
+            let points = kept.chain([(at - 1, level), (end, level)]).chain(copy).filter(|corner| corner.0 >= 0);
+            self.set_automation(id, points.collect())?;
+        }
         for (lane, copy) in copies {
             let mut lane = Lane::clone(self.doc.lanes.iter().find(|l| l.id == lane).expect("the lane is still there"));
             lane.blocks.push(Block { id: self.new_id(), ..copy });
@@ -614,6 +647,10 @@ impl Edit {
         }
         for pattern in patterns {
             self.apply(Op::RemovePattern(pattern))?;
+        }
+        let tracks: Vec<Id> = self.doc.automation.iter().filter(|t| t.module == id).map(|t| t.id).collect();
+        for track in tracks {
+            self.apply(Op::RemoveAutomation(track))?;
         }
         // The parameter columns of other patterns that set a parameter of this module go too.
         self.remove_columns_for(id)?;
@@ -1495,6 +1532,58 @@ impl Edit {
         let mut lane = Lane::clone(self.doc.block(id).ok_or(format!("there is no block {id}"))?.0);
         lane.blocks.retain(|b| b.id != id);
         self.put_lane(lane)
+    }
+
+    /// An automation track for a setting of a module, with these corners. The setting has
+    /// none yet.
+    pub fn add_automation(&mut self, module: Id, param: usize, points: Vec<(Tick, f32)>) -> Result<Id, String> {
+        self.doc.module(module).ok_or(format!("there is no module {module}"))?;
+        if self.doc.automation_of(module, param).is_some() {
+            return Err("this setting has an automation track already".into());
+        }
+        if points.is_empty() {
+            return Err("an automation track has a corner at least".into());
+        }
+        let (id, at) = (self.new_id(), self.doc.automation.len());
+        let track = Automation { id, module, line: Line { param, points: Vec::new() } };
+        self.apply(Op::PutAutomation { track: Arc::new(track), at })?;
+        self.set_automation(id, points)?;
+        Ok(id)
+    }
+
+    /// Gives an automation track these corners, put in the order of the song. Each is at or
+    /// after the start of the song and between the bottom and the top of the knob, and of two
+    /// at one place the later one is kept.
+    pub fn set_automation(&mut self, id: Id, mut points: Vec<(Tick, f32)>) -> Result<(), String> {
+        let track =
+            self.doc.automation.iter().find(|t| t.id == id).ok_or(format!("there is no automation track {id}"))?;
+        if points.is_empty() {
+            return Err("an automation track has a corner at least".into());
+        }
+        points.iter_mut().for_each(|corner| *corner = (corner.0.max(0), corner.1.clamp(0.0, 1.0)));
+        points.sort_by_key(|corner| corner.0);
+        points.reverse();
+        points.dedup_by_key(|corner| corner.0);
+        points.reverse();
+        if points == track.line.points {
+            return Ok(());
+        }
+        let line = Line { param: track.line.param, points };
+        self.apply(Op::PutAutomation { track: Arc::new(Automation { line, ..Automation::clone(track) }), at: 0 })
+    }
+
+    pub fn remove_automation(&mut self, id: Id) -> Result<(), String> {
+        self.apply(Op::RemoveAutomation(id))
+    }
+
+    /// Empties the song: every block of every lane goes, and every automation track. The
+    /// patterns stay, and so do the chords, the markers and the changes of tempo.
+    pub fn clear_song(&mut self) -> Result<(), String> {
+        for lane in self.doc.lanes.clone().iter().filter(|lane| !lane.blocks.is_empty()) {
+            self.put_lane(Lane { blocks: Vec::new(), ..Lane::clone(lane) })?;
+        }
+        let tracks: Vec<Id> = self.doc.automation.iter().map(|track| track.id).collect();
+        tracks.into_iter().try_for_each(|track| self.remove_automation(track))
     }
 
     /// Sets rows of one track: an empty cell clears its row. In a variation, each part of

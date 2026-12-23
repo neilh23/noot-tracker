@@ -845,7 +845,7 @@ impl Host {
                 name: c"NootTracker".as_ptr(),
                 vendor: c"NootTracker".as_ptr(),
                 url: c"".as_ptr(),
-                version: c"0.1.0".as_ptr(),
+                version: concat!(env!("CARGO_PKG_VERSION"), "\0").as_ptr().cast(),
                 get_extension: Some(host_extension),
                 request_restart: Some(request_restart),
                 request_process: Some(nothing),

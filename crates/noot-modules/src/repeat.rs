@@ -15,7 +15,7 @@ struct Again {
     level: f32,
 }
 
-/// Repeats a short piece of the sound in time with the beat while it is switched on.
+/// Repeats a short piece of the sound in time with the beat while its button is held.
 pub struct Repeat {
     pieces: Pieces,
     /// The newest sound that came in, left and right: frame `n` is at `n` in its length.
@@ -49,12 +49,13 @@ impl Module for Repeat {
             Param::new("fade", "", 0.0, 1.0, 0.0),
         ]);
     const HELP: Help = Help::new(
-        "Repeats a short piece of the sound, in time with the beat, for as long as its switch is on. The piece is \
-         the one that is playing when it is switched on: it plays to its end, and then it comes again and again. \
-         Switched off, it passes the sound on as it comes in. Put its switch on a button in the controller \
-         editor to play it live. Change the length of the piece while it repeats for a roll that gets faster.",
+        "Repeats a short piece of the sound, in time with the beat, for as long as its button is held. The piece \
+         is the one that is playing when the button is pressed: it plays to its end, and then it comes again and \
+         again. When the button is let go, it passes the sound on as it comes in. A button in the controller \
+         editor, a pad of the MIDI hardware or a column of a pattern can hold it too. Change the length of the \
+         piece while it repeats for a roll that gets faster.",
         &[
-            Str::new("On: the piece is repeated. Off: the sound passes through untouched."),
+            Str::new("On while the button is held: the piece is repeated. Off: the sound passes through untouched."),
             Str::new(
                 "How long the piece is. Hold it in beats to keep it in time with the song: a new beat repeat does, with a quarter of a beat.",
             ),
@@ -63,6 +64,8 @@ impl Module for Repeat {
     );
 
     const LISTING: Listing = Listing::new(group::LIVE);
+
+    const PARTS: &'static [Part] = &[Part::hold("hold to repeat", &[REPEAT as u32])];
 
     fn new() -> Self {
         Self {

@@ -639,6 +639,8 @@ pub struct Plan {
     /// The blocks of the lanes that belong to no module: the views of the controller editor,
     /// whose patterns move controllers.
     views: Box<[SongBlock]>,
+    /// The automation tracks of the song: the node whose setting each moves, and its line.
+    automation: Box<[(usize, noot_doc::Line)]>,
     /// What the launcher has for each lane.
     launcher: Box<[launcher::Lane]>,
     /// The links of the plan before this one that this plan does not have. They are faded
@@ -1302,6 +1304,19 @@ impl Engine {
             }
         }
         control::step(plan, frames);
+        // While the song plays, a setting with an automation track is where the line of its
+        // track is in the middle of the chunk. What a pattern writes in this chunk comes after.
+        if let Some(ticks) = ticks.as_ref().filter(|_| self.song) {
+            let at = (ticks.first + (ticks.end - ticks.first) / 2).max(0);
+            for (node, line) in plan.automation.iter() {
+                let cell = &plan.nodes[*node].cell;
+                if let (Some(knob), Some(param)) =
+                    (line.at(at), cell.table.descriptor.params.as_slice().get(line.param))
+                {
+                    unsafe { (*cell.slots.get()).base[line.param] = from_knob(param, knob) };
+                }
+            }
+        }
         // What each lane of the launcher does in this chunk. A lane is nearly always one that
         // has a pattern started, so this is short.
         let mut turns: [launcher::Turn; launcher::MOST_LANES] = std::array::from_fn(|_| Default::default());

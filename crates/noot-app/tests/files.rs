@@ -562,7 +562,8 @@ fn opened_from_the_corpus(format: u32) -> Studio {
 /// controllers for both and for the tempo, a clip player with a clip of three beats, a group
 /// with a volume, a pan and a solo, a track that one module plays alone, makeup gain on a link,
 /// a plugin with a state of its own, a row with two effects, a sample recorder with the slot
-/// it records into, and the history of how it was made.
+/// it records into, an automation track that takes the resonance of the synth up over the
+/// first four bars of the song, and the history of how it was made.
 /// Run by hand, once, when `FORMAT` goes up: `cargo test -p noot-app --test files -- --ignored`
 #[test]
 #[ignore]
@@ -923,6 +924,12 @@ fn add_this_format_to_the_corpus() {
     let player = studio.app.doc().modules.iter().find(|module| module.kind == "noot.sampler").unwrap().id;
     let recorder = studio.add("noot.sample_recorder");
     studio.run(Action::RecordInto { module: recorder, into: Some((player, 1)) });
+    // An automation track: the resonance of the lead goes from nothing to half way up its
+    // knob over the first four bars of the song.
+    studio.run(Action::AddAutomation { module: synth, param: synth::RESONANCE });
+    let track = studio.app.doc().automation[0].id;
+    studio.run(Action::SetAutomationPoint { track, point: Some(0), tick: 0, knob: 0.0, done: true });
+    studio.run(Action::SetAutomationPoint { track, point: None, tick: 16 * beats, knob: 0.5, done: true });
     studio.run(Action::SaveAs(path));
     studio.app.wait();
     assert!(!studio.app.dirty(), "{}", studio.app.status);
@@ -1327,6 +1334,28 @@ fn a_project_saved_in_format_43_opens_with_both_effects_of_a_row_and_the_slot_th
     let recorder = doc.modules.iter().find(|module| module.kind == "noot.sample_recorder").unwrap();
     let player = doc.modules.iter().find(|module| module.kind == "noot.sampler").unwrap();
     assert_eq!(recorder.records_into, Some((player.id, 1)));
+}
+
+#[test]
+fn a_project_saved_in_format_45_opens_with_its_automation_track() {
+    let mut studio = opened_from_the_corpus(45);
+    let doc = studio.app.doc().clone();
+    let lead = doc.modules.iter().find(|module| module.name == "Lead").unwrap();
+    let track = doc.automation_of(lead.id, synth::RESONANCE).expect("the track of the resonance");
+    assert_eq!(track.line.points, [(0, 0.0), (16 * noot_core::TICKS_PER_BEAT, 0.5)]);
+    assert_eq!(
+        studio.app.moved_by(lead.id, synth::RESONANCE).as_deref(),
+        Some("Moved by its automation track in the song")
+    );
+    // Undo takes the last corner back, as in the session that drew it.
+    assert_eq!(studio.app.undo_label(), Some("Draw the automation track of Lead resonance"));
+    studio.run(Action::Undo);
+    assert_eq!(studio.app.doc().automation[0].line.points, [(0, 0.0)]);
+}
+
+#[test]
+fn a_project_from_before_automation_tracks_opens_with_none() {
+    assert!(opened_from_the_corpus(44).app.doc().automation.is_empty());
 }
 
 #[test]

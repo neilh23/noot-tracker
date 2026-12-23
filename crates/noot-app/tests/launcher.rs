@@ -1,12 +1,14 @@
 //! The launcher in a project: scenes and their slots, starting and stopping them, and the
-//! recording of a performance into the song.
+//! recording of a performance into the song: what is started, the knobs that are turned
+//! and the notes that are played.
 
 mod common;
 
-use common::{BEAT, Studio, peak};
+use common::{BEAT, ROW, Studio, peak};
 use noot_app::{Action, NewController, Selected, Tab};
 use noot_core::{TICKS_PER_BEAT, Tick};
-use noot_doc::{FollowOn, FollowTo, Id, Timing};
+use noot_doc::{FollowOn, FollowTo, Id, MidiTarget, Note, ParamRef, Timing};
+use noot_modules::sine;
 
 const BAR: usize = 4 * BEAT;
 const BAR_TICKS: Tick = 4 * TICKS_PER_BEAT;
@@ -63,6 +65,26 @@ impl Stage {
         let playing = self.studio.app.lane_now(part).plays?;
         let scene = self.studio.app.doc().launcher.scenes.iter().position(|s| s.id == playing.scene)?;
         Some((scene, self.patterns(part).iter().position(|id| *id == playing.pattern)?))
+    }
+
+    /// Plays on until the song is this many frames from its start.
+    fn play_to(&mut self, frame: usize) {
+        let now = (self.studio.app.position() as f64 * BEAT as f64 / TICKS_PER_BEAT as f64).round() as usize;
+        self.play(frame - now);
+    }
+
+    /// The corners of the automation track of a setting, as (where in beats, the knob in
+    /// hundredths of its travel).
+    fn corners(&self, module: Id, param: usize) -> Vec<(f64, i32)> {
+        let track = self.studio.app.doc().automation_of(module, param).expect("an automation track");
+        let beats = |tick: Tick| (tick as f64 / TICKS_PER_BEAT as f64 * 100.0).round() / 100.0;
+        track.line.points.iter().map(|(tick, knob)| (beats(*tick), (knob * 100.0).round() as i32)).collect()
+    }
+
+    /// The notes of a track of a pattern: the row of each with its note.
+    fn notes(&self, pattern: Id, track: usize) -> Vec<(u32, Note)> {
+        let pattern = self.studio.app.doc().pattern(pattern).unwrap().clone();
+        pattern.tracks[track].cells.iter().map(|(row, cell)| (*row, cell.note)).collect()
     }
 
     /// The blocks of a lane of the song, as (the number of the pattern, from, to, offset) in
@@ -147,15 +169,75 @@ fn the_launcher_is_played_with_the_lock_on_and_its_slots_are_not_changed() {
 }
 
 #[test]
+fn record_in_the_launcher_asks_before_it_clears_the_song() {
+    let mut stage = Stage::new();
+    let lead = stage.lead;
+    // The song has a block of the lead, and an automation track for its level.
+    stage.studio.run(Action::AddBlock { pattern: stage.patterns(lead)[1], start: 0 });
+    stage.studio.run(Action::AddAutomation { module: lead, param: sine::LEVEL });
+    let (patterns, scenes) = (stage.studio.app.doc().patterns.len(), stage.studio.app.doc().launcher.scenes.len());
+
+    stage.studio.run(Action::ToggleRecord);
+    let asked = stage.studio.app.dialog.clone().expect("a question");
+    assert_eq!(asked.title, "Clear the song and record a new one?");
+    assert!(asked.text.contains("1 block and 1 automation track"), "{}", asked.text);
+    assert!(!stage.studio.app.view.record, "nothing is done until the question is answered");
+    assert_eq!(stage.blocks(lead), [(1, 0, 4, 0)]);
+
+    // "Keep the song" changes nothing.
+    assert_eq!(asked.choices[1].0, "Keep the song");
+    stage.studio.run(asked.choices[1].1.clone());
+    assert!(stage.studio.app.dialog.is_none() && !stage.studio.app.view.record);
+    assert_eq!(stage.blocks(lead), [(1, 0, 4, 0)]);
+
+    // "Clear the song and record" takes the blocks and the tracks out, and record is on.
+    stage.studio.run(Action::ToggleRecord);
+    assert_eq!(asked.choices[0].0, "Clear the song and record");
+    stage.studio.run(asked.choices[0].1.clone());
+    assert!(stage.studio.app.dialog.is_none() && stage.studio.app.view.record);
+    assert!(stage.blocks(lead).is_empty() && stage.studio.app.doc().automation.is_empty());
+    let doc = stage.studio.app.doc();
+    assert_eq!((doc.patterns.len(), doc.launcher.scenes.len()), (patterns, scenes), "the patterns and scenes stay");
+
+    // The song comes back in one step.
+    assert_eq!(stage.studio.app.undo_label(), Some("Clear the song to record"));
+    stage.studio.run(Action::Undo);
+    assert_eq!(stage.blocks(lead), [(1, 0, 4, 0)]);
+    assert_eq!(stage.studio.app.doc().automation.len(), 1);
+}
+
+#[test]
+fn record_in_the_launcher_does_not_ask_about_a_song_that_holds_nothing() {
+    let mut stage = Stage::new();
+    stage.studio.run(Action::ToggleRecord);
+    assert!(stage.studio.app.dialog.is_none() && stage.studio.app.view.record);
+    assert_eq!(stage.studio.app.undo_label(), Some("Add Scene 3"), "no step is made of nothing");
+}
+
+#[test]
+fn record_that_is_pressed_while_the_launcher_plays_stops_it_and_the_song_starts_at_bar_1() {
+    let mut stage = Stage::new();
+    let lead = stage.lead;
+    stage.launch(0, lead);
+    stage.play(BAR + BEAT);
+    stage.studio.run(Action::ToggleRecord);
+    assert!(!stage.studio.app.playing() && stage.studio.app.view.record);
+    stage.launch(1, lead);
+    stage.play(BAR);
+    stage.studio.run(Action::Stop);
+    assert_eq!(stage.blocks(lead), [(1, 0, 4, 0)]);
+}
+
+#[test]
 fn a_performance_is_recorded_into_the_song_as_blocks() {
     let mut stage = Stage::new();
     let (lead, bass) = (stage.lead, stage.bass);
-    // The lead has a block already, from bar 1 to bar 5.
+    // The lead has a block already, from bar 1 to bar 5. The recording takes its place.
     let old = stage.patterns(lead)[1];
     stage.studio.run(Action::AddBlock { pattern: old, start: 0 });
     let block = stage.studio.app.doc().lanes[0].blocks[0].id;
     stage.studio.run(Action::ResizeBlock { id: block, length: 5 * BAR_TICKS, done: true });
-    stage.studio.run(Action::ToggleRecord);
+    stage.studio.run(Action::RecordFromLauncher { sure: true });
     stage.studio.settle();
 
     stage.launch(0, lead);
@@ -167,21 +249,322 @@ fn a_performance_is_recorded_into_the_song_as_blocks() {
     stage.studio.run(Action::StopLane(lead));
     stage.play(BAR);
     stage.studio.run(Action::Stop);
-    // The lead: a bar of the first, a bar of the second, nothing until the stop, and then
-    // what was there. The bass came in on bar 2 and played until the stop, in the middle of
-    // bar 3.
-    assert_eq!(stage.blocks(lead), [(0, 0, 4, 0), (1, 4, 8, 0), (1, 10, 20, 10)]);
+    // The lead: a bar of the first, a bar of the second, and nothing after it. The bass came
+    // in on bar 2 and played until the stop, in the middle of bar 3.
+    assert_eq!(stage.blocks(lead), [(0, 0, 4, 0), (1, 4, 8, 0)]);
     assert_eq!(stage.blocks(bass), [(0, 4, 10, 0)]);
+    assert!(!stage.studio.app.view.record, "record goes off when the recording ends");
     assert_eq!(stage.studio.app.undo_label(), Some("Record the performance"));
     stage.studio.run(Action::Undo);
-    assert_eq!(stage.blocks(lead), [(1, 0, 20, 0)]);
+    assert!(stage.blocks(lead).is_empty() && stage.blocks(bass).is_empty());
+    stage.studio.run(Action::Undo);
+    assert_eq!(stage.blocks(lead), [(1, 0, 20, 0)], "the song that was cleared");
 
     // Played back from the timeline it is the same music.
     stage.studio.run(Action::Redo);
-    stage.studio.run(Action::ToggleRecord);
+    stage.studio.run(Action::Redo);
     stage.studio.run(Action::ShowLauncher(false));
     stage.studio.run(Action::Play);
     assert!(!stage.studio.app.launching() && peak(&stage.play(BEAT)) > 0.1);
+}
+
+#[test]
+fn a_knob_turned_in_a_recording_is_an_automation_track_that_starts_with_the_value_from_before() {
+    let mut stage = Stage::new();
+    let lead = stage.lead;
+    stage.studio.run(Action::ToggleRecord);
+    stage.launch(0, lead);
+    // The level is 0.5. In bar 2 it is turned down to 0.2 in one even move, and in bar 3 it
+    // is put up to 0.8 at once.
+    stage.play_to(BAR);
+    stage.studio.run(Action::SetParam { module: lead, param: sine::LEVEL, value: 0.4, done: false });
+    stage.play_to(BAR + BEAT / 10);
+    stage.studio.run(Action::SetParam { module: lead, param: sine::LEVEL, value: 0.3, done: false });
+    stage.play_to(BAR + BEAT / 5);
+    stage.studio.run(Action::SetParam { module: lead, param: sine::LEVEL, value: 0.2, done: true });
+    stage.play_to(2 * BAR);
+    stage.studio.run(Action::SetParam { module: lead, param: sine::LEVEL, value: 0.8, done: true });
+    stage.play_to(3 * BAR);
+    stage.studio.run(Action::Stop);
+
+    // The level from before is at the start of the song and holds until the first move. A
+    // move that comes after a pause is a step: the level holds until then. The middle of
+    // the even move is on the straight line between its ends, so it needs no corner.
+    let corners = stage.corners(lead, sine::LEVEL);
+    assert_eq!(corners, [(0.0, 50), (4.0, 50), (4.0, 40), (4.2, 20), (8.0, 20), (8.0, 80)]);
+    assert_eq!(stage.blocks(lead), [(0, 0, 12, 0)]);
+
+    // Played back from the timeline, the level does what the hand did.
+    stage.studio.run(Action::ShowLauncher(false));
+    stage.studio.run(Action::Play);
+    stage.play(BAR / 2);
+    assert_eq!(stage.studio.app.moved(lead, sine::LEVEL), Some(0.5), "the knob is at 0.8, and the song has it at 0.5");
+    stage.play(BAR);
+    assert_eq!(stage.studio.app.moved(lead, sine::LEVEL), Some(0.2));
+    stage.studio.run(Action::Stop);
+
+    // The blocks and the track are one step.
+    assert_eq!(stage.studio.app.undo_label(), Some("Record the performance"));
+    stage.studio.run(Action::Undo);
+    assert!(stage.studio.app.doc().automation.is_empty() && stage.blocks(lead).is_empty());
+}
+
+#[test]
+fn a_recording_over_an_automation_track_keeps_its_line_before_and_after() {
+    let mut stage = Stage::new();
+    let lead = stage.lead;
+    // The level goes from 0 at the start of the song to 1 at bar 5.
+    stage.studio.run(Action::AddAutomation { module: lead, param: sine::LEVEL });
+    let track = stage.studio.app.doc().automation[0].id;
+    stage.studio.run(Action::SetAutomationPoint { track, point: Some(0), tick: 0, knob: 0.0, done: true });
+    stage.studio.run(Action::SetAutomationPoint { track, point: None, tick: 4 * BAR_TICKS, knob: 1.0, done: true });
+    // Record is switched on in the timeline, so the song is not cleared.
+    stage.studio.run(Action::ShowLauncher(false));
+    stage.studio.run(Action::ToggleRecord);
+    stage.studio.run(Action::ShowLauncher(true));
+    stage.launch(0, lead);
+    stage.play_to(BAR);
+    stage.studio.run(Action::SetParam { module: lead, param: sine::LEVEL, value: 0.6, done: true });
+    stage.play_to(2 * BAR);
+    stage.studio.run(Action::Stop);
+
+    // Until the knob is turned the line is as it was drawn, a quarter of the way up at bar
+    // 2. The knob holds to the end of the recording, and from there the old line goes on.
+    let corners = stage.corners(lead, sine::LEVEL);
+    assert_eq!(corners, [(0.0, 0), (4.0, 25), (4.0, 60), (8.0, 60), (8.0, 50), (16.0, 100)]);
+}
+
+#[test]
+fn a_knob_that_is_turned_while_nothing_is_recorded_makes_no_track() {
+    let mut stage = Stage::new();
+    let lead = stage.lead;
+    stage.launch(0, lead);
+    stage.play(BAR);
+    stage.studio.run(Action::SetParam { module: lead, param: sine::LEVEL, value: 0.2, done: true });
+    stage.play(BAR);
+    stage.studio.run(Action::Stop);
+    assert!(stage.studio.app.doc().automation.is_empty());
+}
+
+#[test]
+fn a_control_of_the_hardware_that_moves_a_setting_is_recorded_as_a_knob_is() {
+    let mut stage = Stage::new();
+    let lead = stage.lead;
+    // The control with the number 21 has learned to move the level of the lead.
+    stage.studio.run(Action::LearnMidi(MidiTarget::Param(ParamRef { module: lead, param: sine::LEVEL })));
+    stage.studio.app.live().control(0, 21, 64);
+    stage.play(BEAT);
+    stage.studio.run(Action::ToggleRecord);
+    stage.launch(0, lead);
+    // At the start of bar 2 it is turned all the way down.
+    stage.play_to(BAR);
+    stage.studio.app.live().control(0, 21, 0);
+    stage.play_to(2 * BAR);
+    stage.studio.run(Action::Stop);
+
+    let corners = stage.corners(lead, sine::LEVEL);
+    assert_eq!(corners[0], (0.0, 50), "where the level was before is at the start of the song");
+    assert_eq!(corners.last().unwrap().1, 0, "and it ends where the control put it");
+    assert!(corners.iter().all(|(at, _)| *at == 0.0 || (4.0..4.5).contains(at)), "{corners:?}");
+}
+
+#[test]
+fn a_control_of_the_hardware_that_is_turned_slowly_is_recorded_as_it_moves() {
+    let mut stage = Stage::new();
+    let lead = stage.lead;
+    stage.studio.run(Action::LearnMidi(MidiTarget::Param(ParamRef { module: lead, param: sine::LEVEL })));
+    stage.studio.app.live().control(0, 21, 64);
+    stage.play(BEAT);
+    stage.studio.run(Action::ToggleRecord);
+    stage.launch(0, lead);
+    // Through all of bar 2 it is turned down, a little at a time, and it never rests.
+    for step in 0..=64 {
+        stage.play_to(BAR + step * BEAT / 16);
+        stage.studio.app.live().control(0, 21, 64 - step as u8);
+    }
+    stage.play_to(3 * BAR);
+    stage.studio.run(Action::Stop);
+
+    let track = stage.studio.app.doc().automation_of(lead, sine::LEVEL).expect("an automation track");
+    let level = |beat: Tick| (track.line.at(beat * TICKS_PER_BEAT).unwrap() * 100.0).round() as i32;
+    assert_eq!(level(4), 50, "it starts where it was");
+    assert!((23..=28).contains(&level(6)), "in the middle of the turn it is half way down: {}", level(6));
+    assert_eq!(level(9), 0, "and after the turn it is all the way down");
+}
+
+#[test]
+fn a_time_that_is_held_in_beats_has_no_automation_track() {
+    let mut stage = Stage::new();
+    let lead = stage.lead;
+    let delay = stage.studio.add_wired("noot.delay");
+    stage.studio.run(Action::HoldInBeats { module: delay, param: 0, on: true });
+    stage.studio.run(Action::AddAutomation { module: delay, param: 0 });
+    assert_eq!(stage.studio.app.status, "Delay time is held in beats, and has no automation track");
+    stage.studio.settle();
+
+    // Turned in a recording, it makes no track.
+    stage.studio.run(Action::ShowLauncher(true));
+    stage.studio.run(Action::ToggleRecord);
+    stage.launch(0, lead);
+    stage.play_to(BAR);
+    stage.studio.run(Action::SetBeats { module: delay, param: 0, beats: 0.25, done: true });
+    stage.studio.run(Action::SetParam { module: delay, param: 0, value: 100.0, done: true });
+    stage.play_to(2 * BAR);
+    stage.studio.run(Action::Stop);
+    assert!(stage.studio.app.doc().automation.is_empty());
+    assert_eq!(stage.blocks(lead), [(0, 0, 8, 0)]);
+}
+
+#[test]
+fn a_knob_of_a_module_that_is_deleted_in_the_recording_makes_no_track() {
+    let mut stage = Stage::new();
+    let (lead, bass) = (stage.lead, stage.bass);
+    stage.studio.run(Action::ToggleRecord);
+    stage.launch(0, lead);
+    stage.play_to(BAR);
+    stage.studio.run(Action::SetParam { module: bass, param: sine::LEVEL, value: 0.1, done: true });
+    stage.studio.run(Action::SetParam { module: lead, param: sine::LEVEL, value: 0.1, done: true });
+    stage.studio.run(Action::Select(Selected::Module(bass)));
+    stage.studio.run(Action::DeleteSelected);
+    stage.play_to(2 * BAR);
+    stage.studio.run(Action::Stop);
+    let tracks: Vec<Id> = stage.studio.app.doc().automation.iter().map(|track| track.module).collect();
+    assert_eq!(tracks, [lead]);
+}
+
+/// The Z key is C-4, the note 60.
+const Z: u32 = 0;
+/// How long before a key goes down the sound it is played to was made. A note is put that
+/// much earlier than it came.
+const LATE: usize = 384;
+
+#[test]
+fn notes_played_over_a_pattern_go_into_a_variation_for_that_time_round() {
+    let mut stage = Stage::new();
+    let lead = stage.lead;
+    let pattern = stage.patterns(lead)[0];
+    stage.studio.run(Action::Select(Selected::Module(lead)));
+    stage.studio.run(Action::ShowTab(Tab::Song));
+    stage.studio.run(Action::ToggleRecord);
+    stage.launch(0, lead);
+    // The pattern is a bar long. In its second time round a key is down from row 4 to row 8.
+    stage.play_to(BAR + 4 * ROW + LATE);
+    stage.studio.live.key(Z, true);
+    stage.play_to(BAR + 8 * ROW + LATE);
+    stage.studio.live.key(Z, false);
+    stage.play_to(3 * BAR);
+    stage.studio.run(Action::Stop);
+
+    // The second time round plays a variation, and the others the pattern as it was.
+    let patterns = stage.patterns(lead);
+    let variation = stage.studio.app.doc().pattern(patterns[2]).unwrap().clone();
+    assert_eq!((variation.base, variation.number), (Some(pattern), 2));
+    assert_eq!(stage.blocks(lead), [(0, 0, 4, 0), (2, 4, 8, 0), (0, 8, 12, 0)]);
+    // The note is in a track of its own, so the notes of the pattern are all there still.
+    assert_eq!(stage.notes(variation.id, 0), [(0, Note::On(60))]);
+    assert_eq!(stage.notes(variation.id, 1), [(4, Note::On(60)), (8, Note::Off)]);
+    assert_eq!(stage.notes(pattern, 0), [(0, Note::On(60))]);
+    assert!(stage.notes(pattern, 1).is_empty(), "the pattern has the track, with nothing in it");
+
+    assert_eq!(stage.studio.app.undo_label(), Some("Record the performance"));
+    stage.studio.run(Action::Undo);
+    assert_eq!(stage.patterns(lead).len(), 2, "the blocks, the variation and its notes are one step");
+    assert!(stage.blocks(lead).is_empty());
+}
+
+#[test]
+fn notes_played_where_the_lane_plays_nothing_go_into_a_new_pattern_of_whole_bars() {
+    let mut stage = Stage::new();
+    let (lead, bass) = (stage.lead, stage.bass);
+    stage.studio.run(Action::Select(Selected::Module(bass)));
+    stage.studio.run(Action::ShowTab(Tab::Song));
+    stage.studio.run(Action::ToggleRecord);
+    // The lead plays. The bass is started in no slot, and is played by hand in bar 2.
+    stage.launch(0, lead);
+    stage.play_to(BAR + 6 * ROW + LATE);
+    stage.studio.live.key(Z, true);
+    stage.play_to(BAR + 10 * ROW + LATE);
+    stage.studio.live.key(Z, false);
+    stage.play_to(3 * BAR + BAR / 2);
+    stage.studio.run(Action::Stop);
+
+    // A pattern as long as bar 2, with a block there.
+    let patterns = stage.patterns(bass);
+    let played = stage.studio.app.doc().pattern(patterns[2]).unwrap().clone();
+    assert_eq!((played.name.as_str(), played.rows, played.base), ("Played 1", 16, None));
+    assert_eq!(stage.blocks(bass), [(2, 4, 8, 0)]);
+    assert_eq!(stage.notes(played.id, 0), [(6, Note::On(60)), (10, Note::Off)]);
+}
+
+#[test]
+fn a_stretch_of_played_notes_that_is_longer_than_a_pattern_can_be_goes_into_two_patterns() {
+    let mut stage = Stage::new();
+    let (lead, bass) = (stage.lead, stage.bass);
+    // The pattern that the bass loops has 16 rows to the beat, and a new pattern of the bass
+    // has as many. A pattern has 1024 rows at the most, so such a pattern is 16 bars at the most.
+    stage.studio.run(Action::SelectPattern(stage.patterns(bass)[1]));
+    stage.studio.run(Action::SetRowsPerBeatAnyway(16));
+    stage.studio.run(Action::ShowLauncher(true));
+    stage.studio.run(Action::Select(Selected::Module(bass)));
+    stage.studio.run(Action::ShowTab(Tab::Song));
+    stage.studio.settle();
+    stage.studio.run(Action::ToggleRecord);
+    stage.launch(0, lead);
+    // The bass is played in bar 1 and in bar 18.
+    for bar in [0, 17] {
+        stage.play_to(bar * BAR + 4 * ROW + LATE);
+        stage.studio.live.key(Z, true);
+        stage.play_to(bar * BAR + 8 * ROW + LATE);
+        stage.studio.live.key(Z, false);
+    }
+    stage.play_to(19 * BAR);
+    stage.studio.run(Action::Stop);
+
+    let patterns = stage.patterns(bass);
+    let made: Vec<(String, u32)> = patterns[2..]
+        .iter()
+        .map(|id| stage.studio.app.doc().pattern(*id).unwrap().clone())
+        .map(|pattern| (pattern.name.clone(), pattern.rows))
+        .collect();
+    assert_eq!(made, [("Played 1".to_string(), 64), ("Played 2".to_string(), 64)], "a bar each");
+    assert_eq!(stage.blocks(bass), [(2, 0, 4, 0), (3, 68, 72, 0)], "where it was played");
+    assert_eq!(stage.notes(patterns[3], 0), [(16, Note::On(60)), (32, Note::Off)]);
+}
+
+#[test]
+fn a_key_that_is_down_when_the_recording_ends_is_let_go_there() {
+    let mut stage = Stage::new();
+    let lead = stage.lead;
+    stage.studio.run(Action::Select(Selected::Module(lead)));
+    stage.studio.run(Action::ShowTab(Tab::Song));
+    stage.studio.run(Action::ToggleRecord);
+    stage.launch(0, lead);
+    stage.play_to(4 * ROW + LATE);
+    stage.studio.live.key(Z, true);
+    stage.play_to(BAR / 2 + LATE);
+    stage.studio.run(Action::Stop);
+    let variation = stage.patterns(lead)[2];
+    assert_eq!(stage.notes(variation, 1), [(4, Note::On(60)), (8, Note::Off)]);
+}
+
+#[test]
+fn record_that_is_on_from_the_timeline_keeps_what_plays_from_there_and_clears_nothing() {
+    let mut stage = Stage::new();
+    let (lead, bass) = (stage.lead, stage.bass);
+    stage.studio.run(Action::AddBlock { pattern: stage.patterns(bass)[0], start: 0 });
+    stage.launch(0, lead);
+    stage.play(BAR / 4);
+    // Record is switched on in the timeline, while the launcher plays.
+    stage.studio.run(Action::ShowLauncher(false));
+    stage.studio.run(Action::ToggleRecord);
+    stage.studio.run(Action::ShowLauncher(true));
+    assert!(stage.studio.app.dialog.is_none() && stage.studio.app.launching());
+    stage.play(BAR / 2);
+    stage.studio.run(Action::ToggleRecord);
+    stage.play(BEAT);
+    assert!(!stage.studio.app.recording_performance() && stage.studio.app.launching());
+    assert_eq!(stage.blocks(lead), [(0, 1, 3, 1)]);
+    assert_eq!(stage.blocks(bass), [(0, 0, 4, 0)], "the block of the bass is there still");
 }
 
 #[test]
@@ -200,20 +583,6 @@ fn the_sound_of_a_module_is_recorded_with_a_performance() {
     let lane = doc.lanes.iter().find(|lane| lane.module == player.id).unwrap();
     assert_eq!((lane.blocks[0].start, lane.blocks[0].length), (0, BAR_TICKS));
     assert_eq!(stage.blocks(lead), [(0, 0, 4, 0)], "the performance is there as well");
-}
-
-#[test]
-fn record_that_is_switched_on_late_keeps_what_plays_from_there() {
-    let mut stage = Stage::new();
-    let lead = stage.lead;
-    stage.launch(0, lead);
-    stage.play(BAR / 4);
-    stage.studio.run(Action::ToggleRecord);
-    stage.play(BAR / 2);
-    stage.studio.run(Action::ToggleRecord);
-    stage.play(BEAT);
-    assert!(!stage.studio.app.recording_performance() && stage.studio.app.launching());
-    assert_eq!(stage.blocks(lead), [(0, 1, 3, 1)]);
 }
 
 #[test]

@@ -1980,3 +1980,113 @@ fn a_block_that_starts_its_pattern_again_on_the_bar_is_a_run_from_each_of_those_
     let starts: Vec<i64> = runs(&edit.finish("Signature").0).iter().map(|(start, ..)| start / BEAT).collect();
     assert_eq!(starts, [0, 4, 8, 11, 14]);
 }
+
+/// The small project with an automation track for the second setting of its synth: 0.2 at
+/// the start of the song, and 0.8 from beat 8 on. Returns (document, synth, pattern, track).
+fn with_automation() -> (Document, Id, Id, Id) {
+    let (doc, synth, .., pattern) = small_project();
+    let mut edit = Edit::new(&doc);
+    let track = edit.add_automation(synth, 1, vec![(8 * BEAT, 0.8), (0, 0.2)]).unwrap();
+    (edit.finish("Automation").0, synth, pattern, track)
+}
+
+/// The corners of the first automation track, in beats, with the knob in hundredths.
+fn corners(doc: &Document) -> Vec<(f64, i32)> {
+    let beats = |tick: i64| (tick as f64 / BEAT as f64 * 100.0).round() / 100.0;
+    doc.automation[0].line.points.iter().map(|(tick, knob)| (beats(*tick), (knob * 100.0).round() as i32)).collect()
+}
+
+#[test]
+fn an_automation_track_is_a_line_across_the_song_for_one_setting_and_undo_takes_it_back() {
+    let (doc, synth, ..) = small_project();
+    let mut history = History::default();
+    let with = edit(&doc, &mut history, "Automation", |e| {
+        e.add_automation(synth, 1, vec![(8 * BEAT, 0.8), (0, 0.2)]).unwrap();
+    });
+    let track = with.automation_of(synth, 1).expect("the track of the setting");
+    assert_eq!(track.line.points, [(0, 0.2), (8 * BEAT, 0.8)], "the corners are in the order of the song");
+    assert_eq!(track.line.at(4 * BEAT), Some(0.5), "the line is straight from corner to corner");
+    assert_eq!(track.line.at(20 * BEAT), Some(0.8), "and level after the last");
+    assert_eq!(with.automation_of(synth, 0), None);
+
+    // A setting has one track, and a track is of a module that is there.
+    let mut again = Edit::new(&with);
+    assert_eq!(
+        again.add_automation(synth, 1, vec![(0, 0.5)]),
+        Err("this setting has an automation track already".into())
+    );
+    assert!(again.add_automation(999, 0, vec![(0, 0.5)]).is_err());
+
+    let saved = serde_json::to_string(&with).unwrap();
+    assert_eq!(serde_json::from_str::<Document>(&saved).unwrap(), with);
+    let back = history.undo(&with).unwrap();
+    assert!(back.automation.is_empty());
+    assert_eq!(history.redo(&back).unwrap(), with);
+}
+
+#[test]
+fn the_corners_of_an_automation_track_stay_in_the_song_and_on_the_knob() {
+    let (doc, .., track) = with_automation();
+    let mut edit = Edit::new(&doc);
+    edit.set_automation(track, vec![(4 * BEAT, 1.5), (-BEAT, -0.5), (4 * BEAT, 0.6)]).unwrap();
+    assert_eq!(corners(edit.doc()), [(0.0, 0), (4.0, 60)], "of two corners at one place the later one stays");
+    assert_eq!(edit.set_automation(track, Vec::new()), Err("an automation track has a corner at least".into()));
+    edit.remove_automation(track).unwrap();
+    assert!(edit.doc().automation.is_empty());
+}
+
+#[test]
+fn removing_a_module_takes_its_automation_tracks_with_it() {
+    let (doc, synth, ..) = with_automation();
+    let mut edit = Edit::new(&doc);
+    edit.remove_module(synth).unwrap();
+    assert!(edit.doc().automation.is_empty());
+}
+
+#[test]
+fn putting_time_in_and_taking_it_out_moves_the_corners_of_an_automation_track() {
+    let (doc, ..) = with_automation();
+    // Two beats go in at beat 4, where the line is half way up: it is level through them.
+    let mut edit = Edit::new(&doc);
+    edit.insert_time(4 * BEAT, 2 * BEAT).unwrap();
+    assert_eq!(corners(edit.doc()), [(0.0, 20), (4.0, 50), (6.0, 50), (10.0, 80)]);
+
+    // Those two beats come out again, and the line is as it was.
+    edit.remove_time(4 * BEAT, 6 * BEAT).unwrap();
+    assert_eq!(edit.doc().automation[0].line.at(2 * BEAT), doc.automation[0].line.at(2 * BEAT));
+    assert_eq!(edit.doc().automation[0].line.at(6 * BEAT), doc.automation[0].line.at(6 * BEAT));
+
+    // Beats 2 to 6 come out of the rise: the line steps from where it was to where it goes on.
+    let mut edit = Edit::new(&doc);
+    edit.remove_time(2 * BEAT, 6 * BEAT).unwrap();
+    assert_eq!(corners(edit.doc()), [(0.0, 20), (2.0, 35), (2.0, 65), (4.0, 80)]);
+}
+
+#[test]
+fn a_copy_of_a_stretch_of_the_song_takes_its_automation_with_it() {
+    let (doc, ..) = with_automation();
+    // Beats 4 to 8, the second half of the rise, copied to beat 12, where the line is level.
+    let mut edit = Edit::new(&doc);
+    edit.copy_time(4 * BEAT, 8 * BEAT, 12 * BEAT).unwrap();
+    let line = &edit.doc().automation[0].line;
+    let at = |beat: i64| (line.at(beat * BEAT).unwrap() * 100.0).round() as i32;
+    assert_eq!([at(0), at(4), at(8), at(11)], [20, 50, 80, 80], "what was before the copy is as it was");
+    assert_eq!([at(12), at(14), at(16)], [50, 65, 80], "the copy rises as the stretch did");
+    assert_eq!(at(20), 80, "and what was after it is as it was, four beats later");
+}
+
+#[test]
+fn clearing_the_song_takes_out_every_block_and_every_automation_track_and_nothing_else() {
+    let (doc, synth, pattern, _) = with_automation();
+    let mut history = History::default();
+    let song = edit(&doc, &mut history, "Song", |e| {
+        e.add_block(pattern, 0, 16 * BEAT).unwrap();
+        e.add_marker(16 * BEAT, "Chorus").unwrap();
+        e.add_change(16 * BEAT, ChangeTo::Tempo(140.0)).unwrap();
+    });
+    let cleared = edit(&song, &mut history, "Clear", |e| e.clear_song().unwrap());
+    assert!(cleared.automation.is_empty() && cleared.lanes.iter().all(|lane| lane.blocks.is_empty()));
+    assert!(cleared.pattern(pattern).is_some() && cleared.module(synth).is_some());
+    assert_eq!((cleared.markers.len(), cleared.changes.len()), (1, 1), "the markers and the changes stay");
+    assert_eq!(history.undo(&cleared).unwrap(), song);
+}

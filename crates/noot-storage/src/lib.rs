@@ -12,9 +12,9 @@ use std::fmt;
 use std::path::{Component, Path, PathBuf};
 
 /// The save format this version writes. It goes up only when older versions could not read the result.
-pub const FORMAT: u32 = 44;
+pub const FORMAT: u32 = 45;
 /// The oldest NootTracker that reads `FORMAT`.
-const NEEDS: &str = "0.1.0";
+const NEEDS: &str = "0.0.1";
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// `UPGRADES[n]` turns a format n document into a format n + 1 document.
@@ -63,6 +63,7 @@ const UPGRADES: [fn(&mut Value); FORMAT as usize] = [
     a_singer_takes_breaths,
     a_row_has_more_than_one_effect,
     a_group_has_an_output,
+    the_output_of_a_group_is_a_connector,
 ];
 
 fn tempo_was_called_bpm(document: &mut Value) {
@@ -357,6 +358,34 @@ fn a_row_has_more_than_one_effect(_: &mut Value) {}
 /// the program puts it right when it opens it, in a step that can be undone, because that
 /// takes the rules of the links.
 fn a_group_has_an_output(_: &mut Value) {}
+
+/// Format 45 can hold automation tracks: a line across the whole song for one setting. An
+/// older project has none. In format 45 the output of a group is a connector on the frame of
+/// the group, with no buttons. An output that was muted or soloed gives that to its group,
+/// so that the project sounds as it did. An output that was bypassed let its sound through,
+/// and does that still.
+fn the_output_of_a_group_is_a_connector(document: &mut Value) {
+    let Some(project) = document.as_object_mut() else { return };
+    let mut switched: Vec<(u64, &str)> = Vec::new();
+    for module in project.get_mut("modules").and_then(Value::as_array_mut).into_iter().flatten() {
+        let Some(module) = module.as_object_mut().filter(|m| m.get("kind") == Some(&"noot.group-out".into())) else {
+            continue;
+        };
+        for switch in ["mute", "solo", "bypass"] {
+            let on = module.insert(switch.into(), false.into()) == Some(true.into());
+            if let Some(group) = number(module, "group").filter(|_| on && switch != "bypass") {
+                switched.push((group, switch));
+            }
+        }
+    }
+    for group in project.get_mut("groups").and_then(Value::as_array_mut).into_iter().flatten() {
+        let Some(group) = group.as_object_mut() else { continue };
+        let id = number(group, "id");
+        for (_, switch) in switched.iter().filter(|(of, _)| Some(*of) == id) {
+            group.insert((*switch).into(), true.into());
+        }
+    }
+}
 
 /// Format 36 is the first in which a group can have patterns, and in which a module says
 /// whose patterns it plays (`plays`). Before, a group could say that the patterns of its first

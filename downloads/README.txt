@@ -20,7 +20,11 @@ The program for Windows was tried under Wine only, never on a Windows machine, a
 no plugins. With no folder named, it keeps its settings in a folder "noot" in the folder it
 is started from. To name a folder, start it with --config and the folder.
 
-    noottracker --help    lists the other options.
+    noottracker --help       lists the other options.
+    noottracker --version    says which version this is.
+
+Until version 1.0.0, a module can change from one version to the next. A song that was made
+with an older version can then sound different, or not play as it did.
 
 The source, the manual and a tour of the program are in the project that this file comes
 from. Read its README first: it says what works and what does not.

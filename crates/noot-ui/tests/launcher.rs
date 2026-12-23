@@ -169,3 +169,25 @@ fn a_slot_or_a_scene_is_listened_to_on_the_headphones_from_the_panel_or_with_h()
     display.press(Key::H);
     assert_eq!(display.app.listening(), Some(one));
 }
+
+#[test]
+fn record_in_the_launcher_asks_before_it_clears_the_song() {
+    let (mut display, _) = stage();
+    let pattern = display.app.doc().patterns[0].id;
+    display.run(Action::AddBlock { pattern, start: 0 });
+    let blocks = |display: &Display| display.app.doc().lanes.iter().map(|lane| lane.blocks.len()).sum::<usize>();
+
+    // F10 is the record button. The song has a block, so the program asks first.
+    display.press(Key::F10);
+    assert!(display.shows("Clear the song and record a new one?"));
+    assert_eq!(display.misfits(), Vec::<String>::new(), "the question fits in its window");
+    assert!(!display.app.view.record && blocks(&display) == 1, "nothing is done until it is answered");
+    display.click_on("Keep the song");
+    assert!(!display.shows("Clear the song and record a new one?"));
+    assert!(!display.app.view.record && blocks(&display) == 1);
+
+    display.press(Key::F10);
+    display.click_on("Clear the song and record");
+    assert!(display.app.view.record && blocks(&display) == 0);
+    assert!(display.starting("Record is on. Start a slot").0.contains("the song is written from bar 1"));
+}

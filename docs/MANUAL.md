@@ -69,6 +69,7 @@ Sound goes out through ALSA. Choose the sound card, the block size and the sampl
 From the top:
 
 - **The top bar.** The name of the project (a dot after it means there are changes that are not saved), then New, Open, Save, Save as, Render, Undo, Redo, History and Browser. In the middle are the tabs of the four editors and the settings. At the right is the choice of a light or a dark look.
+- **The version.** A click on the name "noot" at the left of the top bar opens "About noot". It says which version of the program this is. The start screen says it too.
 - **The transport.** Play, stop and record. "Pattern" or "Song" says what Play plays: each module's own pattern round and round, or the song. The dark display shows the bar, beat and row, the time, the tempo, the time signature, the key, and the chord that sounds now. Then come the tempo buttons, "Tap", "Click" (the metronome) and "Capture". "KEYS PLAY" names the module that the note keys play, with the octave: click it to split the keys between modules. At the right are "Lock" and "Panic" for the stage, the load of the processor and the level of the main output. In a narrow window the things at the right are left out one by one, as in the picture: "KEYS PLAY", "Lock" and "Panic" (which keep their keys), then the load.
 - **The editor** fills the middle. Most editors have a panel at the right for whatever is selected.
 - **The help area** at the bottom lists the keys that work where you are. F1 makes it bigger, hides it, or shows it again.
@@ -132,6 +133,7 @@ A **note link** passes notes, not sound: every note that plays the module at its
 - Or add a modulator from the list (LFO, ADSR envelope, step sequencer, drawn curve, follower, level gate, note to value, MIDI CC, maths) and drag from its port onto a knob. The knobs it can go on light up. Let go beside the knobs of a module for a list of all its settings.
 - "Move another setting" in the panel of a modulator links it to one more.
 - A knob that a modulator moves shows a ring that moves. Point at the knob to see what moves it.
+- To change one setting over the whole song, use an **automation track**: right click the knob and choose "Automation track in the song". See [the song editor](#automation-tracks). A drawn curve modulator is for a shape that repeats, or that moves more than one knob.
 
 ### Groups
 
@@ -146,13 +148,14 @@ Pick two or more modules (a click, then Shift and a click) and press **Ctrl+G**.
 
 Ctrl+Shift+G takes a group apart.
 
-**The output of a group.** A group has one way out: the box "Out" that stands inside it. Link the modules of the group to it, and link it to what is outside the group, for example the main output. The level, pan and mute of the group act on what leaves by it.
+**The output of a group.** A group has one way out: the connector, a round port in the middle of the right side of its frame. Drag a link from a module of the group onto the connector. Drag from the connector to what is outside the group, for example the main output. A click on the connector selects the group. The level, pan and mute of the group act on what leaves by it.
 
 - A module in a group cannot be linked to a module outside the group by itself. The status line then says to use the output of the group. This goes for links of notes and of knobs too: what is in a group plays and moves only what is in the group.
 - A module outside can be linked to a module inside: what comes into a group is free.
 - When you make a group of modules that are linked already, their links are led through the output, and it sounds as before. If the modules went to different places, all of them go to all of those places from then on, and the status line says so.
 - Taking the group apart links its modules straight to where the output went.
 - The output is not deleted by itself. It goes when the group is deleted or taken apart.
+- The connector has no buttons. To mute or solo what leaves the group, mute or solo the group. A project in which the output was a box that was muted or soloed opens with the group muted or soloed.
 - A project from before groups had outputs is put right when it is opened. This is a step in the history, "Give each group its output", and it can be undone.
 
 ### The mixer view
@@ -190,6 +193,7 @@ The [reference](REFERENCE.md#modules) lists every module with all its settings. 
 
 Some things that are not plain from the knobs:
 
+- **Beat repeat.** Its panel has a button, "Repeat", and not a switch. The repeats run for as long as the button is held, and stop when it is let go. A right click on the button opens the menu of a knob: with "MIDI learn", a pad of the hardware holds it. A button of the controller editor and a column of a pattern can hold it too.
 - **Drum synth.** In any octave, C is the kick, C sharp the rimshot, D the snare and D sharp the clap. F, G and A are the three toms. F sharp and A sharp are the closed and the open hat, and G sharp is the cowbell.
 - **Organ.** Nine drawbars as sliders. The speaker switch (off, slow, fast) takes a moment to change speed. With "percussion" up, only the first key of a run is struck.
 - **Chip synth.** Two or three keys held together take turns as a fast chord.
@@ -235,7 +239,7 @@ The sound does not stay at home. "path" chooses how it moves by itself:
 - **wander:** it moves round home with no pattern.
 - **between:** it stays near home for a while, then near the second place, "FAR", and back. With this path the diamond "FAR" can be dragged too.
 
-"reach" is how far from home it goes, and the map draws that as a ring round home. "cycle" is how many beats one turn takes.
+"reach" is how far from home it goes, and the map draws that as a ring round home. "cycle" is how many beats one turn takes. A new Drone takes 192 beats. The tones change pitch as the sound moves across the map: if they slide too fast for you, make the cycle longer or the reach smaller.
 
 **Slow on purpose.** Every time of the Drone is in beats, so it follows the tempo of the song:
 
@@ -394,6 +398,21 @@ A pattern can have a time signature of its own. A block of a 7/8 pattern under f
 
 Hold **Alt** and drag the end of a block to **fit** the pattern to the new length: three beats can last four beats of the song ("fit 3:4").
 
+### Automation tracks
+
+An automation track is a line across the whole song for one setting: for example the cutoff of a bass that opens slowly through a verse. While the song plays, the setting follows the line. In the picture at the top of this chapter, the row "Bass cutoff" is an automation track.
+
+- To make one, right click the knob of the setting (on the box of the module or in its panel) and choose **"Automation track in the song"**. The track starts level, at where the knob is. A setting has one track.
+- The track is a row under the lane of its module. If the module is in a group that has one lane, the row is under the lane of the group. A folded lane hides its tracks.
+- Click in the row to make a corner. Drag a corner to move it. A right click on a corner takes it out. The line is straight from corner to corner, and level before the first and after the last.
+- A corner goes to the snap of the song (a bar or a beat). Hold Shift for any place.
+- The **x** at the left of the row deletes the track.
+- Time that is put into the song or taken out moves the corners, as it moves the blocks.
+- While the song plays, the track has the setting. If you turn the knob, it goes back. Point at the knob: it says "Moved by its automation track in the song". While patterns play alone (F7), the track does nothing.
+- A time that is held in beats has no automation track.
+
+A recording from the launcher makes automation tracks of the knobs you turn: see below.
+
 ### The launcher
 
 ![The launcher](images/launcher.png)
@@ -403,8 +422,25 @@ Hold **Alt** and drag the end of a block to **fit** the pattern to the new lengt
 - "+ Add scene" adds a row of slots. A scene takes the next pattern of each lane.
 - Click a slot to start it. It comes in on the next bar. The button of a scene starts its whole row.
 - A right click chooses a slot without starting it. Its panel sets the pattern, and what happens after a set number of times round: the next slot, a random one, another variation, or stop.
-- With the red record button on, what you start becomes blocks in the timeline.
 - With headphones set on the Settings tab, **H** plays the chosen slot for you alone before you start it.
+
+**Recording a performance.** The red record button (F10) in the launcher clears the song and writes a new one from what you do.
+
+1. Press record. If the song holds blocks or automation tracks, the program asks first: "Clear the song and record a new one?". The question says how many blocks and tracks go. The patterns, the scenes, the modules, the chords, the changes of tempo and the markers stay. Undo brings the old song back.
+2. Start a slot. The song is written from bar 1.
+3. Play: start and stop slots, turn knobs, play notes.
+4. Press stop, or record again. The recording is in the timeline, and record is off. Undo takes the whole recording back in one step.
+
+What the recording keeps:
+
+- **The slots you start** become blocks.
+- **The knobs you turn** become automation tracks. This goes for a knob in any view (go to the module editor and turn it there), and for a control of the MIDI hardware that has learned a setting. The value from before you touched the knob is at the start of the song, so the song starts as it sounded.
+- **The notes you play** on the keys go into a new variation of the pattern that the lane plays, for that time round only, in a track of their own. The pattern itself is not changed, and the other times round play it as it was. Where the lane plays nothing, the notes go into a new pattern called "Played", in whole bars.
+- The moves of controllers and the sound of a module are recorded as before (see [Recording](#9-recording)).
+
+Not recorded: mute and solo, the faders of the mixer, and the tempo.
+
+If record was switched on in the timeline before the launcher was opened, nothing is cleared: the recording takes the place of the blocks of the lanes it played, for the time it lasted.
 
 ---
 
@@ -705,6 +741,11 @@ The [reference](REFERENCE.md#commands-and-keys) has all of them.
 ## 16. Limits worth knowing
 
 The [README](../README.md#what-is-still-to-do) lists what is not done. The ones you are most likely to meet:
+
+- Until version 1.0.0, a module can change from one version of the program to the next. A song that was made with an older version can then sound different, or not play as it did.
+
+- A setting with an automation track goes back to its track when you turn its knob while the song plays. The song ends at the end of its last block: what an automation track does after that is not played.
+- A recording from the launcher does not keep mute and solo, the faders of the mixer, or the tempo.
 
 - Linux is the platform that is tested. The program for Windows is a first attempt: it was tried under Wine only, and hosts no plugins.
 - A module that is bypassed still runs, so that an echo or a reverb holds nothing old when the bypass ends. It still uses processor time: freeze a module to spare the processor.

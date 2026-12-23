@@ -1000,13 +1000,13 @@ Inputs: in. Outputs: out.
 
 #### Beat repeat
 
-Repeats a short piece of the sound, in time with the beat, for as long as its switch is on. The piece is the one that is playing when it is switched on: it plays to its end, and then it comes again and again. Switched off, it passes the sound on as it comes in. Put its switch on a button in the controller editor to play it live. Change the length of the piece while it repeats for a roll that gets faster.
+Repeats a short piece of the sound, in time with the beat, for as long as its button is held. The piece is the one that is playing when the button is pressed: it plays to its end, and then it comes again and again. When the button is let go, it passes the sound on as it comes in. A button in the controller editor, a pad of the MIDI hardware or a column of a pattern can hold it too. Change the length of the piece while it repeats for a roll that gets faster.
 
 Inputs: in. Outputs: out.
 
 | Setting | Values | What it does |
 |---|---|---|
-| repeat | off, on | On: the piece is repeated. Off: the sound passes through untouched. |
+| repeat | off, on | On while the button is held: the piece is repeated. Off: the sound passes through untouched. |
 | piece | 10 ms to 4.00 s | How long the piece is. Hold it in beats to keep it in time with the song: a new beat repeat does, with a quarter of a beat. |
 | fade | 0 % to 100 % | How much quieter each repeat is than the last. At the bottom they are all as loud. |
 
@@ -1293,7 +1293,7 @@ Inputs: in. Outputs: out.
 
 #### Group out
 
-The output of a group. Link the modules of the group to it, and link it to what is outside the group. Every group has one, and it goes when the group does.
+The output of a group: the connector on the right side of its frame. Link the modules of the group to it, and link it to what is outside the group. Every group has one, and it goes when the group does.
 
 Inputs: in. Outputs: out.
 
@@ -1341,6 +1341,7 @@ Every command can be found by its name with Ctrl+K. A key can be changed on the 
 | Save as | `Ctrl+Shift+S` | Saves the project under a new name |
 | Project history | `Ctrl+Shift+H` | Shows every step of the history and the snapshots, and what they take up |
 | Render | `Ctrl+R` | Writes the song to a sound file |
+| About noot |  | Says which version of the program this is |
 | Import a MIDI file |  | Puts the notes of a MIDI file into the song, with a new module for each of its tracks |
 | Export a MIDI file |  | Writes the notes of the song to a MIDI file, as they are heard |
 | Render again | `Ctrl+Shift+R` | Renders with the settings of the last time |

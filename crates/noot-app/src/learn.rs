@@ -270,6 +270,13 @@ impl App {
         self.hardware.clear();
         self.hardware_moved.clear();
         for (target, knob, moved) in held {
+            // A control that moves a setting is a knob turned by hand: a recording keeps it.
+            // A control that has yet to catch up with its setting moves nothing.
+            if let (MidiTarget::Param(ParamRef { module, param }), true) = (target, moved)
+                && self.engine.hardware_waiting(target).is_none()
+            {
+                self.knob_turned(module, param, knob);
+            }
             let MidiTarget::Controller { id, axis } = target else { continue };
             let Some(at) = self.hardware_at(id, axis, knob) else { continue };
             // A viewport can have a control for each way.

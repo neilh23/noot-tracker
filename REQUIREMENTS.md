@@ -63,6 +63,7 @@ NootTracker is an experimental music-making program (a DAW) written in Rust.
 
 ## 3. Look and feel
 
+- **Version (asked for on 2026-12-23: "add a about/version somewhere, which should be calculated from the git tag").** The program says which version it is in three places: on the start screen, in "About noot" (a click on the name of the program in the top bar, and a command in the search), and with `--version` on the command line. The version is what git calls the source that the program was built from: the tag, as "0.0.1", or the tag with the number of commits after it and the name of the commit, as "0.0.1-3-g1a2b3c4". Changes that are not committed do not show in it. Source that is not in git has the version of the package. "About noot" also says that a module can change from one version to the next until version 1.0.0.
 - **Name on screen:** wherever the program shows its own name (the top bar, window titles, the start screen, messages), it is written simply as **noot**, with a small "n". "NootTracker" stays as the name of the project and of this document.
 - Light **brushed-metal** look, rounded edges, small hints of 3D. Avoid heavy gradients.
 - Simple first, detail on demand. Complex things (like a group of modules) show a small set of controls, with a way to open up the full detail.
@@ -168,7 +169,10 @@ The main window. This is where you build your sound.
 - In the song editor, a group has **one lane with one combined pattern** by default. There is an option to **split out** a group so each module inside gets its own lane and its own patterns.
 - Groups can be saved and reused in other projects (like a "rack" or "chain" preset).
 - Groups can be nested (a group inside a group).
-- **A group has one output of its own (asked for on 2026-12-21).** It is a box named "Out" that stands inside the group, as the main output stands on the floor. It is made with the group and goes with the group. It cannot be deleted by itself or taken out of its group.
+- **A group has one output of its own (asked for on 2026-12-21).** It is made with the group and goes with the group. It cannot be deleted by itself or taken out of its group.
+  - **The output is drawn as a connector on the right side of the frame of the group (asked for on 2026-12-22: "just represented as a connector node at the side of the group").** It is not a box. It has no name, no buttons and no meter of its own: the group has those. It is in the middle of the right side of the frame, and the frame goes around the modules of the group only.
+  - A link is dropped on the connector to send a sound to the output. A link is dragged from the connector to a module outside. A click on the connector selects the group.
+  - A project in which the box of an output was muted or soloed (save format 44) is opened with the group muted or soloed in its place. The sound is the same.
   - **Nothing in a group is linked to the outside by itself.** The sound of a module in a group goes only to another module in the same group, or to the output of the group. The output of the group is what is linked to modules outside. A link from inside to outside is refused, and the status line says to use the output of the group.
   - The same goes for a link of notes and a link that moves a knob: a module in a group plays and moves only what is in the group with it.
   - What comes **into** a group is free: a module outside can be linked to a module inside.
@@ -178,7 +182,7 @@ The main window. This is where you build your sound.
   - **Taking a group apart** links each module that went to the output straight to where the output went, as loud and as far to a side as the two links together.
   - A module that is put into a group, or taken out of one, has its links put right in the same way. A module that the output went to, and that is put into the group, is fed by the modules of the group from then on.
   - **A project from before this** (save format 43 or older) is put right when it is opened: every group gets its output, and the sound links that left the group go through it. This is a step in the history, "Give each group its output", that can be undone. A link of notes or of a knob that left a group in such a project is kept as it is. A saved group from before gets its outputs when it is added: each module in it that sent its sound nowhere inside the group is linked to the output.
-  - A shut group shows the output as the output port of its box.
+  - A shut group shows the output as the output port of its box, as before.
   - The output of a group has no strip in the mixer, no lane in the song and no place in the lists of the pattern editor: the group has those. It is not counted as a module of the group.
   - The meter of a group is the meter of its output, as loud as the group is set.
 - A group is played as one module, by patterns of its own, unless its modules are set to play patterns of their own: see "Parts" below. The volume, pan and effects of a note go to every module that plays it. Each acts on the effects it understands.
@@ -499,6 +503,7 @@ Drone details (asked for on 2026-12-22: "a drone machine, this should be able to
   - **Unrest**: how much the tones move by themselves. At 0 nothing moves, and the sound is the same a minute later. Higher, the pitch of each tone drifts, its level swells and it moves between left and right, each tone at its own rate.
   - **Grit**: how torn the sound is. The tones bend each other and themselves, and the wave is folded.
 - **Home, far and the path.** Home is the place on the map that the user sets. The sound moves by itself round home on a path: still, a circle, a wander with no pattern, or between home and a second place, far. Reach is how far from home it goes. Cycle is how many beats one turn takes.
+  - A new Drone has a cycle of 192 beats (asked for on 2026-12-23: "reduce the rate the frequency changes by about half - the default creates a nauseous feeling, it should be more subtle"). It was 96 beats. The tones change pitch when the sound moves across the map, so twice the beats for a turn is half the rate. Measured over eight minutes with the settings of a new Drone at 120 beats a minute: the tones slid by 15 cents a second as a mean and 119 at the most, and now slide by 6 and 51. A Drone that is in a project already keeps the cycle it has.
 - **Slow on purpose.** Every time is in beats: the cycle, how long a note takes to come in and to fade out, how long a slide to a new note takes, and Travel. Travel is how many beats the sound takes to get there when a direction is changed while a note sounds. So a step in a pattern or one turn of a knob is a slow move, with no jump.
 - **Rates in parts of one Hz.** The two rates are in Hz, from 0.001 Hz: how far apart the two sines of a tone are, and how fast the unrest moves. A knob shows such a rate with three places (0.025 Hz).
 - **The endless slide.** With a switch, all the tones slide down or up with no end. A tone that leaves at one end comes back at the other, and it is silent there. The time for one octave is in beats.
@@ -596,6 +601,7 @@ The sample editor is not a separate workspace. It opens from inside any module t
 - Simple mixer / splitter (combine or split signals inside groups)
 - **Routing matrix** - several inputs, several outputs, and a grid of levels in between. Used to send any sound to any effect chain on the fly. See section 11.
 - **Beat repeat / stutter** - grabs a short piece of the incoming sound and repeats it in time with the beat. A classic live effect.
+  - **It has a button that is held, not a switch (asked for on 2026-12-23: "when it's pressed the repeats happen, then when it's depressed the repeats stop").** The repeats run for as long as the button in its panel is pressed, and stop when it is let go. A right-click on the button has the menu of a knob, so the MIDI hardware can learn it. The setting behind the button is still off or on: a button of the controller editor, a pad of the hardware, a column of a pattern and an automation track set it as before.
 - **Tape stop / slow down** - the sound slows to a stop, like turning off a turntable.
 - **Glitch** - keeps the last few beats of incoming sound in a buffer and, at random, plays small pieces of it back in the wrong order in place of the live sound.
 
@@ -948,6 +954,20 @@ Where patterns are put in order to make the full song. It has two views: the **t
 - Mute, solo, fold and resize each lane.
 - Show audio waveforms for long-file and recorded audio blocks.
 
+### Automation tracks
+
+(Asked for on 2026-12-22: "these should be recorded as automation tracks on the song, similar to the Drawn Curve modulator".)
+
+- An **automation track** is a line across the whole song for one setting of one module. While the song plays, the setting is where the line is. Before the first corner of the line and after the last, the line is level.
+- A setting has one track at the most. A track moves one setting. The **Drawn curve** modulator stays as it is: one curve can move many settings at once, and a track cannot.
+- A track is a row of the song editor, under the lane of its module. A track of a module that is in a group with one lane is under the lane of the group. A track of a module with no lane is after the lanes. The head of the row names the setting. A folded lane hides its tracks.
+- The line is edited as a line in a pattern is: drag a corner to move it, drag where there is none to make one, click to make one, right-click a corner to take it out. A corner goes to the snap of the song unless Shift is held. A corner stays between the corners beside it. The status line says the value and the place of a corner as it is set. The line keeps one corner at the least.
+- A track is made in two ways: by recording from the launcher (section 11), or by "Automation track in the song" in the menu of a knob. A track that is made from the menu starts as a level line at the value of the knob.
+- The head of the row has a button that deletes the track. A module that is deleted takes its tracks with it. Time that is put into the song or taken out of it moves the corners with it.
+- A track works where the song plays: in the timeline, in the launcher and in a render. It does nothing while patterns play by themselves. The song ends at the end of its last block, as before: what a track does after that is not played.
+- While the song plays, the track has the setting. A knob that is turned by hand goes back to the line at once. Pointing at the knob says that the track moves it.
+- A setting that is a time held in beats has no track: its knob counts in lengths of notes.
+
 ### How blocks are drawn
 
 Every block always shows its name (with its variation number, if it has one), its colour and its marks: linked copy, chord warning, polymeter and fit labels, and the cycle indicator.
@@ -1117,6 +1137,19 @@ A second view of the song editor (not its own workspace), for playing patterns l
 - **Follow actions:** after a pattern has played a number of times, do something else (play the next one, play a random one, stop). Also: play the next variation, or a random variation, of the same pattern (section 10).
 - Each variation of a pattern can be put in its own slot.
 - **Record the performance:** everything launched and every controller moved can be recorded into the timeline, so a jam can be turned into a finished song and tidied up later.
+- **Record in the launcher clears the song and writes a new one (asked for on 2026-12-22: "when pressing record on the launcher, it should clear the current song and overwrite - there should be a warning for this").**
+  - The record button, pressed while the launcher is the view of the song, first asks. The question says what goes: every block of the song and every automation track, with how many there are. It says what stays: the patterns, the scenes, the modules, the chords, the key, the changes of tempo and the markers. With nothing to clear, there is no question.
+  - After "Clear the song and record", what plays is stopped, the song is cleared in one step that can be undone, and record is on. The first slot that is started is at bar 1.
+  - The recording ends when the song is stopped or record is pressed again. Record is then off. To record again is to press record again, and to be asked again.
+  - Record that was switched on in the timeline, before the launcher was shown, is as it was: no question, and what is launched takes the place of what its lanes had in that stretch only.
+- **What a recording from the launcher keeps (asked for on 2026-12-22: "any changes made during that should be recorded to the song, this will include switching to module view and tweaking knobs"):**
+  - **What is started and stopped**, as blocks. As before.
+  - **A knob that is turned by hand**, in any view, as an automation track of its setting (section 10). A control of the MIDI hardware that has learned a setting counts as its knob. The value that the setting had before it was first turned is at the start of the song, and stays until the place where it was turned. A turn that comes more than a quarter of a beat after the one before it is a step: the setting holds until then. Corners that are on a straight line between the ones beside them are left out.
+  - A setting that already has a track (this can be only where record was switched on in the timeline) keeps the part of its line before the first turn and after the end of the recording. Its track is out of the song while the recording runs, so that the knob stays where the hand puts it. Undo then takes the recording back in two steps.
+  - **Notes that are played on the keys.** Where the lane of the played module plays a pattern, the notes go into a new **variation** of that pattern (section 8), and the block plays the variation for that time round only. Each time round that was played in has its own variation. The notes are put in a track of their own, after the tracks that hold notes, so no note of the pattern is lost. A key that is down when the recording ends is let go there. Where the lane plays nothing, the notes go into a new pattern of whole bars, named "Played", and a block plays it. A stretch that is longer than a pattern can be (1024 rows) goes into more than one such pattern. The notes are those played to the module that plays the part of its lane first, as in the recording of notes into a pattern.
+  - **The moves of controllers**, on the lane of their view, and **sound in**, on a lane of its own. As before.
+  - All that a recording writes at its end is one step to undo.
+- **Not recorded, and not built (they could be, if wanted):** mute and solo, the volume and pan of the mixer, the tempo, and a knob that is turned while record is on in the timeline.
 - The chord track still applies. A launched pattern that follows chords fits the chord that is playing now. Key changes apply in the same way.
 
 ### Live audio looping
@@ -1481,6 +1514,8 @@ Some things must be right from Stage 1, even though the features that use them c
 - What was asked for on 2026-12-21 (section 19): the answers to the review, the effects, the numbers of the pattern panel, LADSPA effects, and bowed strings that sound more real.
 - What was asked for later on 2026-12-21: the output of a group (section 5), woodwind, brass and timpani (section 7), and the programs for Linux and for Windows as files that can be downloaded from the README.
 - What was asked for on 2026-12-22: the Drone (section 7), after research, a design and three mockups.
+- What was asked for on 2026-12-23: a slower default for the Drone and a button that is held for the beat repeat (section 7), and the version of the program from the tag in git (section 3).
+- What was asked for later on 2026-12-22: the output of a group as a connector (section 5), automation tracks (section 10), and a recording from the launcher that clears the song and keeps knobs and notes (section 11).
 
 **Later / maybe**
 - Piano roll view.

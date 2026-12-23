@@ -254,25 +254,53 @@ fn a_link_to_a_module_in_a_shut_group_is_drawn_to_the_box_of_the_group() {
     assert!(matches!(display.app.view.selected, Selected::Link(_)), "selected: {:?}", display.app.view.selected);
 }
 
-#[test]
-fn an_open_group_has_its_output_on_the_floor_and_a_shut_one_has_it_in_its_box() {
-    let (mut display, kick, _, group) = drums();
-    let out = display.app.doc().out_of(group).unwrap();
-    // The group is selected, so it is open: its output stands to the right of its modules.
-    let name = on_the_floor(&display, "Out");
-    assert!(name.x > on_the_floor(&display, "Kick").x + 164.0, "{name:?}");
-    assert!(display.shows("Group out"), "what it is, under its name");
-    display.click(name);
-    assert_eq!(display.app.view.selected, Selected::Module(out));
-    assert!(display.app.is_open(group), "the output is in the group, so the group stays open");
+/// The dot in the middle of the right edge of the box of a module, where its output is:
+/// right of and below its M button, which is the first one after its name.
+fn output_of(display: &Display, name: &str) -> egui::Pos2 {
+    let name = on_the_floor(display, name);
+    let after = |m: &egui::Pos2| (m.y - name.y).abs() < 6.0 && m.x > name.x;
+    let m = display.all("M").into_iter().filter(after).min_by(|a, b| a.x.total_cmp(&b.x)).expect("an M button");
+    m + vec2(45.0, 38.5)
+}
 
-    // It is linked like any module: the kick to it, and it to the main output.
-    display.run(Action::AddLink { from: kick, to: out });
-    display.run(Action::AddLink { from: out, to: display.main_out() });
+#[test]
+fn the_output_of_an_open_group_is_a_connector_on_the_right_side_of_its_frame() {
+    let (mut display, kick, _, group) = drums();
+    display.run(Action::KeepOpen { id: group, keep: true });
+    let out = display.app.doc().out_of(group).unwrap();
+    assert!(display.all("Out").is_empty() && !display.shows("Group out"), "it is no box, and has no name");
+    // The frame is 60 wider than the synths on the right, and the connector is in the middle
+    // of that side: 70 under the output of the kick, which is the upper synth.
+    let connector = output_of(&display, "Kick") + vec2(60.0, 70.0);
+    display.rest_on(connector);
+    assert!(display.shows("The output of the group. Drop a link on it, or drag from it to a module outside"));
+
+    // A link from a module in the group is let go of on it, and a link to a module outside
+    // is dragged from it.
+    display.drag(output_of(&display, "Kick"), connector);
+    display.drag(connector, on_the_floor(&display, "Main out"));
+    let links: Vec<(Id, Id)> = display.app.doc().links.iter().map(|link| (link.from, link.to)).collect();
+    assert_eq!(links, [(kick, out), (out, display.main_out())]);
     assert!(display.shows("3 modules - 2 links - 1 groups"), "it is not counted as a module");
 
+    // A click on it selects the group.
+    display.run(Action::Select(Selected::Module(kick)));
+    display.click(connector);
+    assert_eq!(display.app.view.selected, Selected::Group(group));
+}
+
+#[test]
+fn the_frame_of_a_group_is_around_its_modules_and_not_around_its_output() {
+    let (mut display, _, _, group) = drums();
+    // The buttons of the frame are at its right end: a little to the right of the synths,
+    // where there is room for the links to the connector, and no further.
+    let frame_m = display.all("M").into_iter().min_by(|a, b| a.y.total_cmp(&b.y)).unwrap();
+    let right_of_the_synths = output_of(&display, "Kick").x;
+    assert!(frame_m.x > right_of_the_synths && frame_m.x < right_of_the_synths + 60.0, "{frame_m:?}");
+
+    // Shut, the box of the group stands for its output too.
     display.run(Action::Select(Selected::Nothing));
-    assert!(display.all("Out").is_empty(), "shut, the box of the group stands for it");
+    assert!(!display.app.is_open(group) && display.shows("Group - 2 modules"));
 }
 
 // ---- The lane of a group in the song editor
@@ -604,4 +632,17 @@ fn the_panel_puts_the_patterns_of_a_group_together_and_the_tracks_say_who_plays_
         display.app.doc().patterns[0].tracks.iter().map(|track| track.player).collect()
     };
     assert_eq!(players(&display), [None, Some(snare)]);
+}
+
+#[test]
+fn the_automation_tracks_of_the_modules_of_a_group_are_under_the_lane_of_the_group() {
+    let (mut display, _, snare, _) = drums_in_the_song();
+    display.run(Action::AddAutomation { module: snare, param: noot_modules::synth::MIX });
+    let (lane, track) = (display.find("Group - 2 modules").y, display.find("Snare mix").y);
+    assert!(track > lane && track < lane + 60.0, "{lane} {track}");
+
+    // Split out, the track is under the lane of its own module: after the lane of the snare.
+    display.click_on("Split");
+    let lanes = |name: &str| display.all(name).iter().map(|at| at.y).fold(f32::MIN, f32::max);
+    assert!(lanes("Snare mix") > lanes("Snare") && lanes("Snare") > lanes("Kick"));
 }

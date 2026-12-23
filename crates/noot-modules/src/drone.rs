@@ -650,7 +650,7 @@ impl Module for Drone {
         Param::new("far light", "", 0.0, 1.0, 0.5),
         Param::switch("path", &PATHS, 2),
         Param::new("reach", "", 0.0, 0.5, 0.15),
-        Param::new("cycle", "beats", 4.0, 1024.0, 96.0).exponential(),
+        Param::new("cycle", "beats", 4.0, 1024.0, 192.0).exponential(),
         Param::new("travel", "beats", 0.25, 256.0, 16.0).exponential(),
         Param::new("beat", "Hz", 0.001, 20.0, 0.3).exponential(),
         Param::new("motion", "Hz", 0.001, 2.0, 0.025).exponential(),

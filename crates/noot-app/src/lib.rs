@@ -19,6 +19,7 @@ use std::time::{Duration, Instant};
 
 mod analysis;
 pub mod audio;
+mod automation;
 mod bank;
 mod browser;
 mod capture;
@@ -602,6 +603,8 @@ pub enum Action {
     /// Does something that throws unsaved changes away, after the user has agreed to it.
     Discard(Box<Action>),
     CloseDialog,
+    /// Says what the program is, and which version of it this is.
+    About,
     Quit,
     /// Opens the file list.
     Browse(Purpose),
@@ -1159,7 +1162,33 @@ pub enum Action {
     /// Performance mode on or off: a view of the controller editor on the whole window.
     TogglePerformance,
     /// Record on or off: with it on, the moves of controllers are recorded while the song plays.
+    /// In the launcher, record writes a new song: see `RecordFromLauncher`.
     ToggleRecord,
+    /// Switches record on to write a new song from the launcher. What plays is stopped and
+    /// the song is cleared first. Unless `sure`, a song that has something in it is asked about.
+    RecordFromLauncher {
+        sure: bool,
+    },
+    /// An automation track in the song for a setting, level at where its knob is.
+    AddAutomation {
+        module: Id,
+        param: usize,
+    },
+    RemoveAutomation(Id),
+    /// Puts a corner of the line of an automation track somewhere else, or with no `point`
+    /// gives the line a new corner. `tick` is a place in the song, and `knob` is where the
+    /// knob of the setting is there, from 0 to 1.
+    SetAutomationPoint {
+        track: Id,
+        point: Option<usize>,
+        tick: Tick,
+        knob: f32,
+        done: bool,
+    },
+    RemoveAutomationPoint {
+        track: Id,
+        point: usize,
+    },
     /// The module whose sound is recorded while the song plays and record is on.
     RecordsSoundOf(Option<Id>),
     /// Starts or ends a recording of all that is heard, to a file.
@@ -1813,6 +1842,9 @@ pub struct App {
     /// The blocks whose start is being trimmed by a drag, as they were when the drag began.
     trimmed: Vec<noot_doc::Block>,
     pub view: View,
+    /// The version that the start screen and "About" show. The program sets it to what git
+    /// calls its source. Until then it is the version of the package.
+    pub version: String,
     /// One line for the status bar: what just happened, or why something did not.
     pub status: String,
     pub dialog: Option<Dialog>,
@@ -1945,6 +1977,7 @@ impl App {
             dragging: None,
             trimmed: Vec::new(),
             view: View::default(),
+            version: env!("CARGO_PKG_VERSION").into(),
             status: String::new(),
             dialog: None,
             picker: None,
@@ -2371,6 +2404,9 @@ impl App {
         self.follow_values();
         self.as_played(Self::follow_recording);
         let played = self.engine.played();
+        if let Some(performance) = &mut self.performance {
+            performance.hear(&played);
+        }
         self.remember_notes(&played);
         self.record_notes(played);
         self.follow_sound();
@@ -2534,6 +2570,15 @@ impl App {
                 self.quit = true;
             }
             CloseDialog => self.dialog = None,
+            About => {
+                let text = format!(
+                    "Version {}\n\nA modular music studio with a tracker at its heart.\n\nUntil version 1.0.0, a \
+                     module can change from one version to the next. A song that was made with an older version \
+                     can then sound different.\n\nThe licence is Apache 2.0.",
+                    self.version
+                );
+                self.dialog = Some(Dialog::message("About noot".into(), text));
+            }
             Browse(purpose) => self.browse(purpose),
             PickerGo(folder) => self.show_folder(folder),
             PickerChoose(path) => self.choose(path),
@@ -2872,6 +2917,7 @@ impl App {
             other => {
                 if let Err(other) = self.song_action(other)
                     && let Err(other) = self.launch_action(other)
+                    && let Err(other) = self.automation_action(other)
                     && let Err(other) = self.split_action(other)
                     && let Err(other) = self.cue_action(other)
                     && let Err(other) = self.chord_action(other)
@@ -3164,6 +3210,7 @@ impl App {
         let Some(p) = params.get(param) else { return };
         let value = if p.labels.as_slice().is_empty() { value } else { value.round() }.clamp(p.min, p.max);
         let label = format!("Change {} {}", m.name, p.name.as_str());
+        self.knob_turned(module, param, to_knob(p, value));
         self.drag(label, done, |e| e.change_module(module, |m| *value_of(m, params, param) = value));
     }
 
@@ -3172,6 +3219,9 @@ impl App {
         let Some(params) = self.descriptor(&m.kind).map(|d| d.params.as_slice()) else { return };
         let (Some(first), Some(second)) = (params.get(sets[0].0), params.get(sets[1].0)) else { return };
         let label = format!("Change {} {} and {}", m.name, first.name.as_str(), second.name.as_str());
+        for (param, value) in sets {
+            self.knob_turned(module, param, to_knob(&params[param], value.clamp(params[param].min, params[param].max)));
+        }
         self.drag(label, done, |e| {
             e.change_module(module, |m| {
                 for (param, value) in sets {
@@ -3270,11 +3320,15 @@ impl App {
         self.doc.links.iter().filter_map(told).collect()
     }
 
-    /// Which modulators move a setting, as pointing at it says: "Moved by LFO and Wobble".
+    /// What moves a setting, as pointing at it says: "Moved by LFO and Wobble". An automation
+    /// track has the setting while the song plays.
     pub fn moved_by(&self, module: Id, param: usize) -> Option<String> {
         let linked = |l: &&Arc<Link>| l.kind == LinkKind::Control && (l.to, l.to_port) == (module, param);
         let from = |link: &Arc<Link>| Some(self.doc.module(link.from)?.name.as_str());
-        let names: Vec<&str> = self.doc.links.iter().filter(linked).filter_map(from).collect();
+        let mut names: Vec<&str> = self.doc.links.iter().filter(linked).filter_map(from).collect();
+        if self.doc.automation_of(module, param).is_some() {
+            names.push("its automation track in the song");
+        }
         (!names.is_empty()).then(|| format!("Moved by {}", names.join(" and ")))
     }
 

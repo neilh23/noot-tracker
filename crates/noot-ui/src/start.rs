@@ -33,7 +33,7 @@ pub fn show(ctx: &Context, app: &mut App, theme: &Theme, state: &mut State) {
             let (mark, _) = ui.allocate_exact_size(vec2(28.0, 28.0), Sense::hover());
             logo::paint(ui.painter(), mark);
             ui.label(RichText::new("noot").strong().size(22.0));
-            ui.label(quiet(&format!("Version {}", env!("CARGO_PKG_VERSION"))));
+            ui.label(quiet(&format!("Version {}", app.version)));
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 if ui.button("Close").clicked() {
                     action = Some(Action::CloseStart);

@@ -8,6 +8,8 @@ A modular music studio with a tracker at its heart. Modules (synths, samplers, e
 
 The project name is NootTracker. The program calls itself noot. It is written in Rust, for Linux, with a first build for Windows.
 
+**This is version 0.0.1.** Until release 1.0.0, we cannot promise that the modules stay as they are. A module can change from one version to the next, and such a change can break a song that was made with an older version: it can sound different, or not play as it did.
+
 | To read | What it is |
 |---|---|
 | [docs/MANUAL.md](docs/MANUAL.md) | The manual: how to use the program, by subject, with pictures |
@@ -23,7 +25,7 @@ The project name is NootTracker. The program calls itself noot. It is written in
 
 ![The pattern editor](docs/images/pattern.png)
 
-**The song.** Lanes of blocks, with a chord track and keys. A block can play a pattern in another metre than the song, or fitted to another length.
+**The song.** Lanes of blocks, with a chord track and keys. A block can play a pattern in another metre than the song, or fitted to another length. An automation track moves one setting along the whole song.
 
 ![The song editor](docs/images/song.png)
 
@@ -49,11 +51,11 @@ There is a dark look too.
 
 ## Status
 
-Work in progress, and usable: a song can be written, recorded and rendered with the modules that come with the program. Stages 0 to 5 of the [plan](design/IMPLEMENTATION_PLAN.md) are done, and most of Stage 6. What is not done, and the limits of what is, are under [What is still to do](#what-is-still-to-do).
+Version 0.0.1. Work in progress, and usable: a song can be written, recorded and rendered with the modules that come with the program. Stages 0 to 5 of the [plan](design/IMPLEMENTATION_PLAN.md) are done, and most of Stage 6. What is not done, and the limits of what is, are under [What is still to do](#what-is-still-to-do).
 
 Three things to know before you start:
 
-- Much of the sound was set by measuring, and nobody listened to some of it yet: the Drone, the woodwind, the brass and the timpani, the bowed strings since the setting "player" was added, UtaNoot with a Japanese bank, and the sample recorder.
+- Much of the sound was set by measuring, and nobody listened to some of it yet: the Drone with its slower default, the woodwind, the brass and the timpani, the bowed strings since the setting "player" was added, UtaNoot with a Japanese bank, and the sample recorder.
 - It hosts CLAP, LV2, VST3 and LADSPA plugins on Linux. The real plugins that were tried were run without a sound card, and nobody listened to them: see the limits below.
 - The program for Windows was tried under Wine only, never on a Windows machine, and it hosts no plugins.
 
@@ -70,7 +72,7 @@ Unpack the file and start the program that is in it. Nothing is installed. Besid
 
 - **Linux:** `tar xf noot-linux-x86_64.tar.xz`, then `noot-linux-x86_64/noottracker`. The program needs glibc 2.35 or newer (Ubuntu 22.04, Debian 12 and later), the ALSA library, and a graphics card with a Vulkan or OpenGL driver.
 - **Windows:** unpack the zip file and start `noottracker.exe`. The program was tried under Wine only, never on a Windows machine, and it hosts no plugins. With no folder named, it keeps its settings in a folder `noot` in the folder it is started from.
-- Both were built on 2026-12-22 from the source of commit `d22b2f0`, so the Drone is in them. A later change to the source is not in them until they are made again: see [Passing it on](#passing-it-on).
+- Both were built on 2026-12-22 from the source of commit `d22b2f0`, so the Drone is in them. A later change to the source is not in them until they are made again: see [Passing it on](#passing-it-on). Automation tracks, the recording of knobs and notes from the launcher, and the output of a group as a connector came after that, and are not in them. They cannot open a project that the newer source saved (save format 45).
 - The two files were unpacked and tried on the machine that built them: each prints its help and renders a test song to the same file as the release build, and the Linux program opens its window. Nobody tried them on another machine yet.
 
 ## What works
@@ -86,7 +88,7 @@ Unpack the file and start the program that is in it. Nothing is installed. Besid
 - A group is one box unless it or something in it is selected. It can be kept open (double click), and it moves as one thing.
 - A group is played as one module. It has patterns of its own, and its panel says whose patterns each module in it plays. Any module can play the patterns of another. The patterns of the modules in a group can be put together into patterns of the group.
 - A group has level, pan, mute, solo and bypass, like a module.
-- A group has one output of its own. The modules in it are linked to each other and to that output. Only the output is linked to what is outside.
+- A group has one output of its own: a connector on the right side of its frame. The modules in it are linked to each other and to that connector. Only the connector is linked to what is outside.
 - A mixer view.
 - A full view of a module (double click), with the parts that suit the module:
   - envelopes with corners that are dragged
@@ -114,7 +116,7 @@ The [reference](docs/REFERENCE.md#modules) has every module with all its setting
 | Delay and reverb | Delay (with characters that are switched on: tape, digital, dub, duck, reverse). Reverb (room, chamber, hall, plate, spring, cloud, shimmer, bloom) |
 | Drive | Distortion. Fuzz. Overdrive. Bit crusher |
 | Modulation effects | Chorus. Flanger. Phaser. Ring modulator. Pitch shifter |
-| Live effects | Beat repeat, glitch and tape stop, each with a switch or a chance to play |
+| Live effects | Beat repeat, with a button that is held. Glitch and tape stop, each with a switch or a chance to play |
 | Note effects | Arpeggiator and chord generator. They turn held notes into a run, or each note into a chord, and play any source along a note link |
 | Utility | Stereo width. Mixer. Splitter. Routing matrix (eight sounds to four places, in a grid) |
 | Modulators | LFO (sine, triangle, saw, square, pulse, random). ADSR envelope (started by notes, with an inverse switch for ducking). Step sequencer. Drawn curve. Envelope follower (peaks, RMS or the strongest tone). Level gate. Note to value. MIDI CC. Maths |
@@ -149,6 +151,7 @@ The [reference](docs/REFERENCE.md#modules) has every module with all its setting
 - The blocks of a long file player draw the wave of the file.
 - Polymeter: a block shows where its pattern starts again, and after how many bars it lines up with the song. A block can start its pattern again on the bar.
 - Fit: a pattern can be fitted to other beats of the song (three against four).
+- Automation tracks: a line across the whole song for one setting, drawn with the mouse in a row under the lane of its module. Right click a knob and choose "Automation track in the song".
 
 ### Samples
 
@@ -178,7 +181,7 @@ The [reference](docs/REFERENCE.md#modules) has every module with all its setting
 
 - The second view of the song editor: patterns started and stopped by hand, on the bar, in slots and in scenes.
 - What happens after a set number of times round can be chosen: the next slot, a random one, another variation, or stop.
-- With record on, what was started becomes blocks in the song.
+- Record in the launcher clears the song and writes a new one from what you do: the slots you start become blocks, the knobs you turn (in any view) become automation tracks, and the notes you play become variations of the patterns. The program asks before it clears the old song.
 - A slot, a scene or a pattern can be listened to on headphones first.
 
 ### Controllers
@@ -269,6 +272,8 @@ The programs are then `target/dist/noottracker` and `target/x86_64-pc-windows-gn
 
 The release build for Windows was measured before the woodwind, the brass and the timpani were added. The other figures are with them.
 
+**The version.** The program takes its version from git when it is built: `git describe --tags --always`. Built from the commit that has the tag `0.0.1`, it is version 0.0.1. Three commits later it is `0.0.1-3-g1a2b3c4`, which names the commit. The start screen, "About noot" (a click on the name of the program in the top bar) and `--version` show it. Changes that are not committed do not show in it. Source that is not in git has the version in `Cargo.toml`. For a new version: set `version` in `Cargo.toml`, commit, give the commit a tag with the same number, and make the two downloads from that commit.
+
 The two files under [Download](#download) are made by one script, from the top folder of the project:
 
 ```sh
@@ -296,6 +301,7 @@ target/release/noottracker --help
 
 | Option | What it does |
 |---|---|
+| `--version` | Says which version of the program this is, and stops |
 | `--list-devices` | Lists the sound card outputs and stops |
 | `--list-modules` | Lists the files of the modules folder with their modules, and stops |
 | `--list-plugins` | Lists the plugin files with their plugins, or why they are not used, and stops |
@@ -496,7 +502,12 @@ Each package in the plan lists its limits. The ones most likely to be met:
 - The live effects were tested by their numbers, and not yet by ear. Two glitches with the same length of piece make the same choices at the same place in the song.
 - Sound in, recording, the looper and the routing matrix were tested by their numbers, over a virtual sound card and without one. No instrument or microphone was recorded, and nobody listened to them: how loops line up with a real player is the first thing to test.
 - A loop is 60 seconds at most. It follows a change of tempo by playing faster or slower, so its pitch changes too: to keep the pitch, put the loop in a clip player (the menu of the slot). Where the song jumps to a place inside a bar, the loops play on as they were. The echo of one square of the routing matrix cannot be cut off: it rings out.
-- In the launcher a long audio file or a loop of the looper cannot be a slot, and the loop of the song is not used: after the last chord of the chord track there are no chords. A recorded performance takes the place of the old blocks of the lanes it played, and leaves the others. The launcher was tested by its numbers, and not yet by ear.
+- In the launcher a long audio file or a loop of the looper cannot be a slot, and the loop of the song is not used: after the last chord of the chord track there are no chords. The launcher was tested by its numbers, and not yet by ear.
+- A recording from the launcher does not keep mute and solo, the faders of the mixer, or the tempo. A knob that is turned with record on in the timeline is not kept either: only the launcher records knobs. The recording of knobs and of notes was tested by its numbers, and nobody played it by hand yet.
+- A setting with an automation track goes back to its track when you turn its knob while the song plays. To set it by hand, delete the track or draw the line. While patterns play alone, the track does nothing and the knob has the setting.
+- The song ends at the end of its last block. What an automation track does after that is not played.
+- A time that is held in beats has no automation track.
+- If record was switched on in the timeline and a knob with an automation track is turned in a recording from the launcher, undo takes the recording back in two steps.
 - The delay of the sound card input can be one block more after some starts. Measure it again on the Settings tab if recordings lie late.
 - On the headphones a slot, a scene or a pattern can be listened to. A loop of the looper, a long audio file and the preview of the browser cannot. "Outputs 3 and 4" needs a sound card that offers exactly four outputs. No such card was tried: the headphones were tested by their numbers.
 - Stems add up to the song, but for an effect on the whole mix that bends or squeezes the sound (distortion, compressor, limiter): it works on each file by itself.
@@ -585,7 +596,8 @@ Screens and keys:
 - The piano listened to again, after it was made less like a plucked string by figures (S6.29), and its sound put right by ear.
 - The bowed strings (S6.27, and the "player" of S6.43) listened to again, and their sound put right by ear.
 - The woodwind, the brass and the timpani (S6.49) listened to, and their sound put right by ear.
-- The Drone (S6.51) listened to, and the numbers of its map put right by ear.
+- The Drone (S6.51) listened to again with its slower default (S6.53), and the numbers of its map put right by ear.
+- The recording from the launcher (S6.52) played by hand: knobs turned and notes played while it records.
 - The program for Windows (S6.28) tried on a Windows machine, and made to use the folders of Windows. Plugins on Windows: the hosts, the guard against a crash and the windows of plugins are written for Linux only.
 - The language choice of UtaNoot (S6.32) listened to: English lyrics on a Japanese bank, and how clear the words are.
 

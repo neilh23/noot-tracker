@@ -15,6 +15,9 @@ use std::time::{Duration, Instant};
 #[global_allocator]
 static ALLOC: assert_no_alloc::AllocDisabler = assert_no_alloc::AllocDisabler;
 
+/// What git calls the source that this was built from: see `build.rs`.
+const VERSION: &str = env!("NOOT_VERSION");
+
 const USAGE: &str = "\
 A modular music studio with a tracker at its heart.
 
@@ -23,6 +26,7 @@ A modular music studio with a tracker at its heart.
 Opens PROJECT. With none, the start screen offers the projects opened lately and a new one.
 
   --help           show this and stop
+  --version        show the version of the program and stop
   --list-devices   list the sound card outputs and stop
   --list-modules   list the files of the modules folder with their modules, and stop
   --list-plugins   look for plugins, list the files with their plugins, and stop
@@ -61,6 +65,10 @@ fn options() -> Result<Options, String> {
         match name.as_str() {
             "--help" => {
                 print!("{USAGE}");
+                std::process::exit(0);
+            }
+            "--version" => {
+                println!("noottracker {VERSION}");
                 std::process::exit(0);
             }
             "--list-devices" => o.list_devices = true,
@@ -244,6 +252,7 @@ fn run() -> Result<(), String> {
     // that receives them, through `live`.
     let start = move || {
         let mut app = App::new(kinds, Box::new(SoundCard::default()), config.clone(), for_app);
+        app.version = VERSION.into();
         app.set_midi(Box::new(MidiPorts::default()));
         app.set_module_files(built_in, files, Arc::new(modules::read));
         let known = noot_plugins::scan::known(&modules::found_before(&config));

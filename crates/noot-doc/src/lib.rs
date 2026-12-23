@@ -79,6 +79,9 @@ pub struct Document {
     /// Patterns to be started by hand.
     #[serde(default)]
     pub launcher: Launcher,
+    /// The automation tracks of the song: a line across the whole song for a setting.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub automation: Vec<Arc<Automation>>,
     /// What the keys play where they play several modules at once.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub keyboard: Vec<KeyZone>,
@@ -943,6 +946,31 @@ impl Line {
             (None, None) => None,
         }
     }
+
+    /// The line from `from` to `to`, as corners counted from `from`: one at each end, and
+    /// those that are between. Nothing for a line with no corners.
+    pub fn part(&self, from: Tick, to: Tick) -> Vec<(Tick, f32)> {
+        let (Some(first), Some(last)) = (self.at(from), self.at(to)) else { return Vec::new() };
+        let between = self.points.iter().filter(|corner| corner.0 > from && corner.0 < to);
+        let between = between.map(|corner| (corner.0 - from, corner.1));
+        [(0, first)].into_iter().chain(between).chain([(to - from, last)]).collect()
+    }
+
+    /// Whether the line has a corner before `tick` and one after it: it is not level there
+    /// by itself.
+    fn runs_through(&self, tick: Tick) -> bool {
+        self.points.first().is_some_and(|first| first.0 < tick) && self.points.last().is_some_and(|last| last.0 > tick)
+    }
+}
+
+/// An automation track: a line across the whole song for one setting of a module. While the
+/// song plays, the setting is where the line is. The corners of the line are places in the
+/// song. A setting has one track at the most.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Automation {
+    pub id: Id,
+    pub module: Id,
+    pub line: Line,
 }
 
 /// A column of a pattern that sets a parameter of a module, which need not be the module the
@@ -1436,6 +1464,12 @@ pub enum Op {
         track: usize,
         cells: Vec<(u32, Cell)>,
     },
+    /// Puts an automation track in place of the one with the same id, or into the list at `at`.
+    PutAutomation {
+        track: Arc<Automation>,
+        at: usize,
+    },
+    RemoveAutomation(Id),
 }
 
 trait Item {
@@ -1473,6 +1507,13 @@ impl Item for Lane {
 
 impl Item for Desk {
     const WHAT: &'static str = "view";
+    fn id(&self) -> Id {
+        self.id
+    }
+}
+
+impl Item for Automation {
+    const WHAT: &'static str = "automation track";
     fn id(&self) -> Id {
         self.id
     }
@@ -1519,6 +1560,7 @@ impl Document {
             progressions: Vec::new(),
             groups: Vec::new(),
             launcher: Launcher::default(),
+            automation: Vec::new(),
             keyboard: Vec::new(),
             said: BTreeMap::new(),
             next_id: 1,
@@ -1687,6 +1729,11 @@ impl Document {
 
     pub fn desk(&self, id: Id) -> Option<&Arc<Desk>> {
         self.desks.iter().find(|desk| desk.id == id)
+    }
+
+    /// The automation track of a setting, if it has one.
+    pub fn automation_of(&self, module: Id, param: usize) -> Option<&Arc<Automation>> {
+        self.automation.iter().find(|track| (track.module, track.line.param) == (module, param))
     }
 
     /// The view a controller is on, and the controller.
@@ -1966,6 +2013,17 @@ impl Document {
                 // Undone last to first, so that a row set twice ends as it began.
                 before.reverse();
                 Op::SetCells { pattern: id, track: index, cells: before }
+            }
+            Op::PutAutomation { track, at } => {
+                let id = track.id;
+                match put(&mut self.automation, track, at) {
+                    Some(old) => Op::PutAutomation { track: old, at },
+                    None => Op::RemoveAutomation(id),
+                }
+            }
+            Op::RemoveAutomation(id) => {
+                let (track, at) = remove(&mut self.automation, id)?;
+                Op::PutAutomation { track, at }
             }
         })
     }

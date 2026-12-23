@@ -48,9 +48,29 @@ const FULL_DETAIL: f32 = 0.6;
 const BOX_CLICKED: &str = "group clicked";
 const FRAME: f32 = 14.0;
 const TAB: f32 = 22.0;
+/// How far the right side of the frame is from what is in it: there is room for the links
+/// that go to the connector of the output.
+const OUT_ROOM: f32 = 60.0;
+/// The radius of the connector that is the output of a group.
+const CONNECTOR: f32 = 7.0;
+
+/// Where the output of a group is: a connector in the middle of the right side of its frame.
+fn connector(app: &App, group: &Group) -> Pos2 {
+    let frame = frame_of(app, app.doc(), group);
+    pos2(frame.right(), (frame.top() + TAB + frame.bottom()) / 2.0)
+}
+
+/// The group whose output a module is, for the module that is one.
+fn out_of<'a>(app: &'a App, module: &Module) -> Option<&'a Group> {
+    module.group.filter(|_| module.kind == noot_app::GROUP_OUT).and_then(|group| app.doc().group(group))
+}
 
 /// The box of a module. It is taller where a row of ports down its side needs the room.
+/// The output of a group is no box: it has the place of its connector.
 fn rect_of(app: &App, module: &Module) -> Rect {
+    if let Some(group) = out_of(app, module) {
+        return Rect::from_center_size(connector(app, group), vec2(2.0 * CONNECTOR, 2.0 * CONNECTOR));
+    }
     let ports = app.descriptor(&module.kind).map_or(0, |d| d.inputs.as_slice().len().max(d.outputs.as_slice().len()));
     let tall = HEAD + FOOT + 3.0 + ports as f32 * PORT_GAP;
     Rect::from_min_size(pos2(module.pos[0], module.pos[1]), vec2(BOX.x, BOX.y.max(tall)))
@@ -59,19 +79,22 @@ fn rect_of(app: &App, module: &Module) -> Rect {
 /// The box that stands for everything in a group while it is shut. It is at the top left
 /// of the modules in it, so that it is where they are when the group opens.
 fn group_box(doc: &Document, group: &Group) -> Rect {
-    let corner = doc.inside(group.id).map(|m| m.pos).reduce(|a, b| [a[0].min(b[0]), a[1].min(b[1])]);
+    let boxes = doc.inside(group.id).filter(|m| m.kind != noot_app::GROUP_OUT);
+    let corner = boxes.map(|m| m.pos).reduce(|a, b| [a[0].min(b[0]), a[1].min(b[1])]);
     let [x, y] = corner.unwrap_or(group.pos);
     Rect::from_min_size(pos2(x, y), BOX)
 }
 
-/// The frame of an open group: around the modules in it, and the groups in it as they are shown.
+/// The frame of an open group: around the modules in it, and the groups in it as they are
+/// shown. Its output is on the frame, and not in it.
 fn frame_of(app: &App, doc: &Document, group: &Group) -> Rect {
-    let modules = doc.modules.iter().filter(|m| m.group == Some(group.id)).map(|m| rect_of(app, m));
+    let boxes = doc.modules.iter().filter(|m| m.group == Some(group.id) && m.kind != noot_app::GROUP_OUT);
+    let modules = boxes.map(|m| rect_of(app, m));
     let inner = doc.groups.iter().filter(|inner| inner.parent == Some(group.id));
     let groups =
         inner.map(|inner| if app.is_open(inner.id) { frame_of(app, doc, inner) } else { group_box(doc, inner) });
     let around = modules.chain(groups).reduce(|a, b| a.union(b)).unwrap_or(group_box(doc, group));
-    Rect::from_min_max(around.min - vec2(FRAME, FRAME + TAB), around.max + vec2(FRAME, FRAME))
+    Rect::from_min_max(around.min - vec2(FRAME, FRAME + TAB), around.max + vec2(OUT_ROOM, FRAME))
 }
 
 /// The colour of a group: that of the first module in it.
@@ -84,6 +107,9 @@ fn group_colour(doc: &Document, group: &Group) -> Color32 {
 /// More than two inputs are in a row down the edge.
 fn input(app: &App, module: &Module, port: usize) -> Pos2 {
     let rect = rect_of(app, module);
+    if module.kind == noot_app::GROUP_OUT {
+        return rect.center();
+    }
     match (app.descriptor(&module.kind).map_or(0, |d| d.inputs.as_slice().len()), port) {
         (..=2, 0) => rect.left_top() + vec2(0.0, BOX.y / 2.0),
         (..=2, _) => rect.left_top() + vec2(0.0, HEAD + 8.0),
@@ -95,6 +121,9 @@ fn input(app: &App, module: &Module, port: usize) -> Pos2 {
 /// down the edge for a module that has more outputs than one.
 fn output(app: &App, module: &Module, port: usize) -> Pos2 {
     let rect = rect_of(app, module);
+    if module.kind == noot_app::GROUP_OUT {
+        return rect.center();
+    }
     match app.descriptor(&module.kind).map_or(0, |d| d.outputs.as_slice().len()) {
         ..=1 => rect.right_center(),
         _ => rect.right_top() + vec2(0.0, HEAD + 8.0 + port as f32 * PORT_GAP),
@@ -583,6 +612,9 @@ fn module_box(
     pulled: &mut Option<(noot_doc::Id, usize, Pos2, bool)>,
     actions: &mut Vec<Action>,
 ) {
+    if module.kind == noot_app::GROUP_OUT {
+        return group_out(ui, app, theme, doc, module, pulled, actions);
+    }
     let rect = rect_of(app, module);
     let id = ui.scope_id().with(("module", module.id));
     let whole = ui.interact(rect, id, Sense::click_and_drag());
@@ -781,18 +813,7 @@ fn module_box(
             && let Some((from, out, at, _)) = pulled.take()
             && let Some(onto) = module_at(app, doc, at)
         {
-            // A modulator let go of over a knob moves that knob.
-            let knob = knobs_on(app, onto).into_iter().find(|(.., centre)| modulator && centre.distance(at) <= 16.0);
-            // A link let go of on an input after the first goes to that input: the nearest one.
-            let inputs = app.descriptor(&onto.kind).map_or(0, |d| d.inputs.as_slice().len());
-            let away = |port: &usize| input(app, onto, *port).distance(at);
-            let near = (0..inputs).filter(|port| away(port) <= 12.0).min_by(|a, b| away(a).total_cmp(&away(b)));
-            actions.push(match (knob, near.unwrap_or(0), out) {
-                (Some((param, ..)), ..) => Action::AddControl { from, to: onto.id, param },
-                (None, 0, 0) => Action::AddLink { from, to: onto.id },
-                (None, input, 0) => Action::AddLinkTo { from, to: onto.id, input },
-                (None, input, output) => Action::AddLinkFrom { from, output, to: onto.id, input },
-            });
+            actions.push(let_go_on(app, onto, at, from, out, modulator));
         }
         if several {
             pull.on_hover_text(format!("The {} output: drag onto a module to link it", about.name.as_str()));
@@ -821,10 +842,55 @@ fn module_box(
     }
 }
 
-/// The ring round the knob of a setting that a modulator is moving, or that a pattern has
-/// set to something else than the knob. A time held in beats has none: its knob counts in
-/// lengths of notes, not in the time the modulator moves.
-#[allow(clippy::too_many_arguments)]
+/// What a link does that is pulled out of an output and let go of on a module.
+fn let_go_on(app: &App, onto: &Module, at: Pos2, from: noot_doc::Id, out: usize, modulator: bool) -> Action {
+    // A modulator let go of over a knob moves that knob.
+    let knob = knobs_on(app, onto).into_iter().find(|(.., centre)| modulator && centre.distance(at) <= 16.0);
+    // A link let go of on an input after the first goes to that input: the nearest one.
+    let inputs = app.descriptor(&onto.kind).map_or(0, |d| d.inputs.as_slice().len());
+    let away = |port: &usize| input(app, onto, *port).distance(at);
+    let near = (0..inputs).filter(|port| away(port) <= 12.0).min_by(|a, b| away(a).total_cmp(&away(b)));
+    match (knob, near.unwrap_or(0), out) {
+        (Some((param, ..)), ..) => Action::AddControl { from, to: onto.id, param },
+        (None, 0, 0) => Action::AddLink { from, to: onto.id },
+        (None, input, 0) => Action::AddLinkTo { from, to: onto.id, input },
+        (None, input, output) => Action::AddLinkFrom { from, output, to: onto.id, input },
+    }
+}
+
+/// The output of a group: a connector on the right side of the frame of the group. A link
+/// is let go of on it, and a link to a module outside is pulled out of it. A click selects
+/// the group.
+fn group_out(
+    ui: &Ui,
+    app: &App,
+    theme: &Theme,
+    doc: &Document,
+    module: &Module,
+    pulled: &mut Option<(noot_doc::Id, usize, Pos2, bool)>,
+    actions: &mut Vec<Action>,
+) {
+    let at = rect_of(app, module).center();
+    let painter = ui.painter();
+    painter.circle(at, CONNECTOR, theme.m[0], Stroke::new(2.5, theme.audio));
+    painter.circle_filled(at, 2.5, theme.audio);
+    let reach = Rect::from_center_size(at, vec2(22.0, 22.0));
+    let pull = ui.interact(reach, ui.scope_id().with(("module", module.id)), Sense::click_and_drag());
+    if let Some(group) = module.group.filter(|_| pull.clicked()) {
+        actions.push(Action::Select(Selected::Group(group)));
+    }
+    if pull.dragged() {
+        *pulled = Some((module.id, 0, pull.interact_pointer_pos().unwrap_or(at), false));
+    }
+    if pull.drag_stopped()
+        && let Some((from, out, at, _)) = pulled.take()
+        && let Some(onto) = module_at(app, doc, at)
+    {
+        actions.push(let_go_on(app, onto, at, from, out, false));
+    }
+    pull.on_hover_text("The output of the group. Drop a link on it, or drag from it to a module outside");
+}
+
 /// The module whose box a link is let go of on: the topmost at that place. A module that is
 /// hidden in a shut group is not on the floor, so a link cannot be let go of on it.
 fn module_at<'a>(app: &App, doc: &'a Document, at: Pos2) -> Option<&'a std::sync::Arc<Module>> {
@@ -1207,6 +1273,9 @@ fn group_panel(
     });
 }
 
+/// The ring round the knob of a setting that a modulator is moving, or that a pattern has
+/// set to something else than the knob. A time held in beats has none: its knob counts in
+/// lengths of notes, not in the time the modulator moves.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn moving_ring(
     painter: &egui::Painter,
@@ -1848,6 +1917,11 @@ pub(crate) fn knob_menu(
         ui.set_min_width(220.0);
         chosen.extend(tag_row(ui, app, theme, id, index).map(|on| Action::TagParam { module: id, param: index, on }));
         chosen.extend(learn_row(ui, app, theme, id, index));
+        // A line across the whole song for this setting. It is drawn in the song editor.
+        let about = if app.doc().automation_of(id, index).is_some() { "has one" } else { "" };
+        if theme::menu_row(ui, theme, "Automation track in the song", about, false) {
+            chosen.push(Action::AddAutomation { module: id, param: index });
+        }
         ui.separator();
         theme::menu_heading(ui, theme, &format!("MOVE {} WITH", param.name.as_str().to_uppercase()));
         let doc = app.doc();

@@ -276,6 +276,7 @@ pub fn start(
         controls: Box::new([]),
         learned: Box::new([]),
         views: Box::new([]),
+        automation: Box::new([]),
         launcher: Box::new([]),
         fade: Box::new([]),
     };
@@ -1314,6 +1315,9 @@ impl Controller {
         // The lanes of the views of the controller editor: what is recorded there moves controllers.
         let of_views = doc.lanes.iter().filter(|lane| doc.desk(lane.module).is_some());
         let views = of_views.flat_map(|lane| song_blocks(doc, lane, &mut compiled)).collect();
+        let node_of = |track: &Arc<noot_doc::Automation>| nodes.iter().position(|node| node.id == track.module);
+        let automation =
+            doc.automation.iter().filter_map(|track| Some((node_of(track)?, track.line.clone()))).collect();
         let mut lanes: BTreeMap<Id, Vec<launcher::Clip>> = BTreeMap::new();
         for scene in &doc.launcher.scenes {
             for (part, slot) in &scene.slots {
@@ -1379,6 +1383,7 @@ impl Controller {
             controls: doc.desks.iter().flat_map(|desk| &desk.controllers).map(worked).collect(),
             learned: doc.midi.iter().map(learned).collect(),
             views,
+            automation,
             launcher,
             fade,
         };
