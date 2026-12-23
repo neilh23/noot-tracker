@@ -8,7 +8,7 @@ A modular music studio with a tracker at its heart. Modules (synths, samplers, e
 
 The project name is NootTracker. The program calls itself noot. It is written in Rust, for Linux, with a first build for Windows.
 
-**This is version 0.0.1.** Until release 1.0.0, we cannot promise that the modules stay as they are. A module can change from one version to the next, and such a change can break a song that was made with an older version: it can sound different, or not play as it did. From 1.0.0 on, a module that changes in such a way is to keep its older version beside the new one. The way to do that is built: [design/MODULE_VERSIONS.md](design/MODULE_VERSIONS.md).
+**This is version 0.0.2.** New since version 0.0.1: the effects loop, the pages of the list of modules, the Feedbacker, the versions of a module, the timpani as a type of the tuned percussion with a sub-bass, and eighteen small faults put right. Version 0.0.2 opens the projects of version 0.0.1. Version 0.0.1 does not open a project that version 0.0.2 saved. Until release 1.0.0, we cannot promise that the modules stay as they are. A module can change from one version to the next, and such a change can break a song that was made with an older version: it can sound different, or not play as it did. From 1.0.0 on, a module that changes in such a way is to keep its older version beside the new one. The way to do that is built: [design/MODULE_VERSIONS.md](design/MODULE_VERSIONS.md).
 
 | To read | What it is |
 |---|---|
@@ -51,7 +51,7 @@ There is a dark look too.
 
 ## Status
 
-Version 0.0.1. Work in progress, and usable: a song can be written, recorded and rendered with the modules that come with the program. Stages 0 to 5 of the [plan](design/IMPLEMENTATION_PLAN.md) are done, and most of Stage 6. What is not done, and the limits of what is, are under [What is still to do](#what-is-still-to-do).
+Version 0.0.2. Work in progress, and usable: a song can be written, recorded and rendered with the modules that come with the program. Stages 0 to 5 of the [plan](design/IMPLEMENTATION_PLAN.md) are done, and most of Stage 6. What is not done, and the limits of what is, are under [What is still to do](#what-is-still-to-do).
 
 Three things to know before you start:
 
@@ -275,7 +275,7 @@ The programs are then `target/dist/noottracker` and `target/x86_64-pc-windows-gn
 
 The release build for Windows was measured before the woodwind, the brass and the timpani were added. The other figures are with them.
 
-**The version.** The program takes its version from git when it is built: `git describe --tags --always`. Built from the commit that has the tag `0.0.1`, it is version 0.0.1. Three commits later it is `0.0.1-3-g1a2b3c4`, which names the commit. The start screen, "About noot" (a click on the name of the program in the top bar) and `--version` show it. Changes that are not committed do not show in it. Source that is not in git has the version in `Cargo.toml`. For a new version: set `version` in `Cargo.toml`, commit, give the commit a tag with the same number, and make the two downloads from that commit.
+**The version.** The program takes its version from git when it is built: `git describe --tags --always`. Built from the commit that has the tag `0.0.2`, it is version 0.0.2. Three commits later it is `0.0.2-3-g1a2b3c4`, which names the commit. The start screen, "About noot" (a click on the name of the program in the top bar) and `--version` show it. Changes that are not committed do not show in it. Source that is not in git has the version in `Cargo.toml`. For a new version: set `version` in `Cargo.toml`, commit, give the commit a tag with the same number, and make the two downloads from that commit.
 
 The two files under [Download](#download) are made by one script, from the top folder of the project:
 
@@ -379,7 +379,7 @@ VocalNoot has a list of English words and how they are said built in. It was mad
 ./check.sh
 ```
 
-runs everything a change has to pass: format check, clippy with warnings as errors (and the list of what real-time code must not use), the tests in debug and in release, and the licence check. It takes 25 to 40 minutes when `target` is on a slow disk.
+runs everything a change has to pass: format check, clippy with warnings as errors (and the list of what real-time code must not use), the tests in debug and in release, and the licence check. It takes 25 to 40 minutes when `target` is on a slow disk. In the debug profile, the libraries of others and the three crates that make the sound are optimised (`Cargo.toml`), which takes the debug tests from 277 seconds to 86 on a disk in memory. The trap for memory that is taken on the audio thread is still on.
 
 One test file at a time (the name is that of a file in a `tests` folder):
 
@@ -504,7 +504,7 @@ Each package in the plan lists its limits. The ones most likely to be met:
 - The strongest tone that the envelope follower reads is the loudest one, which is not always the note that is heard. The reading is about a twelfth of a second late. The chord generator plays the chord it is set to, and does not follow the key of the song. The new modulators were tested by their numbers, and not yet by ear.
 - The effects loop (S6.54) was tested by its numbers. Its box in the graph got its marks ("A", "B", and "FX" with two arrows) after a first try by hand. Its sound and the feel of its pad were not yet judged by ear and by hand. Its output is 64 frames late (1.3 ms at 48 kHz), and the program lines the other sounds up with it. Bypassed, it passes input A on and sends nothing out: where an effect in its loop is late itself, input A then comes that much too early. An effect that is more than a second late is not made up for in full.
 - The Feedbacker (S6.56) was set by measuring, and nobody listened to it yet. Whether it sounds like an amplifier, whether its tail is pleasant and whether its nine presets are right can only be judged by ear. Its feedback tone follows a note with vibrato to within a few hundredths of a semitone, and a pure tone with no overtones less closely. With "tones" at 1, the note of a chord that rings is the one that was caught first, which is not always the loudest. A long hiss can start a tone near "voice". Its output can go a little over full level where a loud input is pushed hard into its tube stage with "level" at 0 dB or more. It takes about 5 % of one core of the processor, and its output is 24 frames late.
-- The versions of a module (S6.57) are built before they are needed: no module gets a new version until 1.0.0 is released. The piano has two versions to test the way, and nobody changed a version by hand yet. At a change of version, ports and sample slots are matched by their number, and a setting by its name, unit, range, curve and positions. A favourite is kept for one version. Nothing checks yet that a kept version still sounds as it did: [design/MODULE_VERSIONS.md](design/MODULE_VERSIONS.md) lists what is left for 1.0.0.
+- The versions of a module (S6.57) are built before they are needed: no module gets a new version until 1.0.0 is released. Every module is in a folder `v1` already (S6.59). The piano has two versions to test the way, and nobody changed a version by hand yet. At a change of version, ports and sample slots are matched by their number, and a setting by its name, unit, range, curve and positions. A favourite is kept for one version. Nothing checks yet that a kept version still sounds as it did: [design/MODULE_VERSIONS.md](design/MODULE_VERSIONS.md) lists what is left for 1.0.0.
 - The small faults that were put right on 2026-12-23 (S6.58) were tested by their numbers and on a screen that is drawn in memory. Three of them change what is heard, a little: the first note of a new synth is not faded in, a note of the SF2 player with no delay starts 32 frames sooner, and a switch that is automated goes to whole positions. Nobody listened to them or held a key down by hand yet.
 - The list of modules to add has pages since S6.55: favourites, inputs, effects, modulators and plugins. Its tests click and press keys on a screen that is drawn in memory. Nobody turned the pages by hand yet. A page with many plugins scrolls, and has no search of its own: the command search and the browser find a plugin by its name.
 - The live effects were tested by their numbers, and not yet by ear. Two glitches with the same length of piece make the same choices at the same place in the song.
@@ -594,7 +594,7 @@ Screens and keys:
 - The Feedbacker (S6.56) listened to, with a guitar or a synth before it: its tone, its tail, the feel of its pad and of its button, and the numbers of its presets put right by ear.
 - The pages of the list of modules (S6.55) tried by hand: Tab and Shift+Tab, the buttons, and the stars.
 - The small faults of S6.58 tried by hand: a key that is held down, Esc in a text field, "-" after "Fit" on a long song, and the first note of a synth listened to.
-- The versions of a module (S6.57) tried by hand: the row "Versions" at the bottom of the full view of a piano. Before 1.0.0: a check that a kept version still sounds as it did, favourites kept for a module and not for one version, and the answers to the five questions of [design/MODULE_VERSIONS.md](design/MODULE_VERSIONS.md).
+- The versions of a module (S6.57) tried by hand: the row "Versions" at the bottom of the full view of a piano. Before 1.0.0: a check that a kept version still sounds as it did, and favourites kept for a module and not for one version. A fix of a fault that can be heard in an older project is decided each time: into the old version, or a new version ([design/MODULE_VERSIONS.md](design/MODULE_VERSIONS.md), section 6).
 - The program for Windows (S6.28) tried on a Windows machine, and made to use the folders of Windows. Plugins on Windows: the hosts, the guard against a crash and the windows of plugins are written for Linux only.
 - The language choice of UtaNoot (S6.32) listened to: English lyrics on a Japanese bank, and how clear the words are.
 
