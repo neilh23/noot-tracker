@@ -66,14 +66,14 @@ The program, already built, as one file for each system:
 | System | File | Size |
 |---|---|---|
 | Linux, x86-64 | [noot-linux-x86_64.tar.xz](downloads/noot-linux-x86_64.tar.xz?raw=true) | 7.8 MB |
-| Windows, x86-64 | [noot-windows-x86_64.zip](downloads/noot-windows-x86_64.zip?raw=true) | 9.0 MB |
+| Windows, x86-64 | [noot-windows-x86_64.zip](downloads/noot-windows-x86_64.zip?raw=true) | 9.1 MB |
 
 Unpack the file and start the program that is in it. Nothing is installed. Beside the program are a short note, the licence, and the licences of what is inside the program from others.
 
 - **Linux:** `tar xf noot-linux-x86_64.tar.xz`, then `noot-linux-x86_64/noottracker`. The program needs glibc 2.35 or newer (Ubuntu 22.04, Debian 12 and later), the ALSA library, and a graphics card with a Vulkan or OpenGL driver.
 - **Windows:** unpack the zip file and start `noottracker.exe`. The program was tried under Wine only, never on a Windows machine, and it hosts no plugins. With no folder named, it keeps its settings in a folder `noot` in the folder it is started from.
-- Both were built on 2026-12-22 from the source of commit `d22b2f0`, so the Drone is in them. A later change to the source is not in them until they are made again: see [Passing it on](#passing-it-on). Automation tracks, the recording of knobs and notes from the launcher, and the output of a group as a connector came after that, and are not in them. They cannot open a project that the newer source saved (save format 45).
-- The two files were unpacked and tried on the machine that built them: each prints its help and renders a test song to the same file as the release build, and the Linux program opens its window. Nobody tried them on another machine yet.
+- Both are version 0.0.1: they were built on 2026-12-23 from the source with the tag `0.0.1`, and each says so with `--version`. A later change to the source is not in them until they are made again: see [Passing it on](#passing-it-on).
+- The two files were unpacked and tried on the machine that built them. Each prints its version and its help, renders a test song to the same file as the release build, and opens its window. The Windows program was tried under Wine. Nobody tried them on another machine yet.
 
 ## What works
 
