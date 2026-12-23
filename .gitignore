@@ -3,6 +3,7 @@
 
 # Settings of tools on one machine.
 /.claude/
+/.unslop-anything/
 
 # Private files that are not part of the project.
 /NHHOLS
