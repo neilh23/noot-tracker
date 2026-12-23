@@ -195,24 +195,34 @@ fn the_list_of_effects_has_those_of_the_module_and_escape_puts_it_away() {
 fn the_list_for_adding_a_module_is_in_groups_by_what_the_modules_do() {
     let mut display = Display::new();
     display.click_on("+ Add module");
-    for heading in ["SYNTHS", "DYNAMICS", "EQ AND FILTER", "DELAY AND REVERB", "DRIVE", "MODULATION EFFECTS", "UTILITY"]
-    {
-        assert!(display.shows(heading), "no heading {heading}");
-    }
-    // The inputs are in three groups. The synths have a column to themselves, and the SoundFont
-    // player is with the modules that load samples.
+    // The inputs are on one page, in four groups with a column each. The SoundFont player is
+    // with the modules that load samples.
+    display.click_on("Inputs");
+    let across = ["SYNTHS", "SAMPLE-BASED", "OTHER INPUT", "VOICE MANIPULATION"].map(|text| display.find(text));
+    assert!(across.is_sorted_by(|a, b| a.x + 100.0 < b.x && a.y == b.y), "{across:?}");
     let (synths, piano) = (display.find("SYNTHS"), display.find("Piano"));
     assert!(piano.x - synths.x < 60.0 && synths.y < piano.y);
-    let loaded = ["SAMPLE-BASED", "Sample player", "SF2 player", "OTHER INPUT", "Sound card in", "MODULATORS"];
-    let down = loaded.map(|text| display.find(text).y);
-    assert!(down.is_sorted(), "{down:?}");
-    assert!(display.find("SAMPLE-BASED").x > synths.x + 100.0, "in the next column");
-    assert!(display.shows("MODULATORS") && display.shows("OUTPUTS"));
+    let loaded = ["SAMPLE-BASED", "Sample player", "SF2 player"].map(|text| display.find(text));
+    assert!(loaded.is_sorted_by(|a, b| a.y < b.y && (a.x - b.x).abs() < 60.0), "{loaded:?}");
+    assert!(!display.shows("DYNAMICS") && !display.shows("MODULATORS"));
+
+    // The effects are on the next page, with the modules that sound leaves by.
+    display.click_on("Effects");
+    let headings = ["DYNAMICS", "EQ AND FILTER", "DELAY AND REVERB", "DRIVE", "MODULATION EFFECTS", "LIVE EFFECTS"];
+    for heading in headings.into_iter().chain(["NOTE EFFECTS", "UTILITY", "OUTPUTS"]) {
+        assert!(display.shows(heading), "no heading {heading}");
+    }
+    assert!(display.shows("Compressor") && !display.shows("SYNTHS") && !display.shows("MODULATORS"));
     assert!(display.shows("NOTE EFFECTS") && display.shows("Arpeggiator"));
-    // The two modules for voices have a part of the list to themselves.
-    let voices = ["VOICE MANIPULATION", "AutoNoot", "VocalNoot", "DYNAMICS"].map(|text| display.find(text).y);
-    assert!(voices.is_sorted(), "{voices:?}");
+
+    display.click_on("Modulators");
+    assert!(display.shows("MODULATORS") && display.shows("LFO") && !display.shows("DYNAMICS"));
+    // The modules for voices have a part of the page of inputs to themselves.
+    display.click_on("Inputs");
+    let voices = ["VOICE MANIPULATION", "AutoNoot", "UtaNoot", "VocalNoot"].map(|text| display.find(text));
+    assert!(voices.is_sorted_by(|a, b| a.y < b.y && (a.x - b.x).abs() < 60.0), "{voices:?}");
     // Under its heading, and above the next one.
+    display.click_on("Effects");
     let (dynamics, limiter, next) = (display.find("DYNAMICS"), display.find("Limiter"), display.find("EQ AND FILTER"));
     assert!(limiter.x - dynamics.x < 60.0 && dynamics.y < limiter.y && limiter.y < next.y);
 

@@ -972,8 +972,9 @@ fn cases() -> Vec<(&'static str, Document, Tab, Vec<Action>)> {
             ]
             .concat(),
         ),
-        ("add-module", small(), Tab::Modules, vec![Action::ShowAdd(true)]),
-        ("add-plugin", small(), Tab::Modules, vec![Action::ShowAdd(true)]),
+        // The list opens at its favourites: one turn more is the page of inputs.
+        ("add-module", small(), Tab::Modules, vec![Action::TurnAddPage(1), Action::TurnAddPage(1)]),
+        ("add-plugin", small(), Tab::Modules, vec![Action::TurnAddPage(1), Action::TurnAddPage(-1)]),
         ("record", small(), Tab::Pattern, vec![Action::Record]),
         ("lfo-new", small(), Tab::Modules, vec![Action::AddModule { kind: "noot.lfo".into(), pos: [520.0, 420.0] }]),
         // The ready-made parts of a full view: the bands of an equaliser as sliders, and a meter.
@@ -1148,7 +1149,7 @@ fn cases() -> Vec<(&'static str, Document, Tab, Vec<Action>)> {
             Tab::Pattern,
             vec![Action::SelectPattern(with_a_singer().patterns.last().unwrap().id)],
         ),
-        ("add-effect", small(), Tab::Modules, vec![Action::ShowAdd(true)]),
+        ("add-effect", small(), Tab::Modules, vec![Action::ShowAdd(true), Action::TurnAddPage(2)]),
         (
             "lfo-moves",
             with_an_lfo(),

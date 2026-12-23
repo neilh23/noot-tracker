@@ -98,7 +98,12 @@ The floor holds the modules as boxes. Sound runs through the links from left to 
 
 ### Adding and linking
 
-- **Tab**, or "+ Add module", lists the modules by group. Type to search. Enter adds the one that is marked.
+- **Tab**, or "+ Add module", opens the list of modules. Click a module to add it. Esc shuts the list.
+  - The list has five pages: Favourites, Inputs, Effects, Modulators and Plugins. It opens at the favourites each time.
+  - **Tab** shows the next page, and after the last page comes the first. **Shift+Tab** shows the page before. The buttons at the top of the list show a page with one click.
+  - The Effects page also has the utility modules and the outputs.
+  - **The star** beside a module makes it a favourite. One more click on the star takes it away again. The first page lists the favourites under the name of the page that each is on. They are the same favourites as in the browser.
+  - To find a module by its name, use the command search (Ctrl+K).
 
   ![The list of modules](images/add-module.png)
 
@@ -514,7 +519,7 @@ In a pattern of a beat slicer, `E03` plays the slice three times over, `R00` pla
 
 ## 8. Voices: VocalNoot, UtaNoot and AutoNoot
 
-All three are under "Voice Manipulation" in the list of modules.
+All three are under "Voice Manipulation" on the Inputs page of the list of modules.
 
 ### VocalNoot: a voice that is worked out
 
@@ -759,7 +764,7 @@ The [reference](REFERENCE.md#commands-and-keys) has all of them.
 | Ctrl+K | Command search |
 | Ctrl+B | Browser |
 | F1 / F11 | The help area / the editor fills the window |
-| Tab | Module editor: add a module. Pattern editor: next track |
+| Tab / Shift+Tab | Module editor: the list of modules, and then its next page / the page before. Pattern editor: next track / the track before |
 | Alt+M / Alt+S / Alt+B | Mute, solo, bypass |
 | Enter | Module editor: open the pattern of the selected module |
 | Insert / Delete / `.` | Pattern editor: put a row in / take a row out / empty the cell |

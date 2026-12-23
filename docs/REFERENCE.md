@@ -1381,7 +1381,7 @@ Every command can be found by its name with Ctrl+K. A key can be changed on the 
 | Command | Key | What it does |
 |---|---|---|
 | Module help | `Shift+F1` | Shows what the selected module is for and what each of its settings does |
-| Add module | `Tab` | Lists the modules that can be added |
+| Add module | `Tab` | Lists the modules that can be added, the favourites first. With the list open, shows its next page |
 | Delete | `Delete` | Deletes the selected module, link or group |
 | Group | `Ctrl+G` | Makes one group of what is selected. Shift and a click selects one more module |
 | Ungroup | `Ctrl+Shift+G` | Takes the selected group apart and leaves the modules that were in it |
@@ -1391,6 +1391,7 @@ Every command can be found by its name with Ctrl+K. A key can be changed on the 
 | Solo | `Alt+S` | Leaves only the selected module or group to be heard |
 | Bypass | `Alt+B` | Passes sound through the selected module or group unchanged |
 | Freeze |  | Plays a recording of the selected module in its place, or the module again |
+| Add module, page before | `Shift+Tab` | Lists the modules that can be added. With the list open, shows the page before |
 
 ### Module editor, mixer view
 

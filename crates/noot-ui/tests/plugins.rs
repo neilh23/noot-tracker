@@ -41,19 +41,50 @@ fn with(files: &[(&str, Result<Vec<About>, &str>)]) -> Display {
 }
 
 #[test]
-fn plugins_have_a_column_of_their_own_in_the_list_of_modules() {
+fn plugins_have_a_page_of_their_own_in_the_list_of_modules() {
     let mut display = with(&[("a.clap", Ok(vec![about("Warm tape", &["Amount"]), about("big synth", &["Level"])]))]);
     display.click_on("+ Add module");
-    let heading = display.find("PLUGINS");
+    display.click_on("Inputs");
+    assert!(!display.shows("Warm tape"), "a plugin is not with the built-in modules");
+    display.click_on("Plugins");
     let (first, second) = (display.find("big synth"), display.find("Warm tape"));
-    assert!(heading.y < first.y && first.y < second.y, "in the order of their names");
+    assert!(first.y < second.y, "in the order of their names");
+    assert!(!display.shows("Simple synth"), "and no built-in module is with the plugins");
     display.click_on("Warm tape");
     assert_eq!(display.app.doc().modules.last().unwrap().kind, "clap:example.Warm tape");
     assert!(display.shows("Warm tape by Example Audio"));
 
     let mut without = Display::new();
     without.click_on("+ Add module");
-    assert!(without.shows("SYNTHS") && !without.shows("PLUGINS"));
+    without.click_on("Plugins");
+    assert!(without.shows("No plugins were found."));
+    assert!(without.shows("The Settings tab says where they are looked for."));
+}
+
+#[test]
+fn a_plugin_that_is_a_favourite_is_on_the_first_page_under_plugins() {
+    let mut display = with(&[("a.clap", Ok(vec![about("Warm tape", &["Amount"]), about("big synth", &["Level"])]))]);
+    display.click_on("+ Add module");
+    display.click_on("Plugins");
+    // The star is at the left end of the row.
+    display.click(pos2(168.0, display.find("Warm tape").y));
+    assert_eq!(display.app.doc().modules.len(), 1, "the star does not add the plugin");
+    display.click_on("Favourites");
+    let (heading, plugin) = (display.find("PLUGINS"), display.find("Warm tape"));
+    assert!(heading.y < plugin.y && !display.shows("big synth"));
+}
+
+#[test]
+fn many_plugins_go_down_one_column_of_the_page_and_then_down_the_next() {
+    let twenty: Vec<About> = (1..=20).map(|n| about(&format!("Plugin {n:02}"), &["Amount"])).collect();
+    let mut display = with(&[("a.clap", Ok(twenty))]);
+    display.click_on("+ Add module");
+    display.click_on("Plugins");
+    let at = |n: usize| display.find(&format!("Plugin {n:02}"));
+    let in_one_column = |a: usize, b: usize| (at(a).x - at(b).x).abs() < 10.0;
+    assert!((2..=16).all(|n| in_one_column(n, 1) && at(n).y > at(n - 1).y), "the first sixteen in one column");
+    assert!(at(17).x > at(16).x + 100.0 && at(17).y == at(1).y, "the next starts a new column at the top");
+    assert!(at(20).y > at(17).y && in_one_column(20, 17));
 }
 
 #[test]

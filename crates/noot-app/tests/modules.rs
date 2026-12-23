@@ -3,7 +3,7 @@
 mod common;
 
 use common::*;
-use noot_app::{Action, AudioSettings, Flag, Selected, Tab, from_knob, show_value, to_knob};
+use noot_app::{ADD_PAGES, Action, AudioSettings, Flag, Selected, Tab, from_knob, show_value, to_knob};
 use noot_module_api::Param;
 
 #[test]
@@ -440,6 +440,29 @@ fn the_keys_a_command_has_are_its_own_wherever_it_works() {
             assert!(!(together && a.key == b.key && !a.key.is_empty()), "{} and {} both have {}", a.id, b.id, a.key);
         }
     }
+}
+
+#[test]
+fn the_list_of_modules_opens_at_its_favourites_and_its_pages_go_round() {
+    let mut studio = Studio::new();
+    assert!(studio.app.key("Shift+Tab"));
+    assert!(studio.app.view.adding);
+    assert_eq!(ADD_PAGES[studio.app.view.add_page], "Favourites", "it opens at the favourites with either key");
+
+    let mut turn = |key: &str, times: usize| -> Vec<&str> {
+        let page = |_| {
+            studio.app.key(key);
+            ADD_PAGES[studio.app.view.add_page]
+        };
+        (0..times).map(page).collect()
+    };
+    assert_eq!(turn("Tab", 6), ["Inputs", "Effects", "Modulators", "Plugins", "Favourites", "Inputs"]);
+    assert_eq!(turn("Shift+Tab", 3), ["Favourites", "Plugins", "Modulators"]);
+
+    studio.app.run(Action::ShowAdd(false));
+    assert!(!studio.app.view.adding);
+    studio.app.run(Action::ShowAdd(true));
+    assert_eq!(ADD_PAGES[studio.app.view.add_page], "Favourites", "and not at the page it was shut on");
 }
 
 #[test]

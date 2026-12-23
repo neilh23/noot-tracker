@@ -14,7 +14,7 @@ const ROW: f32 = 24.0;
 const CHOSEN: f32 = 186.0;
 
 /// A star with five points: filled for a favourite.
-fn star(painter: &egui::Painter, centre: Pos2, filled: bool, theme: &Theme) {
+pub(crate) fn star(painter: &egui::Painter, centre: Pos2, filled: bool, theme: &Theme) {
     let point = |i: usize| {
         let turn = std::f32::consts::TAU * i as f32 / 10.0 - std::f32::consts::FRAC_PI_2;
         centre + vec2(turn.cos(), turn.sin()) * if i.is_multiple_of(2) { 6.0 } else { 2.6 }

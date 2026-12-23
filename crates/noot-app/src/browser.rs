@@ -62,6 +62,11 @@ pub struct Item {
     search: String,
 }
 
+/// What the favourite mark and the tags of a kind of module are kept under.
+pub fn module_key(kind: &str) -> String {
+    format!("module:{kind}")
+}
+
 impl Item {
     fn new(kind: ItemKind, name: String, path: PathBuf, module: String, note: String) -> Self {
         let search = format!("{name} {note}").to_lowercase();
@@ -71,7 +76,7 @@ impl Item {
     /// What its favourite mark and its tags are kept under.
     pub fn key(&self) -> String {
         match self.kind {
-            ItemKind::Module => format!("module:{}", self.module),
+            ItemKind::Module => module_key(&self.module),
             // A preset that comes with a module is not a file.
             ItemKind::Preset if self.path.as_os_str().is_empty() => format!("preset:{}:{}", self.module, self.name),
             _ => self.path.display().to_string(),

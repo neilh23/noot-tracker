@@ -617,8 +617,8 @@ pub static COMMANDS: &[Command] = &[
         "Tab",
         Modules,
         Edit,
-        "Lists the modules that can be added",
-        Action::ShowAdd(true),
+        "Lists the modules that can be added, the favourites first. With the list open, shows its next page",
+        Action::TurnAddPage(1),
     ),
     command(
         "modules.delete",
@@ -808,6 +808,16 @@ pub static COMMANDS: &[Command] = &[
         Play,
         "Plays a recording of the selected module in its place, or the module again",
         Action::FreezeSelected,
+    ),
+    // After the keys that are used more: the help strip lists as many as it has room for.
+    command(
+        "modules.add_back",
+        "Add module, page before",
+        "Shift+Tab",
+        Modules,
+        Edit,
+        "Lists the modules that can be added. With the list open, shows the page before",
+        Action::TurnAddPage(-1),
     ),
     command("pattern.note_off", "Note off", "1", NoteColumn, Edit, "Lets the note in this track go", Action::NoteOff),
     command(

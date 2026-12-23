@@ -136,6 +136,7 @@ fn a_module_is_added_from_the_list_and_deleted_with_the_delete_key() {
     let mut display = Display::new();
     display.click_on("+ Add module");
     assert!(display.app.view.adding);
+    display.click_on("Inputs");
     display.click_on("Simple synth");
     assert_eq!(display.app.doc().modules.len(), 2);
     assert!(!display.app.view.adding, "the list closes");
@@ -146,17 +147,19 @@ fn a_module_is_added_from_the_list_and_deleted_with_the_delete_key() {
 }
 
 #[test]
-fn in_a_low_window_the_list_of_modules_scrolls_to_the_ones_at_its_end() {
+fn in_a_low_window_a_page_of_the_list_of_modules_scrolls_to_the_ones_at_its_end() {
     let mut display = Display::new();
-    display.size = vec2(1280.0, 560.0);
+    display.size = vec2(1280.0, 480.0);
     display.click_on("+ Add module");
-    let last = display.find("Sample recorder");
-    assert!(last.y > display.size.y, "the list is longer than the window is high");
+    display.click_on("Inputs");
+    let last = display.find("Woodwind");
+    assert!(last.y > display.size.y, "the column of synths is longer than the window is high");
 
-    display.scroll(display.find("Simple synth"), 400.0);
+    display.scroll(display.find("Acid synth"), 400.0);
     display.settle();
-    let last = display.find("Sample recorder");
+    let last = display.find("Woodwind");
     assert!(last.y < display.size.y - 8.0, "{last}");
+    assert!(display.shows("Favourites") && display.shows("Plugins"), "the buttons of the pages stay where they are");
     display.click(last);
     assert_eq!(display.app.doc().modules.len(), 2, "and it can be clicked there");
 }
@@ -165,6 +168,8 @@ fn in_a_low_window_the_list_of_modules_scrolls_to_the_ones_at_its_end() {
 fn modules_added_one_after_another_do_not_land_on_top_of_each_other() {
     let mut display = Display::new();
     for _ in 0..2 {
+        // Tab opens the list at the favourites, and once more shows the inputs.
+        display.press(Key::Tab);
         display.press(Key::Tab);
         // The list is at the left of the floor. A synth says "Simple synth" on its box too.
         display.click(display.all("Simple synth")[0]);
@@ -345,6 +350,7 @@ fn every_built_in_effect_can_be_added_from_the_list() {
     let mut display = Display::new();
     for name in ["Delay", "Reverb", "Filter", "Distortion", "Equaliser", "Compressor"] {
         display.click_on("+ Add module");
+        display.click_on("Effects");
         display.click_on(name);
         assert!(display.shows("SETTINGS"), "{name} is added and its panel is open");
     }

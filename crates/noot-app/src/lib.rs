@@ -61,7 +61,7 @@ mod voice;
 pub use analysis::{Analysis, BARS, FLOOR};
 pub use audio::{Audio, AudioSettings, AudioState, Headphones, Input, Offline, Sound, SoundCard};
 pub use bank::Line;
-pub use browser::{Audition, Browser, CATEGORIES, Heard, Item, ItemKind, PRESET, Target};
+pub use browser::{Audition, Browser, CATEGORIES, Heard, Item, ItemKind, PRESET, Target, module_key};
 pub use capture::CAPTURE_BARS;
 pub use chords::{KeyFor, KeyPicker};
 pub use clips::ClipLength;
@@ -138,6 +138,10 @@ pub const MODULE_GROUPS: [(u32, &str); 14] = [
     (group::MODULATOR, "Modulators"),
     (group::OUTPUT, "Outputs"),
 ];
+
+/// The pages of the list of modules that can be added, in the order that they come round.
+/// The first has the favourites from all the others.
+pub const ADD_PAGES: [&str; 5] = ["Favourites", "Inputs", "Effects", "Modulators", "Plugins"];
 
 /// The place in `MODULE_GROUPS` of the group a kind of module is listed in. A module that
 /// does not say is placed by its ports.
@@ -365,6 +369,8 @@ pub struct View {
     pub voice: Option<VoiceView>,
     /// The list of modules that can be added is open.
     pub adding: bool,
+    /// Which of `ADD_PAGES` that list shows.
+    pub add_page: usize,
     /// Only the settings with this in their name are listed, for a plugin that has many.
     pub settings_like: String,
     /// The start screen is open, with this template of `TEMPLATES` chosen.
@@ -452,6 +458,7 @@ impl Default for View {
             sample: None,
             voice: None,
             adding: false,
+            add_page: 0,
             settings_like: String::new(),
             start: None,
             history: HistoryView::default(),
@@ -688,7 +695,11 @@ pub enum Action {
     NudgeVolume(f32),
     /// Starts the loudness, the true peak and the count of clips again.
     ResetMeters,
+    /// Opens the list of modules that can be added, at its favourites, or shuts it.
     ShowAdd(bool),
+    /// Opens the list of modules that can be added, at its favourites. With the list open,
+    /// goes so many of its pages on: past the last page comes the first.
+    TurnAddPage(i32),
     ToggleFollow,
     ChangeOctave(i32),
     ChangeEditStep(i32),
@@ -2698,7 +2709,12 @@ impl App {
                 self.run(SetModuleVolume { id, volume, done: true });
             }
             ResetMeters => self.analysis.reset(),
-            ShowAdd(adding) => self.view.adding = adding,
+            ShowAdd(adding) => (self.view.adding, self.view.add_page) = (adding, 0),
+            TurnAddPage(by) => {
+                let pages = ADD_PAGES.len() as i32;
+                let page = if self.view.adding { (self.view.add_page as i32 + by).rem_euclid(pages) } else { 0 };
+                (self.view.adding, self.view.add_page) = (true, page as usize);
+            }
             ToggleFollow => self.view.follow = !self.view.follow,
             ChangeOctave(by) => self.view.octave = (self.view.octave + by).clamp(0, 8),
             ChangeEditStep(by) => self.view.edit_step = (self.view.edit_step as i32 + by).clamp(0, 16) as u32,

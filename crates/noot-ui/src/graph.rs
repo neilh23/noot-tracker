@@ -5,10 +5,10 @@ use crate::theme::{self, BODY, CAPS, MONO, SMALL, STRONG, Surfaces, Theme, Turn,
 use egui::epaint::{CubicBezierShape, Shadow};
 use egui::{Align2, Color32, Id, Pos2, Rect, Scene, Sense, Stroke, StrokeKind, Ui, UiBuilder, pos2, vec2};
 use noot_app::{
-    Action, App, CLIP_PLAYER, CONTROL_MULTIPLIER, ClipLength, Flag, Item, ItemKind, LENGTHS, LINK_CEILING,
+    ADD_PAGES, Action, App, CLIP_PLAYER, CONTROL_MULTIPLIER, ClipLength, Flag, Item, ItemKind, LENGTHS, LINK_CEILING,
     LINK_GATE_LEVEL, LINK_GATE_RELEASE, LINK_MAKEUP, LINK_PAN, LINK_RATIO, LINK_THRESHOLD, MODULE_GROUPS,
-    MODULE_VOLUME, Purpose, Selected, Target, can_be_in_beats, from_knob, group_of, is_plugin, nearest_length,
-    show_value, to_knob, whole_range,
+    MODULE_VOLUME, Purpose, Selected, Target, can_be_in_beats, from_knob, group_of, is_plugin, module_key,
+    nearest_length, show_value, to_knob, whole_range,
 };
 use noot_doc::{Control, Curve, Document, Dynamics, Gate, Group, LinkKind, Module, ParamRef, Plays};
 use noot_module_api::{Param, clip, group, part};
@@ -211,7 +211,7 @@ pub fn tools(ui: &Ui, app: &mut App, theme: &Theme, tools: Rect) {
     }
     let add = Rect::from_min_size(pos2(x + 16.0, tools.center().y - 12.0), vec2(108.0, 24.0));
     let button = theme::button(ui, Id::unique("add module"), add, "+ Add module", app.view.adding, theme);
-    if crate::tip(app, button, &Action::ShowAdd(true)).clicked() {
+    if crate::tip(app, button, &Action::TurnAddPage(1)).clicked() {
         app.run(Action::ShowAdd(!app.view.adding));
     }
     let full = Rect::from_min_size(pos2(add.right() + 8.0, add.top()), vec2(84.0, 24.0));
@@ -298,65 +298,110 @@ pub fn free_place(app: &App, state: &State, body: Rect) -> Pos2 {
     free
 }
 
-/// The modules that can be added, as a list over the floor. It ends at `bottom` at the
-/// latest, and scrolls where it is longer than that.
+/// The modules that can be added, as a list over the floor: one page of `ADD_PAGES` at a
+/// time, with a button for each page over it. It ends at `bottom` at the latest, and
+/// scrolls where it is longer than that.
 fn add_list(ui: &Ui, app: &mut App, theme: &Theme, at: Pos2, bottom: f32, new_module_at: Pos2) {
-    // The groups of modules stand in four columns: the synths, then the other inputs with
-    // what moves settings, then the modules for voices and the effects in two, with the
-    // outputs under the last. Plugins have a fifth. No column is so long that the list of
-    // the built-in modules has to scroll in a window of 1280 by 720.
-    const COLUMNS: [&[u32]; 4] = [
-        &[group::SYNTH],
-        &[group::SAMPLE_BASED, group::SOURCE, group::MODULATOR],
-        &[group::VOICE, group::DYNAMICS, group::EQ_AND_FILTER, group::DELAY_AND_REVERB, group::DRIVE],
-        &[group::MODULATION, group::LIVE, group::NOTES, group::UTILITY, group::OUTPUT],
+    // The groups on each page of built-in modules, with a list for each column: the inputs,
+    // the effects with what sound leaves by, and what moves settings. No column is so long
+    // that its page has to scroll in a window of 1280 by 720.
+    const PAGES: [&[&[u32]]; 3] = [
+        &[&[group::SYNTH], &[group::SAMPLE_BASED], &[group::SOURCE], &[group::VOICE]],
+        &[
+            &[group::DYNAMICS, group::EQ_AND_FILTER, group::DELAY_AND_REVERB],
+            &[group::DRIVE, group::MODULATION],
+            &[group::LIVE, group::NOTES],
+            &[group::UTILITY, group::OUTPUT],
+        ],
+        &[&[group::MODULATOR]],
     ];
-    const WIDE: f32 = 176.0;
-    const MOST_LISTED: usize = 30;
-    // What each column lists from the top: a heading, or the id and the name of a module.
-    let column = |groups: &[u32]| {
-        let mut rows: Vec<(Option<String>, String)> = Vec::new();
-        for (place, (_, heading)) in MODULE_GROUPS.iter().enumerate().filter(|(_, (id, _))| groups.contains(id)) {
-            let built_in = |kind: &&&noot_module_api::ModuleTable| !is_plugin(kind.descriptor.id.as_str());
-            let mut kinds: Vec<_> =
-                app.kinds_to_add().filter(built_in).filter(|kind| group_of(kind) == place).collect();
-            kinds.sort_by_key(|kind| kind.descriptor.name.as_str().to_lowercase());
-            if !kinds.is_empty() {
+    const COLUMNS: usize = 4;
+    const WIDE: f32 = 180.0;
+    const ROW: f32 = 24.0;
+    /// The height of the part with the buttons of the pages.
+    const BAR: f32 = 34.0;
+    /// How far down a column the plugins go before the next column starts.
+    const PLUGINS_DOWN: usize = 16;
+    // A row is a heading, or the id and the name of a module.
+    type Row = (Option<String>, String);
+
+    // Every kind that can be added, in the order of the names, with its group. A plugin has none.
+    let mut kinds: Vec<(Row, Option<u32>)> = Vec::new();
+    for kind in app.kinds_to_add() {
+        let (id, name) = (kind.descriptor.id.as_str(), kind.descriptor.name.as_str());
+        kinds.push((
+            (Some(id.to_string()), name.to_string()),
+            (!is_plugin(id)).then(|| MODULE_GROUPS[group_of(kind)].0),
+        ));
+    }
+    kinds.sort_by_key(|((_, name), _)| name.to_lowercase());
+    let of_group = |group: Option<u32>| kinds.iter().filter(move |(_, of)| *of == group).map(|(row, _)| row.clone());
+    let column = |groups: &&[u32]| {
+        let mut rows: Vec<Row> = Vec::new();
+        for (group, heading) in MODULE_GROUPS.iter().filter(|(group, _)| groups.contains(group)) {
+            if of_group(Some(*group)).next().is_some() {
                 rows.push((None, heading.to_uppercase()));
             }
-            rows.extend(
-                kinds.iter().map(|k| (Some(k.descriptor.id.as_str().to_string()), k.descriptor.name.as_str().into())),
-            );
+            rows.extend(of_group(Some(*group)));
         }
         rows
     };
-    let mut columns = COLUMNS.map(column).to_vec();
-    let mut plugins: Vec<(Option<String>, String)> = Vec::new();
-    for kind in app.kinds().iter().filter(|kind| is_plugin(kind.descriptor.id.as_str())) {
-        plugins.push((Some(kind.descriptor.id.as_str().to_string()), kind.descriptor.name.as_str().to_string()));
-    }
-    if !plugins.is_empty() {
-        plugins.sort_by_key(|(_, name)| name.to_lowercase());
-        let more = plugins.len().saturating_sub(MOST_LISTED);
-        plugins.truncate(MOST_LISTED);
-        plugins.insert(0, (None, "PLUGINS".into()));
-        if more > 0 {
-            plugins.push((None, format!("{more} MORE ARE IN THE BROWSER")));
+    let mut pages: Vec<Vec<Vec<Row>>> = PAGES.iter().map(|page| page.iter().map(column).collect()).collect();
+    let tallest = pages.iter().flatten().map(Vec::len).max().unwrap_or(0);
+    let plugins: Vec<Row> = of_group(None).collect();
+    let down = plugins.len().div_ceil(COLUMNS).max(PLUGINS_DOWN);
+    pages.push(plugins.chunks(down).map(<[Row]>::to_vec).collect());
+    // The favourites of each of those pages, under the name of the page.
+    let is_favourite = |app: &App, kind: &str| app.settings().favourites.contains(&module_key(kind));
+    let mut favourites: Vec<Vec<Row>> = Vec::new();
+    for (page, name) in pages.iter().zip(&ADD_PAGES[1..]) {
+        let liked = |(kind, _): &&Row| kind.as_deref().is_some_and(|kind| is_favourite(app, kind));
+        let mut rows: Vec<Row> = page.iter().flatten().filter(liked).cloned().collect();
+        if !rows.is_empty() {
+            rows.insert(0, (None, name.to_uppercase()));
+            favourites.push(rows);
         }
-        columns.push(plugins);
     }
+    pages.insert(0, favourites);
+
+    let page = app.view.add_page;
+    let columns = pages.swap_remove(page);
+    let nothing: &[&str] = match page {
+        _ if !columns.is_empty() => &[],
+        0 => &[
+            "No module is a favourite yet.",
+            "To make one a favourite, click the star beside its name on another page.",
+        ],
+        _ if app.looking_for_plugins() => &["Looking for plugins ..."],
+        _ => &["No plugins were found.", "The Settings tab says where they are looked for."],
+    };
     let longest = columns.iter().map(Vec::len).max().unwrap_or(0);
     egui::Area::new(Id::unique("add list")).order(egui::Order::Foreground).fixed_pos(at).show(ui.ctx(), |ui| {
-        let all = vec2(WIDE * columns.len() as f32 + 8.0, longest as f32 * 24.0 + 8.0);
+        // The list is as tall on every page of built-in modules, so that it does not jump.
+        let all = vec2(WIDE * COLUMNS as f32 + 8.0, BAR + longest.max(tallest) as f32 * ROW + 8.0);
         let list = Rect::from_min_size(at, vec2(all.x, all.y.min(bottom - at.y)));
         ui.allocate_rect(list, Sense::hover());
         ui.painter().add(Shadow { offset: [0, 3], blur: 10, spread: 0, color: theme.lo }.as_shape(list, 7.0));
         ui.painter().rect(list, 7.0, theme.m[0], Stroke::new(1.0, theme.m[4]), StrokeKind::Inside);
-        crate::scrolled(ui, list, "add list", all.y, |ui, origin| {
+        if let Some(to) = theme::segmented(ui, at + vec2(5.0, 5.0), &ADD_PAGES, page, theme) {
+            app.run(Action::TurnAddPage(to as i32 - page as i32));
+        }
+        let keys = ["modules.add", "modules.add_back"].map(|command| crate::key_of(app, command));
+        if keys.iter().all(|key| !key.is_empty()) {
+            let hint = format!("{} next page - {} page before", keys[0], keys[1]);
+            let at = pos2(list.right() - 10.0, list.top() + 18.0);
+            text(ui.painter(), at, Align2::RIGHT_CENTER, &hint, SMALL, theme.ink[2]);
+        }
+        for (n, line) in nothing.iter().enumerate() {
+            let at = list.left_top() + vec2(12.0, BAR + 16.0 + n as f32 * 18.0);
+            text(ui.painter(), at, Align2::LEFT_CENTER, line, BODY, theme.ink[1]);
+        }
+        let rows = list.with_min_y(list.top() + BAR);
+        crate::scrolled(ui, rows, ADD_PAGES[page], longest as f32 * ROW + 8.0, |ui, origin| {
             for (c, rows) in columns.into_iter().enumerate() {
                 for (i, (kind, name)) in rows.into_iter().enumerate() {
                     let row = Rect::from_min_size(
-                        origin + vec2(4.0 + c as f32 * WIDE, 4.0 + i as f32 * 24.0),
+                        origin + vec2(4.0 + c as f32 * WIDE, 4.0 + i as f32 * ROW),
                         vec2(WIDE, 22.0),
                     );
                     let Some(kind) = kind else {
@@ -364,13 +409,19 @@ fn add_list(ui: &Ui, app: &mut App, theme: &Theme, at: Pos2, bottom: f32, new_mo
                         text(ui.painter(), at, Align2::LEFT_CENTER, &name, CAPS, theme.ink[2]);
                         continue;
                     };
-                    let response = ui.interact(row, Id::unique(("add", c, i)), Sense::click());
+                    let response = ui.interact(row, Id::unique(("add", page, c, i)), Sense::click());
                     if response.hovered() {
                         ui.painter().rect_filled(row, 5.0, theme.sel2);
                     }
-                    let at = row.left_center() + vec2(8.0, 0.0);
-                    text(ui.painter(), at, Align2::LEFT_CENTER, &name, BODY, theme.ink[0]);
-                    if response.clicked() {
+                    let mark = Rect::from_center_size(row.left_center() + vec2(14.0, 0.0), vec2(20.0, 20.0));
+                    let favourite = is_favourite(app, &kind);
+                    crate::browser::star(ui.painter(), mark.center(), favourite, theme);
+                    let named = row.with_min_x(mark.right() + 2.0);
+                    let painter = ui.painter().with_clip_rect(named.intersect(ui.clip_rect()));
+                    text(&painter, named.left_center(), Align2::LEFT_CENTER, &name, BODY, theme.ink[0]);
+                    if ui.interact(mark, Id::unique(("add star", page, c, i)), Sense::click()).clicked() {
+                        app.run(Action::SetFavourite { key: module_key(&kind), on: !favourite });
+                    } else if response.clicked() {
                         app.run(Action::AddModule { kind, pos: [new_module_at.x, new_module_at.y] });
                     }
                 }

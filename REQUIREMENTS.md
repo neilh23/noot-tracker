@@ -1414,7 +1414,12 @@ A side panel that can be shown or hidden on any workspace.
   - **Effects**, in smaller groups: dynamics (compressor, limiter, gate), EQ and filter, delay and reverb, drive (distortion, fuzz, overdrive, bit crusher), modulation effects (chorus, flanger, phaser, ring modulator, pitch shifter), note effects, and utility (mixer, splitter, stereo width)
   - **Modulators**
   - **Outputs**
-- The list for adding a module in the module editor is grouped in the same way.
+- The list for adding a module in the module editor has the same groups, on pages. Asked for on 2026-12-23: "When you press tab for Add module, it should initially show favourites (grouped by type), then pressing tab again (or use navigation buttons) will show input modules, then effects, then modulators then plugins - this will cycle round, and shift-tab will go backwards."
+  - The pages are Favourites, Inputs, Effects, Modulators and Plugins. The list opens at the favourites each time.
+  - Tab shows the next page, and after the last page comes the first. Shift+Tab goes the other way. A button for each page is at the top of the list.
+  - Inputs has the synths, the sample-based modules, the other inputs and the modules for voices. Effects has every group of effects, and with them the utility modules and the outputs.
+  - A star beside each module makes it a favourite. The favourites are the same as in the browser. The first page lists them by type: under the name of the page that each is on.
+  - A page with nothing on it says why.
 - Every module, built in or user-made, says which group it belongs in.
 
 ---
@@ -1529,7 +1534,7 @@ Some things must be right from Stage 1, even though the features that use them c
 - What was asked for later on 2026-12-21: the output of a group (section 5), woodwind, brass and timpani (section 7), and the programs for Linux and for Windows as files that can be downloaded from the README.
 - What was asked for on 2026-12-22: the Drone (section 7), after research, a design and three mockups.
 - What was asked for on 2026-12-23: a slower default for the Drone and a button that is held for the beat repeat (section 7), and the version of the program from the tag in git (section 3).
-- What was asked for later on 2026-12-23: the effects loop (sections 6 and 7), and then the marks on its box and the link that finds the return (section 7).
+- What was asked for later on 2026-12-23: the effects loop (sections 6 and 7), and then the marks on its box and the link that finds the return (section 7). After that, the pages of the list for adding a module (section 15).
 - What was asked for later on 2026-12-22: the output of a group as a connector (section 5), automation tracks (section 10), and a recording from the launcher that clears the song and keeps knobs and notes (section 11).
 
 **Later / maybe**
