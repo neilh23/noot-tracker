@@ -315,6 +315,17 @@ Built-in modules, user-made native modules (section 14) and plugins (VST3, CLAP,
 - **Tuned percussion** - bars, plates, tubes and kettledrums hit with a mallet, worked out from a model in the same way: marimba, xylophone, vibraphone, glockenspiel, celesta, tubular bells and timpani (see "Woodwind, brass and timpani details").
 - **Woodwind** (see "Woodwind, brass and timpani details") - a flute, a piccolo, an oboe, a cor anglais, a clarinet, a bass clarinet or a bassoon.
 - **Brass** (see "Woodwind, brass and timpani details") - a trumpet, a French horn, a trombone or a tuba.
+- **Rave synth** (asked for on 2026-12-24, after research and a plan: `design/RAVE.md`) - the synth sounds of rave records. "This should be aimed at generating "rave stabs" and other similar sounds (hoover?) - don't try and emulate any rave piano effects, just the synth ones, create a plan with what parameters would be tweakable."
+  - **The answers of the user to the questions of the plan (2026-12-24).** A chord from one key: "Yes, a chord setting". The sound of a sampler: "Built into the module". The pad: "Filter and pitch bend". After the plan: "Build it in this session".
+  - One key plays a stack: the notes of a chord (single note, octaves, fifth, minor, major, minor 7th, minor 9th, sus4), each as one to four voices that can be out of tune. All the notes of a chord move together. The whole stack goes through one filter and one envelope, as a sampled chord does.
+  - Each voice is a saw, a pulse and a sub from one phase. The saw is plain or chopped: the chopped saw is that of the hoover, with two holes in each cycle. A slow wave can move the width of the pulse and of the holes. There is a hiss.
+  - A note can start away from its pitch and come to it over a time. After the key is let go the pitch can fall. A glide slides from the note before. With one key at a time, a new note takes the sound of the old one over.
+  - A low-pass filter of 24 dB an octave with an envelope that has no attack, and a high-pass filter.
+  - **Sampled:** a switch. With it on, the stack is a recording at middle C that other keys play faster or slower. Every time in it changes with the key, and so does its filter. It has the sample rate and the bits that are set, with nothing between the samples.
+  - A chorus with a copy for each side that drift opposite ways.
+  - **The pad:** up and down is the cutoff. Across is the bend of every note that sounds, with the middle in tune. Both are settings, so they can be automated.
+  - It has 34 settings and eight presets: Hoover, Dominator, Mentasm, Minor stab (a new module), Sampled 7th, Lo-fi major, Reese, Fifths. The table of the settings is in the plan.
+  - Not built: the piano of rave records, samples of records (an orchestra hit, a choir), a root key other than middle C, time stretch.
 - **Drone** (see "Drone details") - a sound that is held for a long time and changes slowly, steered by a place on a map. For dark ambient music and for film music that is to make the listener uneasy.
 - **Acid synth** - a bass synth that plays one note at a time through a squelchy filter, loosely after the Roland TB-303 and the ReBirth program that copied it.
 - **FM synth** - makes its tone by having one wave bend the pitch of another, very fast (FM synthesis). For electric pianos, bells, hard basses and metallic sounds.

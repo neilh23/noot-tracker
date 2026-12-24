@@ -131,7 +131,9 @@ fn the_browser_lists_modules_presets_samples_and_projects_in_one_list() {
     let amps = ["Chord glow", "Edge of feedback", "For ever", "Hollow body", "Octave bloom", "Scream"];
     let amps: Vec<_> = amps.into_iter().chain(["Singing", "Squeal", "Warm stack"]).collect();
     assert_eq!(that_come_with("Feedbacker"), amps);
-    assert_eq!(of_kind(ItemKind::Preset).len(), 103);
+    let rave = ["Dominator", "Fifths", "Hoover", "Lo-fi major", "Mentasm", "Minor stab", "Reese", "Sampled 7th"];
+    assert_eq!(that_come_with("Rave synth"), rave);
+    assert_eq!(of_kind(ItemKind::Preset).len(), 111);
 }
 
 #[test]
@@ -222,6 +224,7 @@ fn modules_are_listed_in_groups_by_what_they_do_and_are_found_by_the_name_of_the
             "Organ",
             "Piano",
             "Plucked string",
+            "Rave synth",
             "Simple synth",
             "Sine",
             "Tuned percussion",

@@ -397,6 +397,49 @@ Inputs: none. Outputs: out.
 |---|---|---|
 | `G` | Slide | The pitch moves to this note from the note before, over the beats of the glide setting |
 
+#### Rave synth
+
+The synth sounds of rave records: stabs, hoovers and the basses beside them. One key plays a whole chord, as a sampled chord does, so every chord has the same shape and the chords leave the key of the song. Each note of the chord is a saw, a pulse and a sub. With "sampled" on, the chord is a recording that was made at middle C: other keys play it faster or slower, and it has the rough edge of an early sampler. Drag the dot in the pad: up and down is the filter, and across bends the pitch of the notes that sound.
+
+Inputs: none. Outputs: out.
+
+| Setting | Values | What it does |
+|---|---|---|
+| saw | 0 % to 100 % | The level of the saw. |
+| saw shape | plain, chopped | Plain is a saw. Chopped is the saw of the hoover: a pulse an octave up cuts two holes in each cycle, and "width" sets how wide they are. |
+| pulse | 0 % to 100 % | The level of the pulse. |
+| width | 5 % to 95 % | The width of the pulse, and of the holes in the chopped saw. 50 % is a square. |
+| width move | 0 % to 100 % | How far a slow wave moves the width back and forth. This is the movement in a hoover. |
+| width rate | 0.050 Hz to 20.00 Hz | How fast the width moves. |
+| sub | 0 % to 100 % | The level of the sub: a square under each note. |
+| sub octave | -1, -2 | How far under the note the sub is: one octave or two. |
+| noise | 0 % to 100 % | The level of a hiss that goes through the filter with the notes. |
+| chord | single note, octaves, fifth, minor, major, minor 7th, minor 9th, sus4 | What one key plays. Octaves is the key with the octave under it and the octave over it. Minor has its root an octave down as well. The others are the notes of their names. |
+| unison | 1, 2, 3, 4 | How many voices each note of the chord has. |
+| detune | 0.0 cents to 100.0 cents | How far the outer voices of a note are from it, in cents. A few cents make the sound thick. 30 make a Reese bass. |
+| bend from | -24 semitones to +24 semitones | Where a note starts, in semitones from its pitch. Under 0 it rises to the note, as a hoover does. |
+| bend time | 1.0 ms to 4.00 s | How long a note takes to come to its pitch from where it started. |
+| fall | -24 semitones to +24 semitones | Where the pitch goes after the key is let go, in semitones, while the note dies away. |
+| glide | 0.0 ms to 2.00 s | How long the pitch takes to slide from one note to the next. 0 is no slide. |
+| keys | many, one | Many keys at once, or one: a new note then takes the sound of the old one over, for leads and basses. |
+| cutoff | 20 Hz to 20.00 kHz | Where the filter starts to take the high end away. In the pad this is bottom to top. |
+| resonance | 0 % to 100 % | How much the filter rings at its cutoff. |
+| filter env | -5.00 octaves to +5.00 octaves | How far the filter envelope moves the cutoff at the start of a note, in octaves. Below 0 it moves it down. |
+| filter decay | 1.0 ms to 5.00 s | How long the filter envelope takes to fall. Half a second with a low cutoff is a stab. |
+| filter sustain | 0 % to 100 % | Where the filter envelope settles while the key is held: 0 is at the cutoff, 1 is where it started. |
+| high-pass | 20 Hz to 2.00 kHz | Takes away what is below this, for a thin stab. |
+| attack | 0.5 ms to 5.00 s | How long a note takes to reach full volume. |
+| decay | 1.0 ms to 5.00 s | How long it then takes to fall to the sustain level. |
+| sustain | 0 % to 100 % | The level a held note settles at. |
+| release | 1.0 ms to 10.00 s | How long a note takes to die away after its key is let go. |
+| sampled | off, on | On: the chord is a recording that was made at middle C. A lower key plays it slower, so its envelopes are longer and its filter is lower. A higher key plays it faster. |
+| sample rate | 4.00 kHz to 48.00 kHz | The sample rate of that recording. Lower is rougher, and rings with tones of its own. |
+| bits | 4 to 16 | The bits of that recording. Fewer bits add grain, most where the sound dies away. |
+| chorus | 0 % to 100 % | How much chorus: a copy of the sound on each side that drifts against it. |
+| chorus rate | 0.100 Hz to 10.00 Hz | How fast the chorus drifts. |
+| bend | -12 semitones to +12 semitones | Bends the pitch of every note that sounds. In the pad this is left to right, with the middle in tune. |
+| volume | -inf dB to +6.0 dB | How loud the module is. |
+
 #### Sine
 
 A plain sine wave for each note that is held. The simplest sound there is: for testing, and for sub bass.

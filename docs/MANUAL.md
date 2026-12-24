@@ -193,7 +193,7 @@ The [reference](REFERENCE.md#modules) lists every module with all its settings. 
 
 | Group | Modules |
 |---|---|
-| Synths | Simple synth, drum synth, plucked string, tuned percussion, piano, bowed strings, woodwind, brass, drone, acid synth, FM synth, wavetable synth, organ, chip synth, noise source, sine |
+| Synths | Simple synth, drum synth, plucked string, tuned percussion, piano, bowed strings, woodwind, brass, drone, rave synth, acid synth, FM synth, wavetable synth, organ, chip synth, noise source, sine |
 | Sample-Based | Sample player, beat slicer, clip player, SF2 player, long file player, granular synth |
 | Other Input | Sound card in, looper, MIDI out |
 | Voice Manipulation | VocalNoot, AutoNoot, UtaNoot (section 8) |
@@ -229,6 +229,7 @@ Some things that are not plain from the knobs:
 - **Long file player.** Plays a long wav file from the disk in its place in the song: a whole take or a backing track. The file is not copied into the project.
 - **SF2 player.** Drag a SoundFont file (`.sf2`) from the browser onto the floor. The panel lists every instrument of the file.
 - **Drone.** See below.
+- **Rave synth.** The synth sounds of rave records: stabs, hoovers and the basses beside them. One key plays a whole chord ("chord"), as a sampled chord does, so every chord has the same shape. Each note of the chord is a saw, a pulse and a sub. "saw shape" at "chopped" is the saw of the hoover, and "width move" gives it its movement. "bend from" starts each note under its pitch (or over it), and "fall" lets the pitch drop after the key is let go. Drag the dot in the pad: up and down is the filter, and across bends the pitch of the notes that sound, with the middle in tune. With "sampled" on, the chord is a recording that was made at middle C: a lower key plays it slower, so its envelopes are longer and its filter is lower, and "sample rate" and "bits" give it the rough edge of an early sampler. "keys" at "one" plays one note at a time, for leads and basses. Start from a preset: Hoover, Dominator, Mentasm, Minor stab, Sampled 7th, Lo-fi major, Reese, Fifths.
 - **Looper.** Section 9.
 - **Sample recorder.** Section 9.
 

@@ -52,6 +52,7 @@ pub mod piano;
 mod pieces;
 pub mod pitch;
 pub mod plucked;
+pub mod rave;
 pub mod repeat;
 pub mod reverb;
 pub mod ring;
@@ -120,6 +121,7 @@ pub use phaser::Phaser;
 pub use piano::Piano;
 pub use pitch::Pitch;
 pub use plucked::Plucked;
+pub use rave::Rave;
 pub use repeat::Repeat;
 pub use reverb::Reverb;
 pub use ring::Ring;
@@ -169,6 +171,7 @@ pub static MODULES: &[&ModuleTable] = &[
     table::<Chip>(),
     table::<Noise>(),
     table::<Drone>(),
+    table::<Rave>(),
     table::<Sine>(),
     table::<MidiOut>(),
     table::<SampleRecorder>(),

@@ -53,7 +53,7 @@ fn slots(display: &Display, module: Id) -> Vec<Option<String>> {
 
 /// Turns the wheel over the list as far as it goes, to bring the foot of it into view.
 fn scroll_down(display: &mut Display) {
-    display.scroll(display.find("MODULES") + vec2(0.0, 100.0), 4000.0);
+    display.scroll(display.find("MODULES") + vec2(0.0, 100.0), 8000.0);
 }
 
 /// The star at the left of the row of an item.

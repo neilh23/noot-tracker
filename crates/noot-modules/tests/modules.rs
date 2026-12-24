@@ -17,6 +17,7 @@ use noot_modules::{Glitch, Repeat, TapeStop, glitch, repeat, tape_stop};
 use noot_modules::{LongFile, Wavetable, file, wavetable};
 use noot_modules::{Matrix, matrix};
 use noot_modules::{Mixer, Multiband, Sf2, Slicer, Splitter, mixer, multiband, sf2, slicer, splitter};
+use noot_modules::{Rave, rave};
 use noot_modules::{chord, curve, envelope, maths, midi_cc, note_value, steps};
 use noot_modules::{compressor, delay, distortion, drums, eq, filter, lfo, limiter, reverb, sampler, synth};
 
@@ -8351,4 +8352,299 @@ fn every_preset_of_the_drone_plays_a_note_that_does_not_clip() {
         );
         assert!(peak(&left) < 1.0 && peak(&right) < 1.0, "{}", preset.name.as_str());
     }
+}
+
+// ---- Rave: stabs and hoovers
+
+/// A rave synth that plays one plain saw for a key: a single note with one voice, no sub
+/// and no chorus, the filter open and still, and a note that holds at full level.
+fn plain_rave() -> Play<'static> {
+    let play = Play::new(table::<Rave>()).set(rave::CHORD, rave::SINGLE_NOTE).set(rave::UNISON_VOICES, 0.0);
+    let play = play.set(rave::SUB, 0.0).set(rave::CHORUS, 0.0).set(rave::CUTOFF, 20_000.0);
+    play.set(rave::FILTER_ENV, 0.0).set(rave::SUSTAIN, 1.0).set(rave::VOLUME, 0.0)
+}
+
+/// What a rave synth gives at the left over a time in seconds.
+fn rave_for(play: Play, time: f32) -> Vec<f32> {
+    play.run(table::<Rave>(), seconds(time)).0
+}
+
+/// The pitch of a note that is so many semitones from the A below middle C, which is 220 Hz.
+fn from_a(semitones: f32) -> f32 {
+    220.0 * 2f32.powf(semitones / 12.0)
+}
+
+#[test]
+fn a_rave_synth_is_silent_until_a_note_and_plays_at_the_pitch_of_the_note() {
+    // The A above middle C is 440 Hz.
+    let (left, right) = plain_rave().at(4800, on(69)).run(table::<Rave>(), 52_800);
+    assert_eq!(peak(&left[..4800]), 0.0);
+    let ring = &left[4800..];
+    assert!(level_at(ring, 440.0) > 0.2, "{}", level_at(ring, 440.0));
+    assert!(cents_from(ring, 440.0).abs() <= 1.0);
+    assert_eq!(left, right, "with no chorus the two sides are the same");
+    // The tuning of the project gives the pitch, and not the number of the note.
+    let tuned = rave_for(plain_rave().at(0, Event { pitch: 432.0, ..on(69) }), 1.0);
+    assert!(level_at(&tuned, 432.0) > 5.0 * level_at(&tuned, 440.0));
+}
+
+#[test]
+fn one_key_of_a_rave_synth_plays_the_notes_of_the_chord_and_no_others() {
+    let chords: [(f32, &[f32]); 8] = [
+        (rave::SINGLE_NOTE, &[0.0]),
+        (rave::OCTAVES, &[-12.0, 0.0, 12.0]),
+        (rave::FIFTH, &[0.0, 7.0]),
+        (rave::MINOR, &[-12.0, 0.0, 3.0, 7.0]),
+        (rave::MAJOR, &[0.0, 4.0, 7.0]),
+        (rave::MINOR_7TH, &[0.0, 3.0, 7.0, 10.0]),
+        (rave::MINOR_9TH, &[0.0, 3.0, 7.0, 10.0, 14.0]),
+        (rave::SUS4, &[0.0, 5.0, 7.0]),
+    ];
+    for (chord, notes) in chords {
+        let sound = rave_for(plain_rave().set(rave::CHORD, chord).at(0, on(57)), 1.0);
+        let quietest = notes.iter().map(|note| level_at(&sound, from_a(*note))).fold(f32::MAX, f32::min);
+        assert!(quietest > 0.05, "chord {chord}: {quietest}");
+        // A saw has overtones an octave, an octave and a fifth, and two octaves over each of
+        // its notes. A note that is none of those and is not of the chord is not heard.
+        let of_the_chord = |other: f32| notes.iter().any(|note| [0.0, 12.0, 19.0, 24.0].contains(&(other - note)));
+        for other in [-12.0, 0.0, 3.0, 4.0, 5.0, 6.0, 7.0, 10.0, 12.0, 14.0] {
+            if !of_the_chord(other) {
+                let level = level_at(&sound, from_a(other));
+                assert!(level < 0.05 * quietest, "chord {chord}, {other} semitones: {level}");
+            }
+        }
+    }
+}
+
+/// How loud the overtone that is `times` the pitch of the A at 220 Hz is, against the note.
+fn overtone_of_a(sound: &[f32], times: f32) -> f32 {
+    level_at(sound, times * 220.0) / level_at(sound, 220.0)
+}
+
+#[test]
+fn the_chopped_saw_has_a_stronger_octave_than_the_plain_saw_and_the_width_changes_its_tone() {
+    let plain = rave_for(plain_rave().at(0, on(57)), 1.0);
+    assert!((overtone_of_a(&plain, 2.0) - 0.5).abs() < 0.05, "a saw: {}", overtone_of_a(&plain, 2.0));
+    let chopped = |width: f32| plain_rave().set(rave::SAW_SHAPE, rave::CHOPPED).set(rave::WIDTH, width);
+    let half = rave_for(chopped(0.5).at(0, on(57)), 1.0);
+    assert!(overtone_of_a(&half, 2.0) > 1.0, "{}", overtone_of_a(&half, 2.0));
+    let narrow = rave_for(chopped(0.2).at(0, on(57)), 1.0);
+    assert!((overtone_of_a(&narrow, 3.0) / overtone_of_a(&half, 3.0) - 1.0).abs() > 0.2);
+}
+
+#[test]
+fn the_pulse_of_a_rave_synth_is_a_square_at_half_width_and_a_slow_wave_can_move_its_width() {
+    let pulse = |width: f32| plain_rave().set(rave::SAW, 0.0).set(rave::PULSE, 1.0).set(rave::WIDTH, width);
+    let square = rave_for(pulse(0.5).at(0, on(57)), 1.0);
+    assert!(overtone_of_a(&square, 2.0) < 0.01, "a square has no octave");
+    assert!((overtone_of_a(&square, 3.0) - 1.0 / 3.0).abs() < 0.02);
+    let narrow = rave_for(pulse(0.25).at(0, on(57)), 1.0);
+    assert!(overtone_of_a(&narrow, 2.0) > 0.5, "a narrow pulse has");
+
+    // The width goes round twice a second: the octave comes and goes that often.
+    let moved = pulse(0.5).set(rave::WIDTH_MOVES, 1.0).set(rave::WIDTH_RATE, 2.0).at(0, on(57));
+    let moved = rave_for(moved, 1.0);
+    let octave: Vec<f32> = moved.chunks(2400).map(|part| level_at(part, 440.0)).collect();
+    let (least, most) = (octave.iter().copied().fold(f32::MAX, f32::min), octave.iter().copied().fold(0.0, f32::max));
+    assert!(most > 0.3 && least < 0.2 * most, "{least} {most}");
+    assert!((cycles(&octave.iter().map(|level| level - 0.5 * most).collect::<Vec<f32>>()) as i32 - 4).abs() <= 1);
+}
+
+#[test]
+fn the_sub_of_a_rave_synth_is_one_octave_or_two_under_the_note() {
+    let sub = plain_rave().set(rave::SAW, 0.0).set(rave::SUB, 1.0);
+    let one = rave_for(Play { params: sub.params.clone(), ..plain_rave() }.at(0, on(57)), 1.0);
+    assert!(level_at(&one, 110.0) > 0.5 && level_at(&one, 55.0) < 0.01);
+    let two = rave_for(sub.set(rave::SUB_OCTAVE, rave::TWO_DOWN).at(0, on(57)), 1.0);
+    assert!(level_at(&two, 55.0) > 0.5, "{}", level_at(&two, 55.0));
+}
+
+#[test]
+fn voices_that_are_out_of_tune_are_each_side_of_the_note_and_voices_in_tune_are_on_it() {
+    // Two voices, 10 cents each side of the A at 440 Hz: 437.5 Hz and 442.5 Hz.
+    let two = plain_rave().set(rave::UNISON_VOICES, 1.0);
+    let apart =
+        rave_for(Play { params: two.params.clone(), ..plain_rave() }.set(rave::DETUNE, 10.0).at(0, on(69)), 2.0);
+    let (under, over) = (440.0 * 2f32.powf(-10.0 / 1200.0), 440.0 * 2f32.powf(10.0 / 1200.0));
+    assert!(level_at(&apart, under) > 0.1 && level_at(&apart, over) > 0.1);
+    assert!(level_at(&apart, 440.0) < 0.2 * level_at(&apart, under));
+    let together = rave_for(two.set(rave::DETUNE, 0.0).at(0, on(69)), 2.0);
+    assert!(level_at(&together, 440.0) > 5.0 * level_at(&together, under));
+}
+
+#[test]
+fn a_note_starts_where_its_bend_says_and_comes_to_its_pitch_over_the_bend_time() {
+    // An octave under, and two seconds to come up. A note at 440 Hz has 44 cycles in a tenth of a second.
+    let play = plain_rave().set(rave::BEND_FROM, -12.0).set(rave::BEND_TIME, 2000.0).at(0, on(69));
+    let sound = rave_for(play, 3.5);
+    let start = cycles(&sound[..seconds(0.1)]);
+    assert!((22..=26).contains(&start), "it starts near 220 Hz: {start}");
+    let half_way = cycles(&sound[seconds(0.5)..seconds(0.6)]);
+    assert!((34..=40).contains(&half_way), "it rises fast at first: {half_way}");
+    assert!(cents_from(&sound[seconds(2.5)..], 440.0).abs() <= 2.0, "and is at its pitch after the time");
+}
+
+#[test]
+fn the_pitch_of_a_note_falls_after_its_key_is_let_go() {
+    let play = plain_rave().set(rave::FALL, -12.0).set(rave::RELEASE, 1000.0);
+    let sound = rave_for(play.at(0, on(69)).at(seconds(1.0), off(69)), 1.5);
+    assert_eq!(cycles(&sound[seconds(0.8)..seconds(0.9)]), 44, "held, it is at 440 Hz");
+    let falling = cycles(&sound[seconds(1.2)..seconds(1.3)]);
+    assert!((24..=32).contains(&falling), "{falling}");
+}
+
+#[test]
+fn the_bend_of_a_rave_synth_moves_the_notes_that_sound() {
+    let play = plain_rave().at(0, on(69)).turn(seconds(1.0), rave::BEND, 12.0);
+    let sound = rave_for(play, 2.0);
+    assert!(cents_from(&sound[..seconds(1.0)], 440.0).abs() <= 1.0, "in the middle it is in tune");
+    assert!(cents_from(&sound[seconds(1.2)..], 880.0).abs() <= 1.0, "right over it is an octave up");
+    let down = rave_for(plain_rave().set(rave::BEND, -12.0).at(0, on(69)), 1.0);
+    assert!(cents_from(&down, 220.0).abs() <= 1.0);
+}
+
+#[test]
+fn a_new_rave_synth_is_a_stab_that_is_bright_at_its_start_and_dull_a_moment_later() {
+    let sound = rave_for(Play::new(table::<Rave>()).at(0, on(57)), 1.0);
+    let (start, later) = (&sound[..seconds(0.05)], &sound[seconds(0.5)..seconds(0.55)]);
+    assert!(brightness(start) > 4.0 * brightness(later), "{} {}", brightness(start), brightness(later));
+    assert!(loudness(later) > 0.1 * loudness(start), "it still sounds while the key is held");
+    // With no filter envelope it is dull from the start.
+    let still = rave_for(Play::new(table::<Rave>()).set(rave::FILTER_ENV, 0.0).at(0, on(57)), 1.0);
+    assert!(brightness(&still[..seconds(0.05)]) < 0.5 * brightness(start));
+}
+
+/// How long a sound takes to fall to a fifth of the level it has at its start, in ms.
+fn falls_in(sound: &[f32]) -> usize {
+    let levels: Vec<f32> = sound.chunks(480).map(peak).collect();
+    10 * levels.iter().position(|level| *level < 0.2 * levels[0]).expect("it dies away")
+}
+
+#[test]
+fn a_sampled_stab_is_a_recording_at_middle_c_that_other_keys_play_faster_or_slower() {
+    // A note that dies away while the key is held.
+    let dies = plain_rave().set(rave::SUSTAIN, 0.0).set(rave::DECAY, 400.0);
+    let dies = dies.set(rave::SAMPLE_RATE, 48_000.0).set(rave::BITS, 16.0);
+    let key = |sampled: f32, key: i32| {
+        rave_for(Play { params: dies.params.clone(), ..plain_rave() }.set(rave::SAMPLED, sampled).at(0, on(key)), 2.0)
+    };
+    let itself = falls_in(&key(0.0, 60));
+    assert!((130..=150).contains(&itself), "{itself}");
+    assert_eq!(falls_in(&key(rave::ON, 60)), itself, "at middle C a recording is as long as the sound itself");
+    let low = falls_in(&key(0.0, 48));
+    assert!((itself - 10..=itself + 10).contains(&low), "the synth has the same times for every key: {low}");
+    let slow = falls_in(&key(rave::ON, 48));
+    assert!((2 * itself - 20..=2 * itself + 20).contains(&slow), "an octave down it takes twice as long: {slow}");
+    let fast = falls_in(&key(rave::ON, 72));
+    assert!((itself / 2 - 10..=itself / 2 + 10).contains(&fast), "an octave up, half as long: {fast}");
+    // The filter moves with the key too: the low key is no brighter than the key in the middle.
+    let shut = |key: i32| {
+        let play = Play { params: dies.params.clone(), ..plain_rave() }.set(rave::CUTOFF, 1000.0);
+        rave_for(play.set(rave::SAMPLED, rave::ON).at(0, on(key)), 0.2)
+    };
+    let (low, middle) = (shut(48), shut(60));
+    let fifth_overtone = |sound: &[f32], hz: f32| level_at(sound, 5.0 * hz) / level_at(sound, hz);
+    let (low, middle) = (fifth_overtone(&low, hz_of(48)), fifth_overtone(&middle, hz_of(60)));
+    assert!((low / middle - 1.0).abs() < 0.2, "{low} {middle}");
+}
+
+#[test]
+fn fewer_bits_make_a_recording_rougher_and_a_lower_rate_gives_it_tones_of_its_own() {
+    // A dull sound at middle C: little of it is above 1 kHz.
+    let dull = plain_rave().set(rave::CUTOFF, 300.0);
+    let sampled = |rate: f32, bits: f32| {
+        let play = Play { params: dull.params.clone(), ..plain_rave() }.set(rave::SAMPLED, rave::ON);
+        rave_for(play.set(rave::SAMPLE_RATE, rate).set(rave::BITS, bits).at(0, on(60)), 1.0)
+    };
+    let clean = rave_for(Play { params: dull.params.clone(), ..plain_rave() }.at(0, on(60)), 1.0);
+    let off_by = |sound: &[f32]| loudness(&sound.iter().zip(&clean).map(|(a, b)| a - b).collect::<Vec<f32>>());
+    let (twelve, eight, four) =
+        (off_by(&sampled(48_000.0, 12.0)), off_by(&sampled(48_000.0, 8.0)), off_by(&sampled(48_000.0, 4.0)));
+    assert!(off_by(&sampled(48_000.0, 16.0)) < 0.0001, "at the rate of the program and 16 bits it is the sound itself");
+    // Each bit less doubles how far the recording is from the sound: 4 bits are 16 times.
+    assert!((10.0..24.0).contains(&(eight / twelve)), "{}", eight / twelve);
+    assert!((10.0..24.0).contains(&(four / eight)), "{}", four / eight);
+
+    // At 6 kHz the note at 261.6 Hz comes back just under 6 kHz, where the sound has nothing.
+    let (low, note) = (sampled(6000.0, 16.0), hz_of(60));
+    assert!(level_at(&low, 6000.0 - note) > 0.02 * level_at(&low, note), "{}", level_at(&low, 6000.0 - note));
+    assert!(level_at(&clean, 6000.0 - note) < 0.0005 * level_at(&clean, note));
+    // An octave up the recording is played at twice its rate, so that tone is just under 12 kHz.
+    let play = Play { params: dull.params.clone(), ..plain_rave() }.set(rave::SAMPLED, rave::ON);
+    let high = rave_for(play.set(rave::SAMPLE_RATE, 6000.0).set(rave::BITS, 16.0).at(0, on(72)), 1.0);
+    assert!(level_at(&high, 12_000.0 - hz_of(72)) > 0.02 * level_at(&high, hz_of(72)));
+}
+
+#[test]
+fn with_one_key_at_a_time_a_new_note_takes_the_sound_of_the_old_one_over() {
+    let two_keys = |keys: f32| {
+        let play = plain_rave().set(rave::KEYS_AT_ONCE, keys).at(0, on(57)).at(seconds(0.5), on(64));
+        rave_for(play, 1.5)[seconds(0.6)..].to_vec()
+    };
+    let (many, one) = (two_keys(0.0), two_keys(rave::ONE_KEY));
+    assert!(level_at(&many, hz_of(57)) > 0.2 && level_at(&many, hz_of(64)) > 0.2, "many: both keys sound");
+    assert!(level_at(&one, hz_of(64)) > 0.2 && level_at(&one, hz_of(57)) < 0.01, "one: the new key alone");
+    // With a glide the one voice slides to the new note: a moment after it, it is between the two.
+    let slides = plain_rave().set(rave::KEYS_AT_ONCE, rave::ONE_KEY).set(rave::GLIDE, 400.0);
+    let sound = rave_for(slides.at(0, on(57)).at(seconds(0.5), on(69)), 1.5);
+    let soon = cycles(&sound[seconds(0.55)..seconds(0.65)]);
+    assert!((25..=40).contains(&soon), "between 220 Hz and 440 Hz: {soon}");
+    assert!(cents_from(&sound[seconds(1.0)..], 440.0).abs() <= 2.0);
+}
+
+#[test]
+fn the_chorus_of_a_rave_synth_makes_the_two_sides_differ() {
+    let (left, right) = plain_rave().set(rave::CHORUS, 1.0).at(0, on(57)).run(table::<Rave>(), seconds(2.0));
+    let apart: Vec<f32> = left.iter().zip(&right).map(|(l, r)| l - r).collect();
+    assert!(loudness(&apart) > 0.2 * loudness(&left), "{} {}", loudness(&apart), loudness(&left));
+}
+
+#[test]
+fn a_seventh_key_takes_the_voice_of_the_oldest_and_a_cut_stops_a_note_without_a_click() {
+    let mut play = plain_rave();
+    for (i, key) in [48, 50, 52, 53, 55, 57, 59].into_iter().enumerate() {
+        play = play.at(i * 4800, on(key));
+    }
+    let sound = rave_for(play, 1.5)[seconds(1.0)..].to_vec();
+    assert!(
+        level_at(&sound, hz_of(48)) < 0.01 && level_at(&sound, hz_of(50)) > 0.1 && level_at(&sound, hz_of(59)) > 0.1
+    );
+
+    let cut = plain_rave().at(0, on(57)).at(24_000, event(NOTE_CUT, 57, 57, 0.0));
+    let cut = rave_for(cut, 1.0);
+    assert_eq!(peak(&cut[24_000 + 480..]), 0.0, "silent within 10 ms");
+    assert!(biggest_step(&cut[24_000..]) <= biggest_step(&cut[..24_000]));
+}
+
+#[test]
+fn a_rave_synth_comes_with_hoovers_stabs_a_bass_and_a_lead() {
+    let names: Vec<&str> = table::<Rave>().presets.as_slice().iter().map(|preset| preset.name.as_str()).collect();
+    assert_eq!(
+        names,
+        ["Hoover", "Dominator", "Mentasm", "Minor stab", "Sampled 7th", "Lo-fi major", "Reese", "Fifths"]
+    );
+    for name in &names {
+        // Three keys for half a second. A preset for one key at a time plays the last of them.
+        let play = preset_of(table::<Rave>(), name).at(0, on(45)).at(0, on(52)).at(0, on(57));
+        let (left, right) =
+            play.at(24_000, off(45)).at(24_000, off(52)).at(24_000, off(57)).run(table::<Rave>(), seconds(1.5));
+        // The presets are about as loud as each other.
+        let loud = loudness(&left[..24_000]);
+        assert!((0.05..0.2).contains(&loud), "{name}: {loud}");
+        assert!(peak(&left) < 0.8 && peak(&right) < 0.8, "{name}: {}", peak(&left));
+        assert!(loudness(&left[seconds(1.4)..]) < 0.002, "{name} has died away a second after its keys");
+    }
+    // A new module is the minor stab.
+    let new = rave_for(Play::new(table::<Rave>()).at(0, on(57)), 0.5);
+    assert_eq!(rave_for(preset_of(table::<Rave>(), "Minor stab").at(0, on(57)), 0.5), new);
+
+    // The hoover rises to its note: its sub, two octaves under the A at 440 Hz, starts low.
+    let hoover = preset_of(table::<Rave>(), "Hoover").set(rave::CHORUS, 0.0).set(rave::WIDTH_MOVES, 0.0);
+    let hoover = rave_for(hoover.at(0, on(69)), 2.0);
+    assert!(cents_from(&hoover[seconds(1.5)..], 110.0).abs() <= 3.0, "the sub is at its pitch in the end");
+    let start = &hoover[..seconds(0.1)];
+    assert!(
+        level_at(start, 110.0) < 0.3 * level_at(&hoover[seconds(1.5)..seconds(1.6)], 110.0),
+        "and not at the start"
+    );
 }
