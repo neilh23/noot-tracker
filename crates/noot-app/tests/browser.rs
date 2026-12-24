@@ -133,7 +133,10 @@ fn the_browser_lists_modules_presets_samples_and_projects_in_one_list() {
     assert_eq!(that_come_with("Feedbacker"), amps);
     let rave = ["Dominator", "Fifths", "Hoover", "Lo-fi major", "Mentasm", "Minor stab", "Reese", "Sampled 7th"];
     assert_eq!(that_come_with("Rave synth"), rave);
-    assert_eq!(of_kind(ItemKind::Preset).len(), 111);
+    let basses = ["808", "Donk", "FM wobble", "Growl", "Hard kick", "Hardbass", "Organ bass", "Reverse bass"];
+    let basses: Vec<_> = basses.into_iter().chain(["Sub drop", "Talking", "Warp", "Wobble"]).collect();
+    assert_eq!(that_come_with("EDM Bass"), basses);
+    assert_eq!(of_kind(ItemKind::Preset).len(), 123);
 }
 
 #[test]
@@ -178,7 +181,7 @@ fn nothing_is_looked_for_until_the_browser_is_shown_and_ctrl_b_shows_and_hides_i
 fn a_search_keeps_what_has_every_word_in_its_name_or_in_what_is_said_beside_it() {
     let mut studio = browsing();
     studio.run(Action::SearchBrowser("KICK".into()));
-    assert_eq!(listed(&studio), ["Chip kick", "Kick hard.wav"], "capital letters make no difference");
+    assert_eq!(listed(&studio), ["Chip kick", "Hard kick", "Kick hard.wav"], "capital letters make no difference");
     studio.run(Action::SearchBrowser("wav drums".into()));
     assert_eq!(listed(&studio), ["Snare tight.wav"], "the folder a file is in counts");
     studio.run(Action::SearchBrowser("wav hard pad".into()));
@@ -245,6 +248,7 @@ fn modules_are_listed_in_groups_by_what_they_do_and_are_found_by_the_name_of_the
             "Chip synth",
             "Drone",
             "Drum synth",
+            "EDM Bass",
             "FM synth",
             "Noise source",
             "Organ",

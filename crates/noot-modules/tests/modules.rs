@@ -12,6 +12,7 @@ use noot_modules::{Chord, Curve, Envelope, Maths, MidiCc, NoteValue, Steps};
 use noot_modules::{Chorus, Crusher, Flanger, Gate, Phaser, Width, chorus, crusher, flanger, gate, phaser, width};
 use noot_modules::{Compressor, Delay, Distortion, Drums, Eq, Filter, Lfo, Limiter, Out, Reverb, Sampler, Synth};
 use noot_modules::{Drone, drone};
+use noot_modules::{EdmBass, edm_bass};
 use noot_modules::{Follower, LevelGate, follower, level_gate};
 use noot_modules::{Fuzz, Overdrive, Pitch, Ring, fuzz, overdrive, pitch, ring};
 use noot_modules::{Glitch, Repeat, TapeStop, glitch, repeat, tape_stop};
@@ -8816,4 +8817,494 @@ fn a_change_of_the_first_gap_keeps_as_much_of_the_gap_as_was_left() {
     // the one after it is half a tenth.
     let play = ball().set(bounce::SHORTEST_GAP, 50.0).at(0, on(60)).turn(2 * TENTH, bounce::FIRST_GAP, 200.0);
     assert_eq!(hits(&bounced(play, 30 * TENTH)), [0.0, 3.0, 4.0]);
+}
+
+// ---- EDM Bass: wobbles, drops and the donk
+
+/// An EDM bass that plays its FM tone alone, as a plain sine: no saw, no square and no sub,
+/// no FM, the filter open and still, no drive, and a note that holds at full level.
+fn plain_bass() -> Play<'static> {
+    let play = Play::new(table::<EdmBass>()).set(edm_bass::SAW, 0.0).set(edm_bass::SQUARE, 0.0);
+    let play = play.set(edm_bass::FM_TONE, 1.0).set(edm_bass::FM, 0.0).set(edm_bass::SUB, 0.0);
+    let play = play.set(edm_bass::CUTOFF, 18_000.0).set(edm_bass::RESONANCE, 0.0).set(edm_bass::WOBBLE, 0.0);
+    play.set(edm_bass::DRIVE, 0.0).set(edm_bass::VOLUME, 0.0)
+}
+
+/// An EDM bass that plays one saw through its filter: no square, no sub and no drive. A
+/// new one wobbles: the wobble opens the filter by four octaves from 150 Hz.
+fn saw_bass() -> Play<'static> {
+    let play = Play::new(table::<EdmBass>()).set(edm_bass::SQUARE, 0.0).set(edm_bass::DETUNE, 0.0);
+    play.set(edm_bass::SUB, 0.0).set(edm_bass::RESONANCE, 0.0).set(edm_bass::DRIVE, 0.0).set(edm_bass::VOLUME, 0.0)
+}
+
+/// What an EDM bass gives at the left over a time in seconds.
+fn bass_for(play: Play, time: f32) -> Vec<f32> {
+    play.run(table::<EdmBass>(), seconds(time)).0
+}
+
+/// How much of a sound is in its high end: how loud the turns that it takes from frame to
+/// frame are, against how loud it is. An overtone counts by the square of its pitch.
+fn high_end(sound: &[f32]) -> f32 {
+    let turns: Vec<f32> = sound.windows(3).map(|w| w[2] - 2.0 * w[1] + w[0]).collect();
+    loudness(&turns) / loudness(sound)
+}
+
+/// How loud the overtone that is `times` the pitch of the A at 110 Hz is, against the note.
+fn overtone_of_low_a(sound: &[f32], times: f32) -> f32 {
+    level_at(sound, times * 110.0) / level_at(sound, 110.0)
+}
+
+#[test]
+fn an_edm_bass_is_silent_until_a_note_and_plays_two_octaves_under_its_key() {
+    // The A above middle C is 440 Hz. The bass plays the A two octaves under it, at 110 Hz, so
+    // that the keys in the middle of the keyboard are bass notes.
+    let (left, right) = plain_bass().at(4800, on(69)).run(table::<EdmBass>(), 52_800);
+    assert_eq!(peak(&left[..4800]), 0.0);
+    let ring = &left[4800..];
+    assert!(level_at(ring, 110.0) > 0.3, "{}", level_at(ring, 110.0));
+    assert!(cents_from(ring, 110.0).abs() <= 1.0);
+    assert_eq!(left, right, "the two sides are the same");
+    // The tuning of the project gives the pitch, and not the number of the note.
+    let tuned = bass_for(plain_bass().at(0, Event { pitch: 432.0, ..on(69) }), 1.0);
+    assert!(level_at(&tuned, 108.0) > 5.0 * level_at(&tuned, 110.0));
+}
+
+#[test]
+fn an_edm_bass_plays_one_note_at_a_time_and_a_glide_slides_to_the_new_one() {
+    // The A at 110 Hz, and half a second later the E over it, at 164.8 Hz.
+    let two =
+        |glide: f32| bass_for(plain_bass().set(edm_bass::GLIDE, glide).at(0, on(69)).at(seconds(0.5), on(76)), 1.5);
+    let jumps = two(0.0);
+    let after = &jumps[seconds(0.6)..];
+    assert!(level_at(after, 110.0) < 0.02 * level_at(after, from_a(-5.0)), "the first note is gone");
+    assert!(cents_from(&jumps[seconds(0.52)..seconds(0.72)], from_a(-5.0)).abs() <= 2.0, "with no glide it jumps");
+
+    // With a glide the pitch is on its way for a while: 110 Hz has 11 cycles in a tenth of a
+    // second, and 164.8 Hz has 16.
+    let slides = two(400.0);
+    let on_the_way = cycles(&slides[seconds(0.55)..seconds(0.65)]);
+    assert!((13..=15).contains(&on_the_way), "{on_the_way}");
+    assert!(cents_from(&slides[seconds(1.2)..], from_a(-5.0)).abs() <= 3.0, "and then it is there");
+
+    // There is nothing to slide from once the note before has died away.
+    let play = plain_bass().set(edm_bass::GLIDE, 400.0).set(edm_bass::RELEASE, 10.0);
+    let apart = bass_for(play.at(0, on(69)).at(seconds(0.2), off(69)).at(seconds(0.5), on(76)), 0.7);
+    assert!(cents_from(&apart[seconds(0.52)..], from_a(-5.0)).abs() <= 2.0);
+}
+
+#[test]
+fn every_note_of_an_edm_bass_starts_the_same_way() {
+    // A new module, with its saws, its squares, its sub, its wobble and its drive.
+    let play = Play::new(table::<EdmBass>()).at(0, on(57)).at(seconds(0.2), off(57)).at(seconds(1.0), on(57));
+    let sound = bass_for(play, 1.2);
+    assert_eq!(peak(&sound[seconds(0.9)..seconds(1.0)]), 0.0, "the first note has died away");
+    assert!(sound[..seconds(0.2)] == sound[seconds(1.0)..], "the second note is the first one again");
+
+    // A note that takes the place of one that still sounds starts as a first note does. The
+    // sub alone shows it: 110 Hz has 27 and a half cycles in a quarter of a second.
+    let sub = plain_bass().set(edm_bass::FM_TONE, 0.0).set(edm_bass::SUB, 1.0);
+    let sub = bass_for(sub.at(0, on(69)).at(seconds(0.25), on(69)), 0.5);
+    // The old note has faded out after a hundredth of a second.
+    let (first, second) = (&sub[480..4800], &sub[seconds(0.25) + 480..seconds(0.25) + 4800]);
+    let apart = first.iter().zip(second).map(|(a, b)| (a - b).abs()).fold(0.0, f32::max);
+    assert!(apart < 0.001, "{apart}");
+}
+
+#[test]
+fn the_saws_and_the_squares_of_an_edm_bass_add_and_detune_makes_them_beat() {
+    let waves = |saw: f32, square: f32| {
+        let play = plain_bass().set(edm_bass::FM_TONE, 0.0).set(edm_bass::DETUNE, 0.0);
+        play.set(edm_bass::SAW, saw).set(edm_bass::SQUARE, square)
+    };
+    // A saw has every overtone, the second at half the level of the note. A square has the
+    // odd ones only, the third at a third of the level of the note.
+    let saw = bass_for(waves(0.5, 0.0).at(0, on(69)), 1.0);
+    assert!((overtone_of_low_a(&saw, 2.0) - 0.5).abs() < 0.05, "{}", overtone_of_low_a(&saw, 2.0));
+    let square = bass_for(waves(0.0, 0.5).at(0, on(69)), 1.0);
+    assert!(overtone_of_low_a(&square, 2.0) < 0.01, "{}", overtone_of_low_a(&square, 2.0));
+    assert!((overtone_of_low_a(&square, 3.0) - 1.0 / 3.0).abs() < 0.04, "{}", overtone_of_low_a(&square, 3.0));
+    // Together they add at the note: neither takes from the other.
+    let both = bass_for(waves(0.5, 0.5).at(0, on(69)), 1.0);
+    let apart = level_at(&saw, 110.0) + level_at(&square, 110.0);
+    assert!(level_at(&both, 110.0) > 0.9 * apart, "{} {apart}", level_at(&both, 110.0));
+
+    // With no detune the two saws are one, and the level of the note is steady. Detuned, they
+    // drift against each other, and it rises and falls.
+    let levels = |detune: f32| {
+        let sound = bass_for(waves(1.0, 0.0).set(edm_bass::DETUNE, detune).at(0, on(69)), 1.0);
+        let levels: Vec<f32> = sound[4800..].chunks(2400).map(|chunk| level_at(chunk, 110.0)).collect();
+        (levels.iter().copied().fold(f32::MAX, f32::min), levels.iter().copied().fold(0.0, f32::max))
+    };
+    let (least, most) = levels(0.0);
+    assert!(least > 0.95 * most, "{least} {most}");
+    let (least, most) = levels(20.0);
+    assert!(least < 0.3 * most, "{least} {most}");
+}
+
+#[test]
+fn the_fm_of_an_edm_bass_bends_its_tone_and_the_ratio_says_which_overtones_it_gets() {
+    let plain = bass_for(plain_bass().at(0, on(69)), 1.0);
+    assert!(overtone_of_low_a(&plain, 2.0) < 0.01 && overtone_of_low_a(&plain, 3.0) < 0.04, "with no FM: a sine");
+    // A second sine at twice the note gives the odd overtones: a hollow tone.
+    let bent = |ratio: f32| {
+        let play = plain_bass().set(edm_bass::FM, 0.15).set(edm_bass::FM_RATIO, ratio);
+        bass_for(play.at(0, on(69)), 1.0)
+    };
+    let hollow = bent(2.0);
+    assert!(overtone_of_low_a(&hollow, 3.0) > 0.2, "{}", overtone_of_low_a(&hollow, 3.0));
+    assert!(overtone_of_low_a(&hollow, 2.0) < 0.01, "{}", overtone_of_low_a(&hollow, 2.0));
+    // At the note itself it gives the even ones too.
+    assert!(overtone_of_low_a(&bent(1.0), 2.0) > 0.3, "{}", overtone_of_low_a(&bent(1.0), 2.0));
+    // At seven times the note it gives the tones six and eight times the note.
+    let organ = bent(7.0);
+    assert!(overtone_of_low_a(&organ, 6.0) > 0.2 && overtone_of_low_a(&organ, 8.0) > 0.2);
+    assert!(overtone_of_low_a(&organ, 2.0) < 0.01 && overtone_of_low_a(&organ, 7.0) < 0.01);
+
+    // The envelope bends the tone more at the start of a note, and takes that away again.
+    let knock = plain_bass().set(edm_bass::FM_RATIO, 2.0).set(edm_bass::FM_ENV, 0.5).set(edm_bass::ENV_DECAY, 100.0);
+    let knock = bass_for(knock.at(0, on(69)), 1.0);
+    let (start, later) = (high_end(&knock[..seconds(0.03)]), high_end(&knock[seconds(0.5)..seconds(0.53)]));
+    assert!(start > 3.0 * later, "{start} {later}");
+}
+
+#[test]
+fn the_sub_of_an_edm_bass_goes_round_the_filter_and_the_drive_and_stays_clean() {
+    // The sub alone, with the filter all but shut and a hard drive all the way up.
+    let sub = plain_bass().set(edm_bass::FM_TONE, 0.0).set(edm_bass::SUB, 1.0).set(edm_bass::CUTOFF, 20.0);
+    let sub = sub.set(edm_bass::DRIVE, 1.0).set(edm_bass::DRIVE_TYPE, edm_bass::HARD);
+    let at_note = bass_for(Play { params: sub.params.clone(), ..plain_bass() }.at(0, on(69)), 1.0);
+    let whole = &at_note[4800..];
+    assert!(
+        (level_at(whole, 110.0) - 1.0).abs() < 0.01,
+        "the filter takes nothing from it: {}",
+        level_at(whole, 110.0)
+    );
+    for times in [2.0, 3.0, 5.0] {
+        assert!(overtone_of_low_a(whole, times) < 0.001, "the drive adds nothing to it: overtone {times}");
+    }
+    let under = bass_for(sub.set(edm_bass::SUB_OCTAVE, edm_bass::ONE_DOWN).at(0, on(69)), 1.0);
+    assert!(level_at(&under[4800..], 55.0) > 0.98 && level_at(&under[4800..], 110.0) < 0.01, "an octave under");
+
+    // The drive takes a moment. The sub waits for it, so the two are in step: at a high
+    // note, where that moment is nearly half a cycle, they still add.
+    let high = |tone: f32, sub: f32| {
+        let play = plain_bass().set(edm_bass::FM_TONE, tone).set(edm_bass::SUB, sub).at(0, on(105));
+        level_at(&bass_for(play, 0.5)[4800..], 880.0)
+    };
+    let (tone, sub, both) = (high(1.0, 0.0), high(0.0, 1.0), high(1.0, 1.0));
+    assert!(both > 0.97 * (tone + sub), "{tone} {sub} {both}");
+    assert_eq!(table::<EdmBass>().descriptor.id.as_str(), "noot.edm_bass");
+}
+
+#[test]
+fn a_note_of_an_edm_bass_starts_where_its_bend_says_and_falls_to_its_pitch_over_the_bend_time() {
+    // An octave over, and two seconds to come down. A note at 110 Hz has 11 cycles in a tenth of a second.
+    let play = plain_bass().set(edm_bass::BEND_FROM, 12.0).set(edm_bass::BEND_TIME, 2000.0).at(0, on(69));
+    let sound = bass_for(play, 3.5);
+    // The count starts a hundredth of a second in: the drive rings a little as a note starts.
+    let start = cycles(&sound[480..seconds(0.1)]);
+    assert!((17..=20).contains(&start), "it starts near 220 Hz: {start}");
+    let half_way = cycles(&sound[seconds(0.5)..seconds(0.6)]);
+    assert!((13..=15).contains(&half_way), "it falls fast at first: {half_way}");
+    assert!(cents_from(&sound[seconds(2.5)..], 110.0).abs() <= 3.0, "and is at its pitch after the time");
+    // With no bend it is at its pitch from the start.
+    let straight = bass_for(plain_bass().set(edm_bass::BEND_TIME, 2000.0).at(0, on(69)), 0.5);
+    assert_eq!(cycles(&straight[480..480 + seconds(0.1)]), 11);
+}
+
+/// How much of a sound is in its high end around a time in seconds, over a stretch that is
+/// `long` seconds.
+fn bright_around(sound: &[f32], at: f32, long: f32) -> f32 {
+    high_end(&sound[seconds(at - long / 2.0)..seconds(at + long / 2.0)])
+}
+
+#[test]
+fn the_wobble_opens_and_shuts_the_filter_in_time_with_the_song() {
+    // The song is at 120 beats a minute, so a beat is half a second. The wobble starts shut
+    // with its note, is open half way through each turn, and is shut again at the end of it.
+    for (rate, beats) in edm_bass::BEATS.into_iter().enumerate() {
+        let turn = 0.5 * beats;
+        let sound = bass_for(saw_bass().set(edm_bass::WOBBLE_RATE, rate as f32).at(0, on(81)), 2.2 * turn);
+        let (open, shut) =
+            (bright_around(&sound, 1.5 * turn, turn / 4.0), bright_around(&sound, 2.0 * turn, turn / 4.0));
+        assert!(open > 2.0 * shut, "a turn of {beats} beats: {open} {shut}");
+    }
+    let rates = table::<EdmBass>().descriptor.params.as_slice()[edm_bass::WOBBLE_RATE].labels.as_slice();
+    let names: Vec<&str> = rates.iter().map(|rate| rate.as_str()).collect();
+    assert_eq!(names[..5], ["4 beats", "2 beats", "1 beat", "3/4 beat", "2/3 beat"]);
+    assert_eq!(names[5..], ["1/2 beat", "1/3 beat", "1/4 beat", "1/6 beat", "1/8 beat"]);
+
+    // At half the tempo a turn takes twice as long.
+    let one_beat = saw_bass().set(edm_bass::WOBBLE_RATE, edm_bass::ONE_BEAT).at(0, on(81));
+    let slow = bass_for(Play { tempo: 60.0, ..one_beat }, 2.2);
+    assert!(bright_around(&slow, 1.5, 0.1) > 2.0 * bright_around(&slow, 1.0, 0.1), "open, where it was shut");
+    assert!(bright_around(&slow, 1.5, 0.1) > 2.0 * bright_around(&slow, 2.0, 0.1));
+
+    // It starts again with each note: a note that comes three tenths of a second into the
+    // song is shut half a second after it.
+    let late = saw_bass().set(edm_bass::WOBBLE_RATE, edm_bass::ONE_BEAT).at(0, on(81)).at(seconds(0.3), on(81));
+    let late = bass_for(late, 1.0);
+    assert!(bright_around(&late, 0.55, 0.1) > 2.0 * bright_around(&late, 0.8, 0.1));
+
+    // With no wobble the filter is still.
+    let still = bass_for(saw_bass().set(edm_bass::WOBBLE, 0.0).at(0, on(81)), 1.0);
+    let (one, other) = (bright_around(&still, 0.25, 0.1), bright_around(&still, 0.5, 0.1));
+    assert!((one / other - 1.0).abs() < 0.02, "{one} {other}");
+}
+
+#[test]
+fn the_wave_of_the_wobble_says_where_a_note_starts_and_how_the_filter_moves() {
+    // One turn for each beat: half a second.
+    let shaped = |shape: f32| {
+        let play = saw_bass().set(edm_bass::WOBBLE_RATE, edm_bass::ONE_BEAT).set(edm_bass::WOBBLE_SHAPE, shape);
+        bass_for(play.at(0, on(81)), 1.1)
+    };
+    let around = |shape: f32, at: f32| bright_around(&shaped(shape), at, 0.04);
+    // Sine and triangle are shut at the start of a turn and open in the middle of it.
+    for shape in [edm_bass::SINE, edm_bass::TRIANGLE] {
+        assert!(around(shape, 0.75) > 2.0 * around(shape, 0.53), "shape {shape}");
+        assert!(around(shape, 0.75) > 2.0 * around(shape, 0.97), "shape {shape}");
+    }
+    // A ramp up opens all through the turn and then shuts at once.
+    assert!(around(edm_bass::RAMP_UP, 0.97) > 2.0 * around(edm_bass::RAMP_UP, 0.53));
+    assert!(around(edm_bass::RAMP_UP, 0.97) > 1.2 * around(edm_bass::RAMP_UP, 0.75));
+    // A ramp down is open at once and shuts all through the turn.
+    assert!(around(edm_bass::RAMP_DOWN, 0.53) > 2.0 * around(edm_bass::RAMP_DOWN, 0.97));
+    assert!(around(edm_bass::RAMP_DOWN, 0.03) > 2.0 * around(edm_bass::SINE, 0.03), "also at the start of a note");
+    // A square is open for the first half of the turn and shut for the second.
+    assert!(around(edm_bass::STEPS, 0.6) > 2.0 * around(edm_bass::STEPS, 0.9));
+    assert!((around(edm_bass::STEPS, 0.6) / around(edm_bass::STEPS, 0.7) - 1.0).abs() < 0.1);
+}
+
+#[test]
+fn the_filter_of_an_edm_bass_is_a_low_pass_a_band_pass_or_a_mouth() {
+    // A saw at 55 Hz, which has an overtone at every 55 Hz, through a filter that is still.
+    let through = |kind: f32, cutoff: f32| {
+        let play = saw_bass().set(edm_bass::WOBBLE, 0.0).set(edm_bass::FILTER, kind).set(edm_bass::CUTOFF, cutoff);
+        bass_for(play.set(edm_bass::RESONANCE, 0.5).at(0, on(57)), 1.0)
+    };
+    // How loud the note is against its overtone at 1100 Hz. In a saw it is 20 times as loud.
+    let note_to_high = |sound: &[f32]| level_at(sound, 55.0) / level_at(sound, 1100.0);
+    let open = note_to_high(&through(edm_bass::LOW_PASS, 18_000.0));
+    assert!((15.0..25.0).contains(&open), "{open}");
+    let low = note_to_high(&through(edm_bass::LOW_PASS, 300.0));
+    assert!(low > 20.0 * open, "a low-pass takes the high end away: {low}");
+    let band = note_to_high(&through(edm_bass::BAND_PASS, 1100.0));
+    assert!(band < 0.2 * open, "a band-pass takes the note away and keeps what is at its cutoff: {band}");
+
+    // The vowel filter is a mouth. A low cutoff is oo, with tones at 350 and 600 Hz. A high
+    // cutoff is ee, with tones at 250 and 1750 Hz. The saw has overtones at 605 and 1760 Hz.
+    let (oo, ee) = (through(edm_bass::VOWEL, 100.0), through(edm_bass::VOWEL, 6400.0));
+    assert!(level_at(&oo, 605.0) > 3.0 * level_at(&ee, 605.0));
+    assert!(level_at(&ee, 1760.0) > 3.0 * level_at(&oo, 1760.0));
+    let near =
+        |tones: [f32; 3], vowel: [f32; 3]| tones.iter().zip(vowel).all(|(tone, of)| (tone / of - 1.0).abs() < 0.001);
+    assert!(
+        near(edm_bass::vowel_at(100.0), edm_bass::VOWELS[0]) && near(edm_bass::vowel_at(20.0), edm_bass::VOWELS[0])
+    );
+    assert!(near(edm_bass::vowel_at(6400.0), edm_bass::VOWELS[4]));
+    // A cutoff of 800 Hz is three octaves up: ah, the vowel in the middle.
+    assert!(near(edm_bass::vowel_at(800.0), edm_bass::VOWELS[2]));
+    // Between two vowels the tones are between theirs: oo and oh have 600 and 750 Hz.
+    let between = edm_bass::vowel_at(100.0 * 2f32.powf(0.75))[1];
+    assert!((between - (600.0f32 * 750.0).sqrt()).abs() < 1.0, "{between}");
+    // More resonance makes the vowel clearer: its tones stand further out of the rest.
+    let clear = |resonance: f32| {
+        let play = saw_bass().set(edm_bass::WOBBLE, 0.0).set(edm_bass::FILTER, edm_bass::VOWEL);
+        let sound = bass_for(play.set(edm_bass::CUTOFF, 800.0).set(edm_bass::RESONANCE, resonance).at(0, on(57)), 1.0);
+        level_at(&sound, 605.0) / level_at(&sound, 825.0)
+    };
+    assert!(clear(1.0) > 2.0 * clear(0.0), "{} {}", clear(1.0), clear(0.0));
+}
+
+#[test]
+fn the_envelope_of_an_edm_bass_opens_its_filter_at_the_start_of_a_note() {
+    let play = saw_bass().set(edm_bass::WOBBLE, 0.0).set(edm_bass::FILTER_ENV, 4.0).set(edm_bass::ENV_DECAY, 200.0);
+    let sound = bass_for(Play { params: play.params.clone(), ..saw_bass() }.at(0, on(69)), 1.0);
+    let (start, later) = (high_end(&sound[..seconds(0.05)]), high_end(&sound[seconds(0.5)..seconds(0.55)]));
+    assert!(start > 3.0 * later, "{start} {later}");
+    // It settles where its sustain says: at 1 the filter stays where the note started.
+    let stays = bass_for(play.set(edm_bass::ENV_SUSTAIN, 1.0).at(0, on(69)), 1.0);
+    let (start, later) = (high_end(&stays[..seconds(0.05)]), high_end(&stays[seconds(0.5)..seconds(0.55)]));
+    assert!((start / later - 1.0).abs() < 0.1, "{start} {later}");
+}
+
+/// The share of a sound that is at its top or its bottom, to within a fiftieth.
+fn share_at_the_peaks(sound: &[f32]) -> f32 {
+    let top = 0.98 * peak(sound);
+    sound.iter().filter(|x| x.abs() > top).count() as f32 / sound.len() as f32
+}
+
+#[test]
+fn the_drive_of_an_edm_bass_adds_overtones_and_each_type_has_its_own_shape() {
+    let driven = |amount: f32, kind: f32| {
+        let play = plain_bass().set(edm_bass::DRIVE, amount).set(edm_bass::DRIVE_TYPE, kind);
+        bass_for(play.at(0, on(69)), 1.1)[4800..].to_vec()
+    };
+    assert!(overtone_of_low_a(&driven(0.0, edm_bass::SOFT), 3.0) < 0.04, "with no drive the sine is all but clean");
+    // A quarter of the way up, the sine is pushed to one and a half times what the drive takes.
+    let (soft, hard) = (driven(0.25, edm_bass::SOFT), driven(0.25, edm_bass::HARD));
+    assert!(overtone_of_low_a(&soft, 3.0) > 0.08, "{}", overtone_of_low_a(&soft, 3.0));
+    // Soft rounds the peaks off, and hard cuts them off flat: more of the wave is at its top.
+    assert!(share_at_the_peaks(&soft) < 0.3, "{}", share_at_the_peaks(&soft));
+    assert!(share_at_the_peaks(&hard) > 0.45, "{}", share_at_the_peaks(&hard));
+    assert!(peak(&hard) < 1.1 && peak(&soft) < 1.0);
+    // Fold turns the peaks back: the wave goes through the middle more often than its note
+    // does, which is 110 times a second.
+    let fold = driven(0.5, edm_bass::FOLD);
+    assert!(cycles(&fold) > 300, "{}", cycles(&fold));
+    assert_eq!(cycles(&driven(0.5, edm_bass::HARD)), 110);
+    assert!(peak(&fold) < 1.1);
+}
+
+#[test]
+fn the_drive_can_come_after_the_filter_or_before_it() {
+    // A saw at 55 Hz, a low-pass at 300 Hz and a hard drive.
+    let placed = |place: f32| {
+        let play = saw_bass().set(edm_bass::WOBBLE, 0.0).set(edm_bass::CUTOFF, 300.0).set(edm_bass::DRIVE, 0.6);
+        let play = play.set(edm_bass::DRIVE_TYPE, edm_bass::HARD).set(edm_bass::DRIVE_PLACE, place);
+        bass_for(play.at(0, on(57)), 1.0)[4800..].to_vec()
+    };
+    let (after, before) = (placed(edm_bass::AFTER_FILTER), placed(edm_bass::BEFORE_FILTER));
+    // After the filter, the drive makes new overtones that nothing takes away. Before the
+    // filter, the filter smooths what the drive made.
+    assert!(high_end(&after) > 3.0 * high_end(&before), "{} {}", high_end(&after), high_end(&before));
+}
+
+#[test]
+fn the_wobble_can_bend_the_fm_tone_which_is_a_growl() {
+    // The filter is open and still. One turn for each beat: half a second.
+    let play = plain_bass().set(edm_bass::WOBBLE_FM, 0.5).set(edm_bass::WOBBLE_RATE, edm_bass::ONE_BEAT);
+    let sound = bass_for(play.at(0, on(69)), 1.1);
+    let (open, shut) = (bright_around(&sound, 0.75, 0.05), bright_around(&sound, 1.0, 0.05));
+    assert!(open > 3.0 * shut, "{open} {shut}");
+    assert!(overtone_of_low_a(&sound[seconds(0.975)..seconds(1.025)], 3.0) < 0.1, "at the bottom it is a sine");
+}
+
+#[test]
+fn the_envelope_of_the_level_shapes_a_note_and_a_cut_stops_it_at_once() {
+    // A slow attack is a reverse bass: the note comes up over a tenth of a second.
+    let rises = bass_for(plain_bass().set(edm_bass::ATTACK, 100.0).at(0, on(69)), 0.3);
+    let (start, risen) = (loudness(&rises[..seconds(0.02)]), loudness(&rises[seconds(0.12)..seconds(0.14)]));
+    assert!(risen > 5.0 * start, "{start} {risen}");
+    // It falls to its sustain level, and dies away after the key is let go.
+    let play = plain_bass().set(edm_bass::DECAY, 100.0).set(edm_bass::SUSTAIN, 0.25).set(edm_bass::RELEASE, 100.0);
+    let sound = bass_for(play.at(0, on(69)).at(seconds(0.5), off(69)), 1.0);
+    let (top, held) = (peak(&sound[..seconds(0.02)]), peak(&sound[seconds(0.4)..seconds(0.5)]));
+    assert!((held / top - 0.25).abs() < 0.02, "{top} {held}");
+    assert_eq!(peak(&sound[seconds(0.8)..]), 0.0);
+    // The key of another note does not stop it.
+    let other = bass_for(plain_bass().at(0, on(69)).at(seconds(0.2), off(76)), 0.5);
+    assert!(loudness(&other[seconds(0.4)..]) > 0.3);
+    // A cut stops it in a few thousandths of a second, with no click.
+    let cut = bass_for(plain_bass().at(0, on(69)).at(seconds(0.2), event(NOTE_CUT, 69, 69, 0.0)), 0.5);
+    assert!(loudness(&cut[seconds(0.19)..seconds(0.2)]) > 0.3);
+    assert_eq!(peak(&cut[seconds(0.21)..]), 0.0);
+    assert!(biggest_step(&cut) < 0.02, "{}", biggest_step(&cut));
+    // A louder key is a louder note, and a note moved to one side leaves the other.
+    let soft = bass_for(plain_bass().at(0, event(NOTE_ON, 69, 69, 0.5)), 0.3);
+    assert!((peak(&soft) / peak(&other) - 0.5).abs() < 0.01);
+    let (left, right) = plain_bass().at(0, on(69)).at(0, event(NOTE_PAN, 69, 69, 1.0)).run(table::<EdmBass>(), 9600);
+    assert!(peak(&left[4800..]) < 0.001 && peak(&right[4800..]) > 0.3);
+}
+
+#[test]
+fn the_punch_of_an_edm_bass_makes_the_start_of_a_note_louder_and_leaves_the_rest() {
+    // Two notes of a plain sine at 110 Hz, a quarter of a second apart. The first has died
+    // away when the second starts.
+    let hit = |punch: f32| {
+        let play = plain_bass().set(edm_bass::RELEASE, 10.0).set(edm_bass::PUNCH, punch);
+        bass_for(play.at(0, on(69)).at(seconds(0.2), off(69)).at(seconds(0.25), on(69)), 0.5)
+    };
+    let (plain, half, full) = (hit(0.0), hit(0.5), hit(1.0));
+    // All the way up, a note starts four times as loud. The first peak of the sine comes a
+    // few thousandths of a second in, when the hit has fallen a little.
+    let start = |sound: &[f32], from: f32| peak(&sound[seconds(from)..seconds(from + 0.01)]);
+    let (by_half, by_all) = (start(&half, 0.0) / start(&plain, 0.0), start(&full, 0.0) / start(&plain, 0.0));
+    assert!((3.0..4.0).contains(&by_all), "{by_all}");
+    assert!((1.9..2.5).contains(&by_half), "{by_half}");
+    // A tenth of a second in, the hit is over: the note is as loud as it is with no punch.
+    let rest = |sound: &[f32]| loudness(&sound[seconds(0.1)..seconds(0.2)]);
+    assert!((rest(&full) / rest(&plain) - 1.0).abs() < 0.01, "{} {}", rest(&full), rest(&plain));
+    // Every note has its hit.
+    let again = start(&full, 0.25) / start(&plain, 0.25);
+    assert!((3.0..4.0).contains(&again), "{again}");
+    // So has a note that takes the place of one that still sounds.
+    let over = |punch: f32| {
+        let play = plain_bass().set(edm_bass::PUNCH, punch);
+        bass_for(play.at(0, on(69)).at(seconds(0.25), on(76)), 0.5)
+    };
+    let taken = start(&over(1.0), 0.25) / start(&over(0.0), 0.25);
+    assert!((2.8..4.0).contains(&taken), "{taken}");
+}
+
+#[test]
+fn an_edm_bass_comes_with_wobbles_drops_and_the_basses_of_bounce_records() {
+    let names: Vec<&str> = table::<EdmBass>().presets.as_slice().iter().map(|preset| preset.name.as_str()).collect();
+    let wobbles = ["Wobble", "FM wobble", "Growl", "Talking", "Warp"];
+    let others = ["Sub drop", "808", "Donk", "Hardbass", "Organ bass", "Reverse bass", "Hard kick"];
+    assert_eq!(names, [&wobbles[..], &others[..]].concat());
+    // The low A at 55 Hz for a second, in a song at 140 beats a minute.
+    let played = |name: &str| {
+        let play = Play { tempo: 140.0, ..preset_of(table::<EdmBass>(), name) };
+        play.at(0, on(57)).at(seconds(1.0), off(57)).run(table::<EdmBass>(), seconds(4.0)).0
+    };
+    for name in &names {
+        let sound = played(name);
+        // The presets are about as loud as each other at their loudest.
+        let most = sound.chunks(4800).map(loudness).fold(0.0, f32::max);
+        assert!((0.15..0.27).contains(&most), "{name}: {most}");
+        assert!(peak(&sound) < 0.6, "{name}: {}", peak(&sound));
+        assert!(loudness(&sound[seconds(3.9)..]) < 0.002, "{name} has died away three seconds after its key");
+    }
+    // A new module is the wobble.
+    let new = bass_for(Play::new(table::<EdmBass>()).at(0, on(57)), 0.5);
+    assert_eq!(bass_for(preset_of(table::<EdmBass>(), "Wobble").at(0, on(57)), 0.5), new);
+
+    // The donk is short and hollow: it has the third overtone of its note and not the
+    // second, and it is all but gone after half a second with its key still down.
+    let donk = played("Donk");
+    let ring = &donk[seconds(0.1)..seconds(0.3)];
+    assert!(level_at(ring, 165.0) > 5.0 * level_at(ring, 110.0), "{} {}", level_at(ring, 165.0), level_at(ring, 110.0));
+    assert!(loudness(&donk[seconds(0.5)..seconds(0.6)]) < 0.1 * loudness(&donk[..seconds(0.1)]));
+    // It has a knock: it is brighter in its first hundredths of a second than a moment later.
+    assert!(high_end(&donk[..seconds(0.03)]) > 2.0 * high_end(&donk[seconds(0.2)..seconds(0.23)]));
+    // The donk and the hardbass have punch: the hit at the start of the note is much louder
+    // than the note is a tenth of a second in.
+    for name in ["Donk", "Hardbass"] {
+        let sound = played(name);
+        let (hit, body) = (peak(&sound[..seconds(0.02)]), peak(&sound[seconds(0.1)..seconds(0.14)]));
+        assert!(hit > 2.5 * body, "{name}: {hit} {body}");
+    }
+
+    // The sub drop falls: it starts two octaves over its note, and ends at it. 55 Hz has 11
+    // cycles in a fifth of a second, and 220 Hz has 44.
+    let drop = preset_of(table::<EdmBass>(), "Sub drop").at(0, on(57)).run(table::<EdmBass>(), seconds(4.0)).0;
+    let start = cycles(&drop[480..480 + seconds(0.05)]);
+    assert!((9..=11).contains(&start), "near 220 Hz at first: {start} cycles in a twentieth of a second");
+    assert_eq!(cycles(&drop[seconds(3.0)..seconds(3.2)]), 11);
+    // The hard kick starts high too, and is at its note after a quarter of a second.
+    let kick = played("Hard kick");
+    // At 55 Hz there are under three cycles in a twentieth of a second.
+    let start = cycles(&kick[480..480 + seconds(0.05)]);
+    assert!(start >= 5, "{start}");
+    assert!(cents_from(&kick[seconds(0.4)..seconds(0.9)], 55.0).abs() <= 5.0);
+    // The reverse bass comes up: it is louder after a tenth of a second than at its start.
+    let reverse = played("Reverse bass");
+    assert!(loudness(&reverse[seconds(0.1)..seconds(0.13)]) > 3.0 * loudness(&reverse[..seconds(0.03)]));
+    // The wobble of a new module turns once for each half beat: at 140 beats a minute, that
+    // is 14 times in three seconds.
+    let wobble = Play { tempo: 140.0, ..Play::new(table::<EdmBass>()) }.at(0, on(81));
+    let wobble = bass_for(wobble, 3.0);
+    let bright: Vec<f32> = wobble.chunks(960).map(high_end).collect();
+    let middle = bright.iter().sum::<f32>() / bright.len() as f32;
+    let (mut opens, mut shut) = (0, true);
+    for level in bright {
+        if shut && level > 1.3 * middle {
+            (opens, shut) = (opens + 1, false);
+        } else if level < 0.7 * middle {
+            shut = true;
+        }
+    }
+    assert_eq!(opens, 14);
 }

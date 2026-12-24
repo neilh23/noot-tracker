@@ -440,6 +440,46 @@ Inputs: none. Outputs: out.
 | bend | -12 semitones to +12 semitones | Bends the pitch of every note that sounds. In the pad this is left to right, with the middle in tune. |
 | volume | -inf dB to +6.0 dB | How loud the module is. |
 
+#### EDM Bass
+
+A bass synth for dance music. It plays one note at a time, two octaves under its key, so the keys in the middle are bass notes. Its sound is two saws, two squares and an FM tone, through a filter and a drive, with a clean sub under them that goes round both. The wobble opens and shuts the filter in time with the song: this is the bass of dubstep. A long bend from a high note is a bass drop. The FM tone with a fast envelope is the donk of bounce records. Drag the dot in the pad: across is how fast the wobble is, and up is how far it goes.
+
+Inputs: none. Outputs: out.
+
+| Setting | Values | What it does |
+|---|---|---|
+| saw | 0 % to 100 % | The level of the two saws. |
+| square | 0 % to 100 % | The level of the two squares. |
+| detune | 0.0 cents to 50.0 cents | How far the two saws and the two squares are from the note, one above it and one under it, in cents. At 0 they are one. 30 is a Reese bass. |
+| fm tone | 0 % to 100 % | The level of the FM tone: a sine that a second sine bends. |
+| fm | 0 % to 100 % | How far the second sine bends the FM tone. At 0 the tone is a plain sine. |
+| fm ratio | 50 % to 800 % | The pitch of the second sine, in times the note. 1 is bright, 2 is hollow, and a number that is not whole is like metal. |
+| fm env | 0 % to 100 % | How much more the FM tone is bent at the start of a note. The envelope takes it away again: this is the knock of a donk. |
+| sub | 0 % to 100 % | The level of the sub: a sine that goes round the filter and the drive, and so stays clean. |
+| sub octave | 0, -1 | Where the sub is: at the note, or an octave under it. |
+| bend from | -24 semitones to +48 semitones | Where a note starts, in semitones from its pitch. A little over 0 is the punch of a kick. Far over 0 with a long bend time is a bass drop. |
+| bend time | 1.0 ms to 8.00 s | How long a note takes to come to its pitch from where it started. Hold it in beats for a drop that lands on the bar. |
+| glide | 0.0 ms to 2.00 s | How long the pitch takes to slide from one note to the next, where the first still sounds. 0 is no slide. |
+| filter | low-pass, band-pass, vowel | Low-pass takes the high end away. Band-pass keeps what is around the cutoff. Vowel is a mouth: a low cutoff is oo, then come oh, ah and eh, and a high cutoff is ee. |
+| cutoff | 20 Hz to 20.00 kHz | Where the filter is with the wobble and the envelope at rest. The wobble opens it from here. |
+| resonance | 0 % to 100 % | How much the filter rings at its cutoff. In the vowel filter: how clear the vowel is. |
+| filter env | -5.00 octaves to +5.00 octaves | How far the envelope moves the cutoff at the start of a note, in octaves. Below 0 it moves it down. |
+| env decay | 1.0 ms to 5.00 s | How long the envelope of the filter and of the FM takes to fall. |
+| env sustain | 0 % to 100 % | Where that envelope settles while the key is held: 0 is at rest, 1 is where it started. |
+| wobble | 0.0 octaves to 6.0 octaves | How far the wobble opens the filter, in octaves over the cutoff. At 0 there is no wobble. |
+| wobble rate | 4 beats, 2 beats, 1 beat, 3/4 beat, 2/3 beat, 1/2 beat, 1/3 beat, 1/4 beat, 1/6 beat, 1/8 beat | How long one turn of the wobble takes, in beats of the song. It starts again with each note. Set it note by note from a pattern or an automation track. |
+| wobble shape | sine, triangle, ramp up, ramp down, square | The wave of the wobble. Sine, triangle and ramp up start shut and open. Ramp down and square start open. |
+| wobble fm | 0 % to 100 % | How far the wobble bends the FM tone as well. This is a growl. |
+| drive | 0 % to 100 % | How hard the sound is pushed into the drive. |
+| drive type | soft, hard, fold | Soft rounds the peaks off. Hard cuts them off flat. Fold turns them back on themselves. |
+| drive place | after filter, before filter | After the filter, the drive is fed by what the filter lets through, and it screams where the filter rings. Before the filter, the filter smooths what the drive makes. |
+| attack | 0.5 ms to 2.00 s | How long a note takes to reach full volume. A tenth of a second or more is a reverse bass. |
+| decay | 1.0 ms to 10.00 s | How long it then takes to fall to the sustain level. |
+| sustain | 0 % to 100 % | The level a held note settles at. |
+| release | 1.0 ms to 5.00 s | How long a note takes to die away after its key is let go. |
+| volume | -inf dB to +6.0 dB | How loud the module is. |
+| punch | 0 % to 100 % | The hit at the start of a note: how much louder its first moment is than the rest of it. All the way up, the note starts four times as loud and is back at its level after a twentieth of a second. |
+
 #### Sine
 
 A plain sine wave for each note that is held. The simplest sound there is: for testing, and for sub bass.

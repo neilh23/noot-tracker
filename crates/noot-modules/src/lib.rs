@@ -19,6 +19,7 @@ pub mod delay;
 pub mod distortion;
 pub mod drone;
 pub mod drums;
+pub mod edm_bass;
 pub mod effects_loop;
 pub mod envelope;
 pub mod eq;
@@ -90,6 +91,7 @@ pub use delay::Delay;
 pub use distortion::Distortion;
 pub use drone::Drone;
 pub use drums::Drums;
+pub use edm_bass::EdmBass;
 pub use effects_loop::EffectsLoop;
 pub use envelope::Envelope;
 pub use eq::Eq;
@@ -174,6 +176,7 @@ pub static MODULES: &[&ModuleTable] = &[
     table::<Noise>(),
     table::<Drone>(),
     table::<Rave>(),
+    table::<EdmBass>(),
     table::<Sine>(),
     table::<MidiOut>(),
     table::<SampleRecorder>(),

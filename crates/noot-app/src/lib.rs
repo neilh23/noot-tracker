@@ -3268,15 +3268,19 @@ impl App {
         let Some(params) = self.descriptor(&m.kind).map(|d| d.params.as_slice()) else { return };
         let (Some(first), Some(second)) = (params.get(sets[0].0), params.get(sets[1].0)) else { return };
         let label = format!("Change {} {} and {}", m.name, first.name.as_str(), second.name.as_str());
+        // A switch goes to the nearest of its positions.
+        let sets = sets.map(|(param, value)| {
+            let p = &params[param];
+            (param, if p.labels.as_slice().is_empty() { value } else { value.round() }.clamp(p.min, p.max))
+        });
         for (param, value) in sets {
-            let knob = to_knob(&params[param], value.clamp(params[param].min, params[param].max));
-            self.knob_turned(module, param, knob, !done);
+            self.knob_turned(module, param, to_knob(&params[param], value), !done);
         }
         let (label, done) = if self.records_knobs_live() { (RECORDING.into(), false) } else { (label, done) };
         self.drag(label, done, |e| {
             e.change_module(module, |m| {
                 for (param, value) in sets {
-                    *value_of(m, params, param) = value.clamp(params[param].min, params[param].max);
+                    *value_of(m, params, param) = value;
                 }
             })
         });
