@@ -65,7 +65,7 @@ fn the_file_is_a_database_that_any_sqlite_tool_can_read() {
     let json: String = db.query_row("SELECT json FROM document", [], |r| r.get(0)).unwrap();
 
     let text = |a: &str, b: &str| (a.to_string(), b.to_string());
-    assert_eq!(meta, [text("format", "46"), text("needs", "0.0.2"), text("written_by", "0.0.3")]);
+    assert_eq!(meta, [text("format", "46"), text("needs", "0.0.2"), text("written_by", "0.0.4")]);
     assert_eq!(json, r#"{"tempo":110.0}"#);
 }
 
@@ -131,7 +131,7 @@ fn a_newer_format_is_refused_with_the_version_it_needs() {
     assert_eq!(refused, Error::Newer { format: newer, needs: "0.9".into() });
     assert_eq!(
         refused.to_string(),
-        format!("saved in format {newer}, and noot 0.0.3 reads up to format {FORMAT}. It needs noot 0.9 or later")
+        format!("saved in format {newer}, and noot 0.0.4 reads up to format {FORMAT}. It needs noot 0.9 or later")
     );
     assert_eq!(std::fs::read(&path).unwrap(), before);
 }
@@ -142,7 +142,7 @@ fn a_newer_format_from_a_build_with_the_same_version_number_asks_for_a_newer_bui
     let refused = Error::Newer { format: newer, needs: env!("CARGO_PKG_VERSION").into() };
     assert_eq!(
         refused.to_string(),
-        format!("saved in format {newer}, and noot 0.0.3 reads up to format {FORMAT}. It needs a newer build of noot")
+        format!("saved in format {newer}, and noot 0.0.4 reads up to format {FORMAT}. It needs a newer build of noot")
     );
 }
 

@@ -8,7 +8,7 @@ A modular music studio with a tracker at its heart. Modules (synths, samplers, e
 
 The project name is NootTracker. The program calls itself noot. It is written in Rust, for Linux, with a first build for Windows.
 
-**This is version 0.0.3.** New since version 0.0.2: record in the song view, the Rave synth, the bouncing ball, "play on" for the beat slicer, a held button that stays down (and with Shift stays down after the click), and timpani that are an octave lower and less like metal. A project with timpani plays them an octave lower in this version. The source is newer than version 0.0.3: it has the EDM Bass (a bass synth for wobbles, bass drops and the donk) and the Metal drums (a kit of twelve pieces of metal that are hit), its list of effects shows what each effect does in full, and its browser does not look through a folder that holds the source code of noot. The two downloads are version 0.0.3 and have none of these. Version 0.0.3 opens the projects of versions 0.0.1 and 0.0.2. Version 0.0.1 does not open a project that a later version saved. Until release 1.0.0, we cannot promise that the modules stay as they are. A module can change from one version to the next, and such a change can break a song that was made with an older version: it can sound different, or not play as it did. From 1.0.0 on, a module that changes in such a way is to keep its older version beside the new one. The way to do that is built: [design/MODULE_VERSIONS.md](design/MODULE_VERSIONS.md).
+**This is version 0.0.4.** New since version 0.0.3: the EDM Bass (a bass synth for wobbles, bass drops and the donk), the Metal drums (a kit of twelve pieces of metal that are hit), five kits for the Drum synth and five sounds for the Acid synth. The settings of a module are in groups in its panel, and one thing has one name in every module. The list of effects shows what each effect does in full. The browser does not look through a folder that holds the source code of noot. A project that is opened by a short name is remembered by its whole path. Three things can sound different in a project from before: a note of the Sine that is cut is silent at once and its pan is heard, a new volume changes a piano note that sounds, and a note of the organ keeps its pan while the speaker turns. Version 0.0.4 opens the projects of versions 0.0.1 to 0.0.3. Version 0.0.1 does not open a project that a later version saved. Until release 1.0.0, we cannot promise that the modules stay as they are. A module can change from one version to the next, and such a change can break a song that was made with an older version: it can sound different, or not play as it did. From 1.0.0 on, a module that changes in such a way is to keep its older version beside the new one. The way to do that is built: [design/MODULE_VERSIONS.md](design/MODULE_VERSIONS.md).
 
 | To read | What it is |
 |---|---|
@@ -51,7 +51,7 @@ There is a dark look too.
 
 ## Status
 
-Version 0.0.3. Work in progress, and usable: a song can be written, recorded and rendered with the modules that come with the program. Stages 0 to 5 of the [plan](design/IMPLEMENTATION_PLAN.md) are done, and most of Stage 6. What is not done, and the limits of what is, are under [What is still to do](#what-is-still-to-do).
+Version 0.0.4. Work in progress, and usable: a song can be written, recorded and rendered with the modules that come with the program. Stages 0 to 5 of the [plan](design/IMPLEMENTATION_PLAN.md) are done, and most of Stage 6. What is not done, and the limits of what is, are under [What is still to do](#what-is-still-to-do).
 
 Two things to know before you start:
 
@@ -277,7 +277,7 @@ The programs are then `target/dist/noottracker` and `target/x86_64-pc-windows-gn
 
 The release build for Windows was measured before the woodwind, the brass and the timpani were added. The other figures are with them.
 
-**The version.** The program takes its version from git when it is built: `git describe --tags --always`. Built from the commit that has the tag `0.0.3`, it is version 0.0.3. Three commits later it is `0.0.3-3-g1a2b3c4`, which names the commit. The start screen, "About noot" (a click on the name of the program in the top bar) and `--version` show it. Changes that are not committed do not show in it. Source that is not in git has the version in `Cargo.toml`. For a new version: set `version` in `Cargo.toml`, commit, give the commit a tag with the same number, and make the two downloads from that commit.
+**The version.** The program takes its version from git when it is built: `git describe --tags --always`. Built from the commit that has the tag `0.0.4`, it is version 0.0.4. Three commits later it is `0.0.4-3-g1a2b3c4`, which names the commit. The start screen, "About noot" (a click on the name of the program in the top bar) and `--version` show it. Changes that are not committed do not show in it. Source that is not in git has the version in `Cargo.toml`. For a new version: set `version` in `Cargo.toml`, commit, give the commit a tag with the same number, and make the two downloads from that commit.
 
 The two files under [Download](#download) are made by one script, from the top folder of the project:
 

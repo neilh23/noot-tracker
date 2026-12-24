@@ -1399,6 +1399,7 @@ How the new packages are meant to be built:
   - **How it is laid out.** The limits were one list of 106 lines. They are now under ten names: synths, samples, voices, effects, modules and groups, patterns and the song, recording, plugins, MIDI, the program.
   - **Lines that were no longer true.** The save format is 46, not 44. "A project saved before today" and "before S4.25" are "before version 0.0.1". The "level" of the Feedbacker is its "volume" (S6.64). In the manual: notes are recorded in song mode too (S6.60), and the line that nobody listened to the Drone is out.
 
+- `./check.sh` passes after S6.66 and with the version set to 0.0.4 (2026-12-24): 6246 tests over both profiles, none failed, and the licence check. No test is new. The check was run from an empty build cache: the new version number makes cargo build every crate again beside the old copies, and the disk in memory ran full the first time.
 - `./check.sh` passes after S6.65 (2026-12-24): 6246 tests over both profiles, none failed, and the licence check. That is 10 more than after S6.64: the 5 new tests, in each profile.
 - `./check.sh` passes after S6.64 (2026-12-24): 6236 tests over both profiles, none failed, and the licence check. That is 38 more than after S6.63: the 19 new tests, in each profile.
 - `./check.sh` passes after S6.63 (2026-12-24): 6198 tests over both profiles, none failed, and the licence check. That is 34 more than after S6.62: the 17 new tests, in each profile.
