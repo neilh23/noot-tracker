@@ -1113,6 +1113,21 @@ Inputs: none. Outputs: none.
 | length | 5 % to 100 % | How long each note lasts, as a part of the step: 1 is all of it, so that one note runs into the next. |
 | hold | off, on | With hold on, the run goes on after the keys are let go, until other keys go down or the song stops. |
 
+#### Bouncing ball
+
+Plays a note again and again as a ball bounces: each gap is shorter than the one before, until the ball rests. It makes no sound: draw a note link from it to the module it is to play, or to several. Play it from its own pattern or from the keys. Each key drops a ball of its own, and a key that is let go, or an OFF in a pattern, stops its ball.
+
+Inputs: none. Outputs: none.
+
+| Setting | Values | What it does |
+|---|---|---|
+| first gap | 20 ms to 4.00 s | How long it is from the first hit to the second. A new one holds this in beats, so the fall keeps time with the song: with the bounce at 0.75, the whole fall is four times this long. |
+| bounce | 30 % to 98 % | How much of each gap the next gap is. Near 1 is a ball that bounces well, with many hits. Lower is a dead ball, with few. |
+| shortest gap | 5.0 ms to 500 ms | The limit: a gap that would be shorter than this is not played. |
+| loop | off, on | Off: at the limit the ball rests, and no more notes come. On: at the limit the ball goes back, with each gap longer than the one before, to the first gap. Then it comes down again, and so on until the key is let go. |
+| fade | 0 % to 100 % | How much quieter the hits get as the gaps get shorter. 0 is not at all. At 1 a hit is as much quieter as its gap is shorter than the first. |
+| length | 5 % to 100 % | How long each note lasts, as a part of its gap: 1 is all of it. |
+
 #### Chord generator
 
 Plays a chord for each note it is played. It makes no sound: draw a note link from it to the module it is to play, or to several. Play it from its own pattern or from the keys. The note that is played is the root of the chord. The chord is the same for every note: it does not follow the key or the chords of the song.

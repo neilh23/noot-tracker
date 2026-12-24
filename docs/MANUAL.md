@@ -130,7 +130,7 @@ So a simple mix needs no mixer modules: the links are the faders.
 
 Links cannot go round in a loop: the program refuses a link that closes one, and says so in the status line. The one module that sound can leave and come back to is the effects loop (section 4).
 
-A **note link** passes notes, not sound: every note that plays the module at its start also plays the module at its end. A note effect (the arpeggiator, the chord generator) sends on notes of its own. Drag from the note port of a module (the small green port, lower on the side of its box) onto another module. A right click on a module that takes notes offers "Add an arpeggiator".
+A **note link** passes notes, not sound: every note that plays the module at its start also plays the module at its end. A note effect (the arpeggiator, the chord generator, the bouncing ball) sends on notes of its own. Drag from the note port of a module (the small green port, lower on the side of its box) onto another module. A right click on a module that takes notes offers "Add an arpeggiator".
 
 ### Modulators: knobs that move by themselves
 
@@ -203,7 +203,7 @@ The [reference](REFERENCE.md#modules) lists every module with all its settings. 
 | Drive | Distortion, fuzz, overdrive, feedbacker, bit crusher |
 | Modulation effects | Chorus, flanger, phaser, ring modulator, pitch shifter |
 | Live effects | Beat repeat, tape stop, glitch, effects loop |
-| Note effects | Arpeggiator, chord generator |
+| Note effects | Arpeggiator, chord generator, bouncing ball |
 | Utility | Stereo width, mixer, splitter, routing matrix |
 | Modulators | LFO, ADSR envelope, step sequencer, drawn curve, follower, level gate, note to value, MIDI CC, maths |
 | Outputs | Sound card out, sample recorder |
@@ -228,6 +228,7 @@ Some things that are not plain from the knobs:
 - **Granular synth.** Holds one moment of a sound for as long as the key is down. Drag in the wave to choose the moment. "travel" moves it through the sound.
 - **Long file player.** Plays a long wav file from the disk in its place in the song: a whole take or a backing track. The file is not copied into the project.
 - **SF2 player.** Drag a SoundFont file (`.sf2`) from the browser onto the floor. The panel lists every instrument of the file.
+- **Bouncing ball.** A note effect, used as the arpeggiator is: link its note port to the module it is to play, and give it notes from its own pattern or from the keys. Each note is played again and again as a ball bounces. "first gap" is the time from the first hit to the second, held in beats. "bounce" is how much of each gap the next one is: at 0.75 a fall lasts four times the first gap, so one beat gives one bar. "shortest gap" is the limit, where the ball rests. With "loop" on, the ball goes back from the limit to the first gap and comes down again, until the key is let go or an OFF comes in the pattern. "fade" makes the hits quieter as the gaps get shorter.
 - **Drone.** See below.
 - **Rave synth.** The synth sounds of rave records: stabs, hoovers and the basses beside them. One key plays a whole chord ("chord"), as a sampled chord does, so every chord has the same shape. Each note of the chord is a saw, a pulse and a sub. "saw shape" at "chopped" is the saw of the hoover, and "width move" gives it its movement. "bend from" starts each note under its pitch (or over it), and "fall" lets the pitch drop after the key is let go. Drag the dot in the pad: up and down is the filter, and across bends the pitch of the notes that sound, with the middle in tune. With "sampled" on, the chord is a recording that was made at middle C: a lower key plays it slower, so its envelopes are longer and its filter is lower, and "sample rate" and "bits" give it the rough edge of an early sampler. "keys" at "one" plays one note at a time, for leads and basses. Start from a preset: Hoover, Dominator, Mentasm, Minor stab, Sampled 7th, Lo-fi major, Reese, Fifths.
 - **Looper.** Section 9.

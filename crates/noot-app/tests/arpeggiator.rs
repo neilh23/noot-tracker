@@ -6,7 +6,7 @@ mod common;
 use common::*;
 use noot_app::{Action, Cursor, Flag, Selected};
 use noot_doc::{Id, LinkKind};
-use noot_modules::arp;
+use noot_modules::{arp, bounce, sine};
 
 /// A sine wired to the output, and an arpeggiator made for it with "Add an arpeggiator".
 /// Returns (studio, the sine, the arpeggiator).
@@ -153,4 +153,34 @@ fn an_arpeggiator_that_is_bypassed_passes_the_chord_on_as_it_is() {
     studio.keys(&["Space"]);
     // A sine plays one note at a time: the newest, which is the E on the third track.
     assert_eq!(run_in(&studio.sound(4 * ROW), ROW), "EEEE", "the chord is held, and there is no run");
+}
+
+// ---- The bouncing ball: the other note effect that plays a module along a note link
+
+#[test]
+fn a_new_bouncing_ball_holds_its_first_gap_in_beats_and_plays_the_module_it_is_linked_to() {
+    let mut studio = Studio::new();
+    let sine = studio.add_wired("noot.sine");
+    // A note of the sine stops as soon as it is let go.
+    studio.run(Action::SetParam { module: sine, param: sine::RELEASE, value: 1.0, done: true });
+    let ball = studio.add("noot.bounce");
+    assert_eq!(studio.app.doc().module(ball).unwrap().beats.get(&bounce::FIRST_GAP), Some(&1.0), "one beat");
+    studio.run(Action::AddNoteLink { from: ball, to: sine });
+    assert_eq!(note_links(&studio), [(ball, sine)]);
+
+    // A note on the first row of its pattern, which is four beats long: the ball hits at
+    // beats 1, 2, 2.75 and 3.31. A gap of one beat is all sound, then the gaps get shorter.
+    studio.run(Action::Select(Selected::Module(ball)));
+    studio.run(Action::AddPattern(ball));
+    studio.run(Action::EnterNote(0));
+    studio.settle();
+    studio.run(Action::Play);
+    let sound = studio.sound(4 * BEAT);
+    let loud = |from: f64, to: f64| peak(&sound[(from * BEAT as f64) as usize..(to * BEAT as f64) as usize]) > 0.05;
+    // Each note lasts half of its gap: there is sound after a hit, and none before the next.
+    assert!(loud(0.0, 0.4), "the first hit");
+    assert!(!loud(0.7, 0.98), "and the silence before the second");
+    assert!(loud(1.0, 1.3) && !loud(1.5, 1.73), "the second hit, a beat in");
+    assert!(loud(1.75, 1.95) && !loud(2.1, 2.29), "the third, three quarters of a beat later");
+    assert!(loud(2.32, 2.45));
 }

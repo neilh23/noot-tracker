@@ -6,6 +6,7 @@ use noot_module_api::host::Instance;
 use noot_module_api::*;
 use noot_modules::{Acid, Arp, Chip, Fm, Noise, Organ, Vocal, acid, arp, chip, fm, noise, organ, vocal};
 use noot_modules::{Bars, Bowed, Piano, Plucked, bars, bowed, piano, plucked};
+use noot_modules::{Bounce, bounce};
 use noot_modules::{Brass, Woodwind, wind};
 use noot_modules::{Chord, Curve, Envelope, Maths, MidiCc, NoteValue, Steps};
 use noot_modules::{Chorus, Crusher, Flanger, Gate, Phaser, Width, chorus, crusher, flanger, gate, phaser, width};
@@ -8647,4 +8648,135 @@ fn a_rave_synth_comes_with_hoovers_stabs_a_bass_and_a_lead() {
         level_at(start, 110.0) < 0.3 * level_at(&hoover[seconds(1.5)..seconds(1.6)], 110.0),
         "and not at the start"
     );
+}
+
+// ---- Bouncing ball: a note effect
+
+/// A ball with a first gap of 400 ms, which is four tenths of a second, and a shortest gap of 100 ms. With the bounce at a
+/// half, its gaps are 400 ms, 200 ms and 100 ms. Every hit is as hard as the key.
+fn ball() -> Play<'static> {
+    let play = Play::new(table::<Bounce>()).set(bounce::FIRST_GAP, 400.0).set(bounce::BOUNCE, 0.5);
+    play.set(bounce::SHORTEST_GAP, 100.0).set(bounce::FADE, 0.0)
+}
+
+/// The notes a ball sends over a time, with their frames.
+fn bounced(play: Play, frames: usize) -> Vec<(usize, Event)> {
+    play.run(table::<Bounce>(), frames);
+    play.sent.take()
+}
+
+/// When each note starts, in tenths of a second.
+fn hits(sent: &[(usize, Event)]) -> Vec<f32> {
+    starts(sent).into_iter().map(|(frame, _)| (frame as f32 / TENTH as f32 * 100.0).round() / 100.0).collect()
+}
+
+#[test]
+fn a_key_drops_a_ball_that_plays_its_note_again_after_gaps_that_get_shorter_and_then_rests() {
+    let play = ball().at(TENTH, on(60));
+    let (left, _) = play.run(table::<Bounce>(), 30 * TENTH);
+    assert_eq!(peak(&left), 0.0, "it makes no sound");
+    let sent = play.sent.take();
+    // The key goes down a tenth of a second in. The gaps are 4, 2 and 1 tenths: a gap of
+    // half a tenth would be under the shortest gap, so the ball rests.
+    assert_eq!(hits(&sent), [1.0, 5.0, 7.0]);
+    assert!(starts(&sent).iter().all(|(_, key)| *key == 60));
+    // A note has the pitch of its key, and each has a number of its own, which its end names.
+    let (first, its_end, second) = (sent[0].1, sent[1].1, sent[2].1);
+    assert!((first.pitch - 261.63).abs() < 0.01 && first.velocity == 1.0);
+    assert_eq!((its_end.kind, its_end.note), (NOTE_OFF, first.note));
+    assert_ne!(second.note, first.note);
+}
+
+#[test]
+fn the_bounce_is_how_much_of_each_gap_the_next_one_is() {
+    // Three quarters: 400 ms, 300 ms, 225 ms, 168.75 ms, 126.56 ms. The next would be 94.9 ms.
+    let sent = bounced(ball().set(bounce::BOUNCE, 0.75).at(0, on(60)), 30 * TENTH);
+    assert_eq!(hits(&sent), [0.0, 4.0, 7.0, 9.25, 10.94]);
+    // A new ball: gaps of 500 ms and three quarters, down to 30 ms. That is ten hits.
+    let new = bounced(Play::new(table::<Bounce>()).at(0, on(60)), 60 * TENTH);
+    assert_eq!(hits(&new).len(), 10);
+    assert_eq!(hits(&new)[..4], [0.0, 5.0, 8.75, 11.56]);
+}
+
+#[test]
+fn with_the_loop_on_the_ball_goes_back_at_the_limit_and_comes_down_again_until_the_key_is_let_go() {
+    let play = ball().set(bounce::LOOP, 1.0).at(0, on(60)).at(40 * TENTH, off(60));
+    let sent = bounced(play, 60 * TENTH);
+    // Gaps of 4, 2, 1, then back: 2, 4, and down again: 2, 1, 2, 4...
+    assert_eq!(
+        hits(&sent),
+        [0.0, 4.0, 6.0, 7.0, 9.0, 13.0, 15.0, 16.0, 18.0, 22.0, 24.0, 25.0, 27.0, 31.0, 33.0, 34.0, 36.0]
+    );
+    // The key is let go 4 seconds in: no note comes after that, and the last one is let go.
+    let ends = sent.iter().filter(|(_, e)| e.kind == NOTE_OFF).count();
+    assert_eq!(ends, hits(&sent).len());
+    assert!(sent.iter().all(|(frame, _)| *frame <= 40 * TENTH));
+}
+
+#[test]
+fn a_key_that_is_let_go_stops_its_ball_and_the_note_that_sounds() {
+    // The key goes up in the middle of the second note, which would last a tenth of a second.
+    let sent = bounced(ball().at(0, on(60)).at(4 * TENTH + 2400, off(60)), 30 * TENTH);
+    assert_eq!(hits(&sent), [0.0, 4.0]);
+    let (frame, last) = *sent.last().unwrap();
+    assert_eq!((frame, last.kind, last.note), (4 * TENTH + 2400, NOTE_OFF, sent[2].1.note));
+    // An end of every note stops every ball.
+    let stopped = ball().set(bounce::LOOP, 1.0).at(0, on(60)).at(0, on(64));
+    let sent = bounced(stopped.at(TENTH, event(ALL_NOTES_OFF, 0, 0, 0.0)), 30 * TENTH);
+    assert_eq!(hits(&sent), [0.0, 0.0]);
+}
+
+/// How hard each note is hit, in hundredths.
+fn hardness(sent: &[(usize, Event)]) -> Vec<i32> {
+    sent.iter().filter(|(_, e)| e.kind == NOTE_ON).map(|(_, e)| (e.velocity * 100.0).round() as i32).collect()
+}
+
+#[test]
+fn the_hits_get_quieter_as_the_gaps_get_shorter_and_louder_again_on_the_way_back() {
+    let looped = |fade: f32| ball().set(bounce::LOOP, 1.0).set(bounce::FADE, fade).at(0, on(60));
+    // With the fade right up, a hit is as much quieter as its gap is shorter.
+    assert_eq!(hardness(&bounced(looped(1.0), 13 * TENTH)), [100, 50, 25, 50, 100]);
+    assert_eq!(hardness(&bounced(looped(0.5), 13 * TENTH)), [100, 71, 50, 71, 100]);
+    assert_eq!(hardness(&bounced(looped(0.0), 13 * TENTH)), [100, 100, 100, 100, 100]);
+    // A key that is played softer drops a softer ball.
+    let soft = ball().set(bounce::FADE, 1.0).at(0, event(NOTE_ON, 60, 60, 0.5));
+    assert_eq!(hardness(&bounced(soft, 14 * TENTH)), [50, 25, 13]);
+}
+
+#[test]
+fn the_length_of_a_note_of_a_ball_is_a_part_of_its_gap() {
+    let ends = |length: f32| {
+        let sent = bounced(ball().set(bounce::LENGTH, length).at(0, on(60)), 30 * TENTH);
+        let ends = sent.iter().filter(|(_, e)| e.kind == NOTE_OFF);
+        ends.map(|(frame, _)| (*frame as f32 / TENTH as f32 * 100.0).round() / 100.0).collect::<Vec<f32>>()
+    };
+    // Half of gaps of 4, 2 and 1 tenths, after hits at 0, 4 and 6 tenths.
+    assert_eq!(ends(0.5), [2.0, 5.0, 6.5]);
+    // The whole gap: a note ends where the next one starts.
+    assert_eq!(ends(1.0), [4.0, 6.0, 7.0]);
+}
+
+#[test]
+fn each_key_has_a_ball_of_its_own_from_the_moment_it_goes_down() {
+    let sent = bounced(ball().at(0, on(60)).at(TENTH, on(67)), 30 * TENTH);
+    assert_eq!(starts(&sent).iter().map(|(_, key)| *key).collect::<Vec<i32>>(), [60, 67, 60, 67, 60, 67]);
+    assert_eq!(hits(&sent), [0.0, 1.0, 4.0, 5.0, 6.0, 7.0]);
+    // A key that goes down again drops its ball again.
+    let again = bounced(ball().at(0, on(60)).at(5 * TENTH, on(60)), 30 * TENTH);
+    assert_eq!(hits(&again), [0.0, 4.0, 5.0, 9.0, 11.0]);
+    // The ninth key at once is not taken.
+    let mut many = ball();
+    for key in 60..69 {
+        many = many.at(0, on(key));
+    }
+    assert_eq!(starts(&bounced(many, TENTH)).len(), 8);
+}
+
+#[test]
+fn a_change_of_the_first_gap_keeps_as_much_of_the_gap_as_was_left() {
+    // Half way through the first gap, the first gap is made half as long: as at twice the
+    // tempo. Half of the gap is left, which is a tenth now. The next gap is a tenth too, and
+    // the one after it is half a tenth.
+    let play = ball().set(bounce::SHORTEST_GAP, 50.0).at(0, on(60)).turn(2 * TENTH, bounce::FIRST_GAP, 200.0);
+    assert_eq!(hits(&bounced(play, 30 * TENTH)), [0.0, 3.0, 4.0]);
 }

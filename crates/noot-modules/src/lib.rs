@@ -5,6 +5,7 @@ pub mod acid;
 pub mod arp;
 pub mod autonoot;
 pub mod bars;
+pub mod bounce;
 pub mod bowed;
 pub mod chip;
 mod choir;
@@ -76,6 +77,7 @@ pub use acid::Acid;
 pub use arp::Arp;
 pub use autonoot::AutoNoot;
 pub use bars::Bars;
+pub use bounce::Bounce;
 pub use bowed::Bowed;
 pub use chip::Chip;
 pub use chord::Chord;
@@ -198,6 +200,7 @@ pub static MODULES: &[&ModuleTable] = &[
     table::<Glitch>(),
     table::<EffectsLoop>(),
     table::<Arp>(),
+    table::<Bounce>(),
     table::<Chord>(),
     table::<Gate>(),
     table::<Mixer>(),

@@ -241,7 +241,7 @@ fn modules_are_listed_in_groups_by_what_they_do_and_are_found_by_the_name_of_the
     assert_eq!(listed(&studio), ["Looper", "MIDI out", "Sound card in"]);
 
     studio.run(Action::SearchBrowser("note effects".into()));
-    assert_eq!(listed(&studio), ["Arpeggiator", "Chord generator"]);
+    assert_eq!(listed(&studio), ["Arpeggiator", "Bouncing ball", "Chord generator"]);
 
     studio.run(Action::SearchBrowser("voice manipulation".into()));
     assert_eq!(listed(&studio), ["AutoNoot", "UtaNoot", "VocalNoot"]);

@@ -658,6 +658,13 @@ Arpeggiator details:
 - The arpeggiator and the chord generator are **note effects**: modules that take notes in and send other notes out along a note link (section 6). So one arpeggiator can play any source, a plugin or a hardware synth, and more than one at once.
 - The arpeggiator turns the notes that are held into a run of single notes. What can be set: the order (up, down, up and down, as played, random), the speed (in notes, in time with the song), how many octaves it runs over, how long each note lasts, and **hold**, which keeps it running after the keys are let go.
 - A right click on a source offers "Add an arpeggiator". It makes a new arpeggiator that is already linked to play that source.
+- **Bouncing ball** (asked for on 2026-12-24, after research and a plan: `design/BOUNCING_BALL.md`) - a third note effect. "This will repeat the note with a bouncing ball rythm, loosely based on the effect made famous by the Aphex Twin track "Bucephalus Bouncing Ball", it should include a loop mode, whereby after reaching a certain limit, the effect is reversed until an OFF is received." The answer of the user after the plan: "Build it in this session".
+  - A key that goes down plays its note at once, and again after each gap. Each gap is the one before, times the setting "bounce" (0.3 to 0.98, 0.75 in a new one). The first gap is a setting, and a new module holds it in beats: one beat.
+  - **The limit** is the setting "shortest gap". A gap that would be shorter is not played, and the ball rests.
+  - **The loop** is a switch. With it on, the ball goes back at the limit: each gap is longer than the one before, as far as the first gap. Then the gaps get shorter again. This goes on until the key is let go, or an OFF comes in the pattern.
+  - "fade" makes the hits quieter as the gaps get shorter, and louder again on the way back. "length" is how long each note lasts, as a part of its gap.
+  - Each key has a ball of its own. Eight balls can bounce at once. A key that is let go stops its ball and the note that sounds.
+  - Not built: a change of pitch with each hit, a roll at the shortest gap, chance.
 - The random order makes the same choices in every pass of a render (section 13).
 
 Reverb details:
