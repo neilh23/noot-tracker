@@ -893,10 +893,9 @@ The [README](../README.md#what-is-still-to-do) lists what is not done. The ones 
 - Some plugins get ready in a thread of their own after they start (ZynAddSubFX does). Such a plugin can miss the first notes of a render that starts at once after the project is opened.
 - There is no piano roll: "as heard" is shown in the tracker.
 - Which module the note keys play is not saved with the project: after a load, select the module again.
-- Recording notes works in pattern mode only, into one pattern.
+- Recording notes in pattern mode goes into one pattern.
 - A beat slicer does not stretch its slices to the tempo. Use the clip player for loops that follow the tempo.
 - The SF2 player does not read the modulators of a SoundFont file, and has no chorus or reverb of its own.
 - A sample recorder holds two minutes at the most.
 - UtaNoot reads banks of Japanese syllables and of English sounds (arpasing). Other kinds of bank can load and sing the wrong pieces.
-- Nobody listened to the Drone yet. What a place on its map sounds like was set by measuring, not by ear.
 - JACK and Ableton Link are not there.
