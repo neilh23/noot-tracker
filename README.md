@@ -596,6 +596,7 @@ Screens and keys:
 - The woodwind and the brass (S6.49) listened to, and their sound put right by ear. The timpani listened to with their sub-bass (S6.59).
 - The Drone (S6.51) listened to again with its slower default (S6.53), and the numbers of its map put right by ear.
 - The recording from the launcher (S6.52) and the recording into the song (S6.60) played by hand: knobs turned and notes played while it records, also round a loop.
+- What is new in S6.60 listened to: the timpani an octave lower, the Rave synth and its eight presets, the bouncing ball, and the beat slicer with "play on". Their numbers put right by ear.
 - The effects loop (S6.54) played by hand and listened to: the feel of its pad and of its button, and its two fades.
 - The Feedbacker (S6.56) listened to, with a guitar or a synth before it: its tone, its tail, the feel of its pad and of its button, and the numbers of its presets put right by ear.
 - The pages of the list of modules (S6.55) tried by hand: Tab and Shift+Tab, the buttons, and the stars.
