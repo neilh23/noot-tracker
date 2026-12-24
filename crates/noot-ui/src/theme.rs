@@ -430,6 +430,32 @@ pub fn button(ui: &Ui, id: Id, rect: Rect, label: &str, lit: bool, theme: &Theme
     response
 }
 
+/// What a button that is held is told in this frame, if anything: whether it is on, and
+/// whether that is the end of the press. It is on for as long as the left button of the
+/// mouse is down on it, however long that is and wherever the pointer goes. With Shift held
+/// at the press, it stays on when the mouse lets go: the next press without Shift ends that.
+pub fn held(ui: &Ui, button: &Response) -> Option<(bool, bool)> {
+    // To egui, a widget that senses a click alone is no longer pressed after 0.8 seconds.
+    let button = button.interact(Sense::drag());
+    let down = button.is_pointer_button_down_on() && ui.input(|i| i.pointer.primary_down());
+    let id = button.id.with("held");
+    let keeps: Option<bool> = ui.data(|d| d.get_temp(id));
+    let shift = ui.input(|i| i.modifiers.shift);
+    match (keeps, down) {
+        (None, true) => {
+            ui.data_mut(|d| d.insert_temp(id, shift));
+            Some((true, false))
+        }
+        (Some(keeps), false) => {
+            ui.data_mut(|d| d.remove_temp::<bool>(id));
+            Some((keeps, true))
+        }
+        // A tap: the button of the mouse went down and up before this frame was drawn.
+        (None, false) if button.clicked() => Some((shift, true)),
+        _ => None,
+    }
+}
+
 /// A button with no face until the pointer is over it.
 pub fn flat_button(ui: &Ui, id: Id, rect: Rect, label: &str, theme: &Theme) -> Response {
     let response = ui.interact(rect, id, Sense::click());

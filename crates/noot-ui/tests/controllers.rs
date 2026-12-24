@@ -141,6 +141,17 @@ fn a_button_that_is_held_is_on_for_as_long_as_the_mouse_button_is_down() {
     assert_eq!(value(&display, level), 0.0);
     assert!(display.shows("hold"));
 
+    // Held for three seconds, with the pointer off the button by then.
+    display.drag_and_hold(button, button + vec2(90.0, 0.0), 180);
+    assert_eq!(value(&display, level), 1.0, "still on");
+    display.let_go(button + vec2(90.0, 0.0));
+    assert_eq!(value(&display, level), 0.0);
+
+    display.click_with(Modifiers::SHIFT, button);
+    assert_eq!(value(&display, level), 1.0, "a click with Shift keeps it on");
+    display.click(button);
+    assert_eq!(value(&display, level), 0.0, "and the next click lets it go");
+
     let way = Way { target: level, from: 0.0, to: 1.0, curve: Curve::Linear };
     display.run(Action::SetController { id, kind: ControllerKind::Button { way, toggle: true }, done: true });
     display.click(button);

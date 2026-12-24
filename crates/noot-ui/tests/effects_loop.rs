@@ -6,7 +6,7 @@ use common::{Display, SCREEN};
 
 /// How wide the panel beside the floor is.
 const PANEL: f32 = 380.0;
-use egui::{Pos2, pos2, vec2};
+use egui::{Modifiers, Pos2, pos2, vec2};
 use noot_app::Action;
 use noot_doc::Id;
 use noot_modules::effects_loop::{A_B, CUT, DRY_WET, RETURN, SEND};
@@ -61,6 +61,46 @@ fn the_button_of_an_effects_loop_cuts_for_as_long_as_it_is_held_and_leaves_the_p
     assert_eq!(settings(&display, around), [0.0, 0.25, 1.0]);
     display.let_go(button);
     assert_eq!(settings(&display, around), [0.0, 0.25, 0.0]);
+}
+
+#[test]
+fn the_button_of_an_effects_loop_stays_down_for_as_long_as_the_mouse_holds_it() {
+    let mut display = Display::new();
+    let around = display.add("noot.effects_loop", [300.0, 200.0]);
+    display.settle();
+    let button = display.find("Cut/fx");
+    // Three seconds, and the pointer wanders off the button meanwhile.
+    let away = button + vec2(60.0, 40.0);
+    display.drag_and_hold(button, away, 180);
+    assert_eq!(settings(&display, around)[2], 1.0, "still down after three seconds");
+    display.let_go(away);
+    assert_eq!(settings(&display, around)[2], 0.0, "up when the mouse lets go, wherever that is");
+}
+
+#[test]
+fn a_click_with_shift_keeps_the_button_of_an_effects_loop_down_until_the_next_click() {
+    let mut display = Display::new();
+    let around = display.add("noot.effects_loop", [300.0, 200.0]);
+    display.settle();
+    let button = display.find("Cut/fx");
+    display.click_with(Modifiers::SHIFT, button);
+    assert_eq!(settings(&display, around)[2], 1.0, "it stays down when the mouse lets go");
+    assert_eq!(display.app.undo_label(), Some("Change Effects loop cut/fx"));
+
+    display.click_with(Modifiers::SHIFT, button);
+    assert_eq!(settings(&display, around)[2], 1.0, "another click with Shift keeps it down");
+
+    display.drag_and_hold(button, button, 3);
+    assert_eq!(settings(&display, around)[2], 1.0, "a press without Shift holds it");
+    display.let_go(button);
+    assert_eq!(settings(&display, around)[2], 0.0, "and lets it go");
+
+    // Keeping it down is one step of the history, and letting it go is the next.
+    display.run(Action::Undo);
+    assert_eq!(settings(&display, around)[2], 1.0);
+    display.run(Action::Undo);
+    assert_eq!(settings(&display, around)[2], 0.0);
+    assert_eq!(display.app.undo_label(), Some("Add Effects loop"));
 }
 
 /// The M button on the box of the module with this name: it is near the right end of the head.

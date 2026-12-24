@@ -380,11 +380,8 @@ fn play(
             if *toggle {
                 return response.clicked().then(|| to([if on { 0.0 } else { 1.0 }, 0.0], true));
             }
-            // A button that is held is on for as long as it is pressed.
-            let down = response.is_pointer_button_down_on();
-            let was: bool = ui.data(|d| d.get_temp(id)).unwrap_or(false);
-            ui.data_mut(|d| d.insert_temp(id, down));
-            (down != was).then(|| to([if down { 1.0 } else { 0.0 }, 0.0], !down))
+            // A button that is held is on for as long as it is pressed, or kept on with Shift.
+            theme::held(ui, &response).map(|(on, done)| to([on as u8 as f32, 0.0], done))
         }
         ControllerKind::CrossFader { ends, .. } => {
             let across = body.left() + 16.0..=body.right() - 16.0;

@@ -3245,8 +3245,12 @@ impl App {
         let Some(p) = params.get(param) else { return };
         let value = if p.labels.as_slice().is_empty() { value } else { value.round() }.clamp(p.min, p.max);
         let label = format!("Change {} {}", m.name, p.name.as_str());
+        // A setting that is put where it is already is no step of the history.
+        let same = m.params.get(param) == Some(&value);
         self.knob_turned(module, param, to_knob(p, value));
-        self.drag(label, done, |e| e.change_module(module, |m| *value_of(m, params, param) = value));
+        self.drag(label, done, |e| {
+            if same { Ok(()) } else { e.change_module(module, |m| *value_of(m, params, param) = value) }
+        });
     }
 
     fn set_params(&mut self, module: Id, sets: [(usize, f32); 2], done: bool) {

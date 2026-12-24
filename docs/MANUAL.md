@@ -210,7 +210,7 @@ The [reference](REFERENCE.md#modules) lists every module with all its settings. 
 
 Some things that are not plain from the knobs:
 
-- **Beat repeat.** Its panel has a button, "Repeat", and not a switch. The repeats run for as long as the button is held, and stop when it is let go. A right click on the button opens the menu of a knob: with "MIDI learn", a pad of the hardware holds it. A button of the controller editor and a column of a pattern can hold it too.
+- **Beat repeat.** Its panel has a button, "Repeat", and not a switch. The repeats run for as long as the button is held, and stop when it is let go. Hold Shift and click the button to keep it down: it stays down when you let the mouse go, and the next click lets it go. Every button that is held does this: "Cut/fx" on the effects loop, "Swell" on the Feedbacker, and a "hold" button of the controller editor. A right click on the button opens the menu of a knob: with "MIDI learn", a pad of the hardware holds it. A button of the controller editor and a column of a pattern can hold it too.
 - **Drum synth.** In any octave, C is the kick, C sharp the rimshot, D the snare and D sharp the clap. F, G and A are the three toms. F sharp and A sharp are the closed and the open hat, and G sharp is the cowbell.
 - **Organ.** Nine drawbars as sliders. The speaker switch (off, slow, fast) takes a moment to change speed. With "percussion" up, only the first key of a run is struck.
 - **Chip synth.** Two or three keys held together take turns as a fast chord.

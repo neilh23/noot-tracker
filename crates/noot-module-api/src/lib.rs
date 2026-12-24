@@ -960,8 +960,9 @@ pub mod part {
     pub const RATES: u32 = 20;
 
     /// A button that is on while it is pressed. Its setting is a switch with two positions:
-    /// the button puts it at 1 when it is pressed, and at 0 when it is let go. The button
-    /// has the name of the setting. Since 0.33.
+    /// the button puts it at 1 when it is pressed, and at 0 when it is let go. A click with
+    /// Shift leaves it at 1, until the next click. The button has the name of the setting.
+    /// Since 0.33.
     pub const HOLD: u32 = 21;
 
     /// True for a part that has values for the module to write: a meter, a table, loops, a
