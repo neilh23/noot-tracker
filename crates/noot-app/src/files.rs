@@ -335,6 +335,16 @@ impl App {
     }
 
     pub(crate) fn open(&mut self, path: PathBuf) {
+        // A name from the folder the program was started in means nothing in another session.
+        // The whole path is spelled one way, so that the file is remembered once.
+        let from_the_top = std::path::absolute(&path).unwrap_or(path);
+        let mut path = PathBuf::new();
+        for part in from_the_top.components() {
+            match part {
+                std::path::Component::ParentDir => drop(path.pop()),
+                part => path.push(part),
+            }
+        }
         let Some((doc, older)) = self.read(&path) else { return };
         self.load(doc, Some(path.clone()));
         self.load_history(&path, older);

@@ -336,6 +336,27 @@ fn the_projects_used_last_are_remembered_for_the_next_session_newest_first() {
 }
 
 #[test]
+fn a_project_opened_by_a_name_from_the_folder_the_program_runs_in_is_remembered_by_its_whole_path() {
+    let mut studio = Studio::new();
+    let file = studio.folder.join("One.noot");
+    studio.run(Action::SaveAs(file.clone()));
+    studio.app.wait();
+
+    // The same file, named from the folder that the tests run in: up to the top, and down again.
+    let here = std::env::current_dir().unwrap();
+    let to_the_top: PathBuf = here.components().skip(1).map(|_| "..").collect();
+    let from_here = to_the_top.join(file.strip_prefix("/").unwrap());
+    assert!(from_here.is_relative() && from_here.exists());
+    let mut next = Studio::in_folder(studio.folder.clone());
+    next.run(Action::Open(from_here.clone()));
+    assert_eq!(next.app.name(), "One");
+    // Another session, started in another folder, finds it by what was remembered. It is
+    // remembered once, spelled as it was when it was saved.
+    assert_eq!(next.app.settings().recent, std::slice::from_ref(&file));
+    assert_eq!(next.app.file(), Some(file.as_path()));
+}
+
+#[test]
 fn work_is_autosaved_to_one_side_and_offered_back_after_a_crash() {
     let mut studio = Studio::new();
     let file = studio.folder.join("Song.noot");
