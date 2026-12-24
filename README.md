@@ -8,7 +8,7 @@ A modular music studio with a tracker at its heart. Modules (synths, samplers, e
 
 The project name is NootTracker. The program calls itself noot. It is written in Rust, for Linux, with a first build for Windows.
 
-**This is version 0.0.2.** New since version 0.0.1: the effects loop, the pages of the list of modules, the Feedbacker, the versions of a module, the timpani as a type of the tuned percussion with a sub-bass, and eighteen small faults put right. Version 0.0.2 opens the projects of version 0.0.1. Version 0.0.1 does not open a project that version 0.0.2 saved. Until release 1.0.0, we cannot promise that the modules stay as they are. A module can change from one version to the next, and such a change can break a song that was made with an older version: it can sound different, or not play as it did. From 1.0.0 on, a module that changes in such a way is to keep its older version beside the new one. The way to do that is built: [design/MODULE_VERSIONS.md](design/MODULE_VERSIONS.md).
+**This is version 0.0.3.** New since version 0.0.2: record in the song view, the Rave synth, the bouncing ball, "play on" for the beat slicer, a held button that stays down (and with Shift stays down after the click), and timpani that are an octave lower and less like metal. A project with timpani plays them an octave lower in this version. Version 0.0.3 opens the projects of versions 0.0.1 and 0.0.2. Version 0.0.1 does not open a project that a later version saved. Until release 1.0.0, we cannot promise that the modules stay as they are. A module can change from one version to the next, and such a change can break a song that was made with an older version: it can sound different, or not play as it did. From 1.0.0 on, a module that changes in such a way is to keep its older version beside the new one. The way to do that is built: [design/MODULE_VERSIONS.md](design/MODULE_VERSIONS.md).
 
 | To read | What it is |
 |---|---|
@@ -51,7 +51,7 @@ There is a dark look too.
 
 ## Status
 
-Version 0.0.2. Work in progress, and usable: a song can be written, recorded and rendered with the modules that come with the program. Stages 0 to 5 of the [plan](design/IMPLEMENTATION_PLAN.md) are done, and most of Stage 6. What is not done, and the limits of what is, are under [What is still to do](#what-is-still-to-do).
+Version 0.0.3. Work in progress, and usable: a song can be written, recorded and rendered with the modules that come with the program. Stages 0 to 5 of the [plan](design/IMPLEMENTATION_PLAN.md) are done, and most of Stage 6. What is not done, and the limits of what is, are under [What is still to do](#what-is-still-to-do).
 
 Three things to know before you start:
 
@@ -276,7 +276,7 @@ The programs are then `target/dist/noottracker` and `target/x86_64-pc-windows-gn
 
 The release build for Windows was measured before the woodwind, the brass and the timpani were added. The other figures are with them.
 
-**The version.** The program takes its version from git when it is built: `git describe --tags --always`. Built from the commit that has the tag `0.0.2`, it is version 0.0.2. Three commits later it is `0.0.2-3-g1a2b3c4`, which names the commit. The start screen, "About noot" (a click on the name of the program in the top bar) and `--version` show it. Changes that are not committed do not show in it. Source that is not in git has the version in `Cargo.toml`. For a new version: set `version` in `Cargo.toml`, commit, give the commit a tag with the same number, and make the two downloads from that commit.
+**The version.** The program takes its version from git when it is built: `git describe --tags --always`. Built from the commit that has the tag `0.0.3`, it is version 0.0.3. Three commits later it is `0.0.3-3-g1a2b3c4`, which names the commit. The start screen, "About noot" (a click on the name of the program in the top bar) and `--version` show it. Changes that are not committed do not show in it. Source that is not in git has the version in `Cargo.toml`. For a new version: set `version` in `Cargo.toml`, commit, give the commit a tag with the same number, and make the two downloads from that commit.
 
 The two files under [Download](#download) are made by one script, from the top folder of the project:
 
