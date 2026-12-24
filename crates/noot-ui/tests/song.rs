@@ -215,8 +215,10 @@ fn a_double_click_on_the_sections_row_adds_a_marker_which_can_be_renamed_and_mov
     display.click_on("Loop this section");
     assert_eq!(display.app.doc().loop_region, Some((16 * BEAT, 32 * BEAT)));
 
-    display.drag(pos2(across(&display, 5.5), sections), pos2(across(&display, 7.0), sections));
-    assert_eq!(display.app.doc().markers[0].tick, 24 * BEAT, "dragged to bar 7");
+    // Taken hold of three quarters of a bar into its section and moved by two bars: it is two
+    // bars on, and not at bar 8, the bar nearest to where the pointer was let go.
+    display.drag(pos2(across(&display, 5.75), sections), pos2(across(&display, 7.75), sections));
+    assert_eq!(display.app.doc().markers[0].tick, 24 * BEAT, "from bar 5 to bar 7");
 }
 
 #[test]

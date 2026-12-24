@@ -592,7 +592,6 @@ Screens and keys:
 - Changing the rows to the beat moves each note to its new row, but leaves delays and the numbers of `Q`, `C` and `S` as they are. They are parts of a row, so their timing changes with the length of a row.
 - On a keyboard that is not laid out like a US one, a key with no command can run the command of the key at the same place on a US keyboard: Ctrl+Y on a German keyboard is Undo.
 - The tempo field is dragged and stepped from the tempo of the project, not from the tempo it shows after a change of tempo in the song.
-- A marker that is dragged goes to where the pointer is, and not as far as the pointer moved.
 
 ### Stage 6 - open it up
 

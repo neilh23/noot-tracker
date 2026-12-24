@@ -217,7 +217,8 @@ enum Drag {
     Resize(noot_doc::Id),
     /// A new loop, from where the pointer went down on the ruler.
     Loop(Tick),
-    Marker(noot_doc::Id),
+    /// A marker by its section, with how far into it the pointer took hold.
+    Marker(noot_doc::Id, Tick),
     Change(noot_doc::Id),
     /// A chord by its middle, with how far into it the pointer took hold.
     Chord(noot_doc::Id, Tick),
@@ -656,15 +657,17 @@ fn show_sections(ui: &Ui, app: &mut App, theme: &Theme, state: &mut State, doc: 
     row_head(&ui.painter_at(row), theme, row, "SECTIONS");
 
     if response.drag_started() {
-        let origin = ui.input(|i| i.pointer.press_origin());
-        let held =
-            doc.markers.iter().enumerate().rev().find(|(n, marker)| {
-                origin.is_some_and(|at| (marker.tick..until(*n, marker)).contains(&scale.tick(at.x)))
-            });
-        state.drag = held.map(|(_, marker)| Drag::Marker(marker.id));
+        let origin = ui.input(|i| i.pointer.press_origin()).map(|at| scale.tick(at.x));
+        let held = doc.markers.iter().enumerate().rev().find_map(|(n, marker)| {
+            let at = origin.filter(|at| (marker.tick..until(n, marker)).contains(at))?;
+            Some(Drag::Marker(marker.id, at - marker.tick))
+        });
+        state.drag = held;
     }
     let to = pointer.map(|at| app.snap(scale.tick(at.x)));
-    if let (Some(Drag::Marker(id)), Some(to)) = (state.drag, to) {
+    if let (Some(Drag::Marker(id, grab)), Some(at)) = (state.drag, pointer) {
+        // The marker moves as far as the pointer does.
+        let to = app.snap((scale.tick(at.x) - grab).max(0));
         painter.vline(scale.x(to), grid.y_range(), Stroke::new(2.0, theme.sel));
         if response.drag_stopped() {
             state.drag = None;
