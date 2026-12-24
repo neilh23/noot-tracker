@@ -69,6 +69,11 @@ pub struct Synth {
     gain: Option<f32>,
 }
 
+/// The settings of the two envelopes: each is drawn as a shape, with its knobs under it.
+const VOLUME_ENVELOPE: [u32; 4] = [ATTACK as u32, DECAY as u32, SUSTAIN as u32, RELEASE as u32];
+const FILTER_ENVELOPE: [u32; 4] =
+    [FILTER_ATTACK as u32, FILTER_DECAY as u32, FILTER_SUSTAIN as u32, FILTER_RELEASE as u32];
+
 impl Module for Synth {
     const DESCRIPTOR: Descriptor =
         Descriptor::new("noot.synth", "Simple synth").outputs(&[Port::stereo("out")]).params(&[
@@ -119,11 +124,15 @@ impl Module for Synth {
 
     const LISTING: noot_module_api::Listing = noot_module_api::Listing::new(noot_module_api::group::SYNTH);
     const PARTS: &'static [Part] = &[
-        Part::envelope("volume envelope", &[ATTACK as u32, DECAY as u32, SUSTAIN as u32, RELEASE as u32]),
-        Part::envelope(
-            "filter envelope",
-            &[FILTER_ATTACK as u32, FILTER_DECAY as u32, FILTER_SUSTAIN as u32, FILTER_RELEASE as u32],
+        Part::group(
+            "oscillators",
+            &[WAVE_1 as u32, WAVE_2 as u32, OCTAVE as u32, PITCH_2 as u32, FINE_2 as u32, MIX as u32],
         ),
+        Part::envelope("volume envelope", &VOLUME_ENVELOPE),
+        Part::group("volume envelope", &VOLUME_ENVELOPE),
+        Part::group("filter", &[CUTOFF as u32, RESONANCE as u32, FILTER_ENV as u32]),
+        Part::envelope("filter envelope", &FILTER_ENVELOPE),
+        Part::group("filter envelope", &FILTER_ENVELOPE),
     ];
     const PRESETS: &'static [Preset] = &[
         Preset::new(

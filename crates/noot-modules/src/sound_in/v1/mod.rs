@@ -4,7 +4,7 @@ use noot_module_api::*;
 pub const GAIN: usize = 0;
 pub const SIDES: usize = 1;
 
-const CHOICES: [Str; 4] = [Str::new("Both"), Str::new("Left"), Str::new("Right"), Str::new("Mixed")];
+const CHOICES: [Str; 4] = [Str::new("both"), Str::new("left"), Str::new("right"), Str::new("mixed")];
 
 /// The way in from the sound card: a microphone, a guitar, anything that is plugged in.
 pub struct SoundIn {

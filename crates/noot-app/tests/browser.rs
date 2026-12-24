@@ -634,6 +634,36 @@ fn a_preset_saved_for_the_random_modulator_loads_into_an_lfo_as_its_random_shape
 }
 
 #[test]
+fn a_preset_saved_when_a_setting_had_another_name_still_sets_it() {
+    // The threshold of a gate was its "level" once. Its hold is held in beats here.
+    let mut studio = browsing();
+    let folder = studio.app.presets().join("noot.gate");
+    std::fs::create_dir_all(&folder).unwrap();
+    let preset = serde_json::json!({
+        "format": 1,
+        "module": "noot.gate",
+        "params": { "level": -20.0, "hold": 80.0 },
+    });
+    std::fs::write(folder.join("Tight.nootpreset"), preset.to_string()).unwrap();
+    // The pitch of a pitch shifter was its "semitones", and held nowhere but in the preset.
+    let folder = studio.app.presets().join("noot.pitch");
+    std::fs::create_dir_all(&folder).unwrap();
+    let preset =
+        serde_json::json!({ "format": 1, "module": "noot.pitch", "params": { "semitones": 7.0, "cents": -5.0 } });
+    std::fs::write(folder.join("Fifth up.nootpreset"), preset.to_string()).unwrap();
+    studio.run(Action::ShowBrowser(false));
+    studio.run(Action::ShowBrowser(true));
+    studio.app.wait();
+
+    let gate = studio.add("noot.gate");
+    use_item(&mut studio, "Tight", SOMEWHERE);
+    assert_eq!(["threshold", "hold"].map(|name| setting(&studio, gate, name)), [-20.0, 80.0]);
+    let shifter = studio.add("noot.pitch");
+    use_item(&mut studio, "Fifth up", SOMEWHERE);
+    assert_eq!(["pitch", "fine"].map(|name| setting(&studio, shifter, name)), [7.0, -5.0]);
+}
+
+#[test]
 fn a_preset_saved_for_the_reverb_before_it_had_types_loads_as_the_sound_it_was() {
     use noot_modules::reverb;
     let mut studio = browsing();

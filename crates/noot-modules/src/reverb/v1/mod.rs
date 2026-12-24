@@ -387,7 +387,7 @@ impl Module for Reverb {
         .outputs(&[Port::stereo("out")])
         .params(&[
             Param::new("decay", "ms", 100.0, 20_000.0, 1800.0).exponential(),
-            Param::new("damp", "", 0.0, 1.0, 0.4),
+            Param::new("damping", "", 0.0, 1.0, 0.4),
             Param::new("pre-delay", "ms", 0.0, LONGEST_PRE_DELAY_MS, 10.0),
             Param::new("width", "", 0.0, 1.0, 1.0),
             Param::new("mix", "", 0.0, 1.0, 0.25),

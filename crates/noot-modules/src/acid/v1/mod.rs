@@ -90,7 +90,7 @@ impl Module for Acid {
     const DESCRIPTOR: Descriptor =
         Descriptor::new("noot.acid", "Acid synth").outputs(&[Port::stereo("out")]).params(&[
             Param::switch("wave", &WAVES, 0),
-            Param::new("tuning", "semitones", -12.0, 12.0, 0.0),
+            Param::new("pitch", "semitones", -12.0, 12.0, 0.0),
             Param::new("cutoff", "Hz", 40.0, 8000.0, 500.0).exponential(),
             Param::new("resonance", "", 0.0, 1.0, 0.7),
             Param::new("envelope", "", 0.0, 1.0, 0.5),

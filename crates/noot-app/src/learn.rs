@@ -116,7 +116,8 @@ impl App {
         let Some(axis) = control.axis else {
             let module = self.doc.modules.iter().find(|module| module.name == control.on)?;
             let params = self.descriptor(&module.kind)?.params.as_slice();
-            let param = params.iter().position(|about| about.name.as_str() == control.name)?;
+            let name = crate::name_now(&module.kind, &control.name);
+            let param = params.iter().position(|about| about.name.as_str() == name)?;
             return Some(MidiTarget::Param(ParamRef { module: module.id, param }));
         };
         let view = self.doc.desks.iter().find(|view| view.name == control.on)?;

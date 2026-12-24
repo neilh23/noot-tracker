@@ -675,6 +675,9 @@ const BELLS: [Set; 14] = [
 const SOFT_MALLETS: [Set; 4] =
     [Set::new(BEATER, 0.15), Set::new(DULL, 0.3), Set::new(RATTLE, 0.15), Set::new(VOLUME, -3.0)];
 
+/// A name over the settings of a piece, in the full view. `Part` is a piece of metal here.
+type Group = noot_module_api::Part;
+
 impl Module for MetalDrums {
     const DESCRIPTOR: Descriptor =
         Descriptor::new("noot.metal", "Metal drums").outputs(&[Port::stereo("out")]).params(&[
@@ -771,6 +774,17 @@ impl Module for MetalDrums {
         ],
     );
     const LISTING: Listing = Listing::new(group::SYNTH);
+    const PARTS: &'static [Group] = &[
+        Group::group("barrel", &[BARREL_PITCH as u32, BARREL_RING as u32, BARREL_LEVEL as u32]),
+        Group::group("bar", &[BAR_PITCH as u32, BAR_RING as u32, BAR_LEVEL as u32]),
+        Group::group("lid", &[LID_PITCH as u32, LID_RING as u32, LID_LEVEL as u32]),
+        Group::group("chain", &[CHAIN_LENGTH as u32, CHAIN_LEVEL as u32]),
+        Group::group("can", &[CAN_PITCH as u32, CAN_RING as u32, CAN_LEVEL as u32]),
+        Group::group("pipe", &[PIPE_PITCH as u32, PIPE_RING as u32, PIPE_LEVEL as u32]),
+        Group::group("plate", &[PLATE_PITCH as u32, TICK_RING as u32, PLATE_RING as u32, PLATE_LEVEL as u32]),
+        Group::group("anvil", &[ANVIL_PITCH as u32, ANVIL_RING as u32, ANVIL_LEVEL as u32]),
+        Group::group("sheet", &[SHEET_PITCH as u32, SHEET_RING as u32, SHEET_LEVEL as u32]),
+    ];
     const PRESETS: &'static [Preset] = &[
         // A new module is this one.
         Preset::new("Scrapyard", &[]),

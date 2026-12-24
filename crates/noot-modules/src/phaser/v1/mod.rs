@@ -34,7 +34,7 @@ impl Module for Phaser {
         .outputs(&[Port::stereo("out")])
         .params(&[
             Param::new("rate", "Hz", 0.02, 10.0, 0.4).exponential(),
-            Param::new("depth", "oct", 0.0, 4.0, 2.0),
+            Param::new("depth", "octaves", 0.0, 4.0, 2.0),
             Param::new("centre", "Hz", 100.0, 5000.0, 800.0).exponential(),
             Param::new("feedback", "", 0.0, 0.95, 0.4),
             Param::new("spread", "", 0.0, 1.0, 0.0),

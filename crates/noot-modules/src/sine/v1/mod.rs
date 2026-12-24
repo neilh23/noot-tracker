@@ -1,5 +1,11 @@
+use noot_dsp::{Place, approach};
 use noot_module_api::*;
 use std::f64::consts::TAU;
+
+/// How long a note that is cut takes to fall silent, and how long a note takes to move to a
+/// new place between the sides, in ms.
+const CUT_MS: f32 = 4.0;
+const PAN_MS: f32 = 5.0;
 
 /// One sine voice. The newest note takes over.
 pub struct Sine {
@@ -9,6 +15,9 @@ pub struct Sine {
     note: u32,
     target: f32,
     env: f32,
+    /// The note was cut: it does not die away over the release time.
+    cut: bool,
+    place: Place,
 }
 
 pub const LEVEL: usize = 0;
@@ -22,7 +31,8 @@ impl Module for Sine {
         Param::new("release", "ms", 1.0, 5000.0, 120.0).exponential(),
     ]);
     const HELP: Help = Help::new(
-        "A plain sine wave for each note that is held. The simplest sound there is: for testing, and for sub bass.",
+        "A plain sine wave, one note at a time: a new note takes over from the one before it. The simplest sound \
+         there is: for testing, and for sub bass.",
         &[
             Str::new("How loud each note is."),
             Str::new("How long a note takes to reach its level."),
@@ -33,7 +43,16 @@ impl Module for Sine {
     const LISTING: noot_module_api::Listing = noot_module_api::Listing::new(noot_module_api::group::SYNTH);
 
     fn new() -> Self {
-        Self { rate: 48_000.0, phase: 0.0, freq: 0.0, note: 0, target: 0.0, env: 0.0 }
+        Self {
+            rate: 48_000.0,
+            phase: 0.0,
+            freq: 0.0,
+            note: 0,
+            target: 0.0,
+            env: 0.0,
+            cut: false,
+            place: Place::default(),
+        }
     }
 
     fn activate(&mut self, sample_rate: f64, _max_frames: usize) {
@@ -44,25 +63,36 @@ impl Module for Sine {
         let level = p.params[LEVEL];
         let rise = self.per_frame(p.params[ATTACK]);
         let fall = self.per_frame(p.params[RELEASE]);
+        let (cut, pan) = (approach(CUT_MS, self.rate as f32), approach(PAN_MS, self.rate as f32));
         let (left, right) = p.outputs.port(0).split_at_mut(p.frames);
         let mut events = p.events.iter().peekable();
         for i in 0..p.frames {
             while let Some(e) = events.next_if(|e| e.offset as usize <= i) {
                 match e.kind {
-                    NOTE_ON => (self.note, self.freq, self.target) = (e.note, e.pitch, e.velocity),
-                    NOTE_OFF | NOTE_CUT if e.note == self.note => self.target = 0.0,
+                    NOTE_ON => {
+                        (self.note, self.freq, self.target, self.cut) = (e.note, e.pitch, e.velocity, false);
+                        // A new note starts in the middle. Over a note that still sounds, it moves there.
+                        if self.env == 0.0 {
+                            self.place = Place::default();
+                        }
+                        self.place.move_to(0.0);
+                    }
+                    NOTE_OFF if e.note == self.note => self.target = 0.0,
+                    NOTE_CUT if e.note == self.note => (self.target, self.cut) = (0.0, true),
                     NOTE_VOLUME if e.note == self.note && self.target > 0.0 => self.target = e.velocity,
+                    NOTE_PAN if e.note == self.note && self.target > 0.0 => self.place.move_to(e.velocity),
                     ALL_NOTES_OFF => self.target = 0.0,
                     _ => {}
                 }
             }
+            let fall = if self.cut { cut } else { fall };
             self.env += (self.target - self.env) * if self.target > self.env { rise } else { fall };
             // A note that has died away is silence, not a very small number for ever.
             if self.target == 0.0 && self.env < 1e-4 {
                 self.env = 0.0;
             }
-            left[i] = (self.phase * TAU).sin() as f32 * self.env * level;
-            right[i] = left[i];
+            let (wave, sides) = ((self.phase * TAU).sin() as f32 * self.env * level, self.place.next(pan));
+            (left[i], right[i]) = (wave * sides[0], wave * sides[1]);
             self.phase = (self.phase + self.freq / self.rate).fract();
         }
     }

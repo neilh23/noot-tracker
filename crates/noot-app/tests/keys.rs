@@ -198,7 +198,7 @@ fn shift_f1_opens_the_help_page_of_the_selected_module() {
     let listed: Vec<(&str, &str)> = page.settings.iter().map(|s| (s.name.as_str(), s.range.as_str())).collect();
     assert_eq!(
         listed,
-        [("kind", "low pass, band pass, high pass"), ("cutoff", "20 Hz to 20.00 kHz"), ("resonance", "0 % to 100 %")]
+        [("type", "low pass, band pass, high pass"), ("cutoff", "20 Hz to 20.00 kHz"), ("resonance", "0 % to 100 %")]
     );
     assert_eq!(page.settings[1].does, "Where the filter works.");
 

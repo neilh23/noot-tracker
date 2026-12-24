@@ -296,11 +296,11 @@ impl Module for Feedbacker {
             Param::new("damping", "", 0.0, 1.0, 0.5),
             Param::switch("overtone", &OVERTONES, AUTO),
             Param::new("voice", "Hz", 150.0, 4000.0, 700.0).exponential(),
-            Param::new("width", "oct", 0.5, 4.0, 2.0),
+            Param::new("width", "octaves", 0.5, 4.0, 2.0),
             Param::switch("tones", &COUNTS, 0),
             Param::new("warmth", "", 0.0, 1.0, 0.5),
             Param::new("drive", "", 0.0, 1.0, 0.2),
-            Param::new("level", "dB", -36.0, 6.0, -6.0),
+            Param::new("volume", "dB", -36.0, 6.0, -6.0),
             Param::new("wakes at", "dB", -60.0, -12.0, -40.0),
         ]);
     const HELP: Help = Help::new(

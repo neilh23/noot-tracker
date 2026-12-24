@@ -55,7 +55,7 @@ impl Module for Overdrive {
         .params(&[
             Param::new("drive", "", 0.0, 1.0, 0.4),
             Param::new("tone", "Hz", 500.0, 16_000.0, 4000.0).exponential(),
-            Param::new("level", "dB", -36.0, 6.0, -6.0),
+            Param::new("volume", "dB", -36.0, 6.0, -6.0),
         ]);
     const HELP: Help = Help::new(
         "The soft clipping of a valve amplifier pushed hard. A quiet sound stays nearly clean and a loud one is \

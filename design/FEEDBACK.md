@@ -191,6 +191,8 @@ What follows from them:
 
 ### 3.4 The settings
 
+Since the review of 2026-12-24 (`MODULE_REVIEW.md`) the setting "level" is "volume", as in every other module.
+
 | Setting | Range | Starts at | What it does |
 |---|---|---|---|
 | ride | 0 to 100 % | 50 % | From the input alone to the feedback alone |

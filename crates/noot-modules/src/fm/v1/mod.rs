@@ -265,10 +265,19 @@ impl Module for Fm {
     const LISTING: Listing = Listing::new(group::SYNTH);
     const PARTS: &'static [Part] = &[
         Part::arrangement("arrangement", &DRAWN),
+        Part::group("arrangement", &[ARRANGEMENT as u32, FEEDBACK as u32]),
+        Part::group("operator 1", &operator_of(1)),
         Part::envelope("envelope 1", &envelope_of(1)),
+        Part::group("envelope 1", &envelope_of(1)),
+        Part::group("operator 2", &operator_of(2)),
         Part::envelope("envelope 2", &envelope_of(2)),
+        Part::group("envelope 2", &envelope_of(2)),
+        Part::group("operator 3", &operator_of(3)),
         Part::envelope("envelope 3", &envelope_of(3)),
+        Part::group("envelope 3", &envelope_of(3)),
+        Part::group("operator 4", &operator_of(4)),
         Part::envelope("envelope 4", &envelope_of(4)),
+        Part::group("envelope 4", &envelope_of(4)),
     ];
     const PRESETS: &'static [Preset] = &[
         // A soft body, and a short high ring at the start of each note that a hard note has
@@ -427,6 +436,11 @@ impl Module for Fm {
         }
         self.gain = Some(gain);
     }
+}
+
+/// The pitch and the level of an operator, for the group over them.
+const fn operator_of(operator: usize) -> [u32; 4] {
+    [of(operator, RATIO) as u32, of(operator, FINE) as u32, of(operator, FIXED) as u32, of(operator, LEVEL) as u32]
 }
 
 /// The settings of the envelope of an operator, for the part that draws it.

@@ -74,11 +74,36 @@ fn a_link_let_go_of_on_the_key_input_of_a_gate_goes_to_that_input() {
     };
     let output = m_of(&display, "Kick") + vec2(45.0, 38.5);
     let key_input = m_of(&display, "Chop") + vec2(45.0 - 164.0, 20.0);
+    // Its name is beside it, outside the box and over where its link comes in.
+    let beside =
+        |name: &Pos2| (0.0..24.0).contains(&(key_input.x - name.x)) && (0.0..14.0).contains(&(key_input.y - name.y));
+    assert!(display.all("KEY").iter().any(beside), "{key_input}: {:?}", display.all("KEY"));
 
     display.drag(output, key_input);
     let [link] = &display.app.doc().links[..] else { panic!("one link: {}", display.app.status) };
     assert_eq!((link.from, link.to, link.to_port), (kick, gate, 1));
     assert!(display.shows("Kick to the key input of Chop"), "the panel of the link says where it goes");
+}
+
+#[test]
+fn an_input_with_a_job_of_its_own_has_its_name_on_the_floor_and_a_numbered_input_has_none() {
+    let mut display = Display::new();
+    // The top bar says "KEY" once, for the key of the song.
+    assert_eq!(display.count("KEY"), 1);
+    for kind in ["noot.delay", "noot.compressor", "noot.gate"] {
+        display.add(kind, [300.0, 300.0]);
+        display.run(Action::Select(noot_app::Selected::Nothing));
+        assert_eq!(display.count("KEY"), 2, "{kind}");
+        display.run(Action::Undo);
+    }
+    display.add("noot.ring", [300.0, 300.0]);
+    display.run(Action::Select(noot_app::Selected::Nothing));
+    assert_eq!((display.count("CARRIER"), display.count("KEY")), (1, 1));
+    display.run(Action::Undo);
+    // The inputs of a mixer do the same job, and are counted from the top.
+    display.add("noot.mixer", [300.0, 300.0]);
+    display.run(Action::Select(noot_app::Selected::Nothing));
+    assert!(!display.shows("IN 2") && display.count("KEY") == 1);
 }
 
 #[test]
@@ -128,16 +153,27 @@ fn the_panel_of_a_link_has_its_volume_its_pan_and_a_mute_button() {
 #[test]
 fn a_gate_is_switched_on_in_the_panel_and_the_link_shows_when_it_is_shut() {
     let (mut display, id) = with_a_link();
-    assert!(!display.shows("LEVEL"), "a gate that is off has no knobs");
+    assert!(!display.shows("THRESHOLD"), "a gate that is off has no knobs");
     display.click_on("On");
     assert_eq!(link(&display, id).gate, Some(Gate { level: -40.0, release: 100.0 }));
     assert!(display.shows("-40.0 dB") && display.shows("100 ms"));
     assert_eq!(display.count("GATE"), 2, "the heading in the panel, and the mark on the link");
 
-    let level = knob(&display, "LEVEL");
-    display.drag(level, level - vec2(0.0, 40.0));
+    let threshold = knob(&display, "THRESHOLD");
+    display.drag(threshold, threshold - vec2(0.0, 40.0));
     let raised = link(&display, id).gate.unwrap().level;
-    assert!(raised > -35.0, "dragging up raises the level: {raised}");
+    assert!(raised > -35.0, "dragging up raises the threshold: {raised}");
+
+    // A compressor on the link has a threshold of its own, lower in the panel.
+    display.click_on("Compress");
+    let thresholds = display.all("THRESHOLD");
+    assert_eq!(thresholds.len(), 2);
+    let of_the_compressor = thresholds.iter().copied().max_by(|a, b| a.y.total_cmp(&b.y)).unwrap();
+    let knob = of_the_compressor - vec2(0.0, 25.0);
+    display.drag(knob, knob - vec2(0.0, 40.0));
+    let Some(Dynamics::Compressor { threshold, .. }) = link(&display, id).dynamics else { panic!() };
+    assert!(threshold > -18.0 && link(&display, id).gate.unwrap().level == raised, "only that of the compressor");
+    display.click_on("None");
 
     // Nothing is playing, so the gate shuts. The engine only runs here when it is asked to,
     // and it takes up one change of the project at a time: the first run brings it up to date.
@@ -147,7 +183,7 @@ fn a_gate_is_switched_on_in_the_panel_and_the_link_shows_when_it_is_shut() {
 
     display.click_on("Off");
     assert_eq!(link(&display, id).gate, None);
-    assert!(!display.shows("LEVEL") && !display.shows("SHUT"));
+    assert!(!display.shows("THRESHOLD") && !display.shows("SHUT"));
 }
 
 #[test]

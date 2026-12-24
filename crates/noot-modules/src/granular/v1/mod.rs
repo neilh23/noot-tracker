@@ -87,7 +87,7 @@ impl Module for Granular {
             Param::new("detune", "cents", 0.0, 1200.0, 8.0),
             Param::new("spread", "", 0.0, 1.0, 0.6),
             Param::new("backwards", "", 0.0, 1.0, 0.0),
-            Param::new("root", "note", 0.0, 127.0, 60.0),
+            Param::new("root note", "note", 0.0, 127.0, 60.0),
             Param::new("pitch", "semitones", -24.0, 24.0, 0.0),
             Param::new("attack", "ms", 0.5, 5000.0, 20.0).exponential(),
             Param::new("decay", "ms", 1.0, 5000.0, 200.0).exponential(),
@@ -126,6 +126,7 @@ only the part between them is used.",
     const PARTS: &'static [Part] = &[
         Part::place("where the pieces come from", &[POSITION as u32, SCATTER as u32]),
         Part::envelope("volume envelope", &[ATTACK as u32, DECAY as u32, SUSTAIN as u32, RELEASE as u32]),
+        Part::group("volume envelope", &[ATTACK as u32, DECAY as u32, SUSTAIN as u32, RELEASE as u32]),
     ];
     const PRESETS: &'static [Preset] = &[
         Preset::new(

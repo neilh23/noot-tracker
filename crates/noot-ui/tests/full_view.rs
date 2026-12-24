@@ -3,7 +3,8 @@
 //! modulator puts out as it moves, a meter, the table of a wavetable synth, the place in
 //! the sample of a granular synth, the wave of a long file, and the map, the tones and the
 //! ruler of rates of a drone.
-//! And what else the full view offers: the presets of the module, and the menu of a setting.
+//! And what else the full view offers: the presets of the module, the menu of a setting, and
+//! the settings that belong together under one name.
 
 mod common;
 
@@ -12,7 +13,7 @@ use egui::{Pos2, Rect, pos2, vec2};
 use noot_app::{Action, Selected};
 use noot_doc::{Id, LinkKind, ParamRef};
 use noot_module_api::map;
-use noot_modules::{drone, eq, fm, granular, synth, wavetable};
+use noot_modules::{drone, drums, eq, fm, granular, synth, wavetable, wind};
 
 /// How wide the panel beside the floor is.
 const PANEL: f32 = 380.0;
@@ -126,7 +127,7 @@ fn a_band_of_an_equaliser_is_turned_up_with_its_slider_and_a_double_click_puts_i
     let low = setting(&display, equaliser, eq::LOW);
     assert!((low - 9.0).abs() < 0.5, "{low} dB");
     assert_eq!(setting(&display, equaliser, eq::HIGH), 0.0, "the other bands are as they were");
-    assert_eq!(display.app.undo_label(), Some("Change Equaliser low"));
+    assert_eq!(display.app.undo_label(), Some("Change Equaliser low gain"));
 
     display.double_click(flat - vec2(0.0, 28.0));
     assert_eq!(setting(&display, equaliser, eq::LOW), 0.0);
@@ -624,4 +625,93 @@ fn a_flag_on_the_ruler_of_rates_is_dragged_to_set_a_rate_in_hz_or_the_beats_of_a
         "{}",
         setting(&display, drone, drone::CYCLE)
     );
+}
+
+// ---- Groups of settings
+
+/// The knob in the panel with this name under it that is nearest below a line of the panel.
+fn knob_below(display: &Display, line: f32, name: &str) -> Pos2 {
+    let below = display.all(name).into_iter().filter(|at| at.x > SCREEN.x - PANEL && at.y > line);
+    below.min_by(|a, b| a.y.total_cmp(&b.y)).unwrap_or_else(|| panic!("no {name} below {line}")) - vec2(0.0, 25.0)
+}
+
+#[test]
+fn the_knobs_of_each_drum_stand_under_its_name_and_do_not_say_it_again() {
+    let mut display = Display::new();
+    let kit = display.add("noot.drums", [200.0, 200.0]);
+    let names = ["KICK", "SNARE", "HAT", "CLAP", "TOM", "RIMSHOT", "COWBELL"];
+    let lines: Vec<f32> = names.iter().map(|name| display.find(name).y).collect();
+    assert!(lines.is_sorted(), "the names of the drums, from the top down: {lines:?}");
+    assert!(!display.shows("KICK PITCH") && !display.shows("SNARE PITCH"), "under KICK, the pitch is PITCH");
+
+    // The pitch under SNARE is that of the snare. What is done to it is said with its whole name.
+    let (snare, hat) = (lines[1], lines[2]);
+    let pitch = knob_below(&display, snare, "PITCH");
+    assert!(pitch.y < hat, "in the group of the snare");
+    display.drag(pitch, pitch - vec2(0.0, 40.0));
+    assert!(setting(&display, kit, drums::SNARE_PITCH) > 185.0 && setting(&display, kit, drums::KICK_PITCH) == 50.0);
+    assert_eq!(display.app.undo_label(), Some("Change Drum synth snare pitch"));
+    // A drum whose name is not the start of the name of a setting: that setting keeps its name.
+    assert!(display.shows("OPEN HAT DECAY"));
+}
+
+#[test]
+fn a_switch_and_the_knobs_that_go_with_it_are_together_under_one_name() {
+    let mut display = Display::new();
+    display.add("noot.delay", [200.0, 200.0]);
+    // Every setting of a delay is in a group, so nothing is left to list under SETTINGS.
+    assert!(!display.shows("SETTINGS"));
+    let line = |name: &str| display.all(name).into_iter().filter(|at| at.x > SCREEN.x - PANEL).map(|at| at.y);
+    let (duck, reverse) = (line("DUCK").fold(f32::MAX, f32::min), line("REVERSE").fold(f32::MAX, f32::min));
+    assert!(line("REPEATS").next().unwrap() < line("TAPE").fold(f32::MAX, f32::min) && duck < reverse);
+    // Under DUCK: its switch, what it listens to, and its two knobs without "duck" before them.
+    for of_the_duck in ["DUCK", "LISTENS TO", "AMOUNT", "RELEASE"] {
+        assert!(line(of_the_duck).any(|y| duck <= y && y < reverse), "{of_the_duck}");
+    }
+    assert!(!display.shows("DUCK AMOUNT"));
+    // The row of the switch is the name of the group: DUCK is said once, on the line of "off".
+    assert_eq!(line("DUCK").count(), 1);
+    assert!((display.beside("DUCK", "off").y - duck).abs() < 4.0);
+    // The repeats have no switch of that name, so the name is over them.
+    assert!(line("REPEATS").next().unwrap() < line("PING PONG").next().unwrap());
+}
+
+#[test]
+fn the_volume_of_a_module_is_its_last_knob_under_every_group() {
+    let mut display = Display::new();
+    display.add("noot.drums", [200.0, 200.0]);
+    // It is in the middle of the list of the settings of a drum synth, and last in its panel.
+    let params = display.app.descriptor("noot.drums").unwrap().params.as_slice();
+    assert!(params[drums::VOLUME].name.as_str() == "volume" && drums::VOLUME < params.len() - 1);
+    // The panel of a drum synth is taller than the window.
+    display.scroll(display.find("SNARE"), 400.0);
+    let (settings, volume) = (display.find("SETTINGS").y, knob_below(&display, 0.0, "VOLUME").y);
+    assert!(display.find("COWBELL").y < settings && settings < volume);
+    let lowest = |name: &str| display.all(name).into_iter().map(|at| at.y).fold(0.0, f32::max);
+    assert!(["LEVEL", "DECAY", "PITCH"].iter().all(|knob| lowest(knob) < volume), "no knob is under it");
+}
+
+#[test]
+fn the_knobs_of_an_envelope_are_under_its_shape_with_no_second_name() {
+    let (display, _) = with_a_synth();
+    assert_eq!((display.count("VOLUME ENVELOPE"), display.count("FILTER ENVELOPE")), (1, 1));
+    let [volume, filter] = envelopes(&display)[..] else { panic!("two envelopes are drawn") };
+    // An attack under each shape: that of the filter does not say "filter" again.
+    let attacks: Vec<f32> = display.all("ATTACK").into_iter().map(|at| at.y).collect();
+    assert!(!display.shows("FILTER ATTACK") && attacks.len() == 2);
+    let (first, second) = (attacks[0].min(attacks[1]), attacks[0].max(attacks[1]));
+    assert!(volume[0].y < first && first < filter[0].y && filter[0].y < second);
+}
+
+#[test]
+fn a_switch_whose_positions_do_not_fit_beside_its_name_shows_one_with_a_button_to_each_side() {
+    let mut display = Display::new();
+    let brass = display.add("noot.brass", [200.0, 200.0]);
+    // Four instruments with long names: side by side they lay over the name of the switch.
+    assert!(display.shows("INSTRUMENT") && display.shows("trumpet") && !display.shows("French horn"));
+    display.click(display.beside("INSTRUMENT", "+"));
+    assert_eq!(setting(&display, brass, wind::INSTRUMENT), 1.0);
+    assert!(display.shows("French horn") && !display.shows("trumpet"));
+    // A switch with short positions has them side by side.
+    assert!(display.shows("off") && display.shows("on"), "the slur");
 }

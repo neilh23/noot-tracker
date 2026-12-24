@@ -179,8 +179,8 @@ impl Module for Sf2 {
         .outputs(&[Port::stereo("out")])
         .params(&[
             Param::new("volume", "dB", -60.0, 6.0, -6.0),
-            Param::new("transpose", "st", -24.0, 24.0, 0.0),
-            Param::new("tune", "cents", -100.0, 100.0, 0.0),
+            Param::new("pitch", "semitones", -24.0, 24.0, 0.0),
+            Param::new("fine", "cents", -100.0, 100.0, 0.0),
         ])
         .sample_slots(1);
     const HELP: Help = Help::new(

@@ -76,6 +76,42 @@ fn the_box_of_a_piano_has_the_knobs_for_its_felt_its_overtones_its_lid_and_its_v
 }
 
 #[test]
+fn the_box_of_a_new_effect_has_the_three_knobs_that_are_named_for_its_kind() {
+    let on_the_box = |kind: &str| -> Vec<String> {
+        let mut studio = Studio::new();
+        let effect = studio.add(kind);
+        let knobs = studio.app.descriptor(kind).unwrap().params.as_slice();
+        let module = studio.app.doc().module(effect).unwrap();
+        module.small.iter().map(|p| knobs[*p].name.as_str().to_string()).collect()
+    };
+    assert_eq!(on_the_box("noot.gate"), ["threshold", "hold", "release"]);
+    assert_eq!(on_the_box("noot.eq"), ["low gain", "high mid gain", "high gain"]);
+    assert_eq!(on_the_box("noot.reverb"), ["decay", "damping", "mix"]);
+}
+
+#[test]
+fn every_setting_that_the_app_finds_by_its_name_is_a_setting_of_its_kind_of_module() {
+    let studio = Studio::new();
+    let on_the_boxes =
+        noot_app::SMALL_VIEWS.iter().flat_map(|(kind, names)| names.iter().map(move |name| (*kind, *name)));
+    let in_beats = noot_app::HELD_IN_BEATS.iter().map(|(kind, name, _)| (*kind, *name));
+    for (kind, name) in on_the_boxes.chain(in_beats) {
+        let settings = studio.app.descriptor(kind).unwrap_or_else(|| panic!("{kind}")).params.as_slice();
+        assert!(settings.iter().any(|setting| setting.name.as_str() == name), "{kind} has no setting \"{name}\"");
+    }
+}
+
+#[test]
+fn a_setting_that_got_a_new_name_is_known_by_it_and_no_setting_has_its_old_name() {
+    let studio = Studio::new();
+    for (kind, old, now) in noot_app::ONCE_CALLED {
+        let settings = studio.app.descriptor(kind).unwrap_or_else(|| panic!("{kind}")).params.as_slice();
+        let names: Vec<&str> = settings.iter().map(|setting| setting.name.as_str()).collect();
+        assert!(names.contains(&now) && !names.contains(&old), "{kind}: {old} is {now} now");
+    }
+}
+
+#[test]
 fn the_box_of_the_bowed_strings_has_the_knobs_for_the_bow_the_vibrato_and_the_volume() {
     let mut studio = Studio::new();
     let strings = studio.add_wired("noot.bowed");

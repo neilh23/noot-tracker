@@ -69,7 +69,7 @@ Six keys can sound at once. A stack has 20 voices at the most (a chord of five n
 | 6 | sub | 0 to 1 | 0.4 | The level of the sub: a square under the note |
 | 7 | sub octave | -1, -2 | -1 | One octave down or two |
 | 8 | noise | 0 to 1 | 0 | The level of the hiss |
-| 9 | chord | single note, octaves, fifth, minor, major, minor 7th, minor 9th, sus4 | minor | What one key plays |
+| 9 | chord | single note, octaves, fifth, minor, major, minor 7th, minor 9th, sus 4 | minor | What one key plays |
 | 10 | unison | 1 to 4 | 3 | Voices for each note of the chord |
 | 11 | detune | 0 to 100 cents | 10 | How far the outer voices are from the note |
 | 12 | bend from | -24 to 24 semitones | 0 | Where a note starts |
@@ -82,7 +82,7 @@ Six keys can sound at once. A stack has 20 voices at the most (a chord of five n
 | 19 | filter env | -5 to 5 octaves | 4 | How far the filter envelope moves the cutoff |
 | 20 | filter decay | 1 to 5000 ms | 500 | How long the filter envelope takes to fall |
 | 21 | filter sustain | 0 to 1 | 0 | Where it settles while the key is held |
-| 22 | high-pass | 20 to 2000 Hz | 20 Hz | Takes the low end away |
+| 22 | low cut | 20 to 2000 Hz | 20 Hz | Takes the low end away. It was "high-pass" until the review of 2026-12-24 (`MODULE_REVIEW.md`) |
 | 23 | attack | 0.5 to 5000 ms | 1 | The envelope of the level |
 | 24 | decay | 1 to 5000 ms | 600 | |
 | 25 | sustain | 0 to 1 | 0.5 | |

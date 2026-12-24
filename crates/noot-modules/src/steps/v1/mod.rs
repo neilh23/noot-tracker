@@ -43,7 +43,7 @@ impl Module for Steps {
             Param::new("steps", "", 1.0, MOST as f32, 8.0),
             Param::new("smooth", "", 0.0, 1.0, 0.0),
             Param::new("depth", "", 0.0, 1.0, 1.0),
-            Param::switch("phase", &[Str::new("Song"), Str::new("Free")], 0),
+            Param::switch("phase", &[Str::new("song"), Str::new("free")], 0),
             Param::new("1", "", -1.0, 1.0, 0.0),
             Param::new("2", "", -1.0, 1.0, 0.0),
             Param::new("3", "", -1.0, 1.0, 0.0),

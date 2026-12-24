@@ -24,8 +24,8 @@ impl Module for Pitch {
         .inputs(&[Port::stereo("in")])
         .outputs(&[Port::stereo("out")])
         .params(&[
-            Param::new("semitones", "semitones", -24.0, 24.0, 0.0),
-            Param::new("cents", "cents", -100.0, 100.0, 0.0),
+            Param::new("pitch", "semitones", -24.0, 24.0, 0.0),
+            Param::new("fine", "cents", -100.0, 100.0, 0.0),
             Param::new("mix", "", 0.0, 1.0, 1.0),
         ]);
     const HELP: Help = Help::new(

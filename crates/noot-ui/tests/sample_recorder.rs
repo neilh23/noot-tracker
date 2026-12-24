@@ -25,13 +25,13 @@ fn the_panel_has_the_switch_and_a_button_that_opens_the_slots_it_can_record_into
     assert!(display.shows("Sample player, slot 2") && !display.shows("Choose a sample slot"));
 
     let switch = |display: &Display| display.app.doc().module(recorder).unwrap().params[RECORD];
-    display.click_on("On");
+    display.click_on("on");
     assert_eq!(switch(&display), ON);
     // The engine hears of the switch in the next block, and records from the one after.
     display.play_on(1024);
     display.play_on(4800);
     assert!(display.shows("recording 0.1 s"));
-    display.click_on("Off");
+    display.click_on("off");
     assert_eq!(switch(&display), OFF);
 
     display.click_on("Sample player, slot 2");

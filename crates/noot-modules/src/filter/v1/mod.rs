@@ -24,7 +24,7 @@ impl Module for Filter {
         .inputs(&[Port::stereo("in")])
         .outputs(&[Port::stereo("out")])
         .params(&[
-            Param::switch("kind", &KINDS, 0),
+            Param::switch("type", &KINDS, 0),
             Param::new("cutoff", "Hz", 20.0, 20_000.0, 1000.0).exponential(),
             Param::new("resonance", "", 0.0, 1.0, 0.2),
         ]);

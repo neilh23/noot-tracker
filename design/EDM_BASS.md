@@ -105,14 +105,14 @@ The square is the other way up from the saw, so that their overtones add. The sa
 | 2 | detune | 0 to 50 cents | 8 | How far the two saws and the two squares are from the note. 30 is a Reese |
 | 3 | fm tone | 0 to 1 | 0 | The level of the FM tone |
 | 4 | fm | 0 to 1 | 0.3 | How far the second sine bends the tone. 1 is 8 radians |
-| 5 | fm ratio | 0.5 to 8 | 2 | The pitch of the second sine, in times the note |
+| 5 | fm ratio | 0.5 to 8 x | 2 x | The pitch of the second sine, in times the note |
 | 6 | fm env | 0 to 1 | 0 | How much more the tone is bent at the start of a note |
 | 7 | sub | 0 to 1 | 0.7 | The level of the sub |
 | 8 | sub octave | 0, -1 | 0 | At the note, or an octave under it |
 | 9 | bend from | -24 to 48 semitones | 0 | Where a note starts |
 | 10 | bend time | 1 to 8000 ms | 60 | How long it takes to come to its pitch |
 | 11 | glide | 0 to 2000 ms | 0 | The slide from a note that still sounds |
-| 12 | filter | low-pass, band-pass, vowel | low-pass | The type of the filter |
+| 12 | filter | low pass, band pass, vowel | low pass | The type of the filter |
 | 13 | cutoff | 20 Hz to 20 kHz | 150 Hz | Where the filter is at rest |
 | 14 | resonance | 0 to 1 | 0.3 | How much it rings. In the vowel filter: how clear the vowel is |
 | 15 | filter env | -5 to 5 octaves | 0 | How far the envelope moves the cutoff |

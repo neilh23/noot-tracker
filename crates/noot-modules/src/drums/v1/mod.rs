@@ -208,6 +208,15 @@ impl Module for Drums {
     );
 
     const LISTING: noot_module_api::Listing = noot_module_api::Listing::new(noot_module_api::group::SYNTH);
+    const PARTS: &'static [Part] = &[
+        Part::group("kick", &[KICK_PITCH as u32, KICK_SWEEP as u32, KICK_DECAY as u32, KICK_LEVEL as u32]),
+        Part::group("snare", &[SNARE_PITCH as u32, SNARE_NOISE as u32, SNARE_DECAY as u32, SNARE_LEVEL as u32]),
+        Part::group("hat", &[HAT_TONE as u32, HAT_DECAY as u32, OPEN_HAT_DECAY as u32, HAT_LEVEL as u32]),
+        Part::group("clap", &[CLAP_DECAY as u32, CLAP_LEVEL as u32]),
+        Part::group("tom", &[TOM_PITCH as u32, TOM_DECAY as u32, TOM_LEVEL as u32]),
+        Part::group("rimshot", &[RIM_PITCH as u32, RIM_LEVEL as u32]),
+        Part::group("cowbell", &[COWBELL_PITCH as u32, COWBELL_DECAY as u32, COWBELL_LEVEL as u32]),
+    ];
 
     fn new() -> Self {
         Self {

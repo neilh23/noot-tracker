@@ -29,7 +29,7 @@ impl Module for Gate {
         .inputs(&[Port::stereo("in"), Port::stereo("key")])
         .outputs(&[Port::stereo("out")])
         .params(&[
-            Param::new("level", "dB", -80.0, 0.0, -40.0),
+            Param::new("threshold", "dB", -80.0, 0.0, -40.0),
             Param::new("attack", "ms", 0.1, 100.0, 1.0).exponential(),
             Param::new("hold", "ms", 1.0, 2000.0, 50.0).exponential(),
             Param::new("release", "ms", 1.0, 5000.0, 100.0).exponential(),
@@ -39,11 +39,11 @@ impl Module for Gate {
     const HELP: Help = Help::new(
         "Lets the sound through while it is loud enough and turns it down while it is not: to cut the noise \
          between notes, or to chop one sound in time with another. For that, link the other sound to the key \
-         input (the lower port on the left) and set it to listen to the key.",
+         input (the small port on the left, marked KEY) and set it to listen to the key.",
         &[
             Str::new("How loud the sound that is listened to has to be for the gate to open."),
             Str::new("How quickly the gate opens."),
-            Str::new("How long the gate stays open after the sound drops below the level."),
+            Str::new("How long the gate stays open after the sound drops below the threshold."),
             Str::new("How quickly the gate shuts after that."),
             Str::new("How far the sound is turned down while the gate is shut. At the bottom, nothing gets through."),
             Str::new("In: the gate listens to the sound it lets through. Key: it listens to its key input."),

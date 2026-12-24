@@ -750,7 +750,7 @@ impl Module for Uta {
             Param::new("step", "ms", 20.0, 2000.0, 125.0).exponential(),
             Param::new("size", "", 0.0, 1.0, 0.5),
             Param::new("vibrato", "", 0.0, 1.0, 0.3),
-            Param::new("vibrato speed", "Hz", 3.0, 9.0, 5.5),
+            Param::new("vibrato rate", "Hz", 3.0, 9.0, 5.5),
             Param::new("drift", "", 0.0, 1.0, 0.3),
             Param::new("glide", "ms", 1.0, 1000.0, 60.0).exponential(),
             Param::new("release", "ms", 10.0, 5000.0, 300.0).exponential(),

@@ -146,8 +146,8 @@ impl Display {
         output.shapes
     }
 
-    /// The text of the screen that does not fit, a line for each: "over each other", "cut
-    /// off at a side" and "shortened", each with the text and where it is.
+    /// The text of the screen that does not fit, a line for each: "over each other", "partly
+    /// covered", "cut off at a side" and "shortened", each with the text and where it is.
     pub fn misfits(&mut self) -> Vec<String> {
         let shapes = self.draw(Vec::new(), Modifiers::NONE);
         fit::misfits(&shapes, Rect::from_min_size(Pos2::ZERO, self.size))

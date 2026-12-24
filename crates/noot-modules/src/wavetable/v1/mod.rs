@@ -99,6 +99,13 @@ pub struct Wavetable {
     gain: Option<f32>,
 }
 
+/// The settings of the three envelopes: each is drawn as a shape, with its knobs under it.
+const POSITION_ENVELOPE: [u32; 4] =
+    [POSITION_ATTACK as u32, POSITION_DECAY as u32, POSITION_SUSTAIN as u32, POSITION_RELEASE as u32];
+const VOLUME_ENVELOPE: [u32; 4] = [ATTACK as u32, DECAY as u32, SUSTAIN as u32, RELEASE as u32];
+const FILTER_ENVELOPE: [u32; 4] =
+    [FILTER_ATTACK as u32, FILTER_DECAY as u32, FILTER_SUSTAIN as u32, FILTER_RELEASE as u32];
+
 impl Module for Wavetable {
     const DESCRIPTOR: Descriptor =
         Descriptor::new("noot.wavetable", "Wavetable synth").outputs(&[Port::stereo("out")]).sample_slots(1).params(&[
@@ -162,15 +169,17 @@ file is cut into shapes of 2048 frames each.",
     const LISTING: Listing = Listing::new(group::SYNTH);
     const PARTS: &'static [Part] = &[
         Part::table("table", &[TABLE as u32, POSITION as u32]),
-        Part::envelope(
-            "position envelope",
-            &[POSITION_ATTACK as u32, POSITION_DECAY as u32, POSITION_SUSTAIN as u32, POSITION_RELEASE as u32],
+        Part::group(
+            "table",
+            &[TABLE as u32, COPIES_PLAYED as u32, POSITION as u32, POSITION_ENV as u32, DETUNE as u32, SPREAD as u32],
         ),
-        Part::envelope("volume envelope", &[ATTACK as u32, DECAY as u32, SUSTAIN as u32, RELEASE as u32]),
-        Part::envelope(
-            "filter envelope",
-            &[FILTER_ATTACK as u32, FILTER_DECAY as u32, FILTER_SUSTAIN as u32, FILTER_RELEASE as u32],
-        ),
+        Part::envelope("position envelope", &POSITION_ENVELOPE),
+        Part::group("position envelope", &POSITION_ENVELOPE),
+        Part::envelope("volume envelope", &VOLUME_ENVELOPE),
+        Part::group("volume envelope", &VOLUME_ENVELOPE),
+        Part::group("filter", &[CUTOFF as u32, RESONANCE as u32, FILTER_ENV as u32]),
+        Part::envelope("filter envelope", &FILTER_ENVELOPE),
+        Part::group("filter envelope", &FILTER_ENVELOPE),
     ];
     const PRESETS: &'static [Preset] = &[
         Preset::new(

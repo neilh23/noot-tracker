@@ -51,7 +51,7 @@ impl Module for Sampler {
         .params(&[
             Param::switch("mode", &MODES, 0),
             Param::switch("slot", &SLOT_NAMES, 0),
-            Param::new("root", "note", 0.0, 127.0, 60.0),
+            Param::new("root note", "note", 0.0, 127.0, 60.0),
             Param::new("attack", "ms", 0.1, 2000.0, 0.5).exponential(),
             Param::new("release", "ms", 1.0, 5000.0, 30.0).exponential(),
             Param::switch("loop", &OFF_ON, 0),

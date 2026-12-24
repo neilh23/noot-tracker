@@ -111,7 +111,7 @@ const LFO: &str = "noot.lfo";
 const ARPEGGIATOR: &str = "noot.arp";
 /// The settings that a new module holds in beats, so that it keeps time with the song: the
 /// kind of module, the name of the setting, and how many beats.
-const HELD_IN_BEATS: [(&str, &str, f32); 9] = [
+pub const HELD_IN_BEATS: [(&str, &str, f32); 9] = [
     (ARPEGGIATOR, "step", 0.25),
     ("noot.bounce", "first gap", 1.0),
     ("noot.vocal", "step", 0.25),
@@ -3550,7 +3550,7 @@ pub(crate) fn small_view(d: &Descriptor) -> Vec<usize> {
 }
 
 /// The parameters that get a knob on the box of a new module, by name.
-const SMALL_VIEWS: [(&str, &[&str]); 34] = [
+pub const SMALL_VIEWS: [(&str, &[&str]); 34] = [
     // These two draw their slots and their squares on their boxes.
     ("noot.looper", &[]),
     ("noot.matrix", &[]),
@@ -3572,15 +3572,15 @@ const SMALL_VIEWS: [(&str, &[&str]); 34] = [
     ("noot.drums", &["kick level", "snare level", "hat level"]),
     ("noot.sampler", &["attack", "release", "volume"]),
     ("noot.delay", &["time", "feedback", "mix"]),
-    ("noot.reverb", &["decay", "damp", "mix"]),
+    ("noot.reverb", &["decay", "damping", "mix"]),
     ("noot.distortion", &["drive", "tone", "volume"]),
-    ("noot.eq", &["low", "high mid", "high"]),
+    ("noot.eq", &["low gain", "high mid gain", "high gain"]),
     ("noot.compressor", &["threshold", "ratio", "gain"]),
     ("noot.multiband", &["low gain", "mid gain", "high gain"]),
     ("noot.chorus", &["rate", "depth", "mix"]),
     ("noot.flanger", &["rate", "feedback", "mix"]),
     ("noot.phaser", &["rate", "feedback", "mix"]),
-    ("noot.gate", &["level", "hold", "release"]),
+    ("noot.gate", &["threshold", "hold", "release"]),
     ("noot.ring", &["frequency", "mix"]),
     // Its wave is drawn on its box as well, in the place of a third knob.
     ("noot.lfo", &["cycle", "depth"]),
@@ -3588,6 +3588,41 @@ const SMALL_VIEWS: [(&str, &[&str]); 34] = [
     ("noot.steps", &["step", "depth"]),
     ("noot.note_value", &["low note", "high note"]),
 ];
+
+/// Settings that had another name once, each with the kind of its module, the old name and
+/// the name it has now. A preset or a hardware setup that was saved with the old name still
+/// finds the setting.
+pub const ONCE_CALLED: [(&str, &str, &str); 24] = [
+    ("noot.sf2", "transpose", "pitch"),
+    ("noot.sf2", "tune", "fine"),
+    ("noot.acid", "tuning", "pitch"),
+    ("noot.pitch", "semitones", "pitch"),
+    ("noot.pitch", "cents", "fine"),
+    ("noot.sampler", "root", "root note"),
+    ("noot.granular", "root", "root note"),
+    ("noot.chip", "vibrato speed", "vibrato rate"),
+    ("noot.vocal", "vibrato speed", "vibrato rate"),
+    ("noot.uta", "vibrato speed", "vibrato rate"),
+    ("noot.filter", "kind", "type"),
+    ("noot.distortion", "kind", "type"),
+    ("noot.rave", "high-pass", "low cut"),
+    ("noot.reverb", "damp", "damping"),
+    ("noot.overdrive", "level", "volume"),
+    ("noot.feedbacker", "level", "volume"),
+    ("noot.gate", "level", "threshold"),
+    ("noot.level_gate", "level", "threshold"),
+    ("noot.eq", "low", "low gain"),
+    ("noot.eq", "low mid", "low mid gain"),
+    ("noot.eq", "mid", "mid gain"),
+    ("noot.eq", "high mid", "high mid gain"),
+    ("noot.eq", "presence", "presence gain"),
+    ("noot.eq", "high", "high gain"),
+];
+
+/// The name that a setting of a module of this kind has now.
+pub(crate) fn name_now<'a>(kind: &str, name: &'a str) -> &'a str {
+    ONCE_CALLED.iter().find(|(of, old, _)| *of == kind && *old == name).map_or(name, |(.., now)| now)
+}
 
 /// The lengths a setting that is held in beats can have, and how each is written.
 pub const LENGTHS: [(f32, &str); 16] = [
@@ -3647,7 +3682,7 @@ pub const LINK_PAN: Param = Param::new("pan", "", -1.0, 1.0, 0.0);
 pub const CONTROL_MULTIPLIER: Param = Param::new("multiplier", "", -1.0, 1.0, 1.0);
 /// The fader of a module in the mixer view. At the bottom the module is not heard at all.
 pub const MODULE_VOLUME: Param = Param::new("volume", "dB", noot_doc::SILENT, 6.0, 0.0);
-pub const LINK_GATE_LEVEL: Param = Param::new("level", "dB", -70.0, 0.0, -40.0);
+pub const LINK_GATE_LEVEL: Param = Param::new("threshold", "dB", -70.0, 0.0, -40.0);
 pub const LINK_GATE_RELEASE: Param = Param::new("release", "ms", 1.0, 2000.0, 100.0).exponential();
 pub const LINK_CEILING: Param = Param::new("ceiling", "dB", -40.0, 0.0, -1.0);
 pub const LINK_THRESHOLD: Param = Param::new("threshold", "dB", -50.0, 0.0, -18.0);

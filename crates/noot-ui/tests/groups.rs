@@ -226,8 +226,8 @@ fn the_panel_of_a_group_puts_it_into_another_group_and_takes_it_out() {
 fn the_panel_of_a_module_puts_it_into_a_group_and_takes_it_out() {
     let (mut display, kick, ..) = drums();
     let bass = display.add("noot.synth", [200.0, 420.0]);
-    // These are the last things in the panel.
-    display.scroll(display.find("SETTINGS"), 400.0);
+    // These are the last things in the panel, which is taller than the window.
+    display.scroll(display.find("OSCILLATORS"), 1200.0);
     display.click_on("Into Drums");
     assert!(display.app.doc().module(bass).unwrap().group.is_some());
     assert!(display.shows("In the group Drums"));

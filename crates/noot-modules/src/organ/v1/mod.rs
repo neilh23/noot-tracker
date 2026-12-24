@@ -92,6 +92,8 @@ pub struct Organ {
     rotors: [Rotor; 2],
     /// How much of the sound comes through the speaker, from 0 to 1.
     turning: f32,
+    /// How much of the speaker each side hears: where the notes in it are, between the sides.
+    placed: [f32; 2],
     /// The volume as it is now. None until the first sound, so that it is not faded in.
     gain: Option<f32>,
 }
@@ -143,7 +145,10 @@ the sound move.",
         ],
     );
     const LISTING: Listing = Listing::new(group::SYNTH);
-    const PARTS: &'static [Part] = &[Part::sliders("drawbars", &[0, 1, 2, 3, 4, 5, 6, 7, 8])];
+    const PARTS: &'static [Part] = &[
+        Part::sliders("drawbars", &[0, 1, 2, 3, 4, 5, 6, 7, 8]),
+        Part::group("drawbars", &[0, 1, 2, 3, 4, 5, 6, 7, 8]),
+    ];
     const PRESETS: &'static [Preset] = &[
         Preset::new(
             "Jazz organ",
@@ -182,6 +187,7 @@ the sound move.",
             low: 0.0,
             rotors: [rotor(), rotor()],
             turning: 0.0,
+            placed: [1.0; 2],
             gain: None,
         }
     }
@@ -283,6 +289,8 @@ impl Organ {
             let struck = self.struck * struck_level;
             self.struck *= struck_fall;
             let mut dry = [0.0; 2];
+            // What goes into the speaker: every note in full, wherever it is between the sides.
+            let (mut mono, mut weight, mut at) = (0.0, 0.0, [0.0; 2]);
             for voice in self.voices.iter_mut().filter(|voice| voice.held || voice.level > 0.0) {
                 let (aim, by) = match (voice.held, voice.cut) {
                     (true, _) => (1.0, on),
@@ -312,6 +320,13 @@ impl Organ {
                 let sides = voice.place.next(pan);
                 dry[0] += sound * sides[0];
                 dry[1] += sound * sides[1];
+                mono += sound;
+                let heavy = voice.level * voice.velocity;
+                (weight, at) = (weight + heavy, [at[0] + heavy * sides[0], at[1] + heavy * sides[1]]);
+            }
+            // The speaker is one box for all the notes. It is heard where they are, on the whole.
+            if weight > 0.0 {
+                self.placed = at.map(|side| side / weight);
             }
 
             // The speaker: the low part of the sound goes to the drum and the rest to the
@@ -319,7 +334,6 @@ impl Organ {
             // rises and falls in pitch as it turns. The two sides hear it a quarter turn apart.
             let aim = if speaker == OFF { 0.0 } else { 1.0 };
             self.turning += (aim - self.turning) * switch;
-            let mono = 0.5 * (dry[0] + dry[1]);
             self.low += (mono - self.low) * split;
             if self.low.abs() < 1e-20 {
                 self.low = 0.0;
@@ -337,8 +351,8 @@ impl Organ {
                 }
             }
             gain += (volume - gain) * glide;
-            *l = (dry[0] + (wet[0] - dry[0]) * self.turning) * gain;
-            *r = (dry[1] + (wet[1] - dry[1]) * self.turning) * gain;
+            *l = (dry[0] + (wet[0] * self.placed[0] - dry[0]) * self.turning) * gain;
+            *r = (dry[1] + (wet[1] * self.placed[1] - dry[1]) * self.turning) * gain;
         }
         self.gain = Some(gain);
     }

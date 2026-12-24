@@ -41,7 +41,7 @@ impl Module for Ring {
     const HELP: Help = Help::new(
         "Multiplies the sound by a second wave, the carrier. A fast carrier gives the tones of bells and of \
          metal, and a slow one makes a tremolo. The carrier is a wave inside the module, or the sound that is \
-         linked to the carrier input (the lower port on the left).",
+         linked to the carrier input (the small port on the left, marked CARRIER).",
         &[
             Str::new("How fast the wave inside goes round, when it is set by Hz."),
             Str::new("The note the wave inside plays, when it is set by note."),

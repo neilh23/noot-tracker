@@ -160,7 +160,7 @@ impl App {
         edit.change_module(echo, |m| _ = m.beats.insert(setting("noot.delay", "time"), 0.75))?;
         let echo_end = add(edit, "noot.limiter", "Echo limiter", [220.0, 0.0], &[])?;
         let filter = add(edit, "noot.filter", "Sweep", [20.0, 180.0], &[("resonance", 0.4)])?;
-        let drive = add(edit, "noot.overdrive", "Drive", [220.0, 180.0], &[("drive", 0.2), ("level", -3.0)])?;
+        let drive = add(edit, "noot.overdrive", "Drive", [220.0, 180.0], &[("drive", 0.2), ("volume", -3.0)])?;
         let crush = add(edit, "noot.crusher", "Crush", [20.0, 360.0], &[("bits", 6.0), ("rate", 8000.0)])?;
         let crush_end = add(edit, "noot.filter", "Crush tone", [220.0, 360.0], &[("cutoff", 6000.0)])?;
         let chains = [("Dub echo", echo, echo_end), ("Filter sweep", filter, drive), ("Crushed", crush, crush_end)];

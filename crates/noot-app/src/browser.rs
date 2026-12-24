@@ -2,7 +2,7 @@
 //! the projects themselves, with a search, favourites, tags, and a way to hear a sample first.
 
 use crate::files::{Done, PROJECT};
-use crate::{Action, App, Format, LFO, Peaks, Selected, format_of};
+use crate::{Action, App, Format, LFO, ONCE_CALLED, Peaks, Selected, format_of};
 use noot_core::Sample;
 use noot_doc::Id;
 use serde::{Deserialize, Serialize};
@@ -185,6 +185,14 @@ fn read_preset(path: &Path) -> Result<Preset, String> {
     if preset.module == "noot.reverb" && !preset.params.contains_key("type") {
         let as_it_was = [("type", 2.0), ("size", 0.5), ("low cut", 20.0), ("movement", 0.0), ("character", 0.0)];
         preset.params.extend(as_it_was.map(|(name, value)| (name.to_string(), value)));
+    }
+    // A setting that had another name when the preset was saved.
+    for (_, old, now) in ONCE_CALLED.iter().filter(|(kind, ..)| *kind == preset.module) {
+        for settings in [&mut preset.params, &mut preset.beats] {
+            if let Some(value) = settings.remove(*old) {
+                settings.insert((*now).into(), value);
+            }
+        }
     }
     Ok(preset)
 }

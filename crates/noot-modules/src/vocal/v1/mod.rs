@@ -650,7 +650,7 @@ impl Module for Vocal {
             Param::new("breath", "", 0.0, 1.0, 0.1),
             Param::new("growl", "", 0.0, 1.0, 0.0),
             Param::new("vibrato", "", 0.0, 1.0, 0.3),
-            Param::new("vibrato speed", "Hz", 3.0, 9.0, 5.5),
+            Param::new("vibrato rate", "Hz", 3.0, 9.0, 5.5),
             Param::new("drift", "", 0.0, 1.0, 0.3),
             Param::new("glide", "ms", 1.0, 1000.0, 60.0).exponential(),
             Param::new("open", "", 0.0, 1.0, 0.5),

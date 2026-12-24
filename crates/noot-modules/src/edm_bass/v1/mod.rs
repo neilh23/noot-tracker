@@ -118,7 +118,7 @@ pub const AFTER_FILTER: f32 = 0.0;
 pub const BEFORE_FILTER: f32 = 1.0;
 
 const SUB_OCTAVES: [Str; 2] = [Str::new("0"), Str::new("-1")];
-const FILTERS: [Str; 3] = [Str::new("low-pass"), Str::new("band-pass"), Str::new("vowel")];
+const FILTERS: [Str; 3] = [Str::new("low pass"), Str::new("band pass"), Str::new("vowel")];
 const RATES: [Str; 10] = [
     Str::new("4 beats"),
     Str::new("2 beats"),
@@ -262,7 +262,7 @@ impl Module for EdmBass {
             Param::new("detune", "cents", 0.0, 50.0, 8.0),
             Param::new("fm tone", "", 0.0, 1.0, 0.0),
             Param::new("fm", "", 0.0, 1.0, 0.3),
-            Param::new("fm ratio", "", 0.5, 8.0, 2.0),
+            Param::new("fm ratio", "x", 0.5, 8.0, 2.0),
             Param::new("fm env", "", 0.0, 1.0, 0.0),
             Param::new("sub", "", 0.0, 1.0, 0.7),
             Param::switch("sub octave", &SUB_OCTAVES, 0),
@@ -368,7 +368,21 @@ impl Module for EdmBass {
     const LISTING: Listing = Listing::new(group::SYNTH);
     const PARTS: &'static [Part] = &[
         Part::pad("how fast and how far", &[WOBBLE_RATE as u32, WOBBLE as u32]),
+        // Under the pad, with no name of its own.
+        Part::group(
+            "how fast and how far",
+            &[WOBBLE_RATE as u32, WOBBLE_SHAPE as u32, WOBBLE as u32, WOBBLE_FM as u32],
+        ),
+        Part::group("oscillators", &[SUB_OCTAVE as u32, SAW as u32, SQUARE as u32, DETUNE as u32, SUB as u32]),
+        Part::group("fm", &[FM as u32, FM_RATIO as u32, FM_ENV as u32, FM_TONE as u32]),
+        Part::group("bend", &[BEND_FROM as u32, BEND_TIME as u32, GLIDE as u32]),
+        Part::group(
+            "filter",
+            &[FILTER as u32, CUTOFF as u32, RESONANCE as u32, FILTER_ENV as u32, ENV_DECAY as u32, ENV_SUSTAIN as u32],
+        ),
+        Part::group("drive", &[DRIVE_TYPE as u32, DRIVE_PLACE as u32, DRIVE as u32]),
         Part::envelope("volume envelope", &[ATTACK as u32, DECAY as u32, SUSTAIN as u32, RELEASE as u32]),
+        Part::group("volume envelope", &[ATTACK as u32, DECAY as u32, SUSTAIN as u32, RELEASE as u32]),
     ];
     const PRESETS: &'static [Preset] = &[
         // A new module is this one.

@@ -9,7 +9,7 @@ pub mod host;
 
 /// A module is refused unless its major version is this one. Minor versions only add.
 pub const ABI_MAJOR: u32 = 0;
-pub const ABI_MINOR: u32 = 34;
+pub const ABI_MINOR: u32 = 35;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -965,6 +965,16 @@ pub mod part {
     /// Since 0.33.
     pub const HOLD: u32 = 21;
 
+    /// A name over settings that belong together: the settings of one drum of a kit, or of
+    /// one band of an equaliser. Its switches are shown first and then its knobs, each in the
+    /// order given. A setting of a group is shown there only, and not under the parts. It
+    /// does not say again the words that its name and the name of the group both start with:
+    /// under "kick", the knob of "kick pitch" says "pitch". A group with the name of the part
+    /// before it stands under the name of that part and has no name of its own: the knobs of
+    /// an envelope under its shape. A group whose first setting is a switch with the name of
+    /// the group has no name over it either: the row of that switch says it. Since 0.35.
+    pub const GROUP: u32 = 22;
+
     /// True for a part that has values for the module to write: a meter, a table, loops, a
     /// place in a sample, a voice, a recorder, a map, tones or rates.
     pub const fn reads(kind: u32) -> bool {
@@ -1215,6 +1225,11 @@ impl Part {
     /// Since 0.33.
     pub const fn hold(name: &'static str, switch: &'static [u32; 1]) -> Self {
         Self::new(part::HOLD, name, switch)
+    }
+
+    /// See `part::GROUP`. Since 0.35.
+    pub const fn group(name: &'static str, params: &'static [u32]) -> Self {
+        Self::new(part::GROUP, name, params)
     }
 
     /// See `part::FILE`. It shows no settings. Since 0.17.

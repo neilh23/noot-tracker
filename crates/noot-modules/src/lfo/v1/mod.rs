@@ -30,12 +30,12 @@ pub const WITH_SONG: usize = 0;
 pub const FREE: usize = 1;
 
 const SHAPES: [Str; 6] = [
-    Str::new("Sine"),
-    Str::new("Triangle"),
-    Str::new("Saw"),
-    Str::new("Square"),
-    Str::new("Pulse"),
-    Str::new("Random"),
+    Str::new("sine"),
+    Str::new("triangle"),
+    Str::new("saw"),
+    Str::new("square"),
+    Str::new("pulse"),
+    Str::new("random"),
 ];
 
 /// The value of a turn of the random shape, from -1 to 1. It is by chance, and the same each
@@ -83,7 +83,7 @@ impl Module for Lfo {
             Param::new("cycle", "ms", 1.0, 60_000.0, 1000.0).exponential(),
             Param::switch("shape", &SHAPES, 0),
             Param::new("depth", "", 0.0, 1.0, 1.0),
-            Param::switch("phase", &[Str::new("Song"), Str::new("Free")], 0),
+            Param::switch("phase", &[Str::new("song"), Str::new("free")], 0),
             Param::new("width", "", 0.02, 0.98, 0.5),
             Param::new("smooth", "", 0.0, 1.0, 0.0),
         ]);

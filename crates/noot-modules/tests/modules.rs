@@ -2141,7 +2141,7 @@ fn the_equaliser_has_six_bands_in_the_order_of_their_frequencies() {
     let (settings, bands) = (table.descriptor.params.as_slice(), table.parts.as_slice()[0].params.as_slice());
     let bands: Vec<&[u32]> = bands.chunks(3).collect();
     let names: Vec<&str> = bands.iter().map(|band| settings[band[0] as usize].name.as_str()).collect();
-    assert_eq!(names, ["low", "low mid", "mid", "high mid", "presence", "high"]);
+    assert_eq!(names, ["low gain", "low mid gain", "mid gain", "high mid gain", "presence gain", "high gain"]);
 
     let frequencies: Vec<f32> = bands.iter().map(|band| settings[band[1] as usize].default).collect();
     assert!(frequencies.is_sorted(), "a new equaliser has them from low to high: {frequencies:?}");
@@ -3763,6 +3763,25 @@ fn a_piano_key_that_was_cut_off_is_struck_again_on_strings_that_are_still() {
     let again = piano_for(all.at(then, on(57)), then + 24_000);
     let first = piano_for(strings().at(then, on(57)), then + 24_000);
     assert!(apart(&again[then..], &first[then..]) < 0.01, "it sounds as a key that is struck for the first time");
+}
+
+#[test]
+fn the_volume_of_a_piano_note_can_be_moved_while_it_rings() {
+    let strings = || grand().set(piano::RESONANCE_OF, 0.0);
+    let held = piano_for(strings().at(0, on(57)), 24_000);
+    // A key struck as hard as can be, and a quarter of a second later the volume of a key
+    // struck half as hard.
+    let turned = piano_for(strings().at(0, on(57)).at(12_000, event(NOTE_VOLUME, 57, 57, 0.5)), 24_000);
+    assert_eq!(turned[..12_000], held[..12_000]);
+    let left = loudness(&turned[16_800..]) / loudness(&held[16_800..]);
+    assert!((0.15..0.35).contains(&left), "about a fifth as loud, as a key struck that hard is: {left}");
+    assert!(biggest_step(&turned[12_000..]) <= biggest_step(&turned[..12_000]), "without a click");
+
+    // The key struck again is as loud as it is struck.
+    let again =
+        piano_for(strings().at(0, on(57)).at(12_000, event(NOTE_VOLUME, 57, 57, 0.5)).at(24_000, on(57)), 48_000);
+    let once = piano_for(strings().at(24_000, on(57)), 48_000);
+    assert!(peak(&again[24_000..]) > 0.8 * peak(&once[24_000..]));
 }
 
 #[test]
@@ -6349,6 +6368,19 @@ fn a_note_of_the_organ_has_a_volume_and_a_place_and_can_be_cut() {
     assert!((level(organ().set(organ::VOLUME, -20.0)) - 0.025).abs() < 0.001);
     let (left, right) = organ().at(0, event(NOTE_PAN, 1, 60, -1.0)).run(table::<Organ>(), 14_400);
     assert!(peak(&left[4800..]) > 0.2 && peak(&right[4800..]) < 0.001);
+    // The speaker is one box for every note. While it turns, it is heard where its notes are:
+    // at the left, half way to the left, or in the middle as it always was.
+    let turning = |pan: f32| {
+        let note = organ().set(organ::SPEAKER, organ::SLOW).at(0, event(NOTE_PAN, 1, 60, pan));
+        let (left, right) = note.run(table::<Organ>(), 96_000);
+        (loudness(&left[48_000..]), loudness(&right[48_000..]))
+    };
+    let ((left, right), (to_the_left, less), middle) = (turning(-1.0), turning(-0.5), turning(0.0));
+    assert!(left > 0.05 && right < 0.001, "{left} {right}");
+    assert!(
+        (to_the_left / middle.0 - 1.0).abs() < 0.001 && (less / middle.1 - 0.5).abs() < 0.001,
+        "{to_the_left} {less} {middle:?}"
+    );
     let cut = organ_plays(organ().at(4800, event(NOTE_CUT, 1, 60, 0.0)), 9600);
     assert!(peak(&cut[5760..]) < 0.001);
     let stopped = organ_plays(organ().at(4800, event(ALL_NOTES_OFF, 0, 0, 0.0)), 14_400);
@@ -6873,17 +6905,56 @@ fn a_new_volume_of_a_held_note_goes_to_each_note_of_its_chord_and_all_notes_off_
 
 #[test]
 fn the_modules_name_the_ready_made_parts_of_their_full_views() {
+    // What is drawn, and the names over the groups of knobs.
     let parts = |table: &ModuleTable| -> Vec<(u32, &str)> {
-        table.parts.as_slice().iter().map(|part| (part.kind, part.name.as_str())).collect()
+        let drawn = table.parts.as_slice().iter().filter(|part| part.kind != part::GROUP);
+        drawn.map(|part| (part.kind, part.name.as_str())).collect()
+    };
+    let groups = |table: &ModuleTable| -> Vec<&str> {
+        let groups = table.parts.as_slice().iter().filter(|part| part.kind == part::GROUP);
+        groups.map(|part| part.name.as_str()).collect()
     };
     let envelopes = [(part::ENVELOPE, "volume envelope"), (part::ENVELOPE, "filter envelope")];
     assert_eq!(parts(table::<Synth>()), envelopes, "the two envelopes of the synth are drawn as shapes");
+    assert_eq!(groups(table::<Synth>()), ["oscillators", "volume envelope", "filter", "filter envelope"]);
     assert_eq!(parts(table::<Eq>()), [(part::BANDS, "bands")], "the bands of the equaliser are sliders");
+    assert_eq!(groups(table::<Eq>()), ["low", "low mid", "mid", "high mid", "presence", "high"], "a group for each");
+    assert_eq!(groups(table::<Drums>()), ["kick", "snare", "hat", "clap", "tom", "rimshot", "cowbell"]);
     assert_eq!(parts(table::<Compressor>()), [(part::METER, "turned down")]);
     assert_eq!(parts(table::<Lfo>()), [(part::WAVE, "wave")], "a modulator shows what it puts out");
     assert_eq!(parts(table::<Follower>()), [(part::WAVE, "level")]);
     assert_eq!(parts(table::<LevelGate>()), [(part::WAVE, "gate")]);
-    assert!(parts(table::<Delay>()).is_empty(), "a module that names none has its knobs and nothing else");
+    assert!(parts(table::<Delay>()).is_empty(), "nothing of a delay is drawn");
+    assert_eq!(groups(table::<Delay>()), ["repeats", "tape", "digital", "dub", "duck", "reverse"]);
+    assert!(parts(table::<Gate>()).is_empty() && groups(table::<Gate>()).is_empty(), "a module that names no parts");
+    // The knobs of each band of the multiband compressor are under the meter of the band.
+    let bands = ["low turned down", "mid turned down", "high turned down"];
+    assert_eq!(parts(table::<Multiband>()), bands.map(|band| (part::METER, band)));
+    assert_eq!(groups(table::<Multiband>()), bands);
+}
+
+#[test]
+fn the_settings_of_every_module_are_named_and_explained_as_the_style_guide_says() {
+    // `design/MODULE_STYLE.md`. The first version of the piano is a joke: its knobs are all "noot".
+    let proper_names = ["French horn", "English", "Japanese", "Hz", "RMS"];
+    for table in noot_modules::MODULES.iter().filter(|table| table.descriptor.id.as_str() != "noot.piano.v1") {
+        let (kind, settings) = (table.descriptor.id.as_str(), table.descriptor.params.as_slice());
+        assert!(!table.help.about.as_str().is_empty(), "{kind} says what it is for");
+        assert_eq!(table.help.params.as_slice().len(), settings.len(), "{kind} has a line of help for each setting");
+        for (at, setting) in settings.iter().enumerate() {
+            let name = setting.name.as_str();
+            assert!(!table.help.params.as_slice()[at].as_str().is_empty(), "{kind}, {name}: what it does");
+            assert!(!name.starts_with(char::is_uppercase), "{kind}, {name}: small letters");
+            assert_eq!(settings.iter().filter(|other| other.name.as_str() == name).count(), 1, "{kind}, {name}: once");
+            for position in setting.labels.as_slice().iter().map(|label| label.as_str()) {
+                let small = !position.starts_with(char::is_uppercase) || proper_names.contains(&position);
+                assert!(small, "{kind}, {name}: the position \"{position}\" in small letters");
+            }
+            if name == "volume" {
+                assert_eq!(setting.unit.as_str(), "dB", "{kind}: the volume of a module is in dB");
+            }
+        }
+    }
 }
 
 #[test]
@@ -6930,6 +7001,35 @@ fn the_volume_of_a_synth_glides_to_where_it_is_turned() {
         let name = table.descriptor.name.as_str();
         assert!(left(9600) > 0.5, "{name}: no step down at once, which would click: {}", left(9600));
         assert!(left(14_400) < 0.01, "{name}: down after a tenth of a second: {}", left(14_400));
+    }
+}
+
+#[test]
+fn the_knobs_of_an_envelope_are_a_group_under_its_shape() {
+    for table in noot_modules::MODULES {
+        let (name, parts) = (table.descriptor.name.as_str(), table.parts.as_slice());
+        for (n, envelope) in parts.iter().enumerate().filter(|(_, part)| part.kind == part::ENVELOPE) {
+            // A group with the name of the part before it has no name of its own in the panel.
+            let under = parts.get(n + 1).map(|part| (part.kind, part.name.as_str(), part.params.as_slice()));
+            let expected = (part::GROUP, envelope.name.as_str(), envelope.params.as_slice());
+            assert_eq!(under, Some(expected), "{name}");
+        }
+    }
+}
+
+#[test]
+fn a_setting_is_in_one_group_at_the_most_and_the_volume_of_a_module_is_in_none() {
+    for table in noot_modules::MODULES {
+        let (name, settings) = (table.descriptor.name.as_str(), table.descriptor.params.as_slice());
+        let groups = table.parts.as_slice().iter().filter(|part| part.kind == part::GROUP);
+        let mut grouped: Vec<u32> = groups.flat_map(|group| group.params.as_slice()).copied().collect();
+        let all = grouped.len();
+        grouped.sort();
+        grouped.dedup();
+        assert_eq!(grouped.len(), all, "{name}: a setting is in two groups");
+        // The volume is the last knob of the panel, under every group.
+        let volume = |param: &u32| settings[*param as usize].name.as_str() == "volume";
+        assert!(!grouped.iter().any(volume), "{name}");
     }
 }
 
@@ -7004,6 +7104,7 @@ fn every_part_shows_settings_that_its_module_has() {
                     let switch = &table.descriptor.params.as_slice()[params[0] as usize];
                     assert_eq!(switch.labels.as_slice().len(), 2, "{name}: off and on");
                 }
+                part::GROUP => assert!(!params.is_empty(), "{name}: a group of {} has settings", part.name.as_str()),
                 part::MAP => {
                     assert_eq!(params.len(), 7, "{name}: see Part::map");
                     let path = &table.descriptor.params.as_slice()[params[5] as usize];
@@ -7108,6 +7209,47 @@ fn every_module_plays_at_every_sample_rate_with_its_settings_at_either_end() {
                 assert!(peak(&out) < 1e5, "{name} at {rate} Hz, {which}: as loud as {}", peak(&out));
             }
         }
+    }
+}
+
+/// Every source that plays a note as it is added: it needs no sample and no words.
+fn sources_that_play_as_they_are() -> Vec<&'static ModuleTable> {
+    use noot_module_api::group::{SAMPLE_BASED, SOURCE, SYNTH, VOICE};
+    let by_itself = |table: &&&'static ModuleTable| {
+        [SYNTH, SOURCE, SAMPLE_BASED, VOICE].contains(&table.listing.group)
+            && peak(&Play::new(table).at(0, on(57)).run(table, 24_000).0) > 0.001
+    };
+    noot_modules::MODULES.iter().filter(by_itself).copied().collect()
+}
+
+#[test]
+fn every_source_takes_a_cut_a_pan_a_volume_and_a_stop_for_all_its_notes() {
+    let sources = sources_that_play_as_they_are();
+    assert!(sources.len() >= 18, "the synths, the drums and the instruments: {}", sources.len());
+    for table in sources {
+        let name = table.descriptor.name.as_str();
+        let note = || Play::new(table).at(0, on(57));
+        assert_eq!(peak(&Play::new(table).run(table, 4800).0), 0.0, "{name} is silent until a note");
+        let held = note().run(table, 24_000).0;
+
+        // A cut: all but gone 50 ms later. The body of a piano rings a little longer than its strings.
+        let cut = note().at(9600, event(NOTE_CUT, 57, 57, 0.0)).run(table, 24_000).0;
+        let (rings, left_of_it) = (loudness(&held[12_000..16_800]), loudness(&cut[12_000..16_800]));
+        assert!(left_of_it <= 0.06 * rings, "{name}, 50 ms after a cut: {left_of_it} of {rings}");
+        assert!(peak(&cut[23_520..]) < 0.001, "{name}, 0.3 s after a cut: {}", peak(&cut[23_520..]));
+
+        // A pan all the way to the right: the left side has next to nothing.
+        let (left, right) = note().at(0, pan(57, 1.0)).run(table, 24_000);
+        assert!(loudness(&left) < 0.125 * loudness(&right), "{name}: {} {}", loudness(&left), loudness(&right));
+
+        // A volume for the note while it sounds: a quarter is less than half as loud.
+        let quieter = note().at(4800, event(NOTE_VOLUME, 57, 57, 0.25)).run(table, 24_000).0;
+        let (full, quarter) = (loudness(&held[9600..]), loudness(&quieter[9600..]));
+        assert!(quarter < 0.5 * full, "{name}, turned down: {quarter} of {full}");
+
+        // Every note is told to stop: silent two seconds later, however long its release.
+        let stopped = note().at(9600, event(ALL_NOTES_OFF, 0, 0, 0.0)).run(table, 9600 + 96_000 + 4800).0;
+        assert!(peak(&stopped[9600 + 96_000..]) < 0.001, "{name}, stopped: {}", peak(&stopped[9600 + 96_000..]));
     }
 }
 
@@ -9696,4 +9838,36 @@ fn every_kit_of_metal_that_comes_with_the_module_plays_all_its_pieces() {
         loudness(&sound[24_000..])
     };
     assert!(rings("Bells") > 3.0 * rings("Scrapyard") && rings("Scrapyard") > 3.0 * rings("Tin cans"));
+}
+
+// ---- Sine: one plain wave
+
+#[test]
+fn a_sine_note_that_is_cut_is_silent_in_a_few_milliseconds_without_a_click() {
+    use noot_modules::{Sine, sine};
+    let held = || Play::new(table::<Sine>()).set(sine::RELEASE, 2000.0).at(0, on(57));
+    let cut = held().at(9600, event(NOTE_CUT, 57, 57, 0.0)).run(table::<Sine>(), 19_200).0;
+    assert!(peak(&cut[..9600]) > 0.4 && peak(&cut[9600 + 480..]) == 0.0, "silent 10 ms after the cut");
+    assert!(biggest_step(&cut[9600..]) <= biggest_step(&cut[..9600]), "without a click");
+
+    // A key that is let go dies away over the release, and a new note after a cut has its release again.
+    let let_go = held().at(9600, off(57)).run(table::<Sine>(), 19_200).0;
+    assert!(peak(&let_go[9600 + 4800..]) > 0.1, "still dying away a tenth of a second later");
+    let again = held().at(9600, event(NOTE_CUT, 57, 57, 0.0)).at(12_000, on(57)).at(14_400, off(57));
+    assert!(peak(&again.run(table::<Sine>(), 19_200).0[14_400 + 2400..]) > 0.1);
+}
+
+#[test]
+fn the_pan_of_a_sine_note_places_it_and_the_next_note_is_in_the_middle_again() {
+    use noot_modules::{Sine, sine};
+    let (left, right) = Play::new(table::<Sine>()).at(0, on(57)).at(0, pan(57, 1.0)).run(table::<Sine>(), 9600);
+    assert!(peak(&left) == 0.0 && peak(&right) > 0.4, "all the way to the right");
+
+    // Moved while it sounds, it goes over smoothly. The note after it starts in the middle.
+    let short = Play::new(table::<Sine>()).set(sine::RELEASE, 5.0);
+    let moved = short.at(0, on(57)).at(4800, pan(57, -1.0)).at(9600, off(57)).at(48_000, on(57));
+    let (left, right) = moved.run(table::<Sine>(), 57_600);
+    assert!(peak(&right[4800 + 480..9600]) < 0.001 && peak(&left[4800..9600]) > 0.4, "to the left");
+    assert!(biggest_step(&right[4800..9600]) <= biggest_step(&right[..4800]), "without a click");
+    assert!(left[48_000..] == right[48_000..] && peak(&left[52_800..]) > 0.4);
 }

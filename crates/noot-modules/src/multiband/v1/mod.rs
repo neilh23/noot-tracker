@@ -127,10 +127,14 @@ impl Module for Multiband {
         ],
     );
     const LISTING: Listing = Listing::new(group::DYNAMICS);
+    // The knobs of each band are under its meter.
     const PARTS: &'static [Part] = &[
         Part::meter("low turned down", "dB", 24.0),
-        Part::meter("middle turned down", "dB", 24.0),
+        Part::group("low turned down", &[4, 5, 6, 7]),
+        Part::meter("mid turned down", "dB", 24.0),
+        Part::group("mid turned down", &[8, 9, 10, 11]),
         Part::meter("high turned down", "dB", 24.0),
+        Part::group("high turned down", &[12, 13, 14, 15]),
     ];
 
     fn new() -> Self {

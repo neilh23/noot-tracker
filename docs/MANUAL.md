@@ -107,8 +107,9 @@ The floor holds the modules as boxes. Sound runs through the links from left to 
 
   ![The list of modules](images/add-module.png)
 
-- **To link two modules,** drag from the port on the right edge of a module onto another module. A module with more than one input or output shows a port for each.
+- **To link two modules,** drag from the port on the right edge of a module onto another module. A module with more than one input or output shows a port for each. An input that does another job than the first has its name beside it: "KEY" on a gate, a compressor and a delay, "CARRIER" on a ring modulator.
 - **Click a module** to select it. Its panel at the right has its name, its colour, its presets and its main settings. **F**, or a double click on the box, shows every setting it has ("full view").
+- Settings that belong together are under one name in the panel: the knobs of one drum, of one band of an equaliser, of one oscillator. The knobs of an envelope are under its shape. A knob under such a name does not say the name again: under "KICK", the pitch of the kick is "PITCH". The volume of a module is its last knob.
 - **Delete** removes what is selected: a module, a link or a group.
 - **Shift+F1** opens the help page of the selected module: what it is for, and what each setting does.
 - The box of a module has three small buttons: **M** mutes it, **S** leaves only it to be heard, **B** passes sound through it unchanged. Alt+M, Alt+S and Alt+B do the same for what is selected.
@@ -704,7 +705,7 @@ The sample recorder (under "Outputs") records what comes into it straight into a
 2. In its panel, click the button under "RECORDS INTO" and choose a slot: any slot of a sample player, a clip player, a beat slicer, a granular synth, a wavetable synth or an AutoNoot.
 3. Flick the switch **on**: it records. Flick it **off**: the sample in the slot is replaced by the recording. One undo puts the old sample back.
 
-The switch is a setting like any other. By hand it is the "Record" button on the box, or "Off | On" in the panel. In a pattern, give the pattern a parameter column for "record": `FF` in a row switches it on and `00` switches it off, exact to the row. A controller or a modulator can flick it too. It works with the stage lock on.
+The switch is a setting like any other. By hand it is the "Record" button on the box, or "off | on" in the panel. In a pattern, give the pattern a parameter column for "record": `FF` in a row switches it on and `00` switches it off, exact to the row. A controller or a modulator can flick it too. It works with the stage lock on.
 
 A recording can be two minutes long. It arrives a moment after the switch goes off, a longer one a little later.
 

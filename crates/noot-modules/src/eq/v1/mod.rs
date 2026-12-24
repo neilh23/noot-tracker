@@ -33,21 +33,21 @@ impl Module for Eq {
         .inputs(&[Port::stereo("in")])
         .outputs(&[Port::stereo("out")])
         .params(&[
-            Param::new("low", "dB", -18.0, 18.0, 0.0),
+            Param::new("low gain", "dB", -18.0, 18.0, 0.0),
             Param::new("low freq", "Hz", 30.0, 600.0, 100.0).exponential(),
-            Param::new("low mid", "dB", -18.0, 18.0, 0.0),
+            Param::new("low mid gain", "dB", -18.0, 18.0, 0.0),
             Param::new("low mid freq", "Hz", 80.0, 3000.0, 400.0).exponential(),
             Param::new("low mid width", "octaves", 0.2, 4.0, 1.5),
-            Param::new("high mid", "dB", -18.0, 18.0, 0.0),
+            Param::new("high mid gain", "dB", -18.0, 18.0, 0.0),
             Param::new("high mid freq", "Hz", 500.0, 12_000.0, 2500.0).exponential(),
             Param::new("high mid width", "octaves", 0.2, 4.0, 1.5),
-            Param::new("high", "dB", -18.0, 18.0, 0.0),
+            Param::new("high gain", "dB", -18.0, 18.0, 0.0),
             Param::new("high freq", "Hz", 1500.0, 18_000.0, 8000.0).exponential(),
             Param::new("volume", "dB", -24.0, 12.0, 0.0),
-            Param::new("mid", "dB", -18.0, 18.0, 0.0),
+            Param::new("mid gain", "dB", -18.0, 18.0, 0.0),
             Param::new("mid freq", "Hz", 200.0, 6000.0, 1000.0).exponential(),
             Param::new("mid width", "octaves", 0.2, 4.0, 1.5),
-            Param::new("presence", "dB", -18.0, 18.0, 0.0),
+            Param::new("presence gain", "dB", -18.0, 18.0, 0.0),
             Param::new("presence freq", "Hz", 1000.0, 16_000.0, 5000.0).exponential(),
             Param::new("presence width", "octaves", 0.2, 4.0, 1.5),
         ]);
@@ -76,29 +76,37 @@ impl Module for Eq {
     );
 
     const LISTING: noot_module_api::Listing = noot_module_api::Listing::new(noot_module_api::group::EQ_AND_FILTER);
-    const PARTS: &'static [Part] = &[Part::bands(
-        "bands",
-        &[
-            LOW as u32,
-            LOW_FREQ as u32,
-            part::NONE,
-            LOW_MID as u32,
-            LOW_MID_FREQ as u32,
-            LOW_MID_WIDTH as u32,
-            MID as u32,
-            MID_FREQ as u32,
-            MID_WIDTH as u32,
-            HIGH_MID as u32,
-            HIGH_MID_FREQ as u32,
-            HIGH_MID_WIDTH as u32,
-            PRESENCE as u32,
-            PRESENCE_FREQ as u32,
-            PRESENCE_WIDTH as u32,
-            HIGH as u32,
-            HIGH_FREQ as u32,
-            part::NONE,
-        ],
-    )];
+    const PARTS: &'static [Part] = &[
+        Part::bands(
+            "bands",
+            &[
+                LOW as u32,
+                LOW_FREQ as u32,
+                part::NONE,
+                LOW_MID as u32,
+                LOW_MID_FREQ as u32,
+                LOW_MID_WIDTH as u32,
+                MID as u32,
+                MID_FREQ as u32,
+                MID_WIDTH as u32,
+                HIGH_MID as u32,
+                HIGH_MID_FREQ as u32,
+                HIGH_MID_WIDTH as u32,
+                PRESENCE as u32,
+                PRESENCE_FREQ as u32,
+                PRESENCE_WIDTH as u32,
+                HIGH as u32,
+                HIGH_FREQ as u32,
+                part::NONE,
+            ],
+        ),
+        Part::group("low", &[LOW as u32, LOW_FREQ as u32]),
+        Part::group("low mid", &[LOW_MID as u32, LOW_MID_FREQ as u32, LOW_MID_WIDTH as u32]),
+        Part::group("mid", &[MID as u32, MID_FREQ as u32, MID_WIDTH as u32]),
+        Part::group("high mid", &[HIGH_MID as u32, HIGH_MID_FREQ as u32, HIGH_MID_WIDTH as u32]),
+        Part::group("presence", &[PRESENCE as u32, PRESENCE_FREQ as u32, PRESENCE_WIDTH as u32]),
+        Part::group("high", &[HIGH as u32, HIGH_FREQ as u32]),
+    ];
 
     fn new() -> Self {
         Self { rate: 0.0, sides: Default::default(), gain: 1.0, glide: 0.0 }

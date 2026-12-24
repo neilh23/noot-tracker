@@ -84,7 +84,7 @@ impl Module for Chip {
             Param::new("slide", "semitones", -48.0, 48.0, 0.0),
             Param::new("slide time", "ms", 5.0, 2000.0, 80.0).exponential(),
             Param::new("vibrato", "semitones", 0.0, 2.0, 0.0),
-            Param::new("vibrato speed", "Hz", 1.0, 20.0, 6.0),
+            Param::new("vibrato rate", "Hz", 1.0, 20.0, 6.0),
             Param::new("attack", "ms", 0.1, 2000.0, 1.0).exponential(),
             Param::new("decay", "ms", 1.0, 5000.0, 200.0).exponential(),
             Param::new("sustain", "", 0.0, 1.0, 0.6),
@@ -117,8 +117,10 @@ synth for each line of the music, as each channel of a chip played one.",
         ],
     );
     const LISTING: Listing = Listing::new(group::SYNTH);
-    const PARTS: &'static [Part] =
-        &[Part::envelope("volume envelope", &[ATTACK as u32, DECAY as u32, SUSTAIN as u32, RELEASE as u32])];
+    const PARTS: &'static [Part] = &[
+        Part::envelope("volume envelope", &[ATTACK as u32, DECAY as u32, SUSTAIN as u32, RELEASE as u32]),
+        Part::group("volume envelope", &[ATTACK as u32, DECAY as u32, SUSTAIN as u32, RELEASE as u32]),
+    ];
     const PRESETS: &'static [Preset] = &[
         Preset::new("Square lead", &[Set::new(VIBRATO, 0.25), Set::new(SUSTAIN, 0.7), Set::new(ROUGH, ROUGHLY)]),
         Preset::new(

@@ -32,6 +32,10 @@
 - Verify that changed lines of code are included in automated testing where possible.
 - Automated tests should be readable, and allow a user to see what the code is meant to do
 
+## Module Style
+- Read `design/MODULE_STYLE.md` before a module is added or changed: the names and units of settings, the order of settings, groups in the panel, ports on the box, what a source does with notes, help and presets.
+- `design/MODULE_REVIEW.md` is the review that the guide came from, with what was left undone and why.
+
 ## Module Versions
 - Design and reasons: `design/MODULE_VERSIONS.md`. A version of a module is a module with a kind of its own: `noot.<module>.v<N>`.
 - Each module has a folder. `crates/noot-modules/src/<module>/v<N>/mod.rs` is version N. `src/<module>/mod.rs` names the versions and gives the newest under the names that the rest of the code uses.

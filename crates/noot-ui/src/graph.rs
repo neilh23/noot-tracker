@@ -11,7 +11,7 @@ use noot_app::{
     nearest_length, show_value, to_knob, whole_range,
 };
 use noot_doc::{Control, Curve, Document, Dynamics, Gate, Group, LinkKind, Module, ParamRef, Plays};
-use noot_module_api::{Param, clip, group, part};
+use noot_module_api::{Param, Part, clip, group, part};
 
 pub struct State {
     /// The part of the floor that the whole editor shows, the panel beside the floor included.
@@ -871,6 +871,12 @@ fn module_box(
         painter.circle(at, 3.5, theme.m[0], Stroke::new(2.0, theme.audio));
         let over = ui.interact(Rect::from_center_size(at, vec2(14.0, 12.0)), id.with(("in", port)), Sense::hover());
         over.on_hover_text(format!("The {} input: drop a link on it", about.name.as_str()));
+        // An input with a job of its own has its name beside it, over where its link comes in.
+        // The inputs of a mixer are numbered from the top, and an effects loop has its marks.
+        if module.kind != noot_app::LOOP && !about.name.as_str().starts_with("in") {
+            let name = about.name.as_str().to_uppercase();
+            text(painter, at + vec2(-7.0, -3.0), Align2::RIGHT_BOTTOM, &name, CAPS, theme.ink[1]);
+        }
     }
     if module.kind == noot_app::LOOP {
         loop_marks(painter, app, module, theme);
@@ -1534,6 +1540,128 @@ fn instrument_rows(ui: &mut Ui, app: &mut App, theme: &Theme, module: &Module, t
     }
 }
 
+/// Settings of a module in the panel, from `from` down and `wide` across: the switches as
+/// rows, then the knobs four to a row. `group` is the name they stand under, which a setting
+/// does not say again. Gives how tall they are.
+#[allow(clippy::too_many_arguments)]
+fn settings_rows(
+    ui: &mut Ui,
+    app: &mut App,
+    theme: &Theme,
+    module: &Module,
+    params: &[Param],
+    from: Pos2,
+    wide: f32,
+    switches: &[usize],
+    knobs: &[usize],
+    group: &str,
+) -> f32 {
+    let (id, colour) = (module.id, theme::colour(module.colour));
+    let at = |x: f32, y: f32| from + vec2(x, y);
+    // Without the words that the name of the setting and the name of the group both start with.
+    let said = |param: &Param| {
+        let name = param.name.as_str();
+        let shared = group.split(' ').zip(name.split(' ')).take_while(|(of_group, word)| of_group == word).count();
+        let rest: Vec<&str> = name.split(' ').skip(shared).collect();
+        if rest.is_empty() { name.to_string() } else { rest.join(" ") }
+    };
+    let mut y = 0.0;
+    for &index in switches {
+        let param = &params[index];
+        let value = module.params.get(index).copied().unwrap_or(param.default);
+        let name = said(param).to_uppercase();
+        let name = text(ui.painter(), at(0.0, y + SWITCH / 2.0), Align2::LEFT_CENTER, &name, CAPS, theme.ink[1]);
+        let beside = wide - name.width() - 12.0;
+        // A right-click on the name of a switch has the menu a knob has.
+        let name = ui.interact(name.expand(4.0), Id::unique(("switch name", index)), Sense::click());
+        let chosen = knob_menu(&name, app, theme, id, index, param);
+        chosen.into_iter().for_each(|action| app.run(action));
+        let labels: Vec<&str> = param.labels.as_slice().iter().map(|l| l.as_str()).collect();
+        // The positions lie side by side where there are few of them and they fit beside the name.
+        let chosen = if labels.len() <= 4 && theme::segmented_width(ui.painter(), &labels) <= beside {
+            let from = at(wide - theme::segmented_width(ui.painter(), &labels), y + 7.0);
+            theme::segmented(ui, from, &labels, value.round() as usize, theme).map(|i| i as f32)
+        } else {
+            // One position is shown, with a button to each side. There is room for the longest name.
+            let needs = |label: &&str| theme::width(ui.painter(), label, MONO.size(12.0)) + 12.0;
+            let room = labels.iter().map(needs).fold(40.0, f32::max);
+            let from = at(wide - theme::STEPPER - (room - 40.0), y + 8.0);
+            let (id, shown) = (Id::unique(("switch", index)), labels[value.round() as usize]);
+            let step = theme::stepper_of(ui, id, from, shown, room, theme);
+            (step != 0).then_some(value + step as f32)
+        };
+        if let Some(value) = chosen {
+            app.run(Action::SetParam { module: id, param: index, value, done: true });
+        }
+        y += SWITCH;
+    }
+    for (n, &index) in knobs.iter().enumerate() {
+        let param = &params[index];
+        let cell = Rect::from_min_size(at((n % 4) as f32 * (wide / 4.0), y + (n / 4) as f32 * CELL.y), CELL);
+        // A plugin can have thousands.
+        if !ui.is_rect_visible(cell) {
+            continue;
+        }
+        let centre = pos2(cell.center().x, cell.top() + 24.0);
+        let value = module.params.get(index).copied().unwrap_or(param.default);
+        let at = knob_at(module, index, param);
+        let (turned, knob) = theme::dial_with(ui, Id::unique(("panel knob", index)), centre, at, colour, theme, 1.0);
+        if let Some(action) = turn(module, index, param, turned) {
+            app.run(action);
+        }
+        moving_ring(ui.painter(), app, theme, module, index, param, centre, 1.0);
+        let chosen = knob_menu(&knob, app, theme, id, index, param);
+        let (name, under) = (said(param).to_uppercase(), centre + vec2(0.0, 25.0));
+        let (middle, small, wide) = (Align2::CENTER_CENTER, CAPS.size(8.5), CELL.x - 4.0);
+        let all = theme::text_within(ui.painter(), under, middle, &name, small, theme.ink[1], wide, 2);
+        let hint = app.moved_by(id, index).or((!all).then(|| param.name.as_str().to_string()));
+        if let Some(hint) = hint {
+            knob.on_hover_text(hint);
+        }
+        chosen.into_iter().for_each(|action| app.run(action));
+        let held = module.beats.get(&index);
+        let shown =
+            held.map_or_else(|| app.in_words(id, index, value), |beats| LENGTHS[nearest_length(*beats)].1.into());
+        text(ui.painter(), centre + vec2(0.0, 39.0), Align2::CENTER_CENTER, &shown, MONO.size(10.0), theme.ink[0]);
+        if can_be_in_beats(param) {
+            // A time is held in milliseconds, or in beats so that it follows the tempo.
+            let chip = Rect::from_min_size(cell.min + vec2(1.0, 2.0), vec2(26.0, 12.0));
+            let (unit, fill, ink) = match held {
+                Some(_) => ("BEAT", theme.sel, Color32::WHITE),
+                None => ("MS", theme.m[1], theme.ink[2]),
+            };
+            ui.painter().rect(chip, 3.0, fill, Stroke::new(1.0, theme.m[5]), StrokeKind::Inside);
+            text(ui.painter(), chip.center(), Align2::CENTER_CENTER, unit, CAPS.size(7.5), ink);
+            if ui.interact(chip, Id::unique(("beats", index)), Sense::click()).clicked() {
+                app.run(Action::HoldInBeats { module: id, param: index, on: held.is_none() });
+            }
+        }
+        // The dot puts this knob on the module's box in the graph, or takes it off.
+        let pin = Rect::from_center_size(pos2(cell.right() - 14.0, cell.top() + 8.0), vec2(14.0, 14.0));
+        let on_box = module.small.contains(&index);
+        ui.painter().circle(pin.center(), 3.5, if on_box { colour } else { theme.m[1] }, Stroke::new(1.0, theme.m[5]));
+        if ui.interact(pin, Id::unique(("pin", index)), Sense::click()).clicked() {
+            app.run(Action::ToggleSmall { module: id, param: index });
+        }
+    }
+    y + settings_height(0, knobs.len())
+}
+
+/// How tall `settings_rows` draws so many switches and knobs.
+fn settings_height(switches: usize, knobs: usize) -> f32 {
+    switches as f32 * SWITCH + knobs.div_ceil(4) as f32 * CELL.y
+}
+
+/// The switches and the knobs of a group of settings (`part::GROUP`), each in the order given.
+fn grouped(part: &Part, params: &[Param]) -> (Vec<usize>, Vec<usize>) {
+    let named = part.params.as_slice().iter().map(|param| *param as usize);
+    named.partition(|param| !params[*param].labels.as_slice().is_empty())
+}
+
+/// The gap between the name of a group of settings and its first row, and under its last.
+const UNDER_NAME: f32 = 14.0;
+const UNDER_GROUP: f32 = 12.0;
+
 /// Every setting of a module, laid out from its descriptor.
 fn module_panel(
     ui: &mut Ui,
@@ -1551,7 +1679,11 @@ fn module_panel(
     let beside = |i: usize| module.kind == CLIP_PLAYER && i >= clip::BEATS;
     let below: Vec<usize> =
         (0..params.len()).filter(|i| !beside(*i) && !parts.iter().any(|part| crate::parts::alone(part, *i))).collect();
-    let (switches, knobs): (Vec<usize>, Vec<usize>) = below.into_iter().partition(|i| is_switch(&params[*i]));
+    let (switches, mut knobs): (Vec<usize>, Vec<usize>) = below.into_iter().partition(|i| is_switch(&params[*i]));
+    // The volume of a module is the last of its knobs, wherever it is in the list of its settings.
+    if !is_plugin(&module.kind) {
+        knobs.sort_by_key(|i| params[*i].name.as_str() == "volume");
+    }
     let plays_sound_fonts = module.kind == noot_app::SF2_PLAYER;
     let samples = if plays_sound_fonts {
         let instruments = instruments_of(app, &module).and_then(|listed| listed.as_ref().ok()).map_or(0, Vec::len);
@@ -1575,16 +1707,29 @@ fn module_panel(
     let wanted = |i: &usize| !finds || params[*i].name.as_str().to_lowercase().contains(&like);
     let (switches, knobs): (Vec<usize>, Vec<usize>) =
         (switches.into_iter().filter(wanted).collect(), knobs.into_iter().filter(wanted).collect());
-    let knob_rows = knobs.len().div_ceil(4);
-    let drawn: f32 = parts.iter().map(|part| crate::parts::height(ui, &module, part)).sum();
+    // A group with the name of the part before it stands under the name of that part. A group
+    // that starts with a switch of its own name has the row of that switch for its name.
+    let named = |n: usize| {
+        let name = parts[n].name.as_str();
+        let first = parts[n].params.as_slice().first().map(|param| &params[*param as usize]);
+        let own_switch = first.is_some_and(|param| !param.labels.as_slice().is_empty() && param.name.as_str() == name);
+        !own_switch && (n == 0 || parts[n - 1].name.as_str() != name)
+    };
+    let tall = |(n, part): (usize, &Part)| match part.kind {
+        part::GROUP => {
+            let (switches, knobs) = grouped(part, params);
+            named(n) as u32 as f32 * UNDER_NAME + settings_height(switches.len(), knobs.len()) + UNDER_GROUP
+        }
+        _ => crate::parts::height(ui, &module, part),
+    };
+    let drawn: f32 = parts.iter().enumerate().map(tall).sum();
     let takes_notes = if app.takes_notes(id) { PLAYER + 8.0 } else { 0.0 };
     let height = 150.0
         + of_plugin
         + takes_notes
         + moving
         + drawn
-        + switches.len() as f32 * SWITCH
-        + knob_rows as f32 * CELL.y
+        + settings_height(switches.len(), knobs.len())
         + samples
         + 100.0
         + match (app.versions(&module.kind).is_empty(), app.view.versions == Some(id)) {
@@ -1728,7 +1873,18 @@ fn module_panel(
         // The parts that suit the module: its envelopes as shapes, its bands as sliders, what
         // it puts out as it moves, what its meter reads. Every setting has its knob below.
         let mut meters = 0;
-        for part in parts {
+        for (n, part) in parts.iter().enumerate() {
+            if part.kind == part::GROUP {
+                let name = part.name.as_str();
+                if named(n) {
+                    text(ui.painter(), at(16.0, y), Align2::LEFT_CENTER, &name.to_uppercase(), CAPS, theme.ink[2]);
+                    y += UNDER_NAME;
+                }
+                let (switches, knobs) = grouped(part, params);
+                y += settings_rows(ui, app, theme, &module, params, at(16.0, y), wide, &switches, &knobs, name);
+                y += UNDER_GROUP;
+                continue;
+            }
             let tall = crate::parts::height(ui, &module, part);
             let place = Rect::from_min_size(at(16.0, y - 7.0), vec2(wide, tall));
             crate::parts::show(ui, app, theme, &module, part, meters, place, editing);
@@ -1739,90 +1895,8 @@ fn module_panel(
         if !(switches.is_empty() && knobs.is_empty()) {
             text(ui.painter(), at(16.0, y), Align2::LEFT_CENTER, "SETTINGS", CAPS, theme.ink[2]);
         }
-        y += 14.0;
-        for index in switches {
-            let param = &params[index];
-            let value = module.params.get(index).copied().unwrap_or(param.default);
-            let name = param.name.as_str().to_uppercase();
-            let name = text(ui.painter(), at(16.0, y + SWITCH / 2.0), Align2::LEFT_CENTER, &name, CAPS, theme.ink[1]);
-            // A right-click on the name of a switch has the menu a knob has.
-            let name = ui.interact(name.expand(4.0), Id::unique(("switch name", index)), Sense::click());
-            let chosen = knob_menu(&name, app, theme, id, index, param);
-            chosen.into_iter().for_each(|action| app.run(action));
-            let labels: Vec<&str> = param.labels.as_slice().iter().map(|l| l.as_str()).collect();
-            let chosen = if labels.len() <= 4 {
-                let from = at(panel.width() - 16.0 - theme::segmented_width(ui.painter(), &labels), y + 7.0);
-                theme::segmented(ui, from, &labels, value.round() as usize, theme).map(|i| i as f32)
-            } else {
-                // Too many positions to lay side by side. There is room for the longest name.
-                let needs = |label: &&str| theme::width(ui.painter(), label, MONO.size(12.0)) + 12.0;
-                let wide = labels.iter().map(needs).fold(40.0, f32::max);
-                let from = at(panel.width() - 16.0 - theme::STEPPER - (wide - 40.0), y + 8.0);
-                let (id, shown) = (Id::unique(("switch", index)), labels[value.round() as usize]);
-                let step = theme::stepper_of(ui, id, from, shown, wide, theme);
-                (step != 0).then_some(value + step as f32)
-            };
-            if let Some(value) = chosen {
-                app.run(Action::SetParam { module: id, param: index, value, done: true });
-            }
-            y += SWITCH;
-        }
-        for (n, index) in knobs.into_iter().enumerate() {
-            let param = &params[index];
-            let cell = Rect::from_min_size(at(16.0 + (n % 4) as f32 * (wide / 4.0), y + (n / 4) as f32 * CELL.y), CELL);
-            // A plugin can have thousands.
-            if !ui.is_rect_visible(cell) {
-                continue;
-            }
-            let centre = pos2(cell.center().x, cell.top() + 24.0);
-            let value = module.params.get(index).copied().unwrap_or(param.default);
-            let at = knob_at(&module, index, param);
-            let (turned, knob) =
-                theme::dial_with(ui, Id::unique(("panel knob", index)), centre, at, colour, theme, 1.0);
-            if let Some(action) = turn(&module, index, param, turned) {
-                app.run(action);
-            }
-            moving_ring(ui.painter(), app, theme, &module, index, param, centre, 1.0);
-            let chosen = knob_menu(&knob, app, theme, id, index, param);
-            let (name, under) = (param.name.as_str().to_uppercase(), centre + vec2(0.0, 25.0));
-            let (middle, small, wide) = (Align2::CENTER_CENTER, CAPS.size(8.5), CELL.x - 4.0);
-            let all = theme::text_within(ui.painter(), under, middle, &name, small, theme.ink[1], wide, 2);
-            let hint = app.moved_by(id, index).or((!all).then(|| param.name.as_str().to_string()));
-            if let Some(hint) = hint {
-                knob.on_hover_text(hint);
-            }
-            chosen.into_iter().for_each(|action| app.run(action));
-            let held = module.beats.get(&index);
-            let shown =
-                held.map_or_else(|| app.in_words(id, index, value), |beats| LENGTHS[nearest_length(*beats)].1.into());
-            text(ui.painter(), centre + vec2(0.0, 39.0), Align2::CENTER_CENTER, &shown, MONO.size(10.0), theme.ink[0]);
-            if can_be_in_beats(param) {
-                // A time is held in milliseconds, or in beats so that it follows the tempo.
-                let chip = Rect::from_min_size(cell.min + vec2(1.0, 2.0), vec2(26.0, 12.0));
-                let (unit, fill, ink) = match held {
-                    Some(_) => ("BEAT", theme.sel, Color32::WHITE),
-                    None => ("MS", theme.m[1], theme.ink[2]),
-                };
-                ui.painter().rect(chip, 3.0, fill, Stroke::new(1.0, theme.m[5]), StrokeKind::Inside);
-                text(ui.painter(), chip.center(), Align2::CENTER_CENTER, unit, CAPS.size(7.5), ink);
-                if ui.interact(chip, Id::unique(("beats", index)), Sense::click()).clicked() {
-                    app.run(Action::HoldInBeats { module: id, param: index, on: held.is_none() });
-                }
-            }
-            // The dot puts this knob on the module's box in the graph, or takes it off.
-            let pin = Rect::from_center_size(pos2(cell.right() - 14.0, cell.top() + 8.0), vec2(14.0, 14.0));
-            let on_box = module.small.contains(&index);
-            ui.painter().circle(
-                pin.center(),
-                3.5,
-                if on_box { colour } else { theme.m[1] },
-                Stroke::new(1.0, theme.m[5]),
-            );
-            if ui.interact(pin, Id::unique(("pin", index)), Sense::click()).clicked() {
-                app.run(Action::ToggleSmall { module: id, param: index });
-            }
-        }
-        y += knob_rows as f32 * CELL.y + 8.0;
+        y += UNDER_NAME;
+        y += settings_rows(ui, app, theme, &module, params, at(16.0, y), wide, &switches, &knobs, "") + 8.0;
 
         if plays_sound_fonts {
             instrument_rows(ui, app, theme, &module, at(16.0, y), wide);
@@ -2269,9 +2343,9 @@ fn link_panel(ui: &mut Ui, app: &mut App, theme: &Theme, id: noot_doc::Id, panel
     // whether the turning is over.
     let knob = |ui: &Ui, x: f32, y: f32, param: &Param, value: f32, shown: String| {
         let centre = at(x, y);
-        let name = param.name.as_str();
-        let turned =
-            theme::dial(ui, Id::unique(("link", name)), centre, to_knob(param, value), theme.audio, theme, 1.0);
+        // The gate and the compressor each have a threshold: a knob is known by its place as well.
+        let (name, id) = (param.name.as_str(), Id::unique(("link", param.name.as_str(), y as u32)));
+        let turned = theme::dial(ui, id, centre, to_knob(param, value), theme.audio, theme, 1.0);
         let below = |down: f32| centre + vec2(0.0, down);
         text(ui.painter(), below(25.0), Align2::CENTER_CENTER, &name.to_uppercase(), CAPS.size(8.5), theme.ink[1]);
         text(ui.painter(), below(39.0), Align2::CENTER_CENTER, &shown, MONO.size(10.0), theme.ink[0]);

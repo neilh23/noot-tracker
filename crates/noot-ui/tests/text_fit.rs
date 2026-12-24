@@ -45,6 +45,21 @@ fn the_box_and_the_panel_of_every_kind_of_module_have_no_text_over_other_text() 
 }
 
 #[test]
+fn no_text_in_the_panel_of_any_kind_of_module_lies_partly_under_a_control() {
+    // A switch with long positions is a value with a button to each side: laid side by side,
+    // its positions lie over the end of its name.
+    for table in noot_modules::MODULES {
+        let mut display = Display::new();
+        let kind = table.descriptor.id.as_str();
+        display.run(Action::AddModule { kind: kind.into(), pos: [400.0, 300.0] });
+        display.settle();
+        let covered: Vec<String> =
+            display.misfits().into_iter().filter(|line| line.starts_with("partly covered")).collect();
+        assert_eq!(covered, Vec::<String>::new(), "{kind}");
+    }
+}
+
+#[test]
 fn the_name_of_a_kind_of_module_is_whole_on_its_box() {
     for table in noot_modules::MODULES {
         let mut display = Display::new();

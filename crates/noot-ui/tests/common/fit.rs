@@ -1,5 +1,5 @@
-//! What does not fit on a screen that was drawn: text over other text, text that is cut off
-//! and text that was shortened. The tests of the screens use it, and so does the check tool
+//! What does not fit on a screen that was drawn: text over other text, text that lies partly
+//! under something drawn later, text that is cut off and text that was shortened. The tests of the screens use it, and so does the check tool
 //! (`examples/toolkit-check.rs`, `fit`).
 
 /// A text of a frame: its words, where they are drawn, and the part of the screen that they
@@ -43,7 +43,8 @@ fn words_of(
 }
 
 /// What does not fit in a frame, a line for each: text that is cut off at a side, text that
-/// lies over other text, text that was shortened to fit, and text that is off the screen.
+/// lies over other text, text that lies partly under a filled shape drawn after it, text that
+/// was shortened to fit, and text that is off the screen.
 pub fn misfits(shapes: &[egui::epaint::ClippedShape], screen: egui::Rect) -> Vec<String> {
     let (mut words, mut covers, mut order) = (Vec::new(), Vec::new(), 0);
     for clipped in shapes {
@@ -69,6 +70,10 @@ pub fn misfits(shapes: &[egui::epaint::ClippedShape], screen: egui::Rect) -> Vec
         }
         if !screen.expand(1.0).contains_rect(w.seen) {
             found.push(format!("off the screen: {}", place(w)));
+        }
+        let over = |cover: &egui::Rect| cover.intersect(w.seen).width() > 2.0 && cover.intersect(w.seen).height() > 3.0;
+        if covers.iter().any(|(order, cover)| *order > w.order && over(cover)) {
+            found.push(format!("partly covered: {}", place(w)));
         }
     }
     for (n, first) in seen.iter().enumerate() {

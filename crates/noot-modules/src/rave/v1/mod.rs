@@ -105,7 +105,7 @@ const CHORD_NAMES: [Str; 8] = [
     Str::new("major"),
     Str::new("minor 7th"),
     Str::new("minor 9th"),
-    Str::new("sus4"),
+    Str::new("sus 4"),
 ];
 const VOICES: [Str; 4] = [Str::new("1"), Str::new("2"), Str::new("3"), Str::new("4")];
 const MANY_OR_ONE: [Str; 2] = [Str::new("many"), Str::new("one")];
@@ -252,7 +252,7 @@ impl Module for Rave {
             Param::new("filter env", "octaves", -5.0, 5.0, 4.0),
             Param::new("filter decay", "ms", 1.0, 5000.0, 500.0).exponential(),
             Param::new("filter sustain", "", 0.0, 1.0, 0.0),
-            Param::new("high-pass", "Hz", 20.0, 2000.0, 20.0).exponential(),
+            Param::new("low cut", "Hz", 20.0, 2000.0, 20.0).exponential(),
             Param::new("attack", "ms", 0.5, 5000.0, 1.0).exponential(),
             Param::new("decay", "ms", 1.0, 5000.0, 600.0).exponential(),
             Param::new("sustain", "", 0.0, 1.0, 0.5),
@@ -331,7 +331,39 @@ impl Module for Rave {
     const LISTING: Listing = Listing::new(group::SYNTH);
     const PARTS: &'static [Part] = &[
         Part::pad("filter and bend", &[BEND as u32, CUTOFF as u32]),
+        Part::group(
+            "oscillators",
+            &[
+                SAW_SHAPE as u32,
+                SUB_OCTAVE as u32,
+                UNISON_VOICES as u32,
+                SAW as u32,
+                PULSE as u32,
+                WIDTH as u32,
+                WIDTH_MOVES as u32,
+                WIDTH_RATE as u32,
+                SUB as u32,
+                NOISE as u32,
+                DETUNE as u32,
+            ],
+        ),
+        Part::group("notes", &[CHORD as u32, KEYS_AT_ONCE as u32, GLIDE as u32]),
+        Part::group("bend", &[BEND_FROM as u32, BEND_TIME as u32, FALL as u32, BEND as u32]),
+        Part::group(
+            "filter",
+            &[
+                CUTOFF as u32,
+                RESONANCE as u32,
+                FILTER_ENV as u32,
+                FILTER_DECAY as u32,
+                FILTER_SUSTAIN as u32,
+                HIGH_PASS as u32,
+            ],
+        ),
         Part::envelope("volume envelope", &[ATTACK as u32, DECAY as u32, SUSTAIN as u32, RELEASE as u32]),
+        Part::group("volume envelope", &[ATTACK as u32, DECAY as u32, SUSTAIN as u32, RELEASE as u32]),
+        Part::group("sampler", &[SAMPLED as u32, SAMPLE_RATE as u32, BITS as u32]),
+        Part::group("chorus", &[CHORUS as u32, CHORUS_RATE as u32]),
     ];
     const PRESETS: &'static [Preset] = &[
         Preset::new(

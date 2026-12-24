@@ -210,7 +210,7 @@ Inputs: none. Outputs: out.
 | Setting | Values | What it does |
 |---|---|---|
 | wave | saw, square | The shape of the wave: a saw, or a square, which is more hollow. |
-| tuning | -12 semitones to +12 semitones | How far every note is moved up or down, in semitones. |
+| pitch | -12 semitones to +12 semitones | How far every note is moved up or down, in semitones. |
 | cutoff | 40 Hz to 8.00 kHz | Where the filter starts to take the high end away, before the envelope opens it. |
 | resonance | 0 % to 100 % | How much the filter rings at its cutoff. All the way up it rings by itself. |
 | envelope | 0 % to 100 % | How far the envelope opens the filter at the start of each note. |
@@ -339,7 +339,7 @@ Inputs: none. Outputs: out.
 | slide | -48 semitones to +48 semitones | How far from its pitch a note starts. Up high and coming down fast makes drums and lasers. |
 | slide time | 5.0 ms to 2.00 s | How long a note takes to reach its pitch. |
 | vibrato | 0.0 semitones to 2.0 semitones | How far the pitch wavers each way. |
-| vibrato speed | 1 Hz to 20 Hz | How fast the pitch wavers. |
+| vibrato rate | 1 Hz to 20 Hz | How fast the pitch wavers. |
 | attack | 0.1 ms to 2.00 s | How long a note takes to reach full level. |
 | decay | 1.0 ms to 5.00 s | How long a note takes to fall to its sustain level. |
 | sustain | 0 % to 100 % | The level a note holds at while its key is down. |
@@ -414,7 +414,7 @@ Inputs: none. Outputs: out.
 | sub | 0 % to 100 % | The level of the sub: a square under each note. |
 | sub octave | -1, -2 | How far under the note the sub is: one octave or two. |
 | noise | 0 % to 100 % | The level of a hiss that goes through the filter with the notes. |
-| chord | single note, octaves, fifth, minor, major, minor 7th, minor 9th, sus4 | What one key plays. Octaves is the key with the octave under it and the octave over it. Minor has its root an octave down as well. The others are the notes of their names. |
+| chord | single note, octaves, fifth, minor, major, minor 7th, minor 9th, sus 4 | What one key plays. Octaves is the key with the octave under it and the octave over it. Minor has its root an octave down as well. The others are the notes of their names. |
 | unison | 1, 2, 3, 4 | How many voices each note of the chord has. |
 | detune | 0.0 cents to 100.0 cents | How far the outer voices of a note are from it, in cents. A few cents make the sound thick. 30 make a Reese bass. |
 | bend from | -24 semitones to +24 semitones | Where a note starts, in semitones from its pitch. Under 0 it rises to the note, as a hoover does. |
@@ -427,7 +427,7 @@ Inputs: none. Outputs: out.
 | filter env | -5.00 octaves to +5.00 octaves | How far the filter envelope moves the cutoff at the start of a note, in octaves. Below 0 it moves it down. |
 | filter decay | 1.0 ms to 5.00 s | How long the filter envelope takes to fall. Half a second with a low cutoff is a stab. |
 | filter sustain | 0 % to 100 % | Where the filter envelope settles while the key is held: 0 is at the cutoff, 1 is where it started. |
-| high-pass | 20 Hz to 2.00 kHz | Takes away what is below this, for a thin stab. |
+| low cut | 20 Hz to 2.00 kHz | Takes away what is below this, for a thin stab. |
 | attack | 0.5 ms to 5.00 s | How long a note takes to reach full volume. |
 | decay | 1.0 ms to 5.00 s | How long it then takes to fall to the sustain level. |
 | sustain | 0 % to 100 % | The level a held note settles at. |
@@ -453,14 +453,14 @@ Inputs: none. Outputs: out.
 | detune | 0.0 cents to 50.0 cents | How far the two saws and the two squares are from the note, one above it and one under it, in cents. At 0 they are one. 30 is a Reese bass. |
 | fm tone | 0 % to 100 % | The level of the FM tone: a sine that a second sine bends. |
 | fm | 0 % to 100 % | How far the second sine bends the FM tone. At 0 the tone is a plain sine. |
-| fm ratio | 50 % to 800 % | The pitch of the second sine, in times the note. 1 is bright, 2 is hollow, and a number that is not whole is like metal. |
+| fm ratio | 0.5 x to 8.0 x | The pitch of the second sine, in times the note. 1 is bright, 2 is hollow, and a number that is not whole is like metal. |
 | fm env | 0 % to 100 % | How much more the FM tone is bent at the start of a note. The envelope takes it away again: this is the knock of a donk. |
 | sub | 0 % to 100 % | The level of the sub: a sine that goes round the filter and the drive, and so stays clean. |
 | sub octave | 0, -1 | Where the sub is: at the note, or an octave under it. |
 | bend from | -24 semitones to +48 semitones | Where a note starts, in semitones from its pitch. A little over 0 is the punch of a kick. Far over 0 with a long bend time is a bass drop. |
 | bend time | 1.0 ms to 8.00 s | How long a note takes to come to its pitch from where it started. Hold it in beats for a drop that lands on the bar. |
 | glide | 0.0 ms to 2.00 s | How long the pitch takes to slide from one note to the next, where the first still sounds. 0 is no slide. |
-| filter | low-pass, band-pass, vowel | Low-pass takes the high end away. Band-pass keeps what is around the cutoff. Vowel is a mouth: a low cutoff is oo, then come oh, ah and eh, and a high cutoff is ee. |
+| filter | low pass, band pass, vowel | Low-pass takes the high end away. Band-pass keeps what is around the cutoff. Vowel is a mouth: a low cutoff is oo, then come oh, ah and eh, and a high cutoff is ee. |
 | cutoff | 20 Hz to 20.00 kHz | Where the filter is with the wobble and the envelope at rest. The wobble opens it from here. |
 | resonance | 0 % to 100 % | How much the filter rings at its cutoff. In the vowel filter: how clear the vowel is. |
 | filter env | -5.00 octaves to +5.00 octaves | How far the envelope moves the cutoff at the start of a note, in octaves. Below 0 it moves it down. |
@@ -523,7 +523,7 @@ Inputs: none. Outputs: out.
 
 #### Sine
 
-A plain sine wave for each note that is held. The simplest sound there is: for testing, and for sub bass.
+A plain sine wave, one note at a time: a new note takes over from the one before it. The simplest sound there is: for testing, and for sub bass.
 
 Inputs: none. Outputs: out.
 
@@ -545,7 +545,7 @@ Inputs: none. Outputs: out. 16 sample slots.
 |---|---|---|
 | mode | kit, keys | Kit: every slot has a note of its own. Keys: one slot is played up and down the keyboard. |
 | slot | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 | The slot that is played, when the mode is keys. |
-| root | C--1 to G-9 | The note at which the sample plays at its own pitch, when the mode is keys. |
+| root note | C--1 to G-9 | The note at which the sample plays at its own pitch, when the mode is keys. |
 | attack | 0.1 ms to 2.00 s | How long a note takes to fade in. |
 | release | 1.0 ms to 5.00 s | How long a note takes to fade out after its key is let go. A kit plays each sample to its end. |
 | loop | off, on | On: the sample, or the part between its loop points, goes round for as long as the key is held. |
@@ -609,8 +609,8 @@ Inputs: none. Outputs: out. One sample slot.
 | Setting | Values | What it does |
 |---|---|---|
 | volume | -inf dB to +6.0 dB | How loud the module is. |
-| transpose | -24 st to +24 st | How many semitones every note is moved up or down. |
-| tune | -100 cents to +100 cents | How far every note is moved up or down in cents: hundredths of a semitone. |
+| pitch | -24 semitones to +24 semitones | How many semitones every note is moved up or down. |
+| fine | -100 cents to +100 cents | How far every note is moved up or down in cents: hundredths of a semitone. |
 
 #### Long file player
 
@@ -639,7 +639,7 @@ Inputs: none. Outputs: out. One sample slot.
 | detune | 0.0 cents to 1200.0 cents | How far out of tune each piece can be, at random. |
 | spread | 0 % to 100 % | How far to the left or the right each piece can be, at random. |
 | backwards | 0 % to 100 % | How many of the pieces are played backwards: 0 is none and 1 is all. |
-| root | C--1 to G-9 | The note that plays the sample at the pitch it was recorded at. |
+| root note | C--1 to G-9 | The note that plays the sample at the pitch it was recorded at. |
 | pitch | -24 semitones to +24 semitones | Moves every note up or down in pitch. |
 | attack | 0.5 ms to 5.00 s | How long a note takes to reach full volume. |
 | decay | 1.0 ms to 5.00 s | How long it then takes to fall to the sustain level. |
@@ -658,7 +658,7 @@ Inputs: none. Outputs: out.
 | Setting | Values | What it does |
 |---|---|---|
 | gain | -inf dB to +36.0 dB | How much louder or quieter the sound is made as it comes in. |
-| sides | Both, Left, Right, Mixed | Which side of the sound card is used. Left or right is for one microphone or guitar, plugged into one side: it is put in the middle. Mixed puts both sides in the middle. |
+| sides | both, left, right, mixed | Which side of the sound card is used. Left or right is for one microphone or guitar, plugged into one side: it is put in the middle. Mixed puts both sides in the middle. |
 
 #### Looper
 
@@ -734,7 +734,7 @@ Inputs: none. Outputs: out.
 | breath | 0 % to 100 % | Air mixed into the buzz. With effort right down and breath right up it is a whisper. |
 | growl | 0 % to 100 % | A second, rough voice an octave below the note, as in the deep style of throat singing. |
 | vibrato | 0 % to 100 % | How far the pitch of a held note wobbles. It comes in a moment after the note starts. |
-| vibrato speed | 3 Hz to 9 Hz | How fast the pitch wobbles. |
+| vibrato rate | 3 Hz to 9 Hz | How fast the pitch wobbles. |
 | drift | 0 % to 100 % | Small, slow, uneven changes of pitch and loudness. At nothing a held note is dead straight. |
 | glide | 1.0 ms to 1.00 s | How long the pitch takes to go from one note to the next in a line, and to a note that slides. |
 | open | 0 % to 100 % | The jaw. Towards shut, every vowel moves to "ee" and "oo". Towards open, to "ah". |
@@ -805,7 +805,7 @@ Inputs: none. Outputs: out. One sample slot.
 | step | 20 ms to 2.00 s | How long one step of the lengths in the slots lasts. In beats, it follows the tempo. |
 | size | 0 % to 100 % | The size of the throat. The middle is as it was recorded, lower is smaller. It does not change the pitch. |
 | vibrato | 0 % to 100 % | How far the pitch of a held note wobbles. It comes in a moment after the note starts. |
-| vibrato speed | 3 Hz to 9 Hz | How fast the pitch wobbles. |
+| vibrato rate | 3 Hz to 9 Hz | How fast the pitch wobbles. |
 | drift | 0 % to 100 % | Small, slow, uneven changes of pitch and loudness. At nothing a held note is dead straight. |
 | glide | 1.0 ms to 1.00 s | How long the pitch takes to go from one note to the next in a line, and to a note that slides. |
 | release | 10 ms to 5.00 s | How long the sound takes to die away when the key is let go. |
@@ -828,7 +828,7 @@ Inputs: none. Outputs: out. One sample slot.
 
 #### Compressor
 
-Turns the loud parts down, so that the level is more even. To have one sound duck under another, such as a bass under a kick drum, link the other sound to the key input (the lower port on the left). Then set the compressor to listen to the key.
+Turns the loud parts down, so that the level is more even. To have one sound duck under another, such as a bass under a kick drum, link the other sound to the key input (the small port on the left, marked KEY). Then set the compressor to listen to the key.
 
 Inputs: in, key. Outputs: out.
 
@@ -880,15 +880,15 @@ Inputs: in. Outputs: out.
 
 #### Gate
 
-Lets the sound through while it is loud enough and turns it down while it is not: to cut the noise between notes, or to chop one sound in time with another. For that, link the other sound to the key input (the lower port on the left) and set it to listen to the key.
+Lets the sound through while it is loud enough and turns it down while it is not: to cut the noise between notes, or to chop one sound in time with another. For that, link the other sound to the key input (the small port on the left, marked KEY) and set it to listen to the key.
 
 Inputs: in, key. Outputs: out.
 
 | Setting | Values | What it does |
 |---|---|---|
-| level | -inf dB to +0.0 dB | How loud the sound that is listened to has to be for the gate to open. |
+| threshold | -inf dB to +0.0 dB | How loud the sound that is listened to has to be for the gate to open. |
 | attack | 0.1 ms to 100 ms | How quickly the gate opens. |
-| hold | 1.0 ms to 2.00 s | How long the gate stays open after the sound drops below the level. |
+| hold | 1.0 ms to 2.00 s | How long the gate stays open after the sound drops below the threshold. |
 | release | 1.0 ms to 5.00 s | How quickly the gate shuts after that. |
 | range | -inf dB to +0.0 dB | How far the sound is turned down while the gate is shut. At the bottom, nothing gets through. |
 | listen to | in, key | In: the gate listens to the sound it lets through. Key: it listens to its key input. |
@@ -903,7 +903,7 @@ Inputs: in. Outputs: out.
 
 | Setting | Values | What it does |
 |---|---|---|
-| kind | low pass, band pass, high pass | Low pass keeps what is below the cutoff, high pass what is above it, and band pass what is around it. |
+| type | low pass, band pass, high pass | Low pass keeps what is below the cutoff, high pass what is above it, and band pass what is around it. |
 | cutoff | 20 Hz to 20.00 kHz | Where the filter works. |
 | resonance | 0 % to 100 % | How much the filter rings at its cutoff. |
 
@@ -915,21 +915,21 @@ Inputs: in. Outputs: out.
 
 | Setting | Values | What it does |
 |---|---|---|
-| low | -18.0 dB to +18.0 dB | How much louder or quieter everything below the low frequency is. |
+| low gain | -18.0 dB to +18.0 dB | How much louder or quieter everything below the low frequency is. |
 | low freq | 30 Hz to 600 Hz | Where the lows end. |
-| low mid | -18.0 dB to +18.0 dB | How much louder or quieter the low mid bell is. |
+| low mid gain | -18.0 dB to +18.0 dB | How much louder or quieter the low mid bell is. |
 | low mid freq | 80 Hz to 3.00 kHz | The middle of the low mid bell. |
 | low mid width | 0.2 octaves to 4.0 octaves | How wide the low mid bell is, in octaves. |
-| high mid | -18.0 dB to +18.0 dB | How much louder or quieter the high mid bell is. |
+| high mid gain | -18.0 dB to +18.0 dB | How much louder or quieter the high mid bell is. |
 | high mid freq | 500 Hz to 12.00 kHz | The middle of the high mid bell. |
 | high mid width | 0.2 octaves to 4.0 octaves | How wide the high mid bell is, in octaves. |
-| high | -18.0 dB to +18.0 dB | How much louder or quieter everything above the high frequency is. |
+| high gain | -18.0 dB to +18.0 dB | How much louder or quieter everything above the high frequency is. |
 | high freq | 1.50 kHz to 18.00 kHz | Where the highs start. |
 | volume | -24.0 dB to +12.0 dB | Makes up for what the bands added or took away. |
-| mid | -18.0 dB to +18.0 dB | How much louder or quieter the mid bell is. |
+| mid gain | -18.0 dB to +18.0 dB | How much louder or quieter the mid bell is. |
 | mid freq | 200 Hz to 6.00 kHz | The middle of the mid bell. |
 | mid width | 0.2 octaves to 4.0 octaves | How wide the mid bell is, in octaves. |
-| presence | -18.0 dB to +18.0 dB | How much louder or quieter the presence bell is. |
+| presence gain | -18.0 dB to +18.0 dB | How much louder or quieter the presence bell is. |
 | presence freq | 1.00 kHz to 16.00 kHz | The middle of the presence bell. |
 | presence width | 0.2 octaves to 4.0 octaves | How wide the presence bell is, in octaves. |
 
@@ -959,7 +959,7 @@ Inputs: in, key. Outputs: out.
 | duck | off, on | On: the repeats are turned down while there is sound, and come up in the gaps. |
 | duck amount | 0 % to 100 % | How far the repeats are turned down. |
 | duck release | 20 ms to 2.00 s | How quickly the repeats come back up when the sound stops. |
-| duck listens to | in, key | In: the repeats duck under the sound that is repeated. Key: under the sound at the key input (the lower port on the left). |
+| duck listens to | in, key | In: the repeats duck under the sound that is repeated. Key: under the sound at the key input (the small port on the left, marked KEY). |
 | reverse | off, on | On: each repeat is played backwards. |
 | reverse amount | 0 % to 100 % | The balance of the repeats played forwards and backwards: 1 is only backwards. |
 
@@ -972,7 +972,7 @@ Inputs: in. Outputs: out.
 | Setting | Values | What it does |
 |---|---|---|
 | decay | 100 ms to 20.00 s | How long the space rings. |
-| damp | 0 % to 100 % | How quickly the high end dies away in the space. |
+| damping | 0 % to 100 % | How quickly the high end dies away in the space. |
 | pre-delay | 0.0 ms to 250 ms | How long after the sound the space starts to answer. |
 | width | 0 % to 100 % | How wide the space is from left to right: 0 is mono. |
 | mix | 0 % to 100 % | The balance of the sound and the space: 0 is only the sound, 1 only the space. |
@@ -993,7 +993,7 @@ Inputs: in. Outputs: out.
 | Setting | Values | What it does |
 |---|---|---|
 | drive | +0.0 dB to +48.0 dB | How hard the sound is pushed into the shape. |
-| kind | soft, hard, fold | Soft rounds the peaks off, hard cuts them flat, and fold bends them back on themselves. |
+| type | soft, hard, fold | Soft rounds the peaks off, hard cuts them flat, and fold bends them back on themselves. |
 | tone | 200 Hz to 20.00 kHz | Takes the high end off what comes out. |
 | volume | -36.0 dB to +6.0 dB | How loud what comes out is. Drive makes it louder: this brings it back. |
 | mix | 0 % to 100 % | The balance of the clean sound and the driven one: 1 is only the driven one. |
@@ -1020,7 +1020,7 @@ Inputs: in. Outputs: out.
 |---|---|---|
 | drive | 0 % to 100 % | How hard the sound is pushed. Turned up, less of the bass is driven and the middle stands out, as with the overdrive pedals of guitarists. |
 | tone | 500 Hz to 16.00 kHz | Takes the high end off what comes out. |
-| level | -36.0 dB to +6.0 dB | How loud what comes out is. |
+| volume | -36.0 dB to +6.0 dB | How loud what comes out is. |
 
 #### Feedbacker
 
@@ -1037,11 +1037,11 @@ Inputs: in. Outputs: out.
 | damping | 0 % to 100 % | How fast the feedback dies away once the input has stopped. At 100 % it is gone in a third of a second, and at 50 % in about three seconds. At 0 % it does not die away: with the feedback over 50 % the tone goes on until a new sound comes in, or this is turned up. |
 | overtone | auto, note, octave, octave + fifth, 2 octaves, 2 octaves + 3rd | Which overtone of a tone rings. Auto takes the one that is nearest to the voice: a low note then rings on an overtone and a high note on itself. The others are the note itself and the overtones above it. |
 | voice | 150 Hz to 4.00 kHz | The frequency that the feedback likes best. A tone rings strongest here, and less the further from here it is. |
-| width | 0.5 oct to 4.0 oct | How wide the voice is. Narrow, only tones close to the voice ring. Wide, tones far from it ring too. |
+| width | 0.5 octaves to 4.0 octaves | How wide the voice is. Narrow, only tones close to the voice ring. Wide, tones far from it ring too. |
 | tones | 1, 2, 3 | How many tones of the input can ring at once. With more than one, a chord gives a chord of feedback. With one, one note of the chord rings. |
 | warmth | 0 % to 100 % | How warm the tube stage is: its curve leans so that it adds the octave, it gives way under a loud sound and comes back, the top of the sound is taken off and its body is lifted. |
 | drive | 0 % to 100 % | How hard the input and the feedback tone are pushed into the tube stage. At 0 % a quiet sound comes through as it was. |
-| level | -36.0 dB to +6.0 dB | How loud what comes out is. |
+| volume | -36.0 dB to +6.0 dB | How loud what comes out is. |
 | wakes at | -inf dB to -12.0 dB | How loud the input must be for feedback to start. Under this the input feeds nothing, and what rings starts to die away. |
 
 #### Bit crusher
@@ -1096,7 +1096,7 @@ Inputs: in. Outputs: out.
 | Setting | Values | What it does |
 |---|---|---|
 | rate | 0.020 Hz to 10.00 Hz | How fast the notches sweep up and down. |
-| depth | 0.0 oct to 4.0 oct | How far they sweep, in octaves. |
+| depth | 0.0 octaves to 4.0 octaves | How far they sweep, in octaves. |
 | centre | 100 Hz to 5.00 kHz | The middle of the sweep. |
 | feedback | 0 % to 95 % | How much of what comes out is fed back in, which makes the sweep ring. |
 | spread | 0 % to 100 % | How far apart the two sides sweep: 0 is together, 1 is opposite ways. |
@@ -1104,7 +1104,7 @@ Inputs: in. Outputs: out.
 
 #### Ring modulator
 
-Multiplies the sound by a second wave, the carrier. A fast carrier gives the tones of bells and of metal, and a slow one makes a tremolo. The carrier is a wave inside the module, or the sound that is linked to the carrier input (the lower port on the left).
+Multiplies the sound by a second wave, the carrier. A fast carrier gives the tones of bells and of metal, and a slow one makes a tremolo. The carrier is a wave inside the module, or the sound that is linked to the carrier input (the small port on the left, marked CARRIER).
 
 Inputs: in, carrier. Outputs: out.
 
@@ -1125,8 +1125,8 @@ Inputs: in. Outputs: out.
 
 | Setting | Values | What it does |
 |---|---|---|
-| semitones | -24 semitones to +24 semitones | How far the pitch is moved, in semitones. 12 is an octave up. |
-| cents | -100 cents to +100 cents | Moves the pitch a little further, in hundredths of a semitone. |
+| pitch | -24 semitones to +24 semitones | How far the pitch is moved, in semitones. 12 is an octave up. |
+| fine | -100 cents to +100 cents | Moves the pitch a little further, in hundredths of a semitone. |
 | mix | 0 % to 100 % | The balance of the sound as it came in and the moved sound: 1 is only the moved sound. |
 
 ### Live effects
@@ -1313,9 +1313,9 @@ Inputs: none. Outputs: out.
 | Setting | Values | What it does |
 |---|---|---|
 | cycle | 1.0 ms to 60.00 s | How long one turn of the wave takes. Hold it in beats to keep it in time with the song. |
-| shape | Sine, Triangle, Saw, Square, Pulse, Random | The shape of the wave. Sine, triangle and saw start in the middle and go up first. Square and pulse are at the top and then at the bottom. Random is a new value by chance each turn. |
+| shape | sine, triangle, saw, square, pulse, random | The shape of the wave. Sine, triangle and saw start in the middle and go up first. Square and pulse are at the top and then at the bottom. Random is a new value by chance each turn. |
 | depth | 0 % to 100 % | How far the wave swings. At the bottom it moves nothing. |
-| phase | Song, Free | Song: while the song plays, the wave is at the same place whenever the song is, so it sounds the same each time. Free: it runs on, whatever the song does. |
+| phase | song, free | Song: while the song plays, the wave is at the same place whenever the song is, so it sounds the same each time. Free: it runs on, whatever the song does. |
 | width | 2 % to 98 % | For the pulse: how much of each turn it spends at the top, from a short blip to nearly all of it. |
 | smooth | 0 % to 100 % | For the random shape: how much of each turn is spent gliding to the new value. At the bottom it jumps. |
 
@@ -1346,7 +1346,7 @@ Inputs: none. Outputs: out.
 | steps | 1 to 16 | How many of the values it uses before it goes round: the first so many. |
 | smooth | 0 % to 100 % | How much of each step is spent gliding from the value before. At the bottom it jumps. |
 | depth | 0 % to 100 % | How far the values go. At the bottom it moves nothing. |
-| phase | Song, Free | Song: while the song plays, it is on the same step whenever the song is at the same place. Free: it runs on, whatever the song does. |
+| phase | song, free | Song: while the song plays, it is on the same step whenever the song is at the same place. Free: it runs on, whatever the song does. |
 | 1 | -100 % to 100 % | The value of step 1. |
 | 2 | -100 % to 100 % | The value of step 2. |
 | 3 | -100 % to 100 % | The value of step 3. |
@@ -1399,8 +1399,8 @@ Inputs: in. Outputs: out.
 
 | Setting | Values | What it does |
 |---|---|---|
-| level | -inf dB to +0.0 dB | How loud the sound has to be for the gate to be on. |
-| hold | 1.0 ms to 2.00 s | How long the gate stays on after the sound drops below the level. |
+| threshold | -inf dB to +0.0 dB | How loud the sound has to be for the gate to be on. |
+| hold | 1.0 ms to 2.00 s | How long the gate stays on after the sound drops below the threshold. |
 | fade | 0.1 ms to 500 ms | How long it takes to go from off to on and back, so that what it moves does not click. |
 
 #### Note to value

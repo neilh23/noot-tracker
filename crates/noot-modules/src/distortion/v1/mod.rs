@@ -40,7 +40,7 @@ impl Module for Distortion {
         .outputs(&[Port::stereo("out")])
         .params(&[
             Param::new("drive", "dB", 0.0, 48.0, 12.0),
-            Param::switch("kind", &KINDS, 0),
+            Param::switch("type", &KINDS, 0),
             Param::new("tone", "Hz", 200.0, 20_000.0, 20_000.0).exponential(),
             Param::new("volume", "dB", -36.0, 6.0, -6.0),
             Param::new("mix", "", 0.0, 1.0, 1.0),

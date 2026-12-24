@@ -51,8 +51,11 @@ impl Module for Envelope {
     );
 
     const LISTING: Listing = Listing::new(group::NOTE_MODULATOR);
-    const PARTS: &'static [Part] =
-        &[Part::envelope("shape", &[ATTACK as u32, DECAY as u32, SUSTAIN as u32, RELEASE as u32]), Part::wave("out")];
+    const PARTS: &'static [Part] = &[
+        Part::envelope("shape", &[ATTACK as u32, DECAY as u32, SUSTAIN as u32, RELEASE as u32]),
+        Part::group("shape", &[ATTACK as u32, DECAY as u32, SUSTAIN as u32, RELEASE as u32]),
+        Part::wave("out"),
+    ];
 
     fn new() -> Self {
         Self { rate: 48_000.0, shape: Adsr::default(), held: [0; KEYS], count: 0 }

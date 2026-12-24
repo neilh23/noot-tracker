@@ -10,6 +10,8 @@ const CUT_MS: f32 = 4.0;
 const STOP_MS: f32 = 150.0;
 /// A sounding note that is moved between left and right takes this long to get there.
 const PAN_MS: f32 = 5.0;
+/// How long a sounding note takes to get to a new volume, in ms.
+const VOLUME_MS: f32 = 20.0;
 /// How fast the hammer is for the softest and for the hardest note, in m/s.
 const SOFTEST: f32 = 0.25;
 const HARDEST: f32 = 5.5;
@@ -76,6 +78,11 @@ struct Voice {
     /// Falls from 1 to 0 while a voice is being cut.
     fade: f32,
     cut: bool,
+    /// How hard the key was struck, and how loud the note is against how loud that made it:
+    /// a sounding note that is given a new volume is as loud as a key struck that hard.
+    struck: f32,
+    gain: f32,
+    gain_to: f32,
 }
 
 /// A grand piano, worked out from a model of its hammers, strings and board as it plays.
@@ -250,6 +257,11 @@ impl Piano {
                 voice.hz = hz;
                 voice.place = Place::default();
                 (voice.fade, voice.cut) = (1.0, false);
+                // Strings that still ring at another volume come back smoothly.
+                (voice.struck, voice.gain_to) = (e.velocity.clamp(0.0, 1.0), 1.0);
+                if again.is_none() {
+                    voice.gain = 1.0;
+                }
                 let key = Key::of(69.0 + 12.0 * (hz.max(1.0) / 440.0).log2());
                 let pan = WIDEST * params[WIDTH] * ((key.note - MIDDLE_KEY) / KEYS_TO_A_SIDE).clamp(-1.0, 1.0);
                 voice.sides = [1.0 - pan, 1.0 + pan].map(|side| side.min(1.0));
@@ -269,6 +281,10 @@ impl Piano {
             NOTE_PAN => {
                 self.voices.iter_mut().filter(|v| v.held && v.note == e.note).for_each(|v| v.place.move_to(e.velocity))
             }
+            NOTE_VOLUME => {
+                let louder = |v: &Voice| (HARDEST / SOFTEST).powf(e.velocity.clamp(0.0, 1.0) - v.struck);
+                self.voices.iter_mut().filter(|v| v.held && v.note == e.note).for_each(|v| v.gain_to = louder(v));
+            }
             _ => {}
         }
     }
@@ -276,7 +292,7 @@ impl Piano {
     /// Adds every sounding voice into the two sides, and its knock into the knocks.
     fn render(&mut self, frames: std::ops::Range<usize>, left: &mut [f32], right: &mut [f32], pedal_down: bool) {
         let (cut, stop) = (1.0 / (CUT_MS * 0.001 * self.rate), 1.0 / (STOP_MS * 0.001 * self.rate));
-        let pan = approach(PAN_MS, self.rate);
+        let (pan, volume) = (approach(PAN_MS, self.rate), approach(VOLUME_MS, self.rate));
         let (left, right, knocks) = (&mut left[frames.clone()], &mut right[frames.clone()], &mut self.knock[frames]);
         for voice in self.voices.iter_mut().filter(|v| v.sounding) {
             voice.strings.damp(voice.stopped || !voice.held && !pedal_down);
@@ -290,9 +306,11 @@ impl Piano {
                 }
                 let (sound, knock) = voice.strings.frame();
                 let sides = voice.place.next(pan);
-                *left += sound * voice.fade * sides[0] * voice.sides[0];
-                *right += sound * voice.fade * sides[1] * voice.sides[1];
-                *knocks += knock * voice.fade;
+                voice.gain += (voice.gain_to - voice.gain) * volume;
+                let level = voice.fade * voice.gain;
+                *left += sound * level * sides[0] * voice.sides[0];
+                *right += sound * level * sides[1] * voice.sides[1];
+                *knocks += knock * level;
             }
         }
     }

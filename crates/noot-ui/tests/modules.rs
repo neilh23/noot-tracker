@@ -183,11 +183,18 @@ fn modules_added_one_after_another_do_not_land_on_top_of_each_other() {
 fn the_panel_beside_the_floor_shows_every_setting_of_the_selected_module() {
     let (mut display, _) = with_a_synth();
     assert!(display.shows("SETTINGS") && display.shows("Delete module"));
-    for param in display.app.descriptor("noot.synth").unwrap().params.as_slice() {
-        let name = param.name.as_str().to_uppercase();
-        assert!(display.shows(&name), "{name} is not in the panel");
-    }
     assert!(display.shows("2.00 kHz"), "the cutoff, in words a musician reads");
+    // A setting under the name of its group does not say that name again.
+    let said = |name: &str| name.strip_prefix("filter ").unwrap_or(name).to_uppercase();
+    let settings = display.app.descriptor("noot.synth").unwrap().params.as_slice();
+    let names: Vec<String> = settings.iter().map(|param| said(param.name.as_str())).collect();
+    // The panel of a synth is taller than the window: the last of its knobs are further down.
+    let (shown, further_down): (Vec<&String>, Vec<&String>) = names.iter().partition(|name| display.shows(name));
+    assert!(shown.len() > further_down.len(), "{further_down:?}");
+    display.scroll(display.find("OSCILLATORS"), 400.0);
+    for name in further_down {
+        assert!(display.shows(name), "{name} is not in the panel");
+    }
 
     display.click_on("Full view");
     assert!(!display.shows("SETTINGS"), "the button in the tools row puts the panel away");
@@ -367,7 +374,7 @@ fn every_built_in_effect_can_be_added_from_the_list() {
         display.click_on("+ Add module");
         display.click_on("Effects");
         display.click_on(name);
-        assert!(display.shows("SETTINGS"), "{name} is added and its panel is open");
+        assert!(display.shows("Delete module"), "{name} is added and its panel is open");
     }
     assert_eq!(display.app.doc().modules.len(), 7);
 }

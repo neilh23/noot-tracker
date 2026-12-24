@@ -231,6 +231,28 @@ fn the_learned_controls_are_saved_as_a_setup_and_used_in_another_project_by_the_
 }
 
 #[test]
+fn a_setup_saved_when_a_setting_had_another_name_still_finds_it() {
+    let mut first = Studio::new();
+    let gate = first.add("noot.gate");
+    let threshold = MidiTarget::Param(ParamRef { module: gate, param: noot_modules::gate::LEVEL });
+    learn(&mut first, 22, threshold);
+    first.run(Action::SaveSetup("Gates".into()));
+    // The threshold of a gate was its "level" once: the setup is written as it was then.
+    let file = first.folder.join("config/setups/Gates.nootsetup");
+    let saved = std::fs::read_to_string(&file).unwrap();
+    assert!(saved.contains("\"threshold\""), "{saved}");
+    std::fs::write(&file, saved.replace("\"threshold\"", "\"level\"")).unwrap();
+
+    let mut next = Studio::in_folder(first.folder.clone());
+    let gate = next.add("noot.gate");
+    next.run(Action::ShowTab(Tab::Settings));
+    next.run(Action::UseSetup("Gates".into()));
+    assert_eq!(next.app.status, "Gates: 1 of 1 control matched by name in this project");
+    let threshold = MidiTarget::Param(ParamRef { module: gate, param: noot_modules::gate::LEVEL });
+    assert_eq!(next.app.doc().midi, [MidiLink { channel: 0, control: 22, target: threshold }]);
+}
+
+#[test]
 fn a_setup_says_how_many_of_its_controls_found_nothing_to_move() {
     let first = with_a_setup();
     let mut next = Studio::in_folder(first.folder.clone());

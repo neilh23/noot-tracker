@@ -155,7 +155,7 @@ impl Module for Delay {
             Str::new("How far the repeats are turned down."),
             Str::new("How quickly the repeats come back up when the sound stops."),
             Str::new(
-                "In: the repeats duck under the sound that is repeated. Key: under the sound at the key input (the lower port on the left).",
+                "In: the repeats duck under the sound that is repeated. Key: under the sound at the key input (the small port on the left, marked KEY).",
             ),
             Str::new("On: each repeat is played backwards."),
             Str::new("The balance of the repeats played forwards and backwards: 1 is only backwards."),
@@ -163,6 +163,15 @@ impl Module for Delay {
     );
 
     const LISTING: noot_module_api::Listing = noot_module_api::Listing::new(noot_module_api::group::DELAY_AND_REVERB);
+    // Each way of changing the repeats has its switch and its knobs together.
+    const PARTS: &'static [Part] = &[
+        Part::group("repeats", &[TIME as u32, FEEDBACK as u32, HIGH_CUT as u32, PING_PONG as u32, MIX as u32]),
+        Part::group("tape", &[TAPE as u32, WEAR as u32, WOBBLE as u32]),
+        Part::group("digital", &[DIGITAL as u32, GLITCH as u32]),
+        Part::group("dub", &[DUB as u32, DULLER as u32, WETTER as u32]),
+        Part::group("duck", &[DUCK as u32, DUCK_AMOUNT as u32, DUCK_RELEASE as u32, DUCK_TO as u32]),
+        Part::group("reverse", &[REVERSE as u32, BACKWARDS as u32]),
+    ];
 
     fn new() -> Self {
         Self {

@@ -50,7 +50,7 @@ pub fn alone(part: &Part, param: usize) -> bool {
         part::GRID => shown.contains(&(param as u32)),
         // The language of the words.
         part::BANK => shown.get(1) == Some(&(param as u32)),
-        part::RECORDER | part::HOLD => shown.contains(&(param as u32)),
+        part::RECORDER | part::HOLD | part::GROUP => shown.contains(&(param as u32)),
         _ => false,
     }
 }
@@ -1256,7 +1256,7 @@ fn recorder(ui: &mut Ui, app: &mut App, theme: &Theme, module: &Module, part: &P
     let switch = part.params.as_slice()[0] as usize;
     let set = module.params.get(switch).copied().unwrap_or(0.0);
     let on = (app.moved(module.id, switch).unwrap_or(set) >= 0.5) as usize;
-    let choices = ["Off", "On"];
+    let choices = ["off", "on"];
     if let Some(to) = theme::segmented(ui, drawn.left_top(), &choices, on, theme).filter(|to| *to != on) {
         app.run(Action::SetParam { module: module.id, param: switch, value: to as f32, done: true });
     }
