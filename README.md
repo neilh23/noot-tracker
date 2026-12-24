@@ -72,8 +72,8 @@ Unpack the file and start the program that is in it. Nothing is installed. Besid
 
 - **Linux:** `tar xf noot-linux-x86_64.tar.xz`, then `noot-linux-x86_64/noottracker`. The program needs glibc 2.35 or newer (Ubuntu 22.04, Debian 12 and later), the ALSA library, and a graphics card with a Vulkan or OpenGL driver.
 - **Windows:** unpack the zip file and start `noottracker.exe`. The program was tried under Wine only, never on a Windows machine, and it hosts no plugins. With no folder named, it keeps its settings in a folder `noot` in the folder it is started from.
-- Both were built on 2026-12-23 from the source with the tag `0.0.2`, and each says `0.0.2` with `--version`. A later change to the source is not in them until they are made again: see [Passing it on](#passing-it-on).
-- The two files were unpacked and tried on the machine that built them. Each prints its version and its help, renders a test song to the same file as the release build, and opens its window. Each does the same with a project of version 0.0.1 that has a Timpani module. The Windows program was tried under Wine. Nobody tried them on another machine yet.
+- Both were built on 2026-12-24 from the source with the tag `0.0.3`, and each says `0.0.3` with `--version`. A later change to the source is not in them until they are made again: see [Passing it on](#passing-it-on).
+- The two files were unpacked and tried on the machine that built them. Each prints its version and its help, renders a test song to the same file as the release build, and opens its window. Each renders a project with a Rave synth, a bouncing ball and timpani, and opens its window with it. The Linux program renders that project to the same file as the release build. The render of the Windows program differs from it in 21 samples of 795,472, each by the last bit of 24: too little to hear. The cause was not looked for. The Windows program was tried under Wine. Nobody tried them on another machine yet.
 
 ## What works
 
