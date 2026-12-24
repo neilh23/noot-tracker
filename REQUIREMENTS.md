@@ -1463,6 +1463,7 @@ A side panel that can be shown or hidden on any workspace.
 - Preview a sample before loading it, optionally in time with the song.
 - Favourites and tags.
 - Drag anything from the browser onto the module editor, a sample slot, a launcher slot or the timeline.
+- **The source code of noot is not looked through (asked for on 2026-12-24).** "I notice that under Browser, noot scans for suitable files to load, but it has scanned it's own source directory, and has filled up with "corpus" files - can you add a simple check to not scan if Noot finds its own source code." The browser does not look into a folder that holds the source code of noot: a folder with the file `crates/noot-app/Cargo.toml` in it. This is so for the folder of samples, the folder of projects, and every folder inside them.
 - Modules are listed in groups by what they do, not in one long list:
   - The inputs, in three groups: **Synths**, for sounds that are worked out. **Sample-Based**, for modules that load samples (the SoundFont player is one of them). **Other Input**, for the rest.
   - **Voice Manipulation**: AutoNoot, VocalNoot and UtaNoot

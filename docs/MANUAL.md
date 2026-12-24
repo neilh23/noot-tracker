@@ -580,6 +580,8 @@ If record was switched on in the timeline before the launcher was opened, nothin
 
 The samples it lists are those of the folder that you last loaded a sample from, with the folders inside it. So load one sample by hand first: click an empty slot in the panel of a sample player and choose a file.
 
+The projects it lists are those of the folder that you last opened or saved a project in, with the folders inside it. A folder that holds the source code of noot is not looked through: the projects and samples in it are test files.
+
 ### The sample editor
 
 ![The sample editor, with slices](images/sample-editor.png)

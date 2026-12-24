@@ -189,7 +189,15 @@ fn read_preset(path: &Path) -> Result<Preset, String> {
     Ok(preset)
 }
 
+/// A folder that holds the source code of noot. The projects and samples in it are for its tests.
+fn is_source_of_noot(folder: &Path) -> bool {
+    folder.join("crates/noot-app/Cargo.toml").is_file()
+}
+
 fn files_below(folder: &Path, depth: usize, found: &mut Vec<PathBuf>) {
+    if is_source_of_noot(folder) {
+        return;
+    }
     let Ok(entries) = std::fs::read_dir(folder) else { return };
     for entry in entries.flatten() {
         let path = entry.path();

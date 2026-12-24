@@ -137,6 +137,32 @@ fn the_browser_lists_modules_presets_samples_and_projects_in_one_list() {
 }
 
 #[test]
+fn a_folder_that_holds_the_source_code_of_noot_is_not_looked_through() {
+    let studio = Studio::new();
+    let projects = studio.folder.join("projects");
+    // A copy of the source code lies below the folder of projects, with a project of its tests.
+    let copy = projects.join("copy of noot");
+    for folder in ["crates/noot-app", "crates/noot-storage/tests/corpus"] {
+        std::fs::create_dir_all(copy.join(folder)).unwrap();
+    }
+    std::fs::create_dir_all(studio.folder.join("config")).unwrap();
+    std::fs::write(copy.join("crates/noot-app/Cargo.toml"), "").unwrap();
+    std::fs::write(copy.join("crates/noot-storage/tests/corpus/format-1.noot"), "").unwrap();
+    std::fs::write(projects.join("Mine.noot"), "").unwrap();
+    // The folder of samples is the source code that this test was built from.
+    let source = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    assert!(source.join("crates/noot-storage/tests/corpus/format-1.noot").exists());
+    let settings = serde_json::json!({ "samples": source, "projects": projects });
+    std::fs::write(studio.folder.join("config/settings.json"), settings.to_string()).unwrap();
+
+    let mut studio = Studio::in_folder(studio.folder);
+    studio.run(Action::ShowBrowser(true));
+    studio.app.wait();
+    let files = studio.app.browser.items.iter().filter(|item| !item.path.as_os_str().is_empty());
+    assert_eq!(files.map(|item| item.name.as_str()).collect::<Vec<_>>(), ["Mine.noot"]);
+}
+
+#[test]
 fn nothing_is_looked_for_until_the_browser_is_shown_and_ctrl_b_shows_and_hides_it() {
     let mut studio = Studio::new();
     assert!(!studio.app.browser.shown && studio.app.browser.items.is_empty());
