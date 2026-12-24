@@ -193,7 +193,7 @@ The [reference](REFERENCE.md#modules) lists every module with all its settings. 
 
 | Group | Modules |
 |---|---|
-| Synths | Simple synth, drum synth, plucked string, tuned percussion, piano, bowed strings, woodwind, brass, drone, rave synth, acid synth, FM synth, wavetable synth, organ, chip synth, noise source, sine |
+| Synths | Simple synth, drum synth, metal drums, plucked string, tuned percussion, piano, bowed strings, woodwind, brass, drone, rave synth, EDM Bass, acid synth, FM synth, wavetable synth, organ, chip synth, noise source, sine |
 | Sample-Based | Sample player, beat slicer, clip player, SF2 player, long file player, granular synth |
 | Other Input | Sound card in, looper, MIDI out |
 | Voice Manipulation | VocalNoot, AutoNoot, UtaNoot (section 8) |
@@ -212,6 +212,7 @@ Some things that are not plain from the knobs:
 
 - **Beat repeat.** Its panel has a button, "Repeat", and not a switch. The repeats run for as long as the button is held, and stop when it is let go. Hold Shift and click the button to keep it down: it stays down when you let the mouse go, and the next click lets it go. Every button that is held does this: "Cut/fx" on the effects loop, "Swell" on the Feedbacker, and a "hold" button of the controller editor. A right click on the button opens the menu of a knob: with "MIDI learn", a pad of the hardware holds it. A button of the controller editor and a column of a pattern can hold it too.
 - **Drum synth.** In any octave, C is the kick, C sharp the rimshot, D the snare and D sharp the clap. F, G and A are the three toms. F sharp and A sharp are the closed and the open hat, and G sharp is the cowbell.
+- **Metal drums.** A kit of twelve pieces of metal that are hit. Each piece stands where the drum of the drum synth stands that does the same work, so a pattern for one kit plays on the other. In any octave, C is the barrel (the kick), C sharp the bar, D the lid (the snare), D sharp the chain and E the can. F, G and A are the three pipes. F sharp is the tick and A sharp the plate (the two hats: a tick stops a plate that rings). G sharp is the anvil and B the sheet. Each piece has a pitch, a ring time and a level. Four knobs are for the whole kit. "Beater" goes from a soft mallet to a steel hammer. "Dull" makes the high tones of a piece die sooner. "Bend" is how far a hard hit lifts the pitch of a thin piece. "Rattle" is the loose parts. A piece that still rings is not started again by the next hit: the hit adds to it. A key that is hit harder is louder and brighter.
 - **Organ.** Nine drawbars as sliders. The speaker switch (off, slow, fast) takes a moment to change speed. With "percussion" up, only the first key of a run is struck.
 - **Chip synth.** Two or three keys held together take turns as a fast chord.
 - **Wavetable synth.** "position" moves the wave through the shapes of its table, and the panel draws the table. "position env" moves it as each note plays. For a table of your own, load a sound file into the sample slot and set the table to "sample".

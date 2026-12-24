@@ -574,6 +574,17 @@ Wavetable synth details:
 - The same filter and the same two envelopes as the simple synth.
 - The full view draws the table, with the shape that is playing lit.
 
+- **More drum synths (asked for on 2026-12-24).** "Can you research and suggest other drum synths, there's only one option at the moment, although most drums are likely to be sample-based. I'd be interested in a 'metallic' drum kit, designed to sound like metal being hit. Can you build anything that is obvious." The research and the suggestions are in `design/DRUM_SYNTHS.md`.
+  - **Metal drums** is the kit that was built: twelve pieces of metal that are hit, each worked out from a model of how it rings. Its name follows "Drum synth" and may change when the modules are renamed.
+  - Which piece a note plays goes by the name of the note, in any octave, as in the drum synth. Each piece stands where the drum stands that does the same work, so a pattern for one kit plays on the other: C the barrel (kick), C sharp the bar (rimshot), D the lid (snare), D sharp the chain (clap), E the can, F, G and A the three pipes (toms), F sharp the tick and A sharp the plate (hats), G sharp the anvil (cowbell), B the sheet.
+  - A piece is a set of tones that do not fit each other, each of which rings and dies by itself. Its high tones die sooner than its low ones. A round piece has pairs of tones that beat.
+  - Each piece has a pitch, a ring time and a level. The three pipes share theirs, and are a fifth and an octave apart. The tick is the plate held: it has a ring time of its own, and a tick stops a plate that rings.
+  - Four settings are for the whole kit: the beater (from a soft mallet to a steel hammer), how dull the metal is, how far a hard hit bends the pitch of a thin piece, and how much the loose parts rattle. The rattle stops at once when a piece moves too little.
+  - The chain is many small hits that come more and more slowly. The sheet has a shimmer that comes up after the hit.
+  - A hit on a piece that still rings adds to it. A key that is hit harder is louder and brighter. Letting a key go does nothing. A cut, a volume and a pan of a note work as in the drum synth.
+  - Six presets: Scrapyard (a new module), Workshop, Shipyard, Tin cans, Bells, Soft mallets.
+  - The three other suggestions (an FM drum, an electronic drum, a kick) are not built: the user chooses.
+
 Drum synth details:
 
 - The clap, the toms (low, middle and high), the rimshot and the cowbell each have a note of their own and a few knobs, like the kick, the snare and the hats.
@@ -1602,7 +1613,7 @@ Some things must be right from Stage 1, even though the features that use them c
 - What was asked for on 2026-12-23: a slower default for the Drone and a button that is held for the beat repeat (section 7), and the version of the program from the tag in git (section 3).
 - What was asked for later on 2026-12-23: the effects loop (sections 6 and 7), and then the marks on its box and the link that finds the return (section 7). After that, the pages of the list for adding a module (section 15). Then the Feedbacker (section 7), after research, a design and five answers. Then the versions of a module (section 5). Then the answers on the versions of a module (section 5), the timpani as a type of the tuned percussion with a sub-bass (section 7), and version 0.0.2 (S6.59). Before those, "up to 4 hours of tidy-up and low-priority fixes on the code": small faults from the list of the review were put right, and no requirement changed (S6.58 in the plan).
 - What was asked for later on 2026-12-22: the output of a group as a connector (section 5), automation tracks (section 10), and a recording from the launcher that clears the song and keeps knobs and notes (section 11).
-- What was asked for on 2026-12-24: kettledrums that are less like metal, an octave lower and with more sub-bass (section 7), buttons that stay held and can be kept down with Shift (section 7), record in the timeline that starts the song and keeps knobs and notes (section 11), the Rave synth, after research and a plan (section 7, `design/RAVE.md`), and the Bouncing Ball note effect, after research and a plan (section 7, `design/BOUNCING_BALL.md`).
+- What was asked for on 2026-12-24: kettledrums that are less like metal, an octave lower and with more sub-bass (section 7), buttons that stay held and can be kept down with Shift (section 7), record in the timeline that starts the song and keeps knobs and notes (section 11), the Rave synth, after research and a plan (section 7, `design/RAVE.md`), and the Bouncing Ball note effect, after research and a plan (section 7, `design/BOUNCING_BALL.md`). Later on that day: a browser that does not look through the source code of noot (section 15), and the EDM Bass, after research and a plan (section 7, `design/EDM_BASS.md`). In the evening of that day, after the user tried the EDM Bass: a list of effects that can be read (section 8), the EDM Bass two octaves lower and with more punch (section 7), more drum synths with a kit of metal that is hit (section 7, `design/DRUM_SYNTHS.md`), a review of all modules with a style guide for them (section 5, `design/MODULE_STYLE.md`), small tasks, and a point release on the morning of 2026-12-28.
 
 **Later / maybe**
 - Piano roll view.

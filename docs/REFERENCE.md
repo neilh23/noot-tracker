@@ -480,6 +480,47 @@ Inputs: none. Outputs: out.
 | volume | -inf dB to +6.0 dB | How loud the module is. |
 | punch | 0 % to 100 % | The hit at the start of a note: how much louder its first moment is than the rest of it. All the way up, the note starts four times as loud and is back at its level after a twentieth of a second. |
 
+#### Metal drums
+
+Twelve pieces of metal that are hit, worked out and not recorded. In any octave, C plays the barrel, C sharp the bar, D the lid, D sharp the chain and E the can. F, G and A play the low, the middle and the high pipe. F sharp plays the tick, G sharp the anvil, A sharp the plate and B the sheet. Each piece stands where the drum of the drum synth stands that does the same work: the barrel is the kick, the lid the snare, the pipes the toms, and the tick and the plate the two hats. A hit on the tick stops the plate. A key that is hit harder is louder and brighter.
+
+Inputs: none. Outputs: out.
+
+| Setting | Values | What it does |
+|---|---|---|
+| barrel pitch | 30 Hz to 200 Hz | The lowest tone of the barrel: an oil barrel that is hit on its top. |
+| barrel ring | 50 ms to 4.00 s | How long the barrel rings. |
+| barrel level | 0 % to 100 % | How loud the barrel is. |
+| bar pitch | 300 Hz to 4.00 kHz | The lowest tone of the bar: a short bar of steel. |
+| bar ring | 20 ms to 4.00 s | How long the bar rings. |
+| bar level | 0 % to 100 % | How loud the bar is. |
+| lid pitch | 100 Hz to 1.00 kHz | The lowest tone of the lid: the lid of a bin. |
+| lid ring | 30 ms to 4.00 s | How long the lid rings. |
+| lid level | 0 % to 100 % | How loud the lid is. |
+| chain length | 30 ms to 2.00 s | How long the chain goes on falling. Its links fall fast at first, and then more and more slowly. |
+| chain level | 0 % to 100 % | How loud the chain is. |
+| can pitch | 150 Hz to 2.00 kHz | The lowest tone of the can. |
+| can ring | 20 ms to 2.00 s | How long the can rings. |
+| can level | 0 % to 100 % | How loud the can is. |
+| pipe pitch | 60 Hz to 800 Hz | The lowest tone of the low pipe. The middle pipe is a fifth above it and the high pipe an octave. |
+| pipe ring | 50 ms to 8.00 s | How long the pipes ring. |
+| pipe level | 0 % to 100 % | How loud the pipes are. |
+| plate pitch | 200 Hz to 3.00 kHz | The lowest tone of the plate. The tick is the same plate, held with a hand. |
+| tick ring | 5.0 ms to 400 ms | How long the tick rings. |
+| plate ring | 100 ms to 8.00 s | How long the plate rings. |
+| plate level | 0 % to 100 % | How loud the tick and the plate are. |
+| anvil pitch | 300 Hz to 4.00 kHz | The lowest tone of the anvil. |
+| anvil ring | 50 ms to 8.00 s | How long the anvil rings. |
+| anvil level | 0 % to 100 % | How loud the anvil is. |
+| sheet pitch | 40 Hz to 600 Hz | The lowest tone of the sheet: a large sheet of steel. |
+| sheet ring | 200 ms to 10.00 s | How long the sheet rings. Its shimmer comes up after the hit and stays as long. |
+| sheet level | 0 % to 100 % | How loud the sheet is. |
+| beater | 0 % to 100 % | What the kit is hit with: from a soft mallet, which gives the low tones of a piece, to a steel hammer, which gives all of them and a click. |
+| dull | 0 % to 100 % | How much sooner the high tones of a piece die than its low ones. At 0 the metal is clean steel, and the high tones ring nearly as long. All the way up it is dull, as rusty metal is, or metal that lies on the ground. |
+| bend | 0.0 semitones to 3.0 semitones | How far a hard hit lifts the pitch of a thin piece: the barrel, the lid, the can, the plate and the sheet. The pitch then falls back. The bar, the pipes and the anvil are stiff and do not bend. |
+| rattle | 0 % to 100 % | The loose parts of the kit: they rattle while a piece moves far enough, and stop at once when it does not. The lid rattles most, then the can, the sheet, the barrel and the plate. |
+| volume | -inf dB to +6.0 dB | How loud the whole kit is. |
+
 #### Sine
 
 A plain sine wave for each note that is held. The simplest sound there is: for testing, and for sub bass.

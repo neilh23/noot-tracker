@@ -18,6 +18,7 @@ use noot_modules::{Fuzz, Overdrive, Pitch, Ring, fuzz, overdrive, pitch, ring};
 use noot_modules::{Glitch, Repeat, TapeStop, glitch, repeat, tape_stop};
 use noot_modules::{LongFile, Wavetable, file, wavetable};
 use noot_modules::{Matrix, matrix};
+use noot_modules::{MetalDrums, metal};
 use noot_modules::{Mixer, Multiband, Sf2, Slicer, Splitter, mixer, multiband, sf2, slicer, splitter};
 use noot_modules::{Rave, rave};
 use noot_modules::{chord, curve, envelope, maths, midi_cc, note_value, steps};
@@ -9307,4 +9308,392 @@ fn an_edm_bass_comes_with_wobbles_drops_and_the_basses_of_bounce_records() {
         }
     }
     assert_eq!(opens, 14);
+}
+
+// ---- Metal drums: pieces of metal that are hit
+
+/// A kit of metal at full volume.
+fn metal_kit() -> Play<'static> {
+    Play::new(table::<MetalDrums>()).set(metal::VOLUME, 0.0)
+}
+
+/// Two seconds of the left side of what a kit of metal plays.
+fn clang(play: Play) -> Vec<f32> {
+    play.run(table::<MetalDrums>(), 96_000).0
+}
+
+/// The key of a piece of metal, in the octave of middle C.
+fn key_of(piece: i32) -> i32 {
+    60 + piece
+}
+
+/// A hit on a piece of metal with all force.
+fn hit_on(piece: i32) -> Event {
+    on(key_of(piece))
+}
+
+/// A hit on a piece of metal with a share of all force.
+fn hit_with(force: f32, piece: i32) -> Event {
+    event(NOTE_ON, key_of(piece) as u32, key_of(piece), force)
+}
+
+/// How loud a tone of `hz` is in the 50 ms of a sound from `from`.
+fn tone_in(sound: &[f32], from: usize, hz: f32) -> f32 {
+    level_at(&sound[from..from + 2400], hz)
+}
+
+#[test]
+fn the_metal_drums_are_silent_until_a_hit_and_each_note_plays_its_piece_in_any_octave() {
+    let (left, right) = metal_kit().at(4800, hit_on(metal::BAR)).run(table::<MetalDrums>(), 14_400);
+    assert_eq!(peak(&left[..4800]), 0.0);
+    assert!(peak(&left[4800..]) > 0.2, "{}", peak(&left[4800..]));
+    assert_eq!(left, right, "a hit is in the middle");
+
+    let pieces: Vec<Vec<f32>> = (0..12).map(|piece| clang(metal_kit().at(0, hit_on(piece)))).collect();
+    for (piece, sound) in pieces.iter().enumerate() {
+        assert!(peak(sound) > 0.2, "the piece at note {piece}: {}", peak(sound));
+        let three_octaves_down = on(24 + piece as i32);
+        assert_eq!(*sound, clang(metal_kit().at(0, three_octaves_down)), "the piece at note {piece}");
+        assert!(pieces[..piece].iter().all(|other| other != sound), "no two notes play the same: {piece}");
+    }
+}
+
+#[test]
+fn a_piece_of_metal_sounds_at_its_pitch_with_overtones_that_do_not_fit_it() {
+    // A bar that rings for long, hit with a steel hammer.
+    let bar = |pitch: f32| {
+        let play = metal_kit().set(metal::BAR_PITCH, pitch).set(metal::BAR_RING, 4000.0).set(metal::BEATER, 1.0);
+        clang(play.at(0, hit_on(metal::BAR)))[..9600].to_vec()
+    };
+    let sound = bar(1000.0);
+    let lowest = level_at(&sound, 1000.0);
+    assert!(lowest > 0.05, "{lowest}");
+    // The overtones of a bar that is free at both ends are not whole numbers of times its pitch.
+    for times in [2.757, 5.404] {
+        let overtone = level_at(&sound, 1000.0 * times) / lowest;
+        assert!(overtone > 0.2, "the overtone at {times}: {overtone}");
+    }
+    for times in [2.0, 3.0, 4.0, 5.0] {
+        let overtone = level_at(&sound, 1000.0 * times) / lowest;
+        assert!(overtone < 0.02, "a string would have an overtone at {times}: {overtone}");
+    }
+    // The pitch setting moves all of them.
+    let moved = bar(1500.0);
+    assert!(level_at(&moved, 1500.0) > 0.8 * lowest && level_at(&moved, 1000.0) < 0.02 * lowest);
+    assert!(level_at(&moved, 1500.0 * 2.757) > 0.2 * lowest);
+}
+
+#[test]
+fn the_three_pipes_are_a_fifth_and_an_octave_apart() {
+    let kit = || metal_kit().set(metal::PIPE_PITCH, 200.0).set(metal::PIPE_RING, 4000.0);
+    for (pipe, hz) in [(metal::LOW_PIPE, 200.0), (metal::MID_PIPE, 300.0), (metal::HIGH_PIPE, 400.0)] {
+        let sound = clang(kit().at(0, hit_on(pipe)))[..9600].to_vec();
+        let lowest = level_at(&sound, hz);
+        assert!(lowest > 0.05, "the pipe at {hz} Hz: {lowest}");
+        for other in [200.0, 300.0, 400.0].into_iter().filter(|other| *other != hz) {
+            assert!(level_at(&sound, other) < 0.05 * lowest, "the pipe at {hz} Hz has nothing at {other} Hz");
+        }
+        // The second tone of a tube is 2.71 times its lowest.
+        assert!(level_at(&sound, 2.71 * hz) > 0.2 * lowest, "the pipe at {hz} Hz");
+    }
+}
+
+#[test]
+fn a_piece_rings_for_the_time_of_its_ring_and_its_high_tones_die_sooner() {
+    let bar = |ring: f32, dull: f32| {
+        let play = metal_kit().set(metal::BAR_PITCH, 1000.0).set(metal::BAR_RING, ring).set(metal::BEATER, 1.0);
+        clang(play.set(metal::DULL, dull).at(0, hit_on(metal::BAR)))
+    };
+    // After the time of its ring, the lowest tone is a thousandth of what it was. After half
+    // of that time it is a thirty-second.
+    let clean = bar(1000.0, 0.0);
+    let after_half = tone_in(&clean, 24_000, 1000.0) / tone_in(&clean, 0, 1000.0);
+    assert!((0.028..0.036).contains(&after_half), "{after_half}");
+    assert!(peak(&clean[48_000..]) < 0.002 * peak(&clean), "60 dB down after its ring");
+    assert_eq!(peak(&clean[72_000..]), 0.0, "and then it is silence, not a very small number");
+    let long = bar(4000.0, 0.0);
+    let after_an_eighth = tone_in(&long, 24_000, 1000.0) / tone_in(&long, 0, 1000.0);
+    assert!((0.39..0.46).contains(&after_an_eighth), "{after_an_eighth}");
+
+    // How much of a tone is left after a tenth of a second.
+    let left_of = |sound: &[f32], hz: f32| tone_in(sound, 4800, hz) / tone_in(sound, 0, hz);
+    let (low, high) = (left_of(&clean, 1000.0), left_of(&clean, 2757.0));
+    assert!((0.45..0.55).contains(&low), "{low}");
+    assert!((0.3..0.4).contains(&high), "in clean steel the high tone dies a little sooner: {high}");
+    // In dull metal it dies far sooner, and the lowest tone rings as before.
+    let dull = bar(1000.0, 1.0);
+    assert!(left_of(&dull, 2757.0) < 0.05 * high, "{}", left_of(&dull, 2757.0));
+    assert!((left_of(&dull, 1000.0) / low - 1.0).abs() < 0.02);
+}
+
+#[test]
+fn a_harder_beater_and_a_harder_hit_give_a_piece_more_of_its_high_tones() {
+    let lid = |beater: f32, force: f32| {
+        let play = metal_kit().set(metal::RATTLE, 0.0).set(metal::BEND, 0.0).set(metal::BEATER, beater);
+        clang(play.at(0, hit_with(force, metal::LID)))[..2400].to_vec()
+    };
+    let (mallet, stick, hammer) = (lid(0.0, 1.0), lid(0.5, 1.0), lid(1.0, 1.0));
+    assert!(brightness(&stick) > 1.5 * brightness(&mallet), "{} {}", brightness(&stick), brightness(&mallet));
+    assert!(brightness(&hammer) > 1.2 * brightness(&stick), "{} {}", brightness(&hammer), brightness(&stick));
+    // The lowest tone of the lid, at 260 Hz, is there with every beater.
+    for sound in [&mallet, &stick, &hammer] {
+        assert!(level_at(sound, 260.0) > 0.05, "{}", level_at(sound, 260.0));
+    }
+    // A key that is hit half as hard is softer, and it is a softer beater.
+    let gentle = lid(0.5, 0.5);
+    assert!(peak(&gentle) < 0.5 * peak(&stick), "{} {}", peak(&gentle), peak(&stick));
+    assert!(brightness(&gentle) < 0.9 * brightness(&stick), "{} {}", brightness(&gentle), brightness(&stick));
+}
+
+#[test]
+fn a_second_hit_adds_to_a_piece_that_still_rings() {
+    // A pipe at 100 Hz that rings for long: one turn of its tone is 480 frames. A soft mallet
+    // gives little but that tone.
+    let pipe = || {
+        let kit = metal_kit().set(metal::PIPE_PITCH, 100.0).set(metal::PIPE_RING, 8000.0).set(metal::BEATER, 0.0);
+        kit.at(0, hit_on(metal::LOW_PIPE))
+    };
+    let tone = |play: Play| level_at(&clang(play)[9600..19_200], 100.0);
+    let once = tone(pipe());
+    // A hit ten whole turns later pushes the pipe the way it moves: the two add.
+    let in_step = tone(pipe().at(4800, hit_on(metal::LOW_PIPE))) / once;
+    assert!((1.9..2.2).contains(&in_step), "{in_step}");
+    // A hit half a turn after that pushes against it, and all but stops it.
+    let against = tone(pipe().at(4800 + 240, hit_on(metal::LOW_PIPE))) / once;
+    assert!(against < 0.15, "{against}");
+}
+
+#[test]
+fn every_hit_on_a_piece_that_is_silent_is_the_same_sound() {
+    for piece in [metal::LID, metal::CHAIN, metal::SHEET] {
+        let kit = metal_kit().set(metal::SHEET_RING, 500.0).set(metal::RATTLE, 1.0);
+        let sound = kit.at(0, hit_on(piece)).at(96_000, hit_on(piece)).run(table::<MetalDrums>(), 144_000).0;
+        assert!(peak(&sound[..48]) > 0.01, "the piece at note {piece} sounds from its first millisecond");
+        assert_eq!(sound[..48_000], sound[96_000..], "the piece at note {piece}");
+    }
+}
+
+#[test]
+fn the_tick_is_the_plate_held_and_it_stops_a_plate_that_rings() {
+    let plate = clang(metal_kit().at(0, hit_on(metal::PLATE)));
+    let tick = clang(metal_kit().at(0, hit_on(metal::TICK)));
+    // It is the same piece, hit the same way.
+    let alike = peak(&tick[..96]) / peak(&plate[..96]);
+    assert!((0.8..1.25).contains(&alike), "{alike}");
+    let later = |sound: &[f32]| loudness(&sound[9600..14_400]);
+    assert!(later(&plate) > 0.005, "{}", later(&plate));
+    assert!(later(&tick) < 0.01 * later(&plate), "after 200 ms the tick is over: {}", later(&tick));
+
+    let stopped = clang(metal_kit().at(0, hit_on(metal::PLATE)).at(2400, hit_on(metal::TICK)));
+    assert!(later(&stopped) < 0.05 * later(&plate), "{}", later(&stopped));
+    // It stops no other piece.
+    let anvil = clang(metal_kit().at(0, hit_on(metal::ANVIL)));
+    let with_a_tick = clang(metal_kit().at(0, hit_on(metal::ANVIL)).at(2400, hit_on(metal::TICK)));
+    assert!(later(&with_a_tick) > 0.95 * later(&anvil));
+}
+
+#[test]
+fn a_hard_hit_bends_a_thin_piece_up_and_it_falls_back() {
+    // A lid at 500 Hz that rings for long, hit with a soft mallet, which gives little but its
+    // lowest tone: 50 turns in a tenth of a second.
+    let lid = |bend: f32, force: f32| {
+        let kit = metal_kit().set(metal::LID_PITCH, 500.0).set(metal::LID_RING, 2000.0).set(metal::BEATER, 0.0);
+        clang(kit.set(metal::RATTLE, 0.0).set(metal::BEND, bend).at(0, hit_with(force, metal::LID)))
+    };
+    let turns = |sound: &[f32], from: usize| cycles(&sound[from..from + 4800]);
+    let flat = lid(0.0, 1.0);
+    assert!((49..=51).contains(&turns(&flat, 0)), "{}", turns(&flat, 0));
+    // With three semitones of bend it starts near 595 Hz and comes down.
+    let bent = lid(3.0, 1.0);
+    assert!((55..=58).contains(&turns(&bent, 0)), "{}", turns(&bent, 0));
+    assert!((49..=51).contains(&turns(&bent, 48_000)), "{}", turns(&bent, 48_000));
+    // A softer hit bends it less.
+    let gentle = turns(&lid(3.0, 0.5), 0);
+    assert!((51..55).contains(&gentle), "{gentle}");
+
+    // A bar is stiff: the setting does nothing to it.
+    let bar = |bend: f32| clang(metal_kit().set(metal::BEND, bend).at(0, hit_on(metal::BAR)));
+    assert_eq!(bar(0.0), bar(3.0));
+}
+
+#[test]
+fn the_loose_parts_of_a_piece_rattle_while_it_moves_far_enough_and_then_stop_at_once() {
+    let lid = |rattle: f32, force: f32| {
+        let kit = metal_kit().set(metal::LID_RING, 1000.0).set(metal::BEND, 0.0).set(metal::RATTLE, rattle);
+        clang(kit.at(0, hit_with(force, metal::LID)))
+    };
+    let plain = lid(0.0, 1.0);
+    let rattle: Vec<f32> = lid(1.0, 1.0).iter().zip(&plain).map(|(with, without)| with - without).collect();
+    assert!(loudness(&rattle[..2400]) > 0.03, "{}", loudness(&rattle[..2400]));
+    assert!(high_end(&rattle[..2400]) > 5.0 * high_end(&plain[..2400]), "it is a noise high over the lid");
+    // The lowest tone of the lid falls to the share at which its loose parts lie still after
+    // about 0.27 of its ring. From then on there is no rattle at all, and the lid rings on.
+    let last = rattle.iter().rposition(|x| x.abs() > 1e-5).unwrap();
+    assert!((0.2 * RATE as f32..0.3 * RATE as f32).contains(&(last as f32)), "{last}");
+    assert!(loudness(&rattle[last - 2400..last]) > 0.0003, "it does not fade to nothing first");
+    assert!(loudness(&plain[last..last + 4800]) > 0.01, "{}", loudness(&plain[last..last + 4800]));
+    // Half of the setting is half of the rattle.
+    let half: Vec<f32> = lid(0.5, 1.0).iter().zip(&plain).map(|(with, without)| with - without).collect();
+    assert!((loudness(&half[..2400]) / loudness(&rattle[..2400]) - 0.5).abs() < 0.01);
+    // A hit that is too soft to lift the loose parts has none.
+    assert_eq!(lid(1.0, 0.1), lid(0.0, 0.1));
+    // A pipe has no loose parts.
+    let pipe = |rattle: f32| clang(metal_kit().set(metal::RATTLE, rattle).at(0, hit_on(metal::LOW_PIPE)));
+    assert_eq!(pipe(1.0), pipe(0.0));
+}
+
+/// The frames at which the links of a chain fall: where 5 ms of its sound are more than
+/// twice as loud as the 5 ms before.
+fn links_in(sound: &[f32]) -> Vec<usize> {
+    let loud: Vec<f32> = sound.chunks(240).map(loudness).collect();
+    (1..loud.len()).filter(|at| loud[*at] > 2.0 * loud[at - 1] && loud[*at] > 1e-4).map(|at| at * 240).collect()
+}
+
+#[test]
+fn the_chain_is_many_small_hits_that_come_more_and_more_slowly_for_its_length() {
+    let chain = |length: f32| clang(metal_kit().set(metal::CHAIN_LENGTH, length).at(0, hit_on(metal::CHAIN)));
+    let long = chain(1000.0);
+    // One link rings for 70 ms. The chain is still there long after that.
+    assert!(loudness(&long[14_400..19_200]) > 0.2 * loudness(&long[..4800]), "{}", loudness(&long[14_400..19_200]));
+    assert!(peak(&long[38_400..48_000]) > 0.001, "a link falls in its last fifth: {}", peak(&long[38_400..48_000]));
+    assert_eq!(peak(&long[57_600..]), 0.0, "0.2 s after its length it is over");
+    // A short chain is over when the long one is still falling.
+    let short = chain(100.0);
+    assert!(peak(&short[..4800]) > 0.1);
+    assert_eq!(peak(&short[14_400..]), 0.0);
+
+    // At first the links fall too fast to tell apart. From 0.3 s on they can be counted, and
+    // the later ones are further apart.
+    let links: Vec<usize> = links_in(&long).into_iter().filter(|at| *at >= 14_400).collect();
+    assert!(links.len() >= 6, "{links:?}");
+    let gaps: Vec<usize> = links.windows(2).map(|pair| pair[1] - pair[0]).collect();
+    let (early, late) = gaps.split_at(gaps.len() / 2);
+    let mean = |gaps: &[usize]| gaps.iter().sum::<usize>() as f32 / gaps.len() as f32;
+    assert!(mean(late) > 1.3 * mean(early), "{gaps:?}");
+    // In the first 0.3 s more links fall than in all the time after.
+    let turns = |from: usize, to: usize| cycles(&long[from..to]) as f32 / (to - from) as f32;
+    assert!(turns(0, 4800) > 0.02, "the links are high tones, from 1 kHz up: {}", turns(0, 4800));
+}
+
+#[test]
+fn the_shimmer_of_the_sheet_comes_up_after_the_hit_and_dies_with_the_sheet() {
+    // The tones of the sheet are under 1100 Hz. Its shimmer is a noise far over them: what
+    // is counted here is how loud the turns are that the sound takes from frame to frame.
+    let shimmer_of = |sound: &[f32], from: usize| {
+        let turns: Vec<f32> = sound[from..from + 2400].windows(3).map(|w| w[2] - 2.0 * w[1] + w[0]).collect();
+        loudness(&turns)
+    };
+    let sheet = |force: f32| clang(metal_kit().set(metal::RATTLE, 0.0).at(0, hit_with(force, metal::SHEET)));
+    let sound = sheet(1.0);
+    let (at_the_hit, later, at_the_end) = (shimmer_of(&sound, 0), shimmer_of(&sound, 9600), shimmer_of(&sound, 91_200));
+    assert!(later > 1.5 * at_the_hit, "{later} {at_the_hit}");
+    assert!(at_the_end < 0.05 * later, "{at_the_end} {later}");
+    // A hit half as hard has a quarter of the shimmer.
+    let gentle = shimmer_of(&sheet(0.5), 9600) / later;
+    assert!((0.2..0.3).contains(&gentle), "{gentle}");
+    // A bar has none.
+    let bar = clang(metal_kit().at(0, hit_on(metal::BAR)));
+    assert!(shimmer_of(&bar, 9600) < 0.2 * later);
+}
+
+#[test]
+fn a_piece_of_metal_rings_on_when_its_key_is_let_go_and_stops_when_it_is_cut() {
+    let key = key_of(metal::ANVIL);
+    let anvil = || metal_kit().at(0, hit_on(metal::ANVIL));
+    let rings = clang(anvil());
+    assert_eq!(clang(anvil().at(2400, off(key))), rings, "letting the key go does nothing");
+
+    let cut = clang(anvil().at(2400, event(NOTE_CUT, key as u32, key, 0.0)));
+    assert_eq!(cut[..2400], rings[..2400]);
+    assert!(peak(&cut[2400..2520]) > 0.01, "it fades out");
+    assert_eq!(peak(&cut[2880..]), 0.0, "and is silent 10 ms after the cut");
+    assert!(biggest_step(&cut) <= 1.05 * biggest_step(&rings), "it does not click");
+    // The cut of another note does not stop it.
+    let other = key_of(metal::BAR);
+    assert_eq!(clang(anvil().at(2400, event(NOTE_CUT, other as u32, other, 0.0))), rings);
+
+    // "All notes off" stops every piece, and the chain falls no further.
+    let all = [metal::BARREL, metal::LOW_PIPE, metal::PLATE, metal::SHEET, metal::CHAIN];
+    let kit = all.iter().fold(metal_kit().set(metal::CHAIN_LENGTH, 1000.0), |kit, piece| kit.at(0, hit_on(*piece)));
+    let stopped = clang(kit.at(2400, event(ALL_NOTES_OFF, 0, 0, 0.0)));
+    assert!(peak(&stopped[..2400]) > 0.5);
+    assert_eq!(peak(&stopped[2880..]), 0.0);
+}
+
+#[test]
+fn a_hit_on_metal_can_be_made_softer_and_put_to_one_side_while_it_rings() {
+    let key = key_of(metal::LOW_PIPE);
+    let pipe = || metal_kit().set(metal::PIPE_RING, 4000.0).at(0, hit_on(metal::LOW_PIPE));
+    let (left, right) = pipe().run(table::<MetalDrums>(), 14_400);
+    assert_eq!(left, right);
+    let later = |sound: &[f32]| loudness(&sound[9600..]);
+
+    let softer = pipe().at(2400, event(NOTE_VOLUME, key as u32, key, 0.5)).run(table::<MetalDrums>(), 14_400).0;
+    assert!((later(&softer) / later(&left) - 0.5).abs() < 0.01, "{}", later(&softer) / later(&left));
+
+    let to_the_left = event(NOTE_PAN, key as u32, key, -1.0);
+    let (on_the_left, on_the_right) = pipe().at(2400, to_the_left).run(table::<MetalDrums>(), 14_400);
+    assert!(later(&on_the_left) > 0.05 && later(&on_the_right) < 0.001 * later(&on_the_left));
+    assert!(biggest_step(&on_the_right) <= 1.05 * biggest_step(&right), "it moves there with no click");
+    // The next hit is in the middle again.
+    let (left, right) = pipe().at(0, to_the_left).at(4800, hit_on(metal::LOW_PIPE)).run(table::<MetalDrums>(), 14_400);
+    assert!((later(&right) / later(&left) - 1.0).abs() < 0.01);
+}
+
+#[test]
+fn each_piece_of_metal_has_its_level_and_the_tick_has_that_of_the_plate() {
+    let levels: [(usize, &[i32]); 9] = [
+        (metal::BARREL_LEVEL, &[metal::BARREL]),
+        (metal::BAR_LEVEL, &[metal::BAR]),
+        (metal::LID_LEVEL, &[metal::LID]),
+        (metal::CHAIN_LEVEL, &[metal::CHAIN]),
+        (metal::CAN_LEVEL, &[metal::CAN]),
+        (metal::PIPE_LEVEL, &[metal::LOW_PIPE, metal::MID_PIPE, metal::HIGH_PIPE]),
+        (metal::PLATE_LEVEL, &[metal::TICK, metal::PLATE]),
+        (metal::ANVIL_LEVEL, &[metal::ANVIL]),
+        (metal::SHEET_LEVEL, &[metal::SHEET]),
+    ];
+    for (level, its_pieces) in levels {
+        for piece in 0..12 {
+            let sound = metal_kit().set(level, 0.0).at(0, hit_on(piece)).run(table::<MetalDrums>(), 4800).0;
+            assert_eq!(peak(&sound) == 0.0, its_pieces.contains(&piece), "setting {level}, the piece at note {piece}");
+        }
+    }
+    // Half the level is half as loud, and so is 6 dB less of the volume of the kit.
+    let anvil = |level: f32, volume: f32| {
+        let kit = Play::new(table::<MetalDrums>()).set(metal::ANVIL_LEVEL, level).set(metal::VOLUME, volume);
+        peak(&kit.at(0, hit_on(metal::ANVIL)).run(table::<MetalDrums>(), 4800).0)
+    };
+    assert!((anvil(0.5, 0.0) / anvil(1.0, 0.0) - 0.5).abs() < 0.001);
+    assert!((anvil(1.0, -6.0) / anvil(1.0, 0.0) - 0.501).abs() < 0.001);
+}
+
+#[test]
+fn the_pieces_of_a_new_kit_of_metal_are_about_as_loud_as_each_other() {
+    let peaks: Vec<f32> = (0..12).map(|piece| peak(&clang(metal_kit().at(0, hit_on(piece))))).collect();
+    let (quietest, loudest) = (peaks.iter().copied().fold(1.0, f32::min), peaks.iter().copied().fold(0.0, f32::max));
+    assert!(loudest < 1.0 && quietest > 0.4 * loudest, "{peaks:?}");
+}
+
+#[test]
+fn every_kit_of_metal_that_comes_with_the_module_plays_all_its_pieces() {
+    let presets = table::<MetalDrums>().presets.as_slice();
+    let names: Vec<&str> = presets.iter().map(|preset| preset.name.as_str()).collect();
+    assert_eq!(names, ["Scrapyard", "Workshop", "Shipyard", "Tin cans", "Bells", "Soft mallets"]);
+    assert!(presets[0].sets.as_slice().is_empty(), "the first is a new module");
+    for name in names {
+        for piece in 0..12 {
+            // A kit is at 6 dB under full volume. The soft mallets are at 3 dB under it.
+            let sound =
+                preset_of(table::<MetalDrums>(), name).at(0, hit_on(piece)).run(table::<MetalDrums>(), 48_000).0;
+            assert!((0.08..0.6).contains(&peak(&sound)), "{name}, the piece at note {piece}: {}", peak(&sound));
+        }
+    }
+    // The kits differ in how long they ring: half a second after a hit on the anvil.
+    let rings = |name: &str| {
+        let sound =
+            preset_of(table::<MetalDrums>(), name).at(0, hit_on(metal::ANVIL)).run(table::<MetalDrums>(), 28_800).0;
+        loudness(&sound[24_000..])
+    };
+    assert!(rings("Bells") > 3.0 * rings("Scrapyard") && rings("Scrapyard") > 3.0 * rings("Tin cans"));
 }

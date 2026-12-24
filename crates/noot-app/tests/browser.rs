@@ -136,7 +136,9 @@ fn the_browser_lists_modules_presets_samples_and_projects_in_one_list() {
     let basses = ["808", "Donk", "FM wobble", "Growl", "Hard kick", "Hardbass", "Organ bass", "Reverse bass"];
     let basses: Vec<_> = basses.into_iter().chain(["Sub drop", "Talking", "Warp", "Wobble"]).collect();
     assert_eq!(that_come_with("EDM Bass"), basses);
-    assert_eq!(of_kind(ItemKind::Preset).len(), 123);
+    let kits = ["Bells", "Scrapyard", "Shipyard", "Soft mallets", "Tin cans", "Workshop"];
+    assert_eq!(that_come_with("Metal drums"), kits);
+    assert_eq!(of_kind(ItemKind::Preset).len(), 129);
 }
 
 #[test]
@@ -250,6 +252,7 @@ fn modules_are_listed_in_groups_by_what_they_do_and_are_found_by_the_name_of_the
             "Drum synth",
             "EDM Bass",
             "FM synth",
+            "Metal drums",
             "Noise source",
             "Organ",
             "Piano",

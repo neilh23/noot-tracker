@@ -40,6 +40,7 @@ pub mod limiter;
 pub mod looper;
 pub mod maths;
 pub mod matrix;
+pub mod metal;
 pub mod midi_cc;
 pub mod midi_out;
 pub mod mixer;
@@ -112,6 +113,7 @@ pub use limiter::Limiter;
 pub use looper::Looper;
 pub use maths::Maths;
 pub use matrix::Matrix;
+pub use metal::MetalDrums;
 pub use midi_cc::MidiCc;
 pub use midi_out::MidiOut;
 pub use mixer::Mixer;
@@ -177,6 +179,7 @@ pub static MODULES: &[&ModuleTable] = &[
     table::<Drone>(),
     table::<Rave>(),
     table::<EdmBass>(),
+    table::<MetalDrums>(),
     table::<Sine>(),
     table::<MidiOut>(),
     table::<SampleRecorder>(),
