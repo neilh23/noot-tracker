@@ -621,18 +621,32 @@ pub fn dragged_to(ui: &Ui, id: Id, response: &Response, at: f32) -> Option<Turn>
     None
 }
 
-/// A row of a menu: a name, with a few words about it on the right. True when it is clicked.
+/// A row of a menu: a name, with a few words about it on the right. Words that do not fit
+/// beside the name go under it, over as many lines as they take. True when it is clicked.
 pub fn menu_row(ui: &mut Ui, theme: &Theme, name: &str, about: &str, chosen: bool) -> bool {
-    let (rect, response) = ui.allocate_exact_size(vec2(ui.available_width(), 24.0), Sense::click());
+    const SIDE: f32 = 10.0;
+    let wide = ui.available_width();
+    let (ink, faint) = if chosen { (Color32::WHITE, Color32::WHITE) } else { (theme.ink[0], theme.ink[2]) };
+    let named = lay_out(ui.painter(), name, BODY, ink);
+    let mut words = job(ui.painter(), about, SMALL, faint);
+    words.wrap.max_width = wide - 2.0 * SIDE;
+    let words = ui.painter().layout_job(words);
+    let beside = words.rows.len() <= 1 && named.size().x + words.size().x + 3.0 * SIDE <= wide;
+    let high = if beside { 24.0 } else { 24.0 + words.size().y + 4.0 };
+    let (rect, response) = ui.allocate_exact_size(vec2(wide, high), Sense::click());
     let painter = ui.painter();
     if chosen {
         painter.rect_filled(rect, 4.0, theme.sel);
     } else if response.hovered() {
         painter.rect_filled(rect, 4.0, theme.hi);
     }
-    let (ink, faint) = if chosen { (Color32::WHITE, Color32::WHITE) } else { (theme.ink[0], theme.ink[2]) };
-    text(painter, rect.left_center() + vec2(10.0, 0.0), Align2::LEFT_CENTER, name, BODY, ink);
-    text(painter, rect.right_center() - vec2(10.0, 0.0), Align2::RIGHT_CENTER, about, SMALL, faint);
+    let at = if beside {
+        pos2(rect.right() - SIDE - words.size().x, rect.top() + 12.0 - words.size().y / 2.0)
+    } else {
+        rect.left_top() + vec2(SIDE, 22.0)
+    };
+    painter.galley(rect.left_top() + vec2(SIDE, 12.0 - named.size().y / 2.0), named, ink);
+    painter.galley(at, words, faint);
     response.clicked()
 }
 

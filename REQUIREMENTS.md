@@ -826,6 +826,7 @@ A button beside the heading of the last track adds one more track. It is always 
 Choosing an effect:
 
 - A right click on an effect column, or a key, opens a list of the effects that can go there: first the ones that work with every module (such as delay, cut and stutter), then the ones the module of the track adds (for the beat slicer: repeat, reverse and offset).
+  - **What an effect does is readable in the list (asked for on 2026-12-24).** "Can you look at the usage wording on the Retrigger effect, as it wraps round and is unreadable." What is said about an effect goes beside its name if it fits there. If it does not fit, it goes under the name, over as many lines as it takes, inside the box of the list.
 - Each line says what the effect does and what its number means. Choosing one writes its letter and leaves the cursor on the number.
 - Every module, built in or user-made, lists the effects it understands. This list and the help area (section 3) are both made from that.
 

@@ -770,10 +770,10 @@ pub mod effect {
         Effect::new(
             RETRIGGER,
             "Retrigger",
-            "Plays the note again and again, evenly through its row, each time with the other effects of the row. \
-             The second digit is how many times it sounds: 2 to F, and 0 for 16. The first digit changes the volume \
-             each time: 1 to 5 softer by more and more, 6 two thirds, 7 half, 9 to D louder by more and more, E one \
-             and a half times, F twice",
+            "Plays the note several times in its row, evenly spaced. The second digit is how many times: 2 to F, \
+             and 0 is 16. The first digit changes the volume each time: 0 keeps it, 1 to 5 make it softer, 6 is two \
+             thirds, 7 is half, 9 to D make it louder, E is one and a half times, F is twice. So S04 plays the note \
+             four times. Each time has the other effects of the row",
         ),
         Effect::new(PAN, "Set panning", "Puts the note between left and right: 00 is left, 80 the middle, FF right"),
     ];

@@ -951,6 +951,16 @@ fn cases() -> Vec<(&'static str, Document, Tab, Vec<Action>)> {
         ("pattern-full", big(), Tab::Pattern, vec![cursor]),
         ("pattern-columns", small(), Tab::Pattern, every_column()),
         ("pattern-params", small(), Tab::Pattern, parameter_columns(&small())),
+        // The list of effects, open on the effect of a note.
+        (
+            "pattern-effects",
+            small(),
+            Tab::Pattern,
+            vec![
+                Action::SetCursor { cursor: Cursor { row: 4, track: 1, part: 3 }, select: false },
+                Action::ShowEffects(true),
+            ],
+        ),
         ("lines", with_lines(), Tab::Pattern, vec![Action::SelectPattern(with_lines().patterns.last().unwrap().id)]),
         ("song-lines", with_lines(), Tab::Song, vec![]),
         ("controllers", with_a_desk(), Tab::Controllers, select_controller(&with_a_desk(), "Space")),

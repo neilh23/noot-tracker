@@ -5,7 +5,7 @@ mod common;
 
 use common::Display;
 use egui::vec2;
-use noot_app::{Action, HelpSize, NewController, Selected, Tab};
+use noot_app::{Action, Cursor, HelpSize, NewController, Selected, Tab};
 use noot_doc::{ControllerKind, Corners, Curve, ParamRef, Position, Way};
 
 const LONG: &str = "with a much longer name than most";
@@ -265,4 +265,22 @@ fn in_a_narrow_window_a_meter_of_the_transport_gives_way_to_its_buttons() {
     display.settle();
     assert!(display.shows("Capture") && display.shows("MAIN OUT"));
     assert!(!display.shows("CPU"), "it would lie over the buttons \"Click\" and \"Capture\"");
+}
+
+#[test]
+fn the_list_of_effects_has_what_every_effect_does_inside_its_box() {
+    // A beat slicer has effects of its own, so the list has both of its headings.
+    let mut display = Display::new();
+    let slicer = display.add("noot.slicer", [200.0, 200.0]);
+    display.run(Action::AddPattern(slicer));
+    display.run(Action::ShowTab(Tab::Pattern));
+    display.run(Action::SetCursor { cursor: Cursor { row: 0, track: 0, part: 3 }, select: false });
+    display.settle();
+    let before = display.misfits();
+
+    display.run(Action::ShowEffects(true));
+    display.settle();
+    assert!(display.shows("S   Retrigger") && display.shows("R   Reverse"), "the list is shown");
+    let of_the_list: Vec<String> = display.misfits().into_iter().filter(|line| !before.contains(line)).collect();
+    assert_eq!(of_the_list, Vec::<String>::new(), "what is long goes under the name, over as many lines as it takes");
 }
