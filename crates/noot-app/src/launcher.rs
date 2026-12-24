@@ -1,6 +1,6 @@
 //! The launcher: patterns that are started by hand, and the recording of what was started.
 
-use crate::automation::Turned;
+use crate::automation::{RECORDING, Turned};
 use crate::pattern::{MAX_ROWS, MAX_TRACKS};
 use crate::record_notes::NoteTake;
 use crate::{Action, App, Dialog, TAP_KEY, Tab, counted};
@@ -39,12 +39,34 @@ pub(crate) struct Performance {
     pub(crate) turned: Vec<Turned>,
     /// The keys that were played by hand while the song ran.
     notes: Vec<Played>,
+    /// The launcher played when the recording started: what it started and stopped is
+    /// written when the recording ends. A recording of the timeline has no such thing. It
+    /// writes the knobs and the notes into the song while the song plays.
+    pub(crate) launched: bool,
+    /// The part of the song that goes round, in a recording of the timeline.
+    section: Option<(Tick, Tick)>,
+    /// How many times the song has gone round, and where it was a moment ago.
+    rounds: u32,
+    last: Tick,
+    /// The patterns that a recording of the timeline has made for notes: more notes that
+    /// are played over one of them go into it.
+    made: Vec<Id>,
 }
+
+/// A track of a recording of the timeline holds the last place of its knob to here, while
+/// the song has no part that goes round and the recording goes on.
+const FAR: Tick = Tick::MAX / 2;
 
 impl Performance {
     /// Takes in the keys that were just played.
     pub(crate) fn hear(&mut self, played: &[Played]) {
         self.notes.extend(played.iter().filter(|note| note.running && note.key != TAP_KEY));
+    }
+
+    /// Where the tracks of a recording of the timeline end for now, and whether a setting
+    /// goes back there to where it was: the end of the part that goes round.
+    pub(crate) fn ends(&self) -> (Tick, bool) {
+        self.section.map_or((FAR, false), |(_, end)| (end - 1, true))
     }
 }
 
@@ -122,13 +144,19 @@ impl App {
     /// Takes in what the lanes have started and stopped, and keeps the recording of it.
     pub(crate) fn follow_launcher(&mut self) {
         let here = self.position();
-        if self.recording() && self.launching() && self.performance.is_none() {
+        if self.recording() && self.performance.is_none() {
             // What plays already is recorded from here on.
             let playing = self.lanes_now.iter().filter_map(|(part, now)| Some((*part, now.plays?)));
             let open = playing.map(|(part, playing)| (part, (playing.pattern, playing.since, here))).collect();
-            let (done, turned, notes) = (Vec::new(), Vec::new(), Vec::new());
-            self.performance = Some(Performance { start: here, open, done, turned, notes });
+            let (done, turned, notes, made) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+            let launched = self.launching();
+            // The timeline goes round a part that the song has yet to leave.
+            let section = self.doc.loop_region.filter(|(_, end)| !launched && here < *end);
+            let (rounds, last) = (0, here);
+            self.performance =
+                Some(Performance { start: here, open, done, turned, notes, launched, section, rounds, last, made });
         }
+        self.follow_timeline(here);
         for told in self.engine.launched() {
             let lane = self.lanes_now.entry(told.part).or_default();
             if told.waits {
@@ -147,12 +175,22 @@ impl App {
                 }
             }
         }
-        if self.performance.is_some() && !(self.recording() && self.launching()) {
-            self.end_performance(here);
+        match self.performance.as_ref().map(|performance| performance.launched) {
+            Some(true) if !(self.recording() && self.launching()) => self.end_performance(here),
+            Some(false) if !self.recording() || self.launching() => self.end_recording(here),
+            _ => {}
         }
         if !self.launching() {
             self.lanes_now.clear();
         }
+    }
+
+    /// The place in the song that a key was played for. A key that is a little early is of
+    /// the row it was played for.
+    fn played_for(&self, note: &Played) -> Tick {
+        let per_second = self.doc.tempo / 60.0 * TICKS_PER_BEAT as f64;
+        let early = self.settings.recording.snap_ms as f64 / 1000.0 * per_second;
+        (note.at - self.heard_late(note) + early) as Tick
     }
 
     /// The notes of a recording, each with the pattern it goes into. A note that was played
@@ -161,13 +199,10 @@ impl App {
     /// the other notes of that stretch, in whole bars from the bar of the first of them.
     fn phrases(&self, performance: &Performance, here: Tick) -> Vec<Phrase> {
         let mut phrases: Vec<Phrase> = Vec::new();
-        // A note that is a little early is of the row it was played for.
-        let per_second = self.doc.tempo / 60.0 * TICKS_PER_BEAT as f64;
-        let early = self.settings.recording.snap_ms as f64 / 1000.0 * per_second;
         let part_of = |pattern: Id| self.doc.pattern(pattern).map(|pattern| pattern.module);
         for (n, note) in performance.notes.iter().enumerate().filter(|(_, note)| note.on) {
             let Some(part) = self.doc.part_of(note.module) else { continue };
-            let at = (note.at - self.heard_late(note) + early) as Tick;
+            let at = self.played_for(note);
             if self.first_player(note.module) != Some(note.module) || !(performance.start..here).contains(&at) {
                 continue;
             }
@@ -221,6 +256,108 @@ impl App {
         phrases
     }
 
+    /// Keeps a recording of the timeline as the song plays on to `here`. Where the song has
+    /// gone round, the notes of that time round are written, so that the next plays them.
+    fn follow_timeline(&mut self, here: Tick) {
+        let Some(performance) = self.performance.as_mut().filter(|performance| !performance.launched) else { return };
+        let last = std::mem::replace(&mut performance.last, here);
+        let round = performance.section.filter(|(start, end)| here < last && (*start..*end).contains(&here));
+        if let Some((start, end)) = round {
+            let mut performance = self.performance.take().expect("it was there a moment ago");
+            // The keys that were played after the song went round are of the next time round.
+            let back = |pair: &[Played]| pair[1].at < pair[0].at - (end - start) as f64 / 2.0;
+            let after = performance.notes.windows(2).position(back).map_or(performance.notes.len(), |i| i + 1);
+            let next = performance.notes.split_off(after);
+            // A key that came a little early for the start is of the next time round too.
+            let early = performance.notes.extract_if(.., |note| self.played_for(note) >= end);
+            let early: Vec<Played> = early.map(|note| Played { at: note.at - (end - start) as f64, ..note }).collect();
+            let next = [early, next].concat();
+            self.write_played(&mut performance, end);
+            (performance.notes, performance.start, performance.rounds) = (next, start, performance.rounds + 1);
+            self.performance = Some(performance);
+        }
+        self.follow_knobs(here, round);
+    }
+
+    /// The blocks of the song from one place to another, as stretches that were played: the
+    /// pattern of each, where that pattern starts, and from where to where the block is.
+    fn blocks_played(&self, from: Tick, to: Tick) -> Vec<(Id, Tick, Tick, Tick)> {
+        let blocks = self.doc.lanes.iter().flat_map(|lane| lane.blocks.iter());
+        let played =
+            blocks.map(|block| (block.pattern, block.start - block.offset, block.start.max(from), block.end().min(to)));
+        played.filter(|(_, _, from, to)| from < to).collect()
+    }
+
+    /// Writes the notes that were played in a recording of the timeline, up to `here`, into
+    /// the song. Notes that were played over a block go into a variation of its pattern for
+    /// that time round, and that part of the block plays the variation. Where the lane had
+    /// nothing, they go into a new pattern of whole bars. Returns how many notes that is.
+    fn write_played(&mut self, performance: &mut Performance, here: Tick) -> usize {
+        performance.done = self.blocks_played(performance.start, here);
+        let phrases = self.phrases(performance, here);
+        let mut made: Vec<Option<Id>> = Vec::new();
+        self.as_played(|app| {
+            app.drag(RECORDING.into(), false, |e| {
+                for phrase in &phrases {
+                    let over = phrase.played.map(|played| performance.done[played]);
+                    made.push(match over {
+                        Some((pattern, ..)) if performance.made.contains(&pattern) => Some(pattern),
+                        Some((pattern, since, from, to)) => match e.add_variation(pattern) {
+                            Ok(variation) => {
+                                let (a, b) = (phrase.start.max(from), (phrase.start + phrase.length).min(to));
+                                e.clear_lane(phrase.part, a, b)?;
+                                let block = e.add_block(variation, a, b - a)?;
+                                e.change_block(block, |block| block.offset = (a - since).rem_euclid(phrase.length))?;
+                                Some(variation)
+                            }
+                            // A pattern that can have no variation keeps its notes as they are.
+                            Err(_) => None,
+                        },
+                        None => pattern_for(e, performance, phrase)?,
+                    });
+                }
+                Ok(())
+            });
+            for (phrase, id) in phrases.iter().zip(&made).filter_map(|(phrase, made)| Some((phrase, (*made)?))) {
+                let Some(pattern) = app.doc.pattern(id) else { continue };
+                // After every track that has something in it, so that nothing is written over.
+                let free = pattern.tracks.iter().rposition(|track| !track.cells.is_empty()).map_or(0, |last| last + 1);
+                let mut take = NoteTake::new(id, free.min(MAX_TRACKS - 1));
+                (take.once, take.waiting) = (true, phrase.notes.clone());
+                app.write_notes(&mut take, RECORDING, false, f64::MAX);
+            }
+        });
+        performance.made.extend(made.iter().flatten());
+        performance.notes.clear();
+        let with_a_pattern = phrases.iter().zip(&made).filter(|(_, made)| made.is_some());
+        with_a_pattern.map(|(phrase, _)| phrase.notes.iter().filter(|note| note.on).count()).sum()
+    }
+
+    /// Ends a recording of the timeline: the notes of the last time round are written, and
+    /// the tracks end where the song stopped, or at the end of the part that went round.
+    /// Record is off after it.
+    fn end_recording(&mut self, here: Tick) {
+        let Some(mut performance) = self.performance.take() else { return };
+        self.view.record = false;
+        self.engine.play_on(false);
+        let notes = self.write_played(&mut performance, here);
+        // A song that did not go round holds a knob as far as the place where it stopped.
+        let (end, back) = if performance.rounds > 0 { performance.ends() } else { (here, false) };
+        let mut tracks = 0;
+        self.as_played(|app| {
+            app.drag(RECORDING.into(), false, |e| {
+                tracks = Self::write_turns(e, &performance.turned, end, back)?;
+                Ok(())
+            });
+            app.dragging = None;
+        });
+        let kept = [(tracks, "automation track"), (notes, "played note")];
+        let kept: Vec<String> = kept.into_iter().filter(|(n, _)| *n > 0).map(|(n, what)| counted(n, what)).collect();
+        if !kept.is_empty() {
+            self.status = format!("The recording is in the song now: {}", kept.join(", "));
+        }
+    }
+
     /// Writes a recording into the song: what was launched as blocks, the knobs that were
     /// turned as automation tracks, and the notes that were played as variations of the
     /// patterns they were played over. The lanes that were played hold nothing else in that
@@ -228,6 +365,7 @@ impl App {
     fn end_performance(&mut self, here: Tick) {
         let Some(mut performance) = self.performance.take() else { return };
         self.view.record = false;
+        self.engine.play_on(false);
         let open = std::mem::take(&mut performance.open).into_values();
         performance.done.extend(open.map(|(pattern, since, from)| (pattern, since, from, here)));
         performance.done.retain(|(pattern, _, from, to)| from < to && self.doc.pattern(*pattern).is_some());
@@ -270,7 +408,7 @@ impl App {
                         blocks += 1;
                     }
                 }
-                tracks = Self::write_turns(e, &performance.turned, here)?;
+                tracks = Self::write_turns(e, &performance.turned, here, false)?;
                 Ok(())
             });
             // The notes go into the patterns that were made for them.

@@ -94,7 +94,8 @@ fn moves(studio: &Studio, pattern: &str, controller: Id) -> Vec<(u32, u8)> {
 }
 
 /// A first take: the knob is put at the top on row 16, half way on row 32 and at the bottom
-/// on row 60, and the other knob at the top on row 20.
+/// on row 60, and the other knob at the top on row 20. Stop ends the take and switches
+/// record off. Record is on again here, for a later take.
 fn with_a_take() -> (Studio, ParamRef, Id, Id, Id) {
     let (mut studio, level, knob, other, view) = on_stage();
     studio.run(Action::ToggleRecord);
@@ -107,6 +108,8 @@ fn with_a_take() -> (Studio, ParamRef, Id, Id, Id) {
     play_on(&mut studio, 28);
     put(&mut studio, knob, 0.0);
     stop(&mut studio);
+    assert!(!studio.app.view.record, "stop ends the take");
+    studio.run(Action::ToggleRecord);
     (studio, level, knob, other, view)
 }
 

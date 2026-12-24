@@ -275,7 +275,7 @@ impl App {
             if let (MidiTarget::Param(ParamRef { module, param }), true) = (target, moved)
                 && self.engine.hardware_waiting(target).is_none()
             {
-                self.knob_turned(module, param, knob);
+                self.knob_turned(module, param, knob, false);
             }
             let MidiTarget::Controller { id, axis } = target else { continue };
             let Some(at) = self.hardware_at(id, axis, knob) else { continue };

@@ -1375,7 +1375,8 @@ Every command can be found by its name with Ctrl+K. A key can be changed on the 
 | Controllers | `F9` | Shows the controller editor: a desk of your own to play the song from |
 | Performance mode | `F12` | Gives the whole window to a view of the controller editor, with large controllers to play, or goes back |
 | Browser | `Ctrl+B` | Shows or hides the browser: samples, presets, modules and projects |
-| Record | `F10` | In pattern mode: plays the pattern in the editor round and round and writes what is played into the track at the cursor, until record again or stop. In song mode: while the song plays, the moves of controllers are recorded into it, and the sound of the module that is chosen for that in its menu |
+| Record | `F10` | In pattern mode: plays the pattern in the editor round and round and writes what is played into the track at the cursor, until record again or stop. In song mode: starts the song at the cursor and records into it, until record again or stop. It keeps the knobs you turn as automation tracks, the notes you play, the moves of controllers, and the sound of the module that is chosen for that in its menu. With a loop set, the song goes round the loop, and each time round plays what the time before recorded. Shift and a click starts at the start of the loop, or of the song |
+| Record from the start | `Shift+F10` | As Record. In song mode the song starts at the start of the loop, or at its own start where no loop is set |
 | Capture | `Ctrl+Shift+F10` | Makes a pattern of what you just played on the keys, though nothing was recording. Its length is guessed, in whole bars. In the launcher it goes into a slot and starts |
 | Record what is heard | `Ctrl+F10` | Records everything that goes to the sound card into a wav file beside the project, until it is pressed again |
 | Play the song | `F6` | Play plays the song from now on |

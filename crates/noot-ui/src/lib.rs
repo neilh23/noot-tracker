@@ -382,7 +382,9 @@ fn transport_bar(ui: &Ui, app: &mut App, theme: &Theme, surfaces: &Surfaces, bar
     let on = if app.view.song_mode { app.view.record } else { app.recording_notes() };
     let button = theme::button(ui, Id::unique("record"), record, "", on, theme);
     if tip(app, button, &Action::Record).clicked() {
-        app.run(Action::Record);
+        // With Shift the song starts at the start of the loop, or at its own start.
+        let from_the_start = ui.input(|i| i.modifiers.shift);
+        app.run(if from_the_start { Action::RecordFromStart } else { Action::Record });
     }
     match app.recording_notes() || app.recording() {
         true => painter.circle_filled(record.center(), 6.5, theme.rec),

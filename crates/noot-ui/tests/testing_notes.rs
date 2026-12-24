@@ -7,7 +7,11 @@ mod common;
 use common::{CTRL, Display};
 use egui::{Event, Key, Modifiers, PointerButton, pos2};
 use noot_app::{Action, Cursor, Selected, Tab};
+use noot_core::TICKS_PER_BEAT;
 use noot_doc::{Effect, Id, Note};
+
+/// The frames in a beat, at the tempo a new project has.
+const BEAT: usize = 24_000;
 
 /// A synth called Lead and a filter called Tone on the floor. Tone was added last, so it
 /// is the one selected.
@@ -269,12 +273,37 @@ fn the_record_button_beside_play_and_stop_records_what_is_played_into_the_patter
     display.press(Key::F10);
     assert!(!display.app.recording_notes() && display.app.playing(), "the pattern plays on");
     assert_eq!(display.app.status, "Recording is over");
+}
 
-    // In song mode the button is the record of the controller editor.
-    display.press(Key::Space);
+/// Where the song is, in beats from its start.
+fn beats(display: &Display) -> f64 {
+    (display.app.position() as f64 / TICKS_PER_BEAT as f64 * 100.0).round() / 100.0
+}
+
+#[test]
+fn in_song_mode_the_record_button_starts_the_song_at_the_cursor_and_with_shift_at_its_start() {
+    let mut display = with_a_pattern();
     display.run(Action::SetSongMode(true));
+    display.run(Action::SetSongCursor(8 * TICKS_PER_BEAT));
     display.click(record_button(&display));
-    assert!(display.app.view.record && !display.app.recording_notes() && !display.app.playing());
+    display.play_on(BEAT);
+    assert!(display.app.recording() && !display.app.recording_notes());
+    assert_eq!(beats(&display), 9.0, "a beat on from the cursor");
+
+    display.click(record_button(&display));
+    assert!(!display.app.view.record && display.app.playing(), "record is off, and the song plays on");
+
+    display.click_with(Modifiers::SHIFT, record_button(&display));
+    display.play_on(BEAT);
+    assert!(display.app.recording());
+    assert_eq!(beats(&display), 1.0, "a beat on from the start of the song");
+
+    // The key for it is Shift and F10.
+    display.press(Key::F10);
+    display.press_with(Modifiers::SHIFT, Key::F10);
+    display.play_on(BEAT);
+    assert!(display.app.recording());
+    assert_eq!(beats(&display), 1.0);
 }
 
 #[test]

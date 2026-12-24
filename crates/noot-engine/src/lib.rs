@@ -167,6 +167,8 @@ enum Command {
     Click,
     /// The song plays from this tick with nothing in its lanes but what is launched.
     PlayLauncher(Tick),
+    /// The song plays on past its end, or stops there again: it is being recorded into.
+    PlayOn(bool),
     /// Plays the slots of a scene at once, or stops them: for an engine that follows another.
     Listen(Option<Id>),
     /// Starts the slot of a scene in a lane, or stops the lane.
@@ -852,6 +854,8 @@ pub struct Engine {
     click: usize,
     /// The song plays what is launched, and not its blocks.
     launcher: bool,
+    /// The song does not stop at its end.
+    plays_on: bool,
     /// The lanes that have had a pattern launched. There is room for `MOST_LANES`.
     lanes: Vec<launcher::State>,
     launched: rtrb::Producer<Launched>,
@@ -889,6 +893,7 @@ impl Engine {
                     self.play(from, Follows { song: true, launcher: true });
                     self.leave_clock(None);
                 }
+                Command::PlayOn(on) => self.plays_on = on,
                 Command::FollowClock(follows) => {
                     let follower = self.follower.take().map(|(follower, _)| follower).unwrap_or_default();
                     self.follower = follows.map(|follows| (follower, follows));
@@ -1729,7 +1734,8 @@ impl Engine {
             metronome.render(left, right, ticks.as_ref(), bars, self.rate);
         }
         // The song stops by itself once everything in it has been played.
-        if self.song && !self.launcher && ticks.is_some_and(|ticks| ticks.first >= plan.song_end) {
+        let ends = !self.launcher && !self.plays_on;
+        if self.song && ends && ticks.is_some_and(|ticks| ticks.first >= plan.song_end) {
             self.playing = false;
             self.telemetry.playing.store(false, Relaxed);
             self.telemetry.song_ends.fetch_add(1, Relaxed);

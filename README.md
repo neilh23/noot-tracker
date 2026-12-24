@@ -170,6 +170,7 @@ The [reference](docs/REFERENCE.md#modules) has every module with all its setting
 - Each time round a loop is a take. Punch keeps only what is inside the loop.
 - Straight into a slot of a sample player.
 - All that is heard, to a file.
+- Record in the song editor starts the song at the cursor and records into it: the knobs you turn (in any view) become automation tracks, and the notes you play become variations of the patterns. With a loop set, the song goes round the loop, and each time round plays what the times before recorded. Shift and a click starts at the start of the loop, or of the song.
 - With a sample recorder, while the song plays: into a sample slot of a sample player, clip player, beat slicer, granular synth, wavetable synth or AutoNoot.
 
 ### Loops
@@ -343,7 +344,8 @@ Two things to know everywhere:
 | Enter / Shift+Enter / S | Launcher: start the slot / start its scene / stop its lane |
 | H | Launcher: listen to the slot on the headphones, or stop listening |
 | F8 | Metronome |
-| F10 | Record: notes into the pattern in the editor (pattern mode), sound or moves with the song (song mode) |
+| F10 | Record: notes into the pattern in the editor (pattern mode), into the song from the cursor (song mode) |
+| Shift+F10 | Record from the start of the loop, or of the song |
 | Ctrl+F10 | Record all that is heard to a file |
 | Ctrl+Shift+F10 | Capture: a pattern of what was just played on the keys |
 | Ctrl+Z / Ctrl+Shift+Z | Undo / redo |
@@ -511,9 +513,10 @@ Each package in the plan lists its limits. The ones most likely to be met:
 - Sound in, recording, the looper and the routing matrix were tested by their numbers, over a virtual sound card and without one. No instrument or microphone was recorded, and nobody listened to them: how loops line up with a real player is the first thing to test.
 - A loop is 60 seconds at most. It follows a change of tempo by playing faster or slower, so its pitch changes too: to keep the pitch, put the loop in a clip player (the menu of the slot). Where the song jumps to a place inside a bar, the loops play on as they were. The echo of one square of the routing matrix cannot be cut off: it rings out.
 - In the launcher a long audio file or a loop of the looper cannot be a slot, and the loop of the song is not used: after the last chord of the chord track there are no chords. The launcher was tested by its numbers, and not yet by ear.
-- A recording from the launcher does not keep mute and solo, the faders of the mixer, or the tempo. A knob that is turned with record on in the timeline is not kept either: only the launcher records knobs. The recording of knobs and of notes was tested by its numbers, and nobody played it by hand yet.
-- A setting with an automation track goes back to its track when you turn its knob while the song plays. To set it by hand, delete the track or draw the line. While patterns play alone, the track does nothing and the knob has the setting.
-- The song ends at the end of its last block. What an automation track does after that is not played.
+- A recording does not keep mute and solo, the faders of the mixer, or the tempo. The recording of knobs and of notes, from the launcher and into the song, was tested by its numbers, and nobody played it by hand yet.
+- In a recording into the song, a key that is down when the song goes round is let go on the last row of the loop. A change that is made by hand in the middle of a recording, such as a block that is added, splits the recording into more steps of undo than one.
+- A setting with an automation track goes back to its track when you turn its knob while the song plays with record off. To set it by hand, record the knob, delete the track or draw the line. While patterns play alone, the track does nothing and the knob has the setting.
+- The song ends at the end of its last block. What an automation track does after that is not played. With record on, the song plays on past its end.
 - A time that is held in beats has no automation track.
 - If record was switched on in the timeline and a knob with an automation track is turned in a recording from the launcher, undo takes the recording back in two steps.
 - The delay of the sound card input can be one block more after some starts. Measure it again on the Settings tab if recordings lie late.
@@ -539,7 +542,7 @@ Each package in the plan lists its limits. The ones most likely to be met:
 - In the full view of a delay the switches of the characters come first and all the knobs after them: the knobs of a character are not beside its switch.
 - The ducking of the delay and the carrier of the ring modulator use their second input when their switch says so, not by themselves when something is linked to it.
 - The pitch shifter gives the sound back 25 ms late, and a low note that is moved a long way wavers a little.
-- Recording notes works in pattern mode only, into one pattern (with the keys split, use Capture), and takes the tempo of the project and straight rows: with swing, or with a tempo that changes, notes are written a little off. A sound card that holds sound back for longer than one of its blocks records a little late: the snap window on the Settings tab covers some of that.
+- Recording notes in pattern mode goes into one pattern (with the keys split, use Capture). In pattern mode and in song mode it takes the tempo of the project and straight rows: with swing, or with a tempo that changes, notes are written a little off. A sound card that holds sound back for longer than one of its blocks records a little late: the snap window on the Settings tab covers some of that.
 - An effect is chosen from the list of effects with the mouse, and the help area does not list them.
 - Which module the note keys play is not saved with the project: after a load, select the module again.
 - There is no piano roll: "as heard" is shown in the tracker.
@@ -589,7 +592,7 @@ Screens and keys:
 - The bowed strings (S6.27, and the "player" of S6.43) listened to again, and their sound put right by ear.
 - The woodwind and the brass (S6.49) listened to, and their sound put right by ear. The timpani listened to with their sub-bass (S6.59).
 - The Drone (S6.51) listened to again with its slower default (S6.53), and the numbers of its map put right by ear.
-- The recording from the launcher (S6.52) played by hand: knobs turned and notes played while it records.
+- The recording from the launcher (S6.52) and the recording into the song (S6.60) played by hand: knobs turned and notes played while it records, also round a loop.
 - The effects loop (S6.54) played by hand and listened to: the feel of its pad and of its button, and its two fades.
 - The Feedbacker (S6.56) listened to, with a guitar or a synth before it: its tone, its tail, the feel of its pad and of its button, and the numbers of its presets put right by ear.
 - The pages of the list of modules (S6.55) tried by hand: Tab and Shift+Tab, the buttons, and the stars.

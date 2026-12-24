@@ -20,6 +20,7 @@ use std::time::{Duration, Instant};
 mod analysis;
 pub mod audio;
 mod automation;
+use automation::RECORDING;
 mod bank;
 mod browser;
 mod capture;
@@ -513,8 +514,13 @@ pub enum Action {
     Stop,
     /// The record button. In pattern mode it starts the pattern in the editor playing and
     /// records what is played into the track at the cursor, or ends that. In song mode it
-    /// is the record of the controller editor.
+    /// starts the song at the cursor and records into it: the knobs that are turned, the
+    /// notes that are played and the moves of controllers. In the launcher it writes a new
+    /// song.
     Record,
+    /// As `Record`. In song mode the song starts at the start of the part that goes round,
+    /// or at its own start where no part does.
+    RecordFromStart,
     /// How notes are recorded: the count-in, the window for early notes, and the rest.
     SetNoteRecording(NoteRecording),
     /// While a control is being dragged `done` is false, so that the whole drag is one step to undo.
@@ -2486,7 +2492,8 @@ impl App {
                 self.engine.stop();
                 self.stopped();
             }
-            Record => self.press_record(),
+            Record => self.press_record(false),
+            RecordFromStart => self.press_record(true),
             Capture => self.as_played(Self::capture),
             PatternOfClip { module, slot } => self.pattern_of_clip(module, slot),
             PatternOfVoice(module) => self.pattern_of_voice(module),
@@ -3247,7 +3254,9 @@ impl App {
         let label = format!("Change {} {}", m.name, p.name.as_str());
         // A setting that is put where it is already is no step of the history.
         let same = m.params.get(param) == Some(&value);
-        self.knob_turned(module, param, to_knob(p, value));
+        self.knob_turned(module, param, to_knob(p, value), !done);
+        // While the timeline is recorded, the change is a part of the step of the recording.
+        let (label, done) = if self.records_knobs_live() { (RECORDING.into(), false) } else { (label, done) };
         self.drag(label, done, |e| {
             if same { Ok(()) } else { e.change_module(module, |m| *value_of(m, params, param) = value) }
         });
@@ -3259,8 +3268,10 @@ impl App {
         let (Some(first), Some(second)) = (params.get(sets[0].0), params.get(sets[1].0)) else { return };
         let label = format!("Change {} {} and {}", m.name, first.name.as_str(), second.name.as_str());
         for (param, value) in sets {
-            self.knob_turned(module, param, to_knob(&params[param], value.clamp(params[param].min, params[param].max)));
+            let knob = to_knob(&params[param], value.clamp(params[param].min, params[param].max));
+            self.knob_turned(module, param, knob, !done);
         }
+        let (label, done) = if self.records_knobs_live() { (RECORDING.into(), false) } else { (label, done) };
         self.drag(label, done, |e| {
             e.change_module(module, |m| {
                 for (param, value) in sets {

@@ -516,7 +516,26 @@ An automation track is a line across the whole song for one setting: for example
 - While the song plays, the track has the setting. If you turn the knob, it goes back. Point at the knob: it says "Moved by its automation track in the song". While patterns play alone (F7), the track does nothing.
 - A time that is held in beats has no automation track.
 
-A recording from the launcher makes automation tracks of the knobs you turn: see below.
+A recording makes automation tracks of the knobs you turn: see the next two parts.
+
+### Recording into the song
+
+The red record button (F10) in the timeline starts the song and records what you do into it. The song stays as it is, and the recording is put into it.
+
+1. Put the cursor where the recording starts. To record one part of the song round and round, set the loop first: drag on the bar numbers.
+2. Press record. The song starts at the cursor. If a loop is set and the cursor is not in it, the song starts at the start of the loop. If the song plays already, it plays on, and the recording starts at that moment.
+3. To start at the start of the loop, hold Shift and click record (Shift+F10). With no loop, the song starts at its own start. This starts the song again if it plays already.
+4. Play: turn knobs in any view, play notes, move controllers.
+5. Press stop, or record again. After record again the song plays on. Record is off after both. Undo takes the whole recording back in one step.
+
+What the recording keeps:
+
+- **The knobs you turn** become automation tracks at once. A knob that you let go of stays where you put it: until the next move that was recorded, or to the end of the loop, or to the place where you stop. A setting that had a track already keeps its line before your first move and after that place.
+- **With a loop**, each time round plays what the times before recorded. A knob that you hold takes the place of the earlier moves that the song comes to. A knob that you turn and let go of leaves the later moves in. The moves of other knobs stay.
+- **The notes you play** go into a new variation of the pattern of the block that you play over, in a track of their own. That part of the block plays the variation, and the pattern itself is not changed. The next time round adds to the same variation. Where the lane has no block, the notes go into a new pattern called "Played", in whole bars.
+- The moves of controllers and the sound of a module are recorded as before (see [Recording](#9-recording)).
+
+While record is on, the song does not stop at the end of its last block.
 
 ### The launcher
 
@@ -661,7 +680,7 @@ Everything else is as on VocalNoot: slots, "Lyrics", a note for each syllable, t
 1. Add "Sound card in". This switches the input on, and chooses it as what is recorded: a red ring on its box shows that.
 2. Link it to an effect or to "Main out" to hear yourself. Use headphones with a microphone.
 3. On the Settings tab, "Measure with a click" finds out how late the input is.
-4. On the Song tab press F6, then the red button. A new lane holds the recording when you stop. With a loop set, each time round is a take.
+4. On the Song tab press F6, then the red button. The song starts, and the input is recorded. A new lane holds the recording when you stop. With a loop set, each time round is a take.
 
 Any module that makes a sound can be recorded in its place: right click its box and choose "Record it with the song".
 
@@ -719,7 +738,7 @@ The controller editor (F9) is a desk of your own to play the song from. It scrol
    | Of a module | The slots of a looper as buttons, the squares of a routing matrix, the scenes and slots of the launcher |
 
 3. **MIDI learn:** select a controller, press L, then move a control on your hardware. It moves the controller from then on. A learned knob can catch up with the value before it moves it (Settings tab).
-4. **Record moves:** press "Record" in the tools (or R) and play the song. The moves of the controllers are kept in the song and play back with it. "Overwrite", "Add" and "Touch" say what happens to moves that are there already.
+4. **Record moves:** press "Record" in the tools (or R) and play the song. The moves of the controllers are kept in the song and play back with it. Stop switches record off. "Overwrite", "Add" and "Touch" say what happens to moves that are there already.
 5. "Edit layout" (E) goes between laying the controllers out and playing them. A project can have several views of controllers: the buttons at the left of the tools.
 
 **Performance mode** (F12) gives the whole window to a view, with large controllers.
@@ -824,7 +843,8 @@ The [reference](REFERENCE.md#commands-and-keys) has all of them.
 | F2, F3, F4, F5, F9 | Modules, pattern, song, settings, controllers |
 | F12 | Performance mode |
 | F8 | Metronome |
-| F10 | Record: notes into the pattern (pattern mode), sound or moves with the song (song mode) |
+| F10 | Record: notes into the pattern (pattern mode), into the song from the cursor (song mode) |
+| Shift+F10 | Record from the start of the loop, or of the song |
 | Ctrl+F10 | Record all that is heard to a file |
 | Ctrl+Shift+F10 | Capture: a pattern of what was just played |
 | Ctrl+Z / Ctrl+Shift+Z | Undo / redo |
@@ -855,8 +875,9 @@ The [README](../README.md#what-is-still-to-do) lists what is not done. The ones 
 
 - An effects loop that is bypassed passes input A on and sends nothing out. Where an effect in its loop is late itself, input A then comes that much too early against the other sounds.
 
-- A setting with an automation track goes back to its track when you turn its knob while the song plays. The song ends at the end of its last block: what an automation track does after that is not played.
-- A recording from the launcher does not keep mute and solo, the faders of the mixer, or the tempo.
+- A setting with an automation track goes back to its track when you turn its knob while the song plays with record off. The song ends at the end of its last block: what an automation track does after that is not played.
+- A recording does not keep mute and solo, the faders of the mixer, or the tempo.
+- In a recording into the song, a key that is down when the song goes round is let go on the last row of the loop.
 
 - Linux is the platform that is tested. The program for Windows is a first attempt: it was tried under Wine only, and hosts no plugins.
 - A module that is bypassed still runs, so that an echo or a reverb holds nothing old when the bypass ends. It still uses processor time: freeze a module to spare the processor.

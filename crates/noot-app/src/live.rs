@@ -91,7 +91,9 @@ impl App {
             New | Open(_) | CreateProject { .. } | Recover(_) | Undo | Redo | GoToStep(_) | GoToSnapshot(_)
         );
         // In song mode, record keeps the moves of controllers. In pattern mode it keeps notes.
-        self.locked && (replaces || (matches!(action, Record) && !self.view.song_mode && self.note_take.is_none()))
+        self.locked
+            && (replaces
+                || (matches!(action, Record | RecordFromStart) && !self.view.song_mode && self.note_take.is_none()))
     }
 
     /// Does something that is playing and not editing, though it changes the project: a

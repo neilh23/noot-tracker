@@ -363,6 +363,7 @@ pub fn start(
         recorder,
         click: 0,
         launcher: false,
+        plays_on: false,
         lanes: Vec::with_capacity(launcher::MOST_LANES),
         launched: launch,
     };
@@ -1539,6 +1540,12 @@ impl Controller {
 
     pub fn stop(&mut self) {
         let _ = self.commands.push(Command::Stop);
+    }
+
+    /// With `on`, the song plays on past its end: it is being recorded into. Without, it
+    /// stops at its end, as it does when it is only played.
+    pub fn play_on(&mut self, on: bool) {
+        let _ = self.commands.push(Command::PlayOn(on));
     }
 
     /// The song plays from this tick with every lane silent, until something is launched.

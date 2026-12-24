@@ -204,6 +204,8 @@ impl App {
             }
             ToggleRecord => {
                 self.view.record = !self.view.record;
+                // A song that is recorded into plays on past its end.
+                self.engine.play_on(self.view.record);
                 self.status = match (self.view.record, self.records()) {
                     (true, Some(module)) => format!(
                         "Record is on: {} and the moves of controllers are recorded while the song plays",

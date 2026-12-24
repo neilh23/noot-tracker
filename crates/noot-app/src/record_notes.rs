@@ -64,13 +64,13 @@ impl App {
     }
 
     /// The record button. In pattern mode it starts recording notes into the track at the
-    /// cursor, or ends it. In song mode it is the record of the controller editor.
-    pub(crate) fn press_record(&mut self) {
+    /// cursor, or ends it. In song mode it records into the song.
+    pub(crate) fn press_record(&mut self, from_the_start: bool) {
         if self.note_take.is_some() {
             return self.end_note_take();
         }
         if self.view.song_mode {
-            return self.run(Action::ToggleRecord);
+            return self.record_song(from_the_start);
         }
         let track = self.view.cursor.track;
         let Some(pattern) = self.pattern().filter(|p| track < p.tracks.len() && !self.draws_lines()) else {
@@ -87,6 +87,34 @@ impl App {
             self.play(if self.settings.recording.count_in { -bar } else { 0 });
         }
         self.status = "Recording what is played into the pattern. Record again, or stop, ends it".into();
+    }
+
+    /// Record in song mode. In the launcher it writes a new song, and asks first. In the
+    /// timeline it switches record on and starts the song: at the cursor, or at the start of
+    /// the part that goes round when the cursor is not in it. With `from_the_start` the song
+    /// starts at the start of that part, or at its own start where no part goes round. A
+    /// song that plays already is recorded from where it is. With record on, it switches
+    /// record off, and the song plays on.
+    fn record_song(&mut self, from_the_start: bool) {
+        if self.view.record || self.view.launcher {
+            return self.run(Action::ToggleRecord);
+        }
+        self.run(Action::ToggleRecord);
+        let (cursor, round) = (self.view.song_cursor, self.doc.loop_region);
+        let from = match round {
+            Some((start, _)) if from_the_start => start,
+            Some((start, end)) if !(start..end).contains(&cursor) => start,
+            None if from_the_start => 0,
+            _ => cursor,
+        };
+        if from_the_start || !(self.playing && self.playing_song) {
+            // What was played until now is not of this recording.
+            self.engine.played();
+            self.play(from);
+        }
+        self.status = "Recording into the song: the knobs you turn, the notes you play and the moves of \
+                       controllers. Record again, or stop, ends it"
+            .into();
     }
 
     pub(crate) fn end_note_take(&mut self) {

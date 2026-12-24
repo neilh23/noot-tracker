@@ -289,8 +289,17 @@ pub static COMMANDS: &[Command] = &[
         "F10",
         Anywhere,
         Play,
-        "In pattern mode: plays the pattern in the editor round and round and writes what is played into the track at the cursor, until record again or stop. In song mode: while the song plays, the moves of controllers are recorded into it, and the sound of the module that is chosen for that in its menu",
+        "In pattern mode: plays the pattern in the editor round and round and writes what is played into the track at the cursor, until record again or stop. In song mode: starts the song at the cursor and records into it, until record again or stop. It keeps the knobs you turn as automation tracks, the notes you play, the moves of controllers, and the sound of the module that is chosen for that in its menu. With a loop set, the song goes round the loop, and each time round plays what the time before recorded. Shift and a click starts at the start of the loop, or of the song",
         Action::Record,
+    ),
+    command(
+        "play.record_from_start",
+        "Record from the start",
+        "Shift+F10",
+        Anywhere,
+        Play,
+        "As Record. In song mode the song starts at the start of the loop, or at its own start where no loop is set",
+        Action::RecordFromStart,
     ),
     command(
         "play.capture",

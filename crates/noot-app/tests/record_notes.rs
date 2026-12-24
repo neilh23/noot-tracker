@@ -400,12 +400,16 @@ fn notes_are_recorded_into_a_track_of_notes_of_a_pattern() {
 }
 
 #[test]
-fn in_song_mode_the_record_button_is_the_record_of_the_controller_editor() {
+fn in_song_mode_the_record_button_starts_the_song_and_records_into_it_and_not_into_the_pattern() {
     let (mut studio, _) = ready();
     studio.run(Action::SetSongMode(true));
     studio.run(Action::Record);
-    assert!(studio.app.view.record && !studio.app.recording_notes() && !studio.app.playing());
-    assert_eq!(studio.app.status, "Record is on: the moves of controllers are kept while the song plays");
+    assert!(studio.app.view.record && !studio.app.recording_notes() && studio.app.playing());
+    assert_eq!(
+        studio.app.status,
+        "Recording into the song: the knobs you turn, the notes you play and the moves of controllers. Record \
+         again, or stop, ends it"
+    );
     studio.run(Action::Record);
     assert!(!studio.app.view.record);
 }
