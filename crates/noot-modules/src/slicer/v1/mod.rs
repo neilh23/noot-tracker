@@ -13,6 +13,7 @@ pub const PITCH: usize = 1;
 pub const PLAY: usize = 2;
 pub const CUT: usize = 3;
 pub const VOLUME: usize = 4;
+pub const PLAY_ON: usize = 5;
 
 pub const ONE_SHOT: f32 = 0.0;
 pub const WHILE_HELD: f32 = 1.0;
@@ -46,6 +47,8 @@ struct Voice {
     speed: f64,
     /// How many more times the slice plays after this one.
     again: u32,
+    /// The last time over, it does not stop at the marker: it plays on through the sample.
+    on: bool,
     velocity: f32,
     place: Place,
     /// How many frames it has played this time through the slice.
@@ -83,6 +86,7 @@ impl Module for Slicer {
             Param::switch("play", &PLAYS, 0),
             Param::switch("cut", &OFF_ON, 1),
             Param::new("volume", "dB", -60.0, 6.0, -6.0),
+            Param::switch("play on", &OFF_ON, 0),
         ])
         .sample_slots(1);
     const HELP: Help = Help::new(
@@ -97,6 +101,9 @@ impl Module for Slicer {
                 "On: a new slice cuts off the one that is sounding, as in the loop itself. Off: slices ring over each other.",
             ),
             Str::new("How loud the module is."),
+            Str::new(
+                "On: a slice does not stop at the next marker. It plays on through the loop until another note starts, or to the end of the sample, so there is no silence between the notes. With \"cut\" off, or with \"play\" at \"while held\", it is the end of the sample or the key that stops it.",
+            ),
         ],
     );
 
@@ -125,6 +132,12 @@ impl Module for Slicer {
         }
         self.render(&mut left[from..], &mut right[from..], p.params, &p.samples);
     }
+}
+
+/// The stretch of the sample that a slice plays when it plays on: from where the slice
+/// starts to the end of the sample or, backwards, from where it ends to the start.
+fn played_on(slice: (f64, f64), speed: f64, frames: f64) -> (f64, f64) {
+    if speed < 0.0 { (0.0, slice.1) } else { (slice.0, frames) }
 }
 
 impl Slicer {
@@ -162,16 +175,21 @@ impl Slicer {
                 let speed = sample.rate / self.rate * 2f64.powf(params[PITCH] as f64 / 12.0);
                 let (start, end) = (start as f64, end as f64);
                 let into = asked.offset * (end - start);
+                let (speed, again) = (if asked.reverse { -speed } else { speed }, asked.repeat.saturating_sub(1));
+                let on = params[PLAY_ON] > 0.5;
+                let plays =
+                    if on && again == 0 { played_on((start, end), speed, sample.frames as f64) } else { (start, end) };
                 self.notes += 1;
                 let voice = self.voices.iter_mut().min_by_key(|v| if v.sounding { v.started } else { 0 }).unwrap();
                 *voice = Voice {
                     sounding: true,
                     note: e.note,
                     started: self.notes,
-                    slice: (start, end),
+                    slice: plays,
                     at: if asked.reverse { end - 1.0 - into } else { start + into },
-                    speed: if asked.reverse { -speed } else { speed },
-                    again: asked.repeat.saturating_sub(1),
+                    speed,
+                    again,
+                    on,
                     velocity: e.velocity,
                     place: Place::default(),
                     age: 0.0,
@@ -213,9 +231,9 @@ impl Slicer {
         let (l, r) = (sample.channel(0), sample.channel(sample.channels - 1));
         let last = sample.frames as i64 - 1;
         for voice in self.voices.iter_mut().filter(|v| v.sounding) {
-            // The sample may be a shorter one than when the note began.
-            let (start, end) = (voice.slice.0, voice.slice.1.min(sample.frames as f64));
             for i in 0..left.len() {
+                // The sample may be a shorter one than when the note began.
+                let (mut start, mut end) = (voice.slice.0, voice.slice.1.min(sample.frames as f64));
                 // Through the slice: it plays again, or it is over.
                 if voice.at >= end || voice.at < start {
                     if voice.again == 0 || start >= end {
@@ -224,6 +242,10 @@ impl Slicer {
                     }
                     voice.again -= 1;
                     (voice.at, voice.age) = (if voice.speed < 0.0 { end - 1.0 } else { start }, 0.0);
+                    if voice.again == 0 && voice.on {
+                        voice.slice = played_on(voice.slice, voice.speed, sample.frames as f64);
+                        (start, end) = voice.slice;
+                    }
                 }
                 if voice.cut {
                     voice.fade -= 1.0 / fade_out;

@@ -1980,6 +1980,43 @@ fn a_slice_plays_to_its_end_as_one_shot_and_stops_with_its_key_while_held() {
     assert_eq!(let_go(slicer::WHILE_HELD), 0.0);
 }
 
+#[test]
+fn with_play_on_a_slice_plays_past_its_marker_until_a_new_note_or_the_end_of_the_sample() {
+    let stairs = stairs();
+    let plays_on = || slicer_of(&stairs).set(slicer::PLAY_ON, 1.0);
+    // The second slice, and after it the third and the fourth.
+    let out = plays_on().at(0, slice(2)).run(table::<Slicer>(), 19_200).0;
+    for (tenth, level) in [(0, 0.2), (1, 0.3), (2, 0.4)] {
+        assert!((out[tenth * 4800 + 2400] - level).abs() < 1e-6, "{tenth}: {}", out[tenth * 4800 + 2400]);
+    }
+    assert!((out[4790] - 0.2).abs() < 1e-6, "it does not fade out at the marker: {}", out[4790]);
+    assert_eq!(peak(&out[14_400..]), 0.0, "it stops at the end of the sample");
+
+    // A new note stops it, and plays on from its own slice.
+    let out = plays_on().at(0, slice(1)).at(7200, slice(4)).run(table::<Slicer>(), 14_400).0;
+    assert!((out[6000] - 0.2).abs() < 1e-6, "the first slice has played on into the second");
+    assert!((out[9600] - 0.4).abs() < 1e-6, "the fourth slice, from its note");
+    assert_eq!(peak(&out[12_000..]), 0.0);
+
+    // While held, the key stops it.
+    let held = plays_on().set(slicer::PLAY, slicer::WHILE_HELD).at(0, slice(1)).at(7200, off(60));
+    let out = held.run(table::<Slicer>(), 9600).0;
+    assert!((out[6000] - 0.2).abs() < 1e-6);
+    assert_eq!(peak(&out[7400..]), 0.0);
+
+    // Backwards, it plays on to the start of the sample.
+    let back = plays_on().at(0, effect(3, slicer::REVERSE, 0)).at(0, slice(3));
+    let out = back.run(table::<Slicer>(), 19_200).0;
+    assert!((out[2400] - 0.3).abs() < 1e-6 && (out[7200] - 0.2).abs() < 1e-6 && (out[12_000] - 0.1).abs() < 1e-6);
+    assert_eq!(peak(&out[14_400..]), 0.0);
+
+    // With a repeat, the slice plays its times over, and the last time it plays on.
+    let twice = plays_on().at(0, effect(1, slicer::REPEAT, 2)).at(0, slice(1));
+    let out = twice.run(table::<Slicer>(), 19_200).0;
+    assert!((out[2400] - 0.1).abs() < 1e-6 && (out[7200] - 0.1).abs() < 1e-6, "twice");
+    assert!((out[12_000] - 0.2).abs() < 1e-6, "and on into the second slice");
+}
+
 /// A sample of two slices, each rising evenly from nothing to full level.
 fn two_ramps() -> Vec<f32> {
     (0..9600).map(|frame| (frame % 4800) as f32 / 4800.0).collect()

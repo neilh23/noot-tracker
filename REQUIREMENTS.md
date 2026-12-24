@@ -572,6 +572,11 @@ Drum synth details:
 Beat slicer details:
 
 - The first slice is on C-4, which is the bottom-left note key until the octave is changed. So the note keys play the slices straight away, in the pattern editor and in the sample editor. The note of the first slice can be changed.
+- **Play on** (asked for on 2026-12-24) - "I'd like a setting that the sample continues to play after a slice until a new note is pressed, to reduce the amount of silence, unless that's already present and I've missed it, in which case can you review the UX and make it more obvious?" No such setting was there: a slice always stopped at the next marker.
+  - The switch "play on" is off in a new beat slicer and in every project saved before it, so they sound as before.
+  - With it on, a slice does not stop at the next marker. It plays on through the sample until another note starts, or to the end of the sample.
+  - What stops it is what stops a slice already: a new note when "cut" is on, the key when "play" is "while held", and an OFF in the pattern in that case.
+  - A slice that is played backwards plays on to the start of the sample. A slice with a repeat plays its times over, and the last time it plays on.
 
 SF2 player details:
 

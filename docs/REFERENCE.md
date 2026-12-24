@@ -483,6 +483,7 @@ Inputs: none. Outputs: out. One sample slot.
 | play | one shot, while held | One shot: a slice plays to its end whatever the key does. While held: it stops when the key is let go. |
 | cut | off, on | On: a new slice cuts off the one that is sounding, as in the loop itself. Off: slices ring over each other. |
 | volume | -inf dB to +6.0 dB | How loud the module is. |
+| play on | off, on | On: a slice does not stop at the next marker. It plays on through the loop until another note starts, or to the end of the sample, so there is no silence between the notes. With "cut" off, or with "play" at "while held", it is the end of the sample or the key that stops it. |
 
 | Effect | Name | What it does, and what its number means |
 |---|---|---|
