@@ -11,6 +11,69 @@ use noot_dsp::{BAND, Filter, HIGH, Osc, Place, Wave, approach, db_to_gain};
 use noot_module_api::*;
 use std::f32::consts::TAU;
 
+// The kits that come with the module. Their figures are choices.
+/// A long low kick with little click, and drums that ring.
+const BOOM: [Set; 12] = [
+    Set::new(KICK_PITCH, 45.0),
+    Set::new(KICK_SWEEP, 1.2),
+    Set::new(KICK_DECAY, 900.0),
+    Set::new(SNARE_PITCH, 170.0),
+    Set::new(SNARE_NOISE, 0.5),
+    Set::new(SNARE_DECAY, 250.0),
+    Set::new(HAT_TONE, 8000.0),
+    Set::new(HAT_DECAY, 40.0),
+    Set::new(OPEN_HAT_DECAY, 500.0),
+    Set::new(CLAP_DECAY, 300.0),
+    Set::new(TOM_PITCH, 90.0),
+    Set::new(TOM_DECAY, 500.0),
+];
+/// A short kick with a hard click, and a snare that is mostly noise.
+const PUNCH: [Set; 11] = [
+    Set::new(KICK_PITCH, 55.0),
+    Set::new(KICK_SWEEP, 3.2),
+    Set::new(KICK_DECAY, 280.0),
+    Set::new(SNARE_PITCH, 200.0),
+    Set::new(SNARE_NOISE, 0.75),
+    Set::new(SNARE_DECAY, 160.0),
+    Set::new(HAT_TONE, 9000.0),
+    Set::new(HAT_DECAY, 35.0),
+    Set::new(OPEN_HAT_DECAY, 300.0),
+    Set::new(TOM_PITCH, 110.0),
+    Set::new(TOM_DECAY, 250.0),
+];
+/// Every drum short and dry.
+const TIGHT: [Set; 13] = [
+    Set::new(KICK_PITCH, 60.0),
+    Set::new(KICK_SWEEP, 2.0),
+    Set::new(KICK_DECAY, 150.0),
+    Set::new(SNARE_PITCH, 230.0),
+    Set::new(SNARE_NOISE, 0.5),
+    Set::new(SNARE_DECAY, 90.0),
+    Set::new(HAT_TONE, 10_000.0),
+    Set::new(HAT_DECAY, 20.0),
+    Set::new(OPEN_HAT_DECAY, 150.0),
+    Set::new(CLAP_DECAY, 120.0),
+    Set::new(TOM_PITCH, 130.0),
+    Set::new(TOM_DECAY, 150.0),
+    Set::new(COWBELL_DECAY, 120.0),
+];
+/// Every drum lower and darker.
+const DEEP: [Set; 13] = [
+    Set::new(KICK_PITCH, 38.0),
+    Set::new(KICK_SWEEP, 1.8),
+    Set::new(KICK_DECAY, 600.0),
+    Set::new(SNARE_PITCH, 150.0),
+    Set::new(SNARE_NOISE, 0.8),
+    Set::new(SNARE_DECAY, 220.0),
+    Set::new(HAT_TONE, 5000.0),
+    Set::new(HAT_DECAY, 60.0),
+    Set::new(OPEN_HAT_DECAY, 600.0),
+    Set::new(TOM_PITCH, 75.0),
+    Set::new(TOM_DECAY, 450.0),
+    Set::new(RIM_PITCH, 400.0),
+    Set::new(COWBELL_PITCH, 420.0),
+];
+
 pub const KICK_PITCH: usize = 0;
 pub const KICK_SWEEP: usize = 1;
 pub const KICK_DECAY: usize = 2;
@@ -208,6 +271,14 @@ impl Module for Drums {
     );
 
     const LISTING: noot_module_api::Listing = noot_module_api::Listing::new(noot_module_api::group::SYNTH);
+    const PRESETS: &'static [Preset] = &[
+        // A new module is this one.
+        Preset::new("Plain kit", &[]),
+        Preset::new("Boom", &BOOM),
+        Preset::new("Punch", &PUNCH),
+        Preset::new("Tight", &TIGHT),
+        Preset::new("Deep", &DEEP),
+    ];
     const PARTS: &'static [Part] = &[
         Part::group("kick", &[KICK_PITCH as u32, KICK_SWEEP as u32, KICK_DECAY as u32, KICK_LEVEL as u32]),
         Part::group("snare", &[SNARE_PITCH as u32, SNARE_NOISE as u32, SNARE_DECAY as u32, SNARE_LEVEL as u32]),

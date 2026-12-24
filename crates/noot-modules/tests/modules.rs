@@ -545,6 +545,27 @@ fn each_of_the_ten_drums_has_a_note_of_its_own_in_any_octave() {
 }
 
 #[test]
+fn every_kit_that_comes_with_the_drum_synth_plays_all_ten_drums() {
+    let presets = table::<Drums>().presets.as_slice();
+    let names: Vec<&str> = presets.iter().map(|preset| preset.name.as_str()).collect();
+    assert_eq!(names, ["Plain kit", "Boom", "Punch", "Tight", "Deep"]);
+    assert!(presets[0].sets.as_slice().is_empty(), "the first is a new module");
+    let plays = |name: &str, drum: i32| hit(preset_of(table::<Drums>(), name).at(0, on(drum)));
+    for name in &names {
+        for drum in [KICK, RIMSHOT, SNARE, CLAP, LOW_TOM, CLOSED_HAT, MID_TOM, COWBELL, HIGH_TOM, OPEN_HAT] {
+            let loud = peak(&plays(name, drum));
+            assert!((0.15..0.6).contains(&loud), "{name}, the drum at note {drum}: {loud}");
+        }
+    }
+    // The kick of each kit: how much of it is left from 0.2 s to 0.4 s, and how low it is.
+    let rings = |name: &str| loudness(&plays(name, KICK)[9600..19_200]);
+    assert!(rings("Boom") > 5.0 * rings("Plain kit") && rings("Plain kit") > 2.0 * rings("Punch"));
+    assert_eq!(rings("Tight"), 0.0);
+    let turns = |name: &str| cycles(&plays(name, KICK)[2400..7200]);
+    assert!(turns("Deep") < turns("Plain kit"), "{} {}", turns("Deep"), turns("Plain kit"));
+}
+
+#[test]
 fn the_clap_is_three_quick_claps_and_then_one_that_rings_for_its_decay() {
     let clap = |decay: f32| hit(kit().set(drums::CLAP_DECAY, decay).at(0, on(CLAP)));
     let sound = clap(250.0);
@@ -4557,6 +4578,26 @@ fn acid() -> Play<'static> {
 
 fn acid_for(play: Play, frames: usize) -> Vec<f32> {
     play.run(table::<Acid>(), frames).0
+}
+
+#[test]
+fn the_acid_synth_comes_with_five_sounds() {
+    let presets = table::<Acid>().presets.as_slice();
+    let names: Vec<&str> = presets.iter().map(|preset| preset.name.as_str()).collect();
+    assert_eq!(names, ["Classic", "Rubber", "Scream", "Deep", "Pluck"]);
+    assert!(presets[0].sets.as_slice().is_empty(), "the first is a new module");
+    let played = |name: &str| acid_for(preset_of(table::<Acid>(), name).at(0, on(45)).at(24_000, off(45)), 48_000);
+    for name in &names {
+        assert!((0.03..1.0).contains(&peak(&played(name))), "{name} is heard, and is not too loud");
+    }
+    // The A at 110 Hz, for a fifth of a second: Deep plays it an octave down.
+    let turns = |name: &str| cycles(&played(name)[2400..12_000]);
+    assert_eq!((turns("Rubber"), turns("Deep")), (22, 11));
+    // How bright each is in its first 10 ms, and from 0.1 s to 0.2 s.
+    let bright = |name: &str| (sharpness(&played(name)[48..480]), sharpness(&played(name)[4800..9600]));
+    let (pluck, scream, classic) = (bright("Pluck"), bright("Scream"), bright("Classic"));
+    assert!(pluck.0 > 2.5 * pluck.1 && pluck.1 < 0.6 * classic.1, "the filter of the pluck has shut: {pluck:?}");
+    assert!(scream.1 > 2.0 * classic.1 && scream.1 > 4.0 * pluck.1, "that of the scream is open: {scream:?}");
 }
 
 /// How much of a sound is in its high end: how big its steps from frame to frame are, next

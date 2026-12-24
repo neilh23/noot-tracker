@@ -1,6 +1,44 @@
 use noot_dsp::{Ladder, Osc, Place, Wave, approach, db_to_gain, semitones};
 use noot_module_api::*;
 
+// The sounds that come with the module. Their figures are choices.
+/// A hollow bass that opens a little and shuts slowly.
+const RUBBER: [Set; 6] = [
+    Set::new(WAVE, SQUARE),
+    Set::new(CUTOFF, 250.0),
+    Set::new(RESONANCE, 0.5),
+    Set::new(ENVELOPE, 0.35),
+    Set::new(DECAY, 500.0),
+    Set::new(ACCENT, 0.5),
+];
+/// The filter on the edge of ringing by itself, wide open at each note.
+const SCREAM: [Set; 6] = [
+    Set::new(CUTOFF, 900.0),
+    Set::new(RESONANCE, 0.95),
+    Set::new(ENVELOPE, 0.9),
+    Set::new(DECAY, 800.0),
+    Set::new(ACCENT, 1.0),
+    Set::new(VOLUME, -15.0),
+];
+/// An octave down, dark, with a filter that shuts over a second.
+const DEEP: [Set; 7] = [
+    Set::new(WAVE, SQUARE),
+    Set::new(TUNING, -12.0),
+    Set::new(CUTOFF, 150.0),
+    Set::new(RESONANCE, 0.6),
+    Set::new(ENVELOPE, 0.3),
+    Set::new(DECAY, 1200.0),
+    Set::new(ACCENT, 0.4),
+];
+/// A filter that opens wide and shuts at once: a short note with a click.
+const PLUCK: [Set; 5] = [
+    Set::new(CUTOFF, 300.0),
+    Set::new(RESONANCE, 0.3),
+    Set::new(ENVELOPE, 1.0),
+    Set::new(DECAY, 100.0),
+    Set::new(ACCENT, 0.7),
+];
+
 /// A note that is cut fades out over this long, so that it does not click.
 const CUT_MS: f32 = 4.0;
 /// A sounding note that is moved between left and right takes this long to get there.
@@ -127,6 +165,15 @@ impl Module for Acid {
             "The note is louder, and the filter opens further and shuts faster. With a number that is not 00, the note slides as well",
         ),
     ]);
+
+    const PRESETS: &'static [Preset] = &[
+        // A new module is this one.
+        Preset::new("Classic", &[]),
+        Preset::new("Rubber", &RUBBER),
+        Preset::new("Scream", &SCREAM),
+        Preset::new("Deep", &DEEP),
+        Preset::new("Pluck", &PLUCK),
+    ];
 
     fn new() -> Self {
         Self {

@@ -138,7 +138,9 @@ fn the_browser_lists_modules_presets_samples_and_projects_in_one_list() {
     assert_eq!(that_come_with("EDM Bass"), basses);
     let kits = ["Bells", "Scrapyard", "Shipyard", "Soft mallets", "Tin cans", "Workshop"];
     assert_eq!(that_come_with("Metal drums"), kits);
-    assert_eq!(of_kind(ItemKind::Preset).len(), 129);
+    assert_eq!(that_come_with("Drum synth"), ["Boom", "Deep", "Plain kit", "Punch", "Tight"]);
+    assert_eq!(that_come_with("Acid synth"), ["Classic", "Deep", "Pluck", "Rubber", "Scream"]);
+    assert_eq!(of_kind(ItemKind::Preset).len(), 139);
 }
 
 #[test]
@@ -353,7 +355,7 @@ fn an_item_is_given_tags_that_a_search_finds_and_that_the_list_can_keep_to() {
     assert_eq!(studio.app.tags_of(&kick), ["lo-fi", "punchy"], "in small letters, in order, each once");
     assert_eq!(studio.app.tags_in_use(), ["lo-fi", "punchy"]);
 
-    studio.run(Action::SearchBrowser("punch".into()));
+    studio.run(Action::SearchBrowser("punchy".into()));
     assert_eq!(listed(&studio), ["Kick hard.wav"]);
     studio.run(Action::SearchBrowser(String::new()));
     studio.run(Action::SetBrowserTag(Some("lo-fi".into())));
@@ -644,7 +646,7 @@ fn a_preset_saved_when_a_setting_had_another_name_still_sets_it() {
         "module": "noot.gate",
         "params": { "level": -20.0, "hold": 80.0 },
     });
-    std::fs::write(folder.join("Tight.nootpreset"), preset.to_string()).unwrap();
+    std::fs::write(folder.join("Chopped.nootpreset"), preset.to_string()).unwrap();
     // The pitch of a pitch shifter was its "semitones", and held nowhere but in the preset.
     let folder = studio.app.presets().join("noot.pitch");
     std::fs::create_dir_all(&folder).unwrap();
@@ -656,7 +658,7 @@ fn a_preset_saved_when_a_setting_had_another_name_still_sets_it() {
     studio.app.wait();
 
     let gate = studio.add("noot.gate");
-    use_item(&mut studio, "Tight", SOMEWHERE);
+    use_item(&mut studio, "Chopped", SOMEWHERE);
     assert_eq!(["threshold", "hold"].map(|name| setting(&studio, gate, name)), [-20.0, 80.0]);
     let shifter = studio.add("noot.pitch");
     use_item(&mut studio, "Fifth up", SOMEWHERE);

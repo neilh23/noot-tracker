@@ -96,5 +96,5 @@ The same thing had several names. Each now has one. A project keeps its settings
 | J | Piano, Plucked string, Bowed strings | After a cut the body rings for up to 0.2 s (the piano is 29 dB down after 50 ms) | The strings stop at once. The body is what it is |
 | K | Distortion | With "mix" at nothing, the first 20 ms of a new module are not the sound as it came in | Low: 20 ms, once |
 | L | Simple synth and the other panels with groups | A panel with groups is taller. The panel of the Simple synth no longer fits a window 1080 high without a scroll | The price of finding a knob by its group. The full view (F) has the room |
-| M | Drum synth, Acid synth, Sine, every effect | No presets | Presets are sounds to choose by ear. The Drum synth and the Acid synth are on the list of small tasks |
+| M | Sine, every effect | No presets | Presets are sounds to choose by ear. The Drum synth and the Acid synth had none either, and got five each after the review (S6.65 of the plan) |
 | N | VocalNoot, UtaNoot, Drone, Step sequencer | No groups, and 20 to 26 settings in one grid in the two voices | Their own parts (the mouth, the map, the steps) show the settings that matter most. Which of the others belong together needs a design of its own |
