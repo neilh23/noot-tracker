@@ -351,9 +351,10 @@ fn a_project_opened_by_a_name_from_the_folder_the_program_runs_in_is_remembered_
     next.run(Action::Open(from_here.clone()));
     assert_eq!(next.app.name(), "One");
     // Another session, started in another folder, finds it by what was remembered. It is
-    // remembered once, spelled as it was when it was saved.
-    assert_eq!(next.app.settings().recent, std::slice::from_ref(&file));
-    assert_eq!(next.app.file(), Some(file.as_path()));
+    // remembered once, by its path from the top with no ".." in it.
+    let whole = file.canonicalize().unwrap();
+    assert_eq!(next.app.settings().recent, std::slice::from_ref(&whole));
+    assert_eq!(next.app.file(), Some(whole.as_path()));
 }
 
 #[test]
