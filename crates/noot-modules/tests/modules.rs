@@ -7508,45 +7508,73 @@ fn kettle_for(play: Play, frames: usize) -> Vec<f32> {
     play.run(table::<Bars>(), frames).0
 }
 
-/// The D below the C below middle C, a low note of the largest drum, and the A above it.
+/// The D below the C below middle C, and the A above it, which is 110 Hz.
 const LOW_D: i32 = 38;
 const LOW_A: i32 = 45;
+/// A kettledrum sounds an octave under its key. These keys play that D, a low note of the
+/// largest drum, and that A.
+const DRUM_D: i32 = LOW_D + 12;
+const DRUM_A: i32 = LOW_A + 12;
+
+/// The pitch of the kettledrum that a key plays.
+fn drum_hz(key: i32) -> f32 {
+    0.5 * hz_of(key)
+}
 
 #[test]
 fn a_kettledrum_is_silent_until_a_note_and_sounds_at_the_pitch_of_the_note() {
-    let (left, right) = drums_of_the_orchestra().at(4800, on(LOW_A)).run(table::<Bars>(), 52_800);
+    let (left, right) = drums_of_the_orchestra().at(4800, on(DRUM_A)).run(table::<Bars>(), 52_800);
     assert_eq!(peak(&left[..4800]), 0.0);
     let ring = &left[4800..];
     assert!(level_at(ring, 110.0) > 0.02, "{}", level_at(ring, 110.0));
     assert!(cents_from(ring, 110.0).abs() <= 1.0);
     assert_eq!(left, right, "a note starts in the middle");
-    let tuned = kettle_for(drums_of_the_orchestra().at(0, Event { pitch: 108.0, ..on(LOW_A) }), 48_000);
+    let tuned = kettle_for(drums_of_the_orchestra().at(0, Event { pitch: 216.0, ..on(DRUM_A) }), 48_000);
     assert!(level_at(&tuned, 108.0) > 5.0 * level_at(&tuned, 112.0));
 }
 
 #[test]
+fn a_kettledrum_sounds_an_octave_under_its_key_and_a_bar_sounds_at_its_key() {
+    // The key of the A that is 220 Hz.
+    let drum = kettle_for(drums_of_the_orchestra().at(0, on(57)), 48_000);
+    assert!(level_at(&drum, 110.0) > 0.02 && cents_from(&drum, 110.0).abs() <= 1.0, "the note of the drum is 110 Hz");
+    // A drum has no tone at twice its key. What it has near its key is its own octave, which is fainter.
+    assert!(level_at(&drum, 440.0) < 0.001 * level_at(&drum, 110.0));
+    assert!(level_at(&drum, 110.0) > 2.0 * level_at(&drum, 220.0));
+    let bar = struck_for(bars(bars::MARIMBA).at(0, on(57)), 48_000);
+    assert!(level_at(&bar, 220.0) > 20.0 * level_at(&bar, 110.0), "the note of the bar is 220 Hz");
+}
+
+#[test]
 fn a_kettledrum_has_a_fifth_an_octave_and_a_tenth_over_its_note_and_that_gives_it_a_pitch() {
-    let sound = kettle_for(drums_of_the_orchestra().at(0, on(LOW_A)), 48_000);
+    let sound = kettle_for(drums_of_the_orchestra().at(0, on(DRUM_A)), 48_000);
     let over =
         |times: f32| db_over(level_at(&sound[2400..26_400], 110.0 * times), level_at(&sound[2400..26_400], 110.0));
-    // The skin with two, three and four lines across it that stay still.
-    assert!((-8.0..0.0).contains(&over(1.51)), "{}", over(1.51));
-    assert!((-12.0..-2.0).contains(&over(1.99)), "{}", over(1.99));
-    assert!((-16.0..-5.0).contains(&over(2.44)), "{}", over(2.44));
+    // The skin with two, three and four lines across it that stay still. Each is fainter
+    // than the one under it.
+    let (fifth, octave, tenth) = (over(1.51), over(1.99), over(2.44));
+    assert!((-10.0..-4.0).contains(&fifth), "{fifth} dB");
+    assert!((-17.0..-10.0).contains(&octave), "{octave} dB");
+    assert!((-32.0..-18.0).contains(&tenth), "{tenth} dB");
     // Nothing is where a string or a tube has its overtones.
     assert!(over(3.0) < -30.0 && over(1.25) < -30.0, "{} and {}", over(3.0), over(1.25));
 }
 
 #[test]
-fn the_note_of_a_kettledrum_dies_away_before_the_overtones_above_it() {
-    let sound = kettle_for(drums_of_the_orchestra().at(0, on(LOW_A)), 144_000);
-    // How many dB a tone falls from the start to two seconds on.
+fn the_overtones_of_a_kettledrum_die_away_before_its_note_so_that_it_does_not_ring_as_metal_does() {
+    let sound = kettle_for(drums_of_the_orchestra().at(0, on(DRUM_A)), 144_000);
+    // How many dB a tone falls from the start to one second on.
     let falls = |times: f32| {
         let at = |from: usize| level_at(&sound[from..from + 24_000], 110.0 * times);
-        db_over(at(2400), at(96_000))
+        db_over(at(2400), at(48_000))
     };
     let (note, fifth, octave) = (falls(1.0), falls(1.51), falls(1.99));
-    assert!(note > fifth + 5.0 && fifth > octave + 3.0, "{note} dB, {fifth} dB and {octave} dB");
+    assert!(fifth > note + 5.0 && octave > fifth + 5.0, "{note} dB, {fifth} dB and {octave} dB");
+    // From one second on, what is left is the note: the fifth is far under it, and the rest is gone.
+    let left =
+        |times: f32| db_over(level_at(&sound[48_000..72_000], 110.0 * times), level_at(&sound[48_000..72_000], 110.0));
+    assert!(left(1.51) < -12.0 && left(1.99) < -25.0, "{} dB and {} dB", left(1.51), left(1.99));
+    assert!(left(2.44) < -40.0 && left(2.89) < -40.0, "{} dB and {} dB", left(2.44), left(2.89));
 }
 
 #[test]
@@ -7555,16 +7583,16 @@ fn a_lower_kettledrum_rings_for_longer_and_the_ring_setting_makes_it_longer_stil
         let sound = kettle_for(play, 144_000);
         db_over(level_at(&sound[96_000..120_000], hz), level_at(&sound[2400..26_400], hz))
     };
-    let low = left(drums_of_the_orchestra().at(0, on(LOW_D)), hz_of(LOW_D));
-    let high = left(drums_of_the_orchestra().at(0, on(57)), hz_of(57));
+    let low = left(drums_of_the_orchestra().at(0, on(DRUM_D)), drum_hz(DRUM_D));
+    let high = left(drums_of_the_orchestra().at(0, on(69)), drum_hz(69));
     assert!(low > high + 10.0, "{low} dB and {high} dB are left two seconds on");
-    let long = left(drums_of_the_orchestra().set(bars::RING, 2.0).at(0, on(57)), hz_of(57));
+    let long = left(drums_of_the_orchestra().set(bars::RING, 2.0).at(0, on(69)), drum_hz(69));
     assert!(long > high + 10.0, "{long} dB");
 }
 
 #[test]
 fn struck_in_its_middle_a_kettledrum_gives_a_thump_with_almost_no_note() {
-    let at = |place: f32| kettle_for(drums_of_the_orchestra().set(bars::AT, place).at(0, on(LOW_A)), 96_000);
+    let at = |place: f32| kettle_for(drums_of_the_orchestra().set(bars::AT, place).at(0, on(DRUM_A)), 96_000);
     let (middle, usual) = (at(0.0), at(0.75));
     // The thump is under the note, at 0.85 times its pitch. It is all there is, and it is gone at once.
     let thump = |from: usize| level_at(&middle[from..from + 4800], 110.0 * 0.85);
@@ -7583,11 +7611,11 @@ fn struck_in_its_middle_a_kettledrum_gives_a_thump_with_almost_no_note() {
 #[test]
 fn a_harder_mallet_and_a_harder_stroke_make_a_kettledrum_brighter() {
     let twelfth = |sound: &[f32]| db_over(level_at(&sound[..24_000], 110.0 * 2.89), level_at(&sound[..24_000], 110.0));
-    let with = |mallet: f32| kettle_for(drums_of_the_orchestra().set(bars::MALLET, mallet).at(0, on(LOW_A)), 24_000);
+    let with = |mallet: f32| kettle_for(drums_of_the_orchestra().set(bars::MALLET, mallet).at(0, on(DRUM_A)), 24_000);
     let (soft, hard) = (with(0.0), with(0.9));
     assert!(twelfth(&hard) > twelfth(&soft) + 6.0, "{} dB and {} dB", twelfth(&hard), twelfth(&soft));
 
-    let struck = |velocity: f32| kettle_for(drums_of_the_orchestra().at(0, blown_at(LOW_A, velocity)), 24_000);
+    let struck = |velocity: f32| kettle_for(drums_of_the_orchestra().at(0, blown_at(DRUM_A, velocity)), 24_000);
     let (soft, hard) = (struck(0.25), struck(1.0));
     let louder = db_over(loudness(&hard), loudness(&soft));
     assert!((louder - 12.0).abs() < 3.0, "four times as hard is about four times as loud: {louder} dB");
@@ -7596,7 +7624,7 @@ fn a_harder_mallet_and_a_harder_stroke_make_a_kettledrum_brighter() {
 
 /// A roll on a drum that is tuned to `hz`: so many strokes, one every fifteenth of a second.
 fn roll(hz: f64, strokes: usize, frames: usize) -> Vec<f32> {
-    let stroke = Event { pitch: hz, ..blown_at(LOW_D, 0.5) };
+    let stroke = Event { pitch: 2.0 * hz, ..blown_at(DRUM_D, 0.5) };
     let play = (0..strokes).fold(drums_of_the_orchestra(), |play, number| play.at(3200 * number, stroke));
     kettle_for(play, frames)
 }
@@ -7616,10 +7644,10 @@ fn a_second_stroke_on_a_kettledrum_that_rings_adds_to_its_ring_as_in_a_roll() {
 
     // The strokes of a roll all go to one skin. Another drum that rang before the roll
     // rings through it: a ninth stroke does not take its voice.
-    let play = drums_of_the_orchestra().at(0, on(LOW_A));
-    let play = (1..=12).fold(play, |play, stroke| play.at(2000 * stroke, on(LOW_D)));
+    let play = drums_of_the_orchestra().at(0, on(DRUM_A));
+    let play = (1..=12).fold(play, |play, stroke| play.at(2000 * stroke, on(DRUM_D)));
     let sound = kettle_for(play, 48_000);
-    let alone = kettle_for(drums_of_the_orchestra().at(0, on(LOW_A)), 48_000);
+    let alone = kettle_for(drums_of_the_orchestra().at(0, on(DRUM_A)), 48_000);
     let a = |sound: &[f32]| level_at(&sound[26_000..48_000], 110.0 * 1.51);
     assert!((db_over(a(&sound), a(&alone))).abs() < 3.0, "{} dB", db_over(a(&sound), a(&alone)));
 }
@@ -7642,7 +7670,7 @@ fn a_roll_is_about_as_loud_on_one_drum_as_on_another() {
 #[test]
 fn letting_go_of_the_key_lets_a_kettledrum_ring_or_stops_it_with_a_hand() {
     let let_go = |key_up: f32| {
-        let play = drums_of_the_orchestra().set(bars::KEY_UP, key_up).at(0, on(LOW_D)).at(12_000, off(LOW_D));
+        let play = drums_of_the_orchestra().set(bars::KEY_UP, key_up).at(0, on(DRUM_D)).at(12_000, off(DRUM_D));
         kettle_for(play, 48_000)
     };
     let (rings, damped) = (let_go(bars::RINGS_ON), let_go(bars::DAMPS));
@@ -7653,14 +7681,14 @@ fn letting_go_of_the_key_lets_a_kettledrum_ring_or_stops_it_with_a_hand() {
 
     // Every note is stopped when the song stops, whatever the switch says.
     let stopped =
-        kettle_for(drums_of_the_orchestra().at(0, on(LOW_D)).at(12_000, event(ALL_NOTES_OFF, 0, 0, 0.0)), 48_000);
+        kettle_for(drums_of_the_orchestra().at(0, on(DRUM_D)).at(12_000, event(ALL_NOTES_OFF, 0, 0, 0.0)), 48_000);
     assert!(loudness(&stopped[24_000..36_000]) < 0.001 * loudness(&stopped[..12_000]));
 }
 
 #[test]
 fn a_cut_and_a_pan_reach_a_kettledrum() {
-    let cut = event(NOTE_CUT, LOW_D as u32, LOW_D, 0.0);
-    let sound = kettle_for(drums_of_the_orchestra().at(0, on(LOW_D)).at(12_000, cut), 24_000);
+    let cut = event(NOTE_CUT, DRUM_D as u32, DRUM_D, 0.0);
+    let sound = kettle_for(drums_of_the_orchestra().at(0, on(DRUM_D)).at(12_000, cut), 24_000);
     assert!(peak(&sound[9600..12_000]) > 0.1);
     assert_eq!(peak(&sound[12_480..]), 0.0, "silent 10 ms later");
     assert!(biggest_step(&sound[12_000..]) <= biggest_step(&sound[9600..12_000]));
@@ -7672,28 +7700,28 @@ fn a_cut_and_a_pan_reach_a_kettledrum() {
     let struck_and_cut = drums_of_the_orchestra().at(0, on(69)).at(4800, on(69)).at(4800, cut);
     assert_eq!(kettle_for(struck_and_cut, 9600), only_cut);
 
-    let to_the_left = event(NOTE_PAN, LOW_D as u32, LOW_D, -1.0);
-    let (left, right) = drums_of_the_orchestra().at(0, on(LOW_D)).at(0, to_the_left).run(table::<Bars>(), 24_000);
+    let to_the_left = event(NOTE_PAN, DRUM_D as u32, DRUM_D, -1.0);
+    let (left, right) = drums_of_the_orchestra().at(0, on(DRUM_D)).at(0, to_the_left).run(table::<Bars>(), 24_000);
     assert!(peak(&left) > 0.3 && peak(&right) == 0.0);
 
     // How hard a skin was struck is in what it does. A new volume for a drum that rings
     // changes nothing: the next stroke has it.
-    let rings = kettle_for(drums_of_the_orchestra().at(0, on(LOW_D)), 24_000);
-    let softer = event(NOTE_VOLUME, LOW_D as u32, LOW_D, 0.25);
-    assert_eq!(kettle_for(drums_of_the_orchestra().at(0, on(LOW_D)).at(12_000, softer), 24_000), rings);
+    let rings = kettle_for(drums_of_the_orchestra().at(0, on(DRUM_D)), 24_000);
+    let softer = event(NOTE_VOLUME, DRUM_D as u32, DRUM_D, 0.25);
+    assert_eq!(kettle_for(drums_of_the_orchestra().at(0, on(DRUM_D)).at(12_000, softer), 24_000), rings);
 }
 
 #[test]
 fn the_tube_setting_gives_a_kettledrum_a_sub_bass_an_octave_under_its_note() {
     let with = |sub: f32, at: f32| {
-        kettle_for(drums_of_the_orchestra().set(bars::TUBE, sub).set(bars::AT, at).at(0, on(LOW_A)), 48_000)
+        kettle_for(drums_of_the_orchestra().set(bars::TUBE, sub).set(bars::AT, at).at(0, on(DRUM_A)), 48_000)
     };
     let level = |sound: &[f32], times: f32| level_at(&sound[2400..26_400], 110.0 * times);
     // How many dB the tone an octave under the note is under the note itself.
     let under = |sound: &[f32]| db_over(level(sound, 0.5), level(sound, 1.0));
     let (none, usual, most) = (with(0.0, 0.75), with(0.5, 0.75), with(1.0, 0.75));
     assert!(under(&none) < -30.0, "with the setting at 0 there is none: {} dB", under(&none));
-    assert!((-12.0..-9.0).contains(&under(&usual)), "a new module has a little: {} dB", under(&usual));
+    assert!((-8.5..-6.0).contains(&under(&usual)), "a new module has some: {} dB", under(&usual));
     assert!((under(&most) - under(&usual) - 6.0).abs() < 1.0, "and at 1 twice as much: {} dB", under(&most));
     // It rings as long as the note: a second on, it is as far under the note as it was.
     let later = |sound: &[f32], times: f32| level_at(&sound[36_000..], 110.0 * times);
@@ -7719,9 +7747,10 @@ fn a_bar_that_rings_goes_on_as_it_was_when_a_kettledrum_is_struck_on_its_key() {
     let alone = struck_for(drum_then_bar(), 48_000);
     let both = struck_for(drum_then_bar().turn(7200, bars::TYPE, bars::TIMPANI).at(9600, on(69)), 48_000);
     assert_eq!(both[..9600], alone[..9600]);
-    // A glockenspiel has an overtone at 2.756 times its note, and a kettledrum one at 1.51 times.
+    // A glockenspiel has an overtone at 2.756 times its note. A kettledrum has one at 1.51
+    // times its own note, which is an octave under the key.
     let of_the_bar = |sound: &[f32]| level_at(&sound[9600..], 440.0 * 2.756);
-    let of_the_skin = |sound: &[f32]| level_at(&sound[9600..], 440.0 * 1.51);
+    let of_the_skin = |sound: &[f32]| level_at(&sound[9600..], 220.0 * 1.51);
     let changed = db_over(of_the_bar(&both), of_the_bar(&alone));
     assert!(changed.abs() < 0.5, "the bar rings on: {changed} dB");
     assert!(of_the_skin(&both) > 0.02 && of_the_skin(&alone) < 0.002, "and a kettledrum is struck beside it");
@@ -7733,8 +7762,8 @@ fn a_bar_that_is_struck_after_a_kettledrum_was_cut_is_a_bar_again() {
     let softer = event(NOTE_VOLUME, 69, 69, 0.25);
     let bar = |play: Play<'static>| struck_for(play.at(9600, on(69)).at(14_400, softer), 48_000);
     let alone = bar(bars(bars::MARIMBA));
-    let cut = event(NOTE_CUT, LOW_A as u32, LOW_A, 0.0);
-    let after = bar(bars(bars::TIMPANI).at(0, on(LOW_A)).at(2400, cut).turn(4800, bars::TYPE, bars::MARIMBA));
+    let cut = event(NOTE_CUT, DRUM_A as u32, DRUM_A, 0.0);
+    let after = bar(bars(bars::TIMPANI).at(0, on(DRUM_A)).at(2400, cut).turn(4800, bars::TYPE, bars::MARIMBA));
     assert_eq!(after[9600..], alone[9600..]);
     assert!(peak(&alone[14_500..]) < 0.3 * peak(&alone[9600..14_400]), "the new volume is heard");
 }
@@ -7747,7 +7776,7 @@ fn the_presets_of_the_tuned_percussion_are_kettledrums_with_other_mallets_and_on
     assert_eq!(names, timpani);
     // A key that is held for a tenth of a second.
     let played = |name: &str| {
-        let play = preset_of(table::<Bars>(), name).set(bars::VOLUME, 0.0).at(0, on(LOW_A)).at(4800, off(LOW_A));
+        let play = preset_of(table::<Bars>(), name).set(bars::VOLUME, 0.0).at(0, on(DRUM_A)).at(4800, off(DRUM_A));
         kettle_for(play, 48_000)
     };
     let [felt, soft, wood, damped] = timpani.each_ref().map(|name| played(name));

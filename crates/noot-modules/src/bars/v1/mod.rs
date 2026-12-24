@@ -19,6 +19,10 @@ const CLOSED: f32 = 0.7;
 const EDGE: f32 = 0.95;
 /// How much shorter a note of a kettledrum rings for each octave it is higher (1 is half as long).
 const SKIN_FALLS: f32 = 0.5;
+/// A kettledrum sounds an octave under its key. The keys of the middle octaves then play
+/// the notes that the drums of an orchestra have, from the D that is 73 Hz to the A that
+/// is 220 Hz.
+pub const SKIN_UNDER_KEY: f32 = 0.5;
 
 pub const TYPE: usize = 0;
 pub const MALLET: usize = 1;
@@ -122,21 +126,27 @@ const fn mode(lines: i32, zero: f64, ratio: f32, level: f32, ring: f32) -> Mode 
     Mode { lines, zero, ratio, level, ring }
 }
 
-/// The eight ways of moving that are heard most, as measured on kettledrums (Rossing, "The
-/// Science of Percussion Instruments"). The note that is heard is the one with one line
-/// across the skin. The kettle and the air tune the ones with two, three, four and five
-/// lines to a fifth, an octave, a tenth and a twelfth above it, which is why the drum has
-/// a pitch. Those ring for longer than the note itself. The ones with no line move the air
-/// in and out of the whole skin, so they are loud for a moment and gone: that is the thump.
+/// The eight ways of moving that are heard most. Their pitches are as measured on
+/// kettledrums (Rossing, "The Science of Percussion Instruments"). The note that is heard
+/// is the one with one line across the skin. The kettle and the air tune the ones with two,
+/// three, four and five lines to a fifth, an octave, a tenth and a twelfth above it, which
+/// is why the drum has a pitch. The ones with no line move the air in and out of the whole
+/// skin, so they are loud for a moment and gone: that is the thump.
+///
+/// The levels and the times are not as measured. On a real drum the overtones ring for
+/// longer than the note. With those times the end of a note was a fifth and an octave with
+/// no note under them, as a bar of metal rings, and the drum was heard as metal. Here each
+/// overtone dies away sooner than the one under it, and the two highest are faint: the end
+/// of a note is the note itself.
 pub const MODES: [Mode; 8] = [
     mode(0, 2.405, 0.85, 0.5, 0.18),
-    mode(1, 3.832, 1.0, 1.0, 1.3),
-    mode(2, 5.136, 1.51, 0.55, 1.6),
-    mode(0, 5.520, 1.68, 0.2, 0.2),
-    mode(3, 6.380, 1.99, 0.35, 1.9),
-    mode(1, 7.016, 2.09, 0.15, 0.45),
-    mode(4, 7.588, 2.44, 0.2, 2.1),
-    mode(5, 8.771, 2.89, 0.1, 2.2),
+    mode(1, 3.832, 1.0, 1.0, 1.5),
+    mode(2, 5.136, 1.51, 0.5, 1.1),
+    mode(0, 5.520, 1.68, 0.15, 0.15),
+    mode(3, 6.380, 1.99, 0.3, 0.8),
+    mode(1, 7.016, 2.09, 0.1, 0.25),
+    mode(4, 7.588, 2.44, 0.12, 0.4),
+    mode(5, 8.771, 2.89, 0.06, 0.3),
 ];
 
 /// The sub-bass of a kettledrum, which the "tube" setting brings out: a tone an octave under
@@ -144,7 +154,7 @@ pub const MODES: [Mode; 8] = [
 /// of that tone, so it fits under them. A real kettledrum has no such tone: it is here to
 /// give the drum weight. It moves as the note itself does and rings as long. With the
 /// setting at 1 its level is this share of the level of the note.
-pub const SUB: Mode = mode(1, 3.832, 0.5, 0.6, 1.3);
+pub const SUB: Mode = mode(1, 3.832, 0.5, 0.85, 1.5);
 
 /// The most each shape moves anywhere on the skin, by its number of lines.
 const MOST: [f64; 6] = [1.0, 0.5819, 0.4865, 0.4344, 0.3997, 0.3741];
@@ -245,7 +255,7 @@ impl Module for Bars {
             Param::new("volume", "dB", -60.0, 6.0, -12.0),
         ]);
     const HELP: Help = Help::new(
-        "Bars, plates, tubes and kettledrums that are hit with a mallet. The sound is worked out from a model, not from a recording: each instrument is the set of overtones it has and the time each of them rings. A note that is played harder is brighter as well as louder. Several notes can ring at once. With the timpani, each note is a kettledrum that is tuned to it. A second stroke on a drum that still rings adds to its ring, so notes that follow each other fast make a roll. Such a stroke meets the skin a few thousandths of a second late, by chance, as the hands of a player do.",
+        "Bars, plates, tubes and kettledrums that are hit with a mallet. The sound is worked out from a model, not from a recording: each instrument is the set of overtones it has and the time each of them rings. A note that is played harder is brighter as well as louder. Several notes can ring at once. With the timpani, each note is a kettledrum that is tuned to it, and it sounds an octave under its key. A second stroke on a drum that still rings adds to its ring, so notes that follow each other fast make a roll. Such a stroke meets the skin a few thousandths of a second late, by chance, as the hands of a player do.",
         &[
             Str::new(
                 "The instrument: marimba, xylophone, vibraphone, glockenspiel, celesta, tubular bells or timpani.",
@@ -389,7 +399,7 @@ impl Bars {
         (voice.note, voice.step, voice.started) = (e.note, e.step, self.notes);
         (voice.held, voice.stopped, voice.skin) = (true, false, true);
         (voice.fade, voice.cut, voice.velocity) = (1.0, false, 1.0);
-        let hz = (e.pitch as f32).clamp(8.0, 0.1 * rate);
+        let hz = (SKIN_UNDER_KEY * e.pitch as f32).clamp(8.0, 0.1 * rate);
         voice.stroke = Stroke {
             hz,
             velocity: e.velocity.clamp(0.0, 1.0),
