@@ -672,12 +672,18 @@ impl Module for Vocal {
     const LISTING: Listing = Listing::new(group::VOICE).effects(&EFFECTS);
     const PARTS: &'static [Part] = &[
         Part::text("slots and words", &[SLOTS as u32]),
+        Part::group("slots and words", &[PLAYED as u32, AFTER as u32, ROOT as u32, FIRST_KEY as u32, STEP as u32]),
         // The vowels where they sit in the mouth: across is the tongue, up is the jaw.
         Part::pad(
             "mouth",
             &[FRONT as u32, OPEN as u32, 0, 92, 12, 7, 10, 14, 4, 42, 90, 3, 78, 72, 2, 80, 45, 5, 14, 52, 8, 46, 62],
         ),
+        Part::group("mouth", &[OPEN as u32, FRONT as u32, ROUND as u32, NASAL as u32, MORPH as u32]),
         Part::overtones("overtones", &[HARMONIC as u32, OVERTONE as u32, ROOT as u32]),
+        Part::group("overtones", &[OVERTONE as u32, HARMONIC as u32]),
+        Part::group("voice", &[SIZE as u32, EFFORT as u32, BREATH as u32, GROWL as u32]),
+        Part::group("pitch", &[VIBRATO as u32, VIBRATO_SPEED as u32, DRIFT as u32, GLIDE as u32]),
+        Part::group("consonants and breaths", &[CONSONANTS as u32, HISSING as u32, BREATHS as u32]),
     ];
     const PRESETS: &'static [Preset] = &[
         Preset::new("Man", &[Set::new(SIZE, noot_dsp::voice::MAN), Set::new(VIBRATO, 0.25)]),

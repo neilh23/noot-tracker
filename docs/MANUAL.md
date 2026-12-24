@@ -656,7 +656,7 @@ The way of singing is set for each slot, under "How slot N will be sung". **"All
 
 A note at the root note (C-4) sings the line as written. Any other note moves all of it up or down.
 
-The voice has knobs for who is singing (size, effort, breath, growl, vibrato, drift, glide), for the mouth (open, front, round, nasal) and for overtones. "breaths" says how loud the breaths are. "hiss" says how loud the sounds that hiss are ("s", "sh", "ch"): turn it down if they are too sharp. For throat singing, try the presets "Whistled throat singing" and "Deep throat singing".
+The knobs of the voice are in the panel under what they belong to. Under the slots: how a slot is played. Under the mouth: open, front, round, nasal and morph. Under the overtones: which one is picked out, and how strongly. Then "voice" (size, effort, breath, growl), "pitch" (vibrato, its rate, drift, glide) and "consonants and breaths". "breaths" says how loud the breaths are. "hiss" says how loud the sounds that hiss are ("s", "sh", "ch"): turn it down if they are too sharp. For throat singing, try the presets "Whistled throat singing" and "Deep throat singing".
 
 ### UtaNoot: a recorded voice from a UTAU voice bank
 

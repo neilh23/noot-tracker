@@ -283,9 +283,34 @@ fn the_mouth_pad_sets_the_jaw_and_the_tongue_together() {
     assert!(front < 0.6 && open > 0.8, "front {front}, open {open}");
 }
 
+/// How far down the screen a text of the panel is.
+fn down(display: &Display, text: &str) -> f32 {
+    let in_panel = display.all(text).into_iter().rfind(|at| at.x > SCREEN.x - PANEL);
+    in_panel.unwrap_or_else(|| panic!("\"{text}\" is not in the panel")).y
+}
+
+#[test]
+fn a_setting_of_the_voice_is_under_the_part_or_the_name_that_it_belongs_to() {
+    let (mut display, _) = with_a_singer();
+    let in_order = |display: &Display, texts: &[&str]| {
+        texts.windows(2).all(|pair| down(display, pair[0]) < down(display, pair[1]))
+    };
+    // What the slots do is under the slots, and the knobs of the mouth are under the mouth.
+    assert!(in_order(&display, &["SLOTS AND WORDS", "AFTER THE LAST", "ROOT NOTE", "MOUTH", "NASAL"]));
+    assert_eq!((display.count("SLOTS AND WORDS"), display.count("MOUTH")), (1, 1), "each name is there once");
+
+    // The rest of the panel is further down than the screen is tall.
+    display.scroll(display.find("MOUTH"), 600.0);
+    let voice = ["MORPH", "OVERTONES", "HARMONIC", "VOICE", "GROWL", "PITCH", "DRIFT"];
+    assert!(in_order(&display, &voice) && in_order(&display, &["DRIFT", "CONSONANTS AND BREATHS", "HISS"]));
+    assert_eq!(display.count("OVERTONES"), 1);
+}
+
 #[test]
 fn the_overtones_name_the_note_of_the_one_that_is_picked_out_and_a_click_picks_another() {
     let (mut display, singer) = with_a_singer();
+    // The overtones are under the mouth and its knobs: further down than the screen is tall.
+    display.scroll(display.find("MOUTH"), 300.0);
     // The eighth overtone of a note is three octaves above it.
     assert!(display.shows("OVERTONES") && display.shows("overtone 8 of C-4 is C-7"));
     let number = |display: &Display, overtone: &str| {

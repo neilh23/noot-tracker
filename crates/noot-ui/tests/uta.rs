@@ -129,6 +129,26 @@ fn the_lyrics_of_a_utanoot_are_a_notepad_with_a_line_for_each_slot_as_those_of_a
 }
 
 #[test]
+fn the_switch_for_the_voice_of_the_bank_is_the_name_over_the_knobs_of_the_voice() {
+    let (mut display, _) = with_a_singer();
+    display.scroll(display.find("SLOTS AND WORDS"), 400.0);
+    // How far down the screen a text of the panel is: the panel is at the right.
+    let down = |text: &str| display.all(text).last().unwrap_or_else(|| panic!("no \"{text}\"")).y;
+    let in_order = |texts: &[&str]| texts.windows(2).all(|pair| down(pair[0]) < down(pair[1]));
+    assert!(in_order(&[
+        "SLOTS AND WORDS",
+        "AFTER THE LAST",
+        "ROOT NOTE",
+        "VOICE",
+        "CONSONANTS",
+        "PITCH",
+        "GLIDE",
+        "VOICES"
+    ]));
+    assert_eq!(display.count("VOICE"), 1, "the row of the switch is the name of the group");
+}
+
+#[test]
 fn a_bank_that_has_gone_says_so_in_the_full_view() {
     let (mut display, _) = with_a_bank();
     let bank = display.folder.join("Bank of tones");

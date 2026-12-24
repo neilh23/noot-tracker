@@ -765,8 +765,14 @@ impl Module for Uta {
         .sample_slots(1);
     const HELP: Help = Help::new(ABOUT, &ABOUT_PARAMS);
     const LISTING: Listing = Listing::new(group::VOICE).effects(&crate::choir::EFFECTS);
-    const PARTS: &'static [Part] =
-        &[Part::bank("voice bank", &[VOICE as u32, LANGUAGE as u32]), Part::text("slots and words", &[SLOTS as u32])];
+    const PARTS: &'static [Part] = &[
+        Part::bank("voice bank", &[VOICE as u32, LANGUAGE as u32]),
+        Part::text("slots and words", &[SLOTS as u32]),
+        Part::group("slots and words", &[PLAYED as u32, AFTER as u32, ROOT as u32, FIRST_KEY as u32, STEP as u32]),
+        // The switch has the name of the group, so its row is the name.
+        Part::group("voice", &[VOICE as u32, SIZE as u32, CONSONANTS as u32, BREATHS as u32]),
+        Part::group("pitch", &[VIBRATO as u32, VIBRATO_SPEED as u32, DRIFT as u32, GLIDE as u32]),
+    ];
     const PRESETS: &'static [Preset] = &[
         Preset::new("As recorded", &[]),
         Preset::new("Smaller", &[Set::new(SIZE, 0.35)]),
