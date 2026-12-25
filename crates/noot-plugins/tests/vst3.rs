@@ -237,5 +237,7 @@ fn a_plugin_that_is_later_than_before_has_to_be_started_again() {
     assert!(!rig.plugin(effect).wants_to_restart());
     rig.edit(|e| e.change_module(effect, |m| m.params[LATER] = 1.0)).unwrap();
     rig.hear(1024);
+    assert_eq!(rig.plugin(effect).has_become_late(), Some(2 * noot_test_plugin::LATE as u32));
     assert!(rig.plugin(effect).wants_to_restart());
+    assert!(!rig.plugin(effect).wants_to_restart(), "it asked once");
 }

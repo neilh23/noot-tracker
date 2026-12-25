@@ -64,6 +64,7 @@ const WHEEL: ParamID = 100;
 const GAIN: ParamID = 5;
 const FOLLOWS: ParamID = 6;
 const LATER: ParamID = 7;
+const LATER_ONCE_IT_RUNS: ParamID = 8;
 
 struct Param {
     id: ParamID,
@@ -82,6 +83,7 @@ const EFFECT: &[Param] = &[
     Param { id: GAIN, name: "Gain", unit: "", default: 0.5, positions: &[] },
     Param { id: FOLLOWS, name: "Follows the tempo", unit: "", default: 0.0, positions: &["Off", "On"] },
     Param { id: LATER, name: "Later", unit: "", default: 0.0, positions: &["Off", "On"] },
+    Param { id: LATER_ONCE_IT_RUNS, name: "Later once it runs", unit: "", default: 0.0, positions: &["Off", "On"] },
 ];
 
 /// The values of some parameters, each from 0 to 1.
@@ -674,6 +676,8 @@ struct Gain {
     shown: Values,
     handler: RefCell<Option<ComPtr<IComponentHandler>>>,
     held: RefCell<Vec<f32>>,
+    /// It has made itself later while it ran. It does not keep that.
+    runs_later: Cell<bool>,
 }
 
 impl Class for Gain {
@@ -682,7 +686,7 @@ impl Class for Gain {
 
 impl Gain {
     fn late(&self) -> usize {
-        if self.shown.get(LATER) == 1.0 { LATE * 2 } else { LATE }
+        if self.shown.get(LATER) == 1.0 || self.runs_later.get() { LATE * 2 } else { LATE }
     }
 }
 
@@ -788,6 +792,12 @@ impl IAudioProcessorTrait for Gain {
                 assert_eq!(queue.addPoint(0, 0.5, &mut 0), kResultOk);
             }
         }
+        // As Surge XT Effects at a block that is not 32 frames long: a new one is not as late
+        // as this, and becomes so again.
+        if self.values.get(LATER_ONCE_IT_RUNS) == 1.0 && !self.runs_later.replace(true) {
+            let handler = self.handler.borrow().clone().unwrap();
+            unsafe { handler.restartComponent(RestartFlags_::kLatencyChanged) };
+        }
         let mut gain = self.values.get(GAIN) * 2.0;
         if self.values.get(FOLLOWS) == 1.0 {
             gain *= unsafe { (*data.processContext).tempo } / 120.0;
@@ -877,6 +887,8 @@ const GAIN_CLASS: TUID = uid(0x4E6F6F74, 0x54657374, 0x53696E65, 5);
 
 /// The id of the sine as the program has it.
 pub const SINE_ID: &str = "vst3:4E6F6F745465737453696E6500000001";
+/// The id of the gain as the program has it.
+pub const GAIN_ID: &str = "vst3:4E6F6F745465737453696E6500000005";
 
 const CLASSES: [(TUID, &str, &str, &str); 5] = [
     (SINE_CLASS, "Audio Module Class", "Test sine", "Instrument|Synth"),
@@ -923,6 +935,7 @@ impl IPluginFactoryTrait for Factory {
                 shown: Values::new(EFFECT),
                 handler: RefCell::default(),
                 held: RefCell::default(),
+                runs_later: Cell::new(false),
             }),
             _ => return kInvalidArgument,
         };

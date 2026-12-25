@@ -525,9 +525,18 @@ impl Live {
         self.with(|plugin| plugin.keeps_without_saying()).unwrap_or(false)
     }
 
-    /// Whether the plugin has asked to be started again.
+    /// Whether the plugin has asked to be started again since this was last asked.
     pub fn wants_to_restart(&self) -> bool {
-        self.asks.get().restart
+        let mut asks = self.asks.get();
+        let restart = std::mem::take(&mut asks.restart);
+        self.asks.set(asks);
+        restart
+    }
+
+    /// How late the plugin is now, if that is not what it was when it was started. The engine
+    /// goes by what it was.
+    pub fn has_become_late(&self) -> Option<u32> {
+        self.with(|plugin| plugin.latency()).filter(|late| *late != self.late.load(Relaxed))
     }
 
     /// A value of a parameter as the plugin writes it.

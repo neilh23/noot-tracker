@@ -42,6 +42,8 @@ pub(crate) struct Plugins {
     to_keep: HashMap<Id, Instant>,
     /// Those that do not run, once the user has been told.
     told_of: HashSet<Id>,
+    /// How late each plugin had become when it was last started again for that.
+    started_again_for: HashMap<Id, u32>,
 }
 
 /// When the project was changed last, and whether the newest step of the history is that change.
@@ -56,6 +58,7 @@ impl Plugins {
     pub fn forget(&mut self) {
         self.to_keep.clear();
         self.told_of.clear();
+        self.started_again_for.clear();
     }
 }
 
@@ -246,6 +249,7 @@ impl App {
         for id in all.map(|module| module.id).collect::<Vec<_>>() {
             let Some(plugin) = self.plugin(id) else { continue };
             let (moved, keeps, restart) = (plugin.moved(), plugin.has_more_to_keep(), plugin.wants_to_restart());
+            let late = plugin.has_become_late().filter(|_| restart);
             let (failed, window, crashed) = (plugin.failed(), plugin.window_is_open(), plugin.has_crashed());
             if let Some(why) = failed.filter(|_| !self.plugins.told_of.contains(&id)) {
                 self.plugins.told_of.insert(id);
@@ -268,7 +272,12 @@ impl App {
             if keeps {
                 self.plugins.to_keep.insert(id, Instant::now());
             }
-            if restart {
+            // A plugin that is started again because it has become late must come up that late.
+            // Surge XT Effects does not: each new one is 32 frames late from the first block
+            // that is not 32 frames long, and asks again. So it is started again once only for
+            // the same number of frames.
+            let again = late.is_some_and(|late| self.plugins.started_again_for.insert(id, late) == Some(late));
+            if restart && !again {
                 self.keep_state(id);
                 self.engine.renew(id);
                 self.sync();

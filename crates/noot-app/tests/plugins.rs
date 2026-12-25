@@ -237,6 +237,32 @@ fn a_plugin_that_asks_to_be_started_again_is_and_keeps_what_it_had() {
 }
 
 #[test]
+fn a_plugin_that_becomes_late_each_time_it_runs_is_started_again_once_and_then_left_to_run() {
+    const LATER_ONCE_IT_RUNS: usize = 3;
+    let mut studio = studio();
+    let sine = studio.add("clap:test.sine");
+    let gain = studio.add_wired(noot_test_plugin::vst3::GAIN_ID);
+    studio.run(Action::AddLink { from: sine, to: gain });
+    studio.run(Action::AddPattern(sine));
+    studio.run(Action::ShowTab(Tab::Pattern));
+    studio.run(Action::EnterNote(9));
+    studio.run(Action::Stop);
+    studio.settle();
+    studio.run(Action::Play);
+    studio.settle();
+    assert!(peak(&studio.sound(1024)) > 0.1, "the sine is heard through the gain");
+
+    set(&mut studio, gain, LATER_ONCE_IT_RUNS, 1.0);
+    a_moment(&mut studio);
+    // A gain that has just been started gives nothing for its first frames. One that is started
+    // again each time it asks would do so without end, with such a gap each time.
+    let sound: Vec<f32> = (0..8).flat_map(|_| studio.sound(1024)).collect();
+    let gaps = sound.chunks(16).filter(|part| part.iter().all(|x| *x == 0.0)).count();
+    assert_eq!(gaps, 0, "the sound goes on through it");
+    assert!(!studio.app.failed(gain) && studio.app.plugin_problem(gain).is_none());
+}
+
+#[test]
 fn a_plugin_whose_file_has_gone_is_missed_when_it_is_looked_for_again() {
     let mut studio = studio();
     let sine = plays(&mut studio);
