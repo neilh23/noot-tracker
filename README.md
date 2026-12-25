@@ -203,7 +203,7 @@ The [reference](docs/REFERENCE.md#modules) has every module with all its setting
 
 ### Plugins
 
-- CLAP, LV2, VST3 and LADSPA plugins are modules. Those of the first three kinds have their own windows. On Linux such a window says that it is a dialog, so a window manager that tiles its windows lets it float at its own size. A rule of your window manager can match it by its class `noot-plugin`.
+- CLAP, LV2, VST3 and LADSPA plugins are modules. Those of the first three kinds have their own windows. On Linux such a window says that it is a dialog, so a window manager that tiles its windows lets it float at its own size. A rule of your window manager can match it by its class `noot-plugin`. On Windows the window of a plugin opens inside the window of the program. "Undock its window" in the panel of the module makes it a window of its own, and "Dock its window" puts it back.
 - A LADSPA effect with one channel is run once for each side, so a stereo sound stays stereo.
 - Plugins are looked for in the usual folders and in folders of your own, when the program starts.
 - What a plugin keeps is in the project, in undo and in presets.
@@ -261,11 +261,11 @@ The full check (`./check.sh`) runs no code that is for Windows only. The tests o
 
 ```sh
 export CARGO_TARGET_X86_64_PC_WINDOWS_GNU_RUNNER=wine
-cargo test --target x86_64-pc-windows-gnu --workspace --test vst3 --test scan --test window_win
+cargo test --target x86_64-pc-windows-gnu --workspace --test vst3 --test scan --test window_win --test window_docked_win
 cargo test --target x86_64-pc-windows-gnu --workspace --test cli a_project_with_a_vst3
 ```
 
-`window_win` (the window of a plugin) needs a screen. The other tests of the project are for Linux: many of them do not build or do not pass for Windows.
+`window_win` (the window of a plugin) and `window_docked_win` (that window inside the window of the program) need a screen. The other tests of the project are for Linux: many of them do not build or do not pass for Windows.
 
 ### Passing it on
 
@@ -588,7 +588,9 @@ Each package in the plan lists its limits. The ones most likely to be met:
 - The window of a plugin on Linux is an X11 window beside the window of the program, also on Wayland: a plugin on Linux draws into nothing else, and an X11 window cannot be put inside a Wayland window. That it floats was tried in the Umbriel compositor 1.1.0 with no screen on 2026-12-25, and in no other window manager.
 - The windows of LV2 plugins are shown if they are made for X11 or open by themselves, and not if they are made with GTK or Qt. MIDI controllers and the presets that come with a plugin are not passed on.
 - On Windows only VST3 plugins are hosted, and not yet in the download of version 0.0.4. The program looks in `%LOCALAPPDATA%\Programs\Common\VST3`, in `%CommonProgramFiles%\VST3`, in the folders of `VST3_PATH` and in your own folders. A plugin there is a folder or one file. A plugin has the same name in a project on both systems. There is no guard against a crash and no process of its own for a plugin on Windows: a plugin that crashes ends the program. A file is still tried in another run of the program when it is found, so a plugin that crashes as it loads is only listed with the reason.
-- VST3 on Windows was tried under Wine only, on 2026-12-25. The tests of the VST3 host pass there with the test plugin built for Windows, and the program for Windows renders a project through that plugin. Surge XT 1.3.4 for Windows was tried by hand with no sound card: the program lists it with 774 settings, a new module plays a note of its start patch at the same level as on Linux, and on a screen that nobody sees its window opens inside a window of noot and draws that patch. The program for Windows, with a project that has the test plugin, opens its own window for four seconds and stops with no error. Not tried: a Windows machine, a plugin window that is used with the mouse or the keys, a plugin window opened from the program itself (the probe opened it through the host), and any other real plugin.
+- VST3 on Windows was tried under Wine only, on 2026-12-25. The tests of the VST3 host pass there with the test plugin built for Windows, and the program for Windows renders a project through that plugin. Surge XT 1.3.4 for Windows was tried by hand with no sound card: the program lists it with 774 settings, a new module plays a note of its start patch at the same level as on Linux, and on a screen that nobody sees its window opens inside a window of noot and draws that patch. The program for Windows, with a project that has the test plugin, opens its own window for four seconds and stops with no error. Not tried: a Windows machine.
+- On Windows the window of a plugin is a window inside the window of the program, and nothing of the program can be drawn over it. So it is out of sight while the program asks a question, shows the list of modules to add or has a menu open, and it comes back after that. It can be dragged out of the part of the program that you see: "Close its window" and "Open its window" bring it back to the middle. A window that was taken out opens taken out the next time, until the program ends.
+- The window inside the program was tried under Wine only, on 2026-12-25, with Surge XT Effects 1.3.4 for Windows, on a screen that nobody sees and with the mouse and the keys moved by a program. The window opened in the middle and drew the plugin. A drag by its title bar moved it. A drag on a knob of the plugin changed the setting in the plugin and in the project. The list of modules to add and the question about changes that are not saved were not covered, and the window came back after each. After a click in the program the keys went to the program. "Undock its window" made a second window, and the window manager closed it. "Dock its window" was tried in the program with an earlier build of this work, and by the test with this one. Expected and not tried: on a Windows machine the program does not draw while you drag the window of a plugin.
 - A drop-in module that writes to memory that is not its own can bring the program down: only loading a file is tried in a separate process. A new build of a file is used from the next start of the program. Only the modules of this project were tried as files.
 
 **MIDI**

@@ -160,6 +160,11 @@ impl App {
                 self.plugins_changed();
             }
             Action::PluginWindow(module) => self.toggle_plugin_window(module),
+            Action::DockPluginWindow(module) => {
+                if let Some((plugin, inside)) = self.plugin(module).zip(self.plugin_window_docked(module)) {
+                    plugin.dock_window(!inside);
+                }
+            }
             Action::StartPlugin(module) => {
                 self.plugins.told_of.remove(&module);
                 self.engine.renew(module);
@@ -219,6 +224,12 @@ impl App {
     /// Whether the window of a plugin is open. None for a module that has none.
     pub fn plugin_window(&self, module: Id) -> Option<bool> {
         self.plugin(module).filter(|plugin| plugin.has_window()).map(|plugin| plugin.window_is_open())
+    }
+
+    /// Whether the open window of a plugin is inside the window of the program. `None`: it is
+    /// not open, or it cannot be inside, as on Linux.
+    pub fn plugin_window_docked(&self, module: Id) -> Option<bool> {
+        self.plugin(module).and_then(|plugin| plugin.window_is_docked())
     }
 
     fn toggle_plugin_window(&mut self, module: Id) {

@@ -135,6 +135,9 @@ impl Screen {
             || app.view.history.open
             || app.view.searching
             || app.view.help_page.is_some();
+        // Nothing can be drawn over the window of a plugin that is inside this one.
+        #[cfg(windows)]
+        noot_io::hide_docked_windows(asking || app.view.adding || egui::Popup::is_any_open(&ctx));
         // The settings page takes the next key for a command that is being given one.
         if app.view.tab != Tab::Settings {
             self.capture = None;

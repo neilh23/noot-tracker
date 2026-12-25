@@ -16,9 +16,9 @@ mod window;
 mod window;
 
 pub use ears::{AudioIn, input_devices};
-#[cfg(windows)]
-pub use window::pump;
 pub use window::{PluginWindow, WindowEvent};
+#[cfg(windows)]
+pub use window::{hide_docked_windows, keys_to_main_window, pump, set_main_window};
 
 #[derive(Default)]
 pub struct Stats {

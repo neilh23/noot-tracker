@@ -1898,6 +1898,7 @@ dependencies = [
  "noot-doc",
  "noot-dsp",
  "noot-engine",
+ "noot-io",
  "noot-module-api",
  "noot-modules",
  "noot-music",

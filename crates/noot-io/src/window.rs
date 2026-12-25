@@ -57,6 +57,14 @@ impl PluginWindow {
         let _ = self.connection.flush();
     }
 
+    /// Whether it is inside the window of the program. An X11 window cannot be inside a window
+    /// that is none, so here it never is, and there is nothing to choose.
+    pub fn docked(&self) -> Option<bool> {
+        None
+    }
+
+    pub fn dock(&self, _inside: bool) {}
+
     /// How big a window is that was put inside this one.
     pub fn size_of(&self, inside: u32) -> Option<(u32, u32)> {
         let its = self.connection.get_geometry(inside).ok()?.reply().ok()?;

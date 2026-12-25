@@ -19,6 +19,9 @@ egui-winit.workspace = true
 winit.workspace = true
 pollster.workspace = true
 
+[target.'cfg(windows)'.dependencies]
+noot-io.workspace = true
+
 [dev-dependencies]
 noot-engine.workspace = true
 noot-modules.workspace = true

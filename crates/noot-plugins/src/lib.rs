@@ -217,6 +217,13 @@ trait Plugin {
     /// has crashed.
     fn take_window_away(&self);
     fn window_is_open(&self) -> bool;
+    /// Whether its window is inside the window of the program. `None`: there is no window, or
+    /// it cannot be inside.
+    fn window_is_docked(&self) -> Option<bool> {
+        None
+    }
+    /// Puts its window into the window of the program, or takes it out.
+    fn dock_window(&self, _inside: bool) {}
     /// What has to be done every now and then. Gives what the plugin has asked for since.
     fn idle(&self) -> Asks;
     /// Plays a chunk. `set` are the parameters that have changed, and `told` takes those that
@@ -558,6 +565,14 @@ impl Live {
 
     pub fn window_is_open(&self) -> bool {
         self.with(|plugin| plugin.window_is_open()).unwrap_or(false)
+    }
+
+    pub fn window_is_docked(&self) -> Option<bool> {
+        self.with(|plugin| plugin.window_is_docked()).flatten()
+    }
+
+    pub fn dock_window(&self, inside: bool) {
+        self.with(|plugin| plugin.dock_window(inside));
     }
 
     fn save(&self) -> Option<Vec<u8>> {

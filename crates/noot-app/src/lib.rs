@@ -557,6 +557,8 @@ pub enum Action {
     FindSettings(String),
     /// Opens the window of the plugin that a module stands for, or shuts it.
     PluginWindow(Id),
+    /// Puts the window of a plugin into the window of the program, or takes it out.
+    DockPluginWindow(Id),
     /// Starts a plugin afresh that has crashed, with what the project keeps of it.
     StartPlugin(Id),
     /// Runs the plugin that a module stands for in a process of its own, or in this one again.
@@ -2672,6 +2674,7 @@ impl App {
             | RemovePluginFolder(_)
             | BlockPlugins { .. }
             | PluginWindow(_)
+            | DockPluginWindow(_)
             | StartPlugin(_)
             | PluginApart(_) => self.plugin_action(action),
             SetAudio(audio) => {

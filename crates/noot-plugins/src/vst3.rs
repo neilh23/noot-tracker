@@ -647,6 +647,16 @@ impl Plugin for Vst3 {
         self.window.borrow().is_some()
     }
 
+    fn window_is_docked(&self) -> Option<bool> {
+        self.window.borrow().as_ref().and_then(|(_, window)| window.docked())
+    }
+
+    fn dock_window(&self, inside: bool) {
+        if let Some((_, window)) = &*self.window.borrow() {
+            window.dock(inside);
+        }
+    }
+
     fn idle(&self) -> Asks {
         if let Some(controller) = self.controller() {
             for dial in &self.dials().list {

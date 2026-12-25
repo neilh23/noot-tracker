@@ -1828,6 +1828,19 @@ fn module_panel(
             if theme::button(ui, Id::unique("plugin window"), button, words, open, theme).clicked() {
                 app.run(Action::PluginWindow(id));
             }
+            if let Some(inside) = app.plugin_window_docked(id) {
+                let (words, does) = match inside {
+                    true => ("Undock its window", "Makes it a window of its own, beside the window of the program"),
+                    false => ("Dock its window", "Puts it into the window of the program"),
+                };
+                let button = button.translate(vec2(button.width() + 8.0, 0.0));
+                if theme::button(ui, Id::unique("dock plugin window"), button, words, false, theme)
+                    .on_hover_text(does)
+                    .clicked()
+                {
+                    app.run(Action::DockPluginWindow(id));
+                }
+            }
         }
         if finds {
             let field = Rect::from_min_size(at(panel.width() - 16.0 - 190.0, y - 13.0), vec2(190.0, 26.0));
@@ -1850,7 +1863,8 @@ fn module_panel(
         if window.is_some() || finds || problem.is_some() {
             y += 34.0;
         }
-        if plugin {
+        // Only on Linux can a plugin run in a process of its own.
+        if plugin && cfg!(target_os = "linux") {
             let button = Rect::from_min_size(at(16.0, y - 13.0), vec2(190.0, 26.0));
             let apart = app.plugin_is_apart(&module.kind);
             let pressed = theme::button(ui, Id::unique("plugin apart"), button, "In its own process", apart, theme);

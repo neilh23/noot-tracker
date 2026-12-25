@@ -17,6 +17,8 @@ use winit::application::ApplicationHandler;
 use winit::event::WindowEvent;
 use winit::event_loop::{ActiveEventLoop, EventLoop, EventLoopProxy, OwnedDisplayHandle};
 use winit::keyboard::{KeyCode, ModifiersState, PhysicalKey};
+#[cfg(windows)]
+use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use winit::window::{Fullscreen, Window, WindowId};
 
 #[derive(Default)]
@@ -104,6 +106,13 @@ impl ApplicationHandler for Events {
             event_loop.create_window(attributes).map(Arc::new)
         });
         let windows = windows.collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string());
+        // The window of a plugin can be inside the first of them.
+        #[cfg(windows)]
+        if let Some(RawWindowHandle::Win32(first)) =
+            windows.as_ref().ok().and_then(|all| all.first()?.window_handle().ok()).map(|handle| handle.as_raw())
+        {
+            noot_io::set_main_window(first.hwnd.get() as _);
+        }
         match windows.and_then(|windows| drawing.painters(windows)) {
             Ok(painted) => {
                 let (send, receive) = mpsc::channel();
@@ -133,6 +142,11 @@ impl ApplicationHandler for Events {
                 {
                     self.live.key(note, key.state.is_pressed());
                 }
+            }
+            // A plugin whose window is inside this one keeps the keys once it is clicked.
+            #[cfg(windows)]
+            WindowEvent::MouseInput { state: winit::event::ElementState::Pressed, .. } => {
+                noot_io::keys_to_main_window()
             }
             _ => {}
         }
@@ -295,6 +309,8 @@ impl Drawing {
                 title = wanted;
             }
         }
+        // The windows of plugins go before the window that they can be inside.
+        drop(app);
 
         let windows = views
             .iter()
