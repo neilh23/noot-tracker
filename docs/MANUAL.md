@@ -253,7 +253,7 @@ A note is eight tones. Each tone is two sines a little apart, so it swells and f
 | unrest | Makes the tones move by themselves: the pitch of each drifts, its level swells, and it moves between left and right. At 0 nothing moves. |
 | grit | Tears the sound: the tones bend each other, and the wave is folded. |
 
-**The map.** Tension goes across the map and light goes up it. The ring "HOME" is where you put the sound: drag it, or click in the map. The dot is where the sound is now, and the line behind it is where it was. "now" over the map says the same in numbers.
+**The map.** Tension goes across the map and light goes up it. The ring "HOME" is where you put the sound: drag it, or click in the map. The dot is where the sound is now, and the line behind it is where it was. "now" over the map says the same in numbers. The knobs of the four settings are under the map. Under them is the switch "path", with the knobs that go with it.
 
 The sound does not stay at home. "path" chooses how it moves by itself:
 

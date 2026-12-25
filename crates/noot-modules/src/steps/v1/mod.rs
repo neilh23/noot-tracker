@@ -97,7 +97,12 @@ impl Module for Steps {
     );
 
     const LISTING: Listing = Listing::new(group::MODULATOR);
-    const PARTS: &'static [Part] = &[Part::sliders("values", &VALUES), Part::wave("out")];
+    const PARTS: &'static [Part] = &[
+        Part::sliders("values", &VALUES),
+        Part::wave("out"),
+        Part::group("steps", &[PHASE as u32, STEP as u32, STEPS as u32, SMOOTH as u32, DEPTH as u32]),
+        Part::group("values", &VALUES),
+    ];
 
     fn new() -> Self {
         Self { rate: 48_000.0, step: 0, along: 0.0 }

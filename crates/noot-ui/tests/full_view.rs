@@ -676,6 +676,61 @@ fn a_switch_and_the_knobs_that_go_with_it_are_together_under_one_name() {
     assert!(line("REPEATS").next().unwrap() < line("PING PONG").next().unwrap());
 }
 
+/// How far down the screen each of these is written in the panel, by its topmost copy.
+fn lines_of(display: &Display, names: &[&str]) -> Vec<f32> {
+    names.iter().map(|name| display.find(name).y).collect()
+}
+
+#[test]
+fn the_knobs_of_a_drone_are_in_groups_under_its_map_and_its_ruler() {
+    let (mut display, drone) = with_a_drone();
+    // Under the map are the four settings that steer the sound, and then the path with what
+    // goes with it. The map and the ruler are named once: the knobs under them have no name.
+    let down = lines_of(&display, &["THE MAP", "GRIT", "PATH", "REACH", "THE TONES NOW", "HOW FAST THINGS MOVE"]);
+    assert!(down.is_sorted(), "from the top down: {down:?}");
+    assert_eq!((display.count("THE MAP"), display.count("HOW FAST THINGS MOVE")), (1, 1));
+    // The row of the switch is the name of the group of the path.
+    assert_eq!(display.count("PATH"), 1);
+    assert!((display.beside("PATH", "wander").y - display.find("PATH").y).abs() < 4.0);
+    let grit = knob_below(&display, display.find("THE MAP").y, "GRIT");
+    display.drag(grit, grit - vec2(0.0, 40.0));
+    assert!(setting(&display, drone, drone::GRIT) > 0.3);
+
+    // The rest of the panel is further down than the window is tall.
+    display.scroll(display.find("THE TONES NOW"), 600.0);
+    let down = lines_of(&display, &["HOW FAST THINGS MOVE", "TIMES", "TRAVEL", "SLIDE DIRECTION", "SLIDE", "SETTINGS"]);
+    assert!(down.is_sorted(), "from the top down: {down:?}");
+    assert!(knob_below(&display, down[0], "CYCLE").y < down[1], "the knobs of the ruler are under it");
+    // The time of the slide is under the switch that turns the slide on, and keeps its name.
+    assert_eq!(display.count("SLIDE DIRECTION"), 1);
+    let (settings, width) = (down[5], knob_below(&display, down[5], "WIDTH").y);
+    assert!(settings < width && width < knob_below(&display, settings, "VOLUME").y + 1.0);
+}
+
+#[test]
+fn the_knobs_of_a_step_sequencer_are_in_two_groups_under_what_it_draws() {
+    let mut display = Display::new();
+    display.add("noot.steps", [200.0, 200.0]);
+    // How it steps comes first. The sixteen values have their sliders at the top, and their
+    // knobs are the last group.
+    assert!(!display.shows("SETTINGS"), "every setting is in a group");
+    let panel = |name: &str| display.all(name).into_iter().filter(|at| at.x > SCREEN.x - PANEL).map(|at| at.y);
+    let values: Vec<f32> = panel("VALUES").collect();
+    let (sliders, knobs) =
+        (values.iter().copied().fold(f32::MAX, f32::min), values.iter().copied().fold(0.0, f32::max));
+    assert_eq!(values.len(), 2, "over the sliders and over the knobs");
+    let down = [
+        sliders,
+        display.find("OUT").y,
+        display.find("STEPS").y,
+        display.find("PHASE").y,
+        display.find("SMOOTH").y,
+        knobs,
+    ];
+    assert!(down.is_sorted(), "from the top down: {down:?}");
+    assert_eq!(panel("16").count(), 2, "the last step has a slider and a knob");
+}
+
 #[test]
 fn the_volume_of_a_module_is_its_last_knob_under_every_group() {
     let mut display = Display::new();

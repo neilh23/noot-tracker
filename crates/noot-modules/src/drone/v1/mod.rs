@@ -723,8 +723,13 @@ impl Module for Drone {
                 UNREST as u32,
             ],
         ),
+        Part::group("the map", &[TENSION as u32, LIGHT as u32, UNREST as u32, GRIT as u32]),
+        Part::group("path", &[PATH as u32, REACH as u32, FAR_TENSION as u32, FAR_LIGHT as u32]),
         Part::tones("the tones now"),
         Part::rates("how fast things move", &[BEAT as u32, MOTION as u32, CYCLE as u32]),
+        Part::group("how fast things move", &[BEAT as u32, MOTION as u32, CYCLE as u32]),
+        Part::group("times", &[TRAVEL as u32, FADE_IN as u32, FADE_OUT as u32, GLIDE as u32]),
+        Part::group("slide direction", &[SLIDES as u32, SLIDE_TIME as u32]),
     ];
 
     const PRESETS: &'static [Preset] = &[
