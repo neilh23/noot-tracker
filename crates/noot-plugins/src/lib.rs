@@ -5,9 +5,10 @@
 //! (`scan`). The program makes its modules from that, and loads a plugin only when a project
 //! has it.
 //!
-//! Plugins are hosted on Linux only so far: the hosts of the four formats, the guard against
-//! a crash and the process of its own for a plugin are made of what Linux has. On another
-//! system the program is built without them, and says so for each plugin file it is shown.
+//! Plugins are hosted on Linux: the hosts of the four formats, the guard against a crash and
+//! the process of its own for a plugin are made of what Linux has. On Windows only VST3
+//! plugins are hosted, with no guard and in the process of the program. For every other
+//! plugin file that it is shown there, the program says that it is not hosted.
 #![cfg_attr(not(target_os = "linux"), allow(dead_code, unused_imports))]
 
 #[cfg(target_os = "linux")]
@@ -24,11 +25,11 @@ mod main_thread;
 mod notes;
 pub mod scan;
 mod sound;
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", windows))]
 mod vst3;
 
 #[cfg(not(target_os = "linux"))]
-const LINUX_ONLY: &str = "plugins are hosted on Linux only so far";
+const LINUX_ONLY: &str = "plugins of this kind are hosted on Linux only so far";
 
 /// What the program asks of the bridge, where there is none.
 #[cfg(not(target_os = "linux"))]
@@ -231,7 +232,7 @@ fn guarded<T>(work: impl FnOnce() -> T) -> Option<T> {
     Some(work())
 }
 
-#[cfg(not(target_os = "linux"))]
+#[cfg(not(any(target_os = "linux", windows)))]
 fn plugin_of(_: &Path, _: &About) -> Result<Box<dyn Plugin>, String> {
     Err(LINUX_ONLY.into())
 }
@@ -248,7 +249,7 @@ fn guarded<T>(work: impl FnOnce() -> T) -> Option<T> {
 }
 
 /// The plugin itself, in this process.
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", windows))]
 fn plugin_of(path: &Path, about: &About) -> Result<Box<dyn Plugin>, String> {
     // The module was made from what the plugin said when it was found. A plugin that has
     // other ports or parameters by now, because its file was changed, is not that module.
@@ -258,11 +259,13 @@ fn plugin_of(path: &Path, about: &About) -> Result<Box<dyn Plugin>, String> {
         (ports_and_parameters == found).then_some(()).ok_or(why.to_string())
     };
     Ok(match about.format {
+        #[cfg(target_os = "linux")]
         Format::Clap => {
             let plugin = clap::Clap::new(path, &about.id)?;
             same(plugin.shape())?;
             Box::new(plugin)
         }
+        #[cfg(target_os = "linux")]
         Format::Lv2 => {
             let plugin = lv2::Lv2::new(path, &about.id)?;
             same(plugin.shape())?;
@@ -273,11 +276,14 @@ fn plugin_of(path: &Path, about: &About) -> Result<Box<dyn Plugin>, String> {
             same(plugin.shape())?;
             Box::new(plugin)
         }
+        #[cfg(target_os = "linux")]
         Format::Ladspa => {
             let plugin = ladspa::Ladspa::new(path, &about.id)?;
             same(plugin.shape())?;
             Box::new(plugin)
         }
+        #[cfg(not(target_os = "linux"))]
+        _ => return Err(LINUX_ONLY.into()),
     })
 }
 
@@ -349,6 +355,8 @@ thread_local! {
 /// What the main thread has to do for the plugins every now and then, as often as it draws.
 pub fn idle() {
     main_thread::do_what_was_asked();
+    #[cfg(windows)]
+    noot_io::pump();
     for live in ALL.with_borrow(Vec::clone) {
         let live = unsafe { &*live };
         if let Some(now) = live.with(|plugin| plugin.idle()) {

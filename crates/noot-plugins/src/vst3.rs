@@ -4,6 +4,9 @@
 //! has the parameters and the window. They can be one object or two. The program carries each
 //! change of a parameter from one to the other.
 
+// The numbers that name kinds, sides and flags are signed on Windows, and not on Linux.
+#![allow(clippy::unnecessary_cast)]
+
 mod host;
 
 use crate::notes::{Notes, Voice, send};
@@ -39,8 +42,53 @@ const MOST_POSITIONS: i32 = 32;
 
 /// The folder of a plugin with its library for a computer like this one.
 pub fn inside(path: &Path) -> PathBuf {
-    path.join("Contents").join(format!("{}-linux", std::env::consts::ARCH))
+    let system = if cfg!(windows) { "win" } else { "linux" };
+    path.join("Contents").join(format!("{}-{system}", std::env::consts::ARCH))
 }
+
+/// The library of a plugin. On Windows it has the name of the folder, and a plugin can also
+/// be that one file with no folder.
+fn library_of(path: &Path) -> Option<PathBuf> {
+    if cfg!(windows) {
+        return Some(if path.is_file() { path.into() } else { inside(path).join(path.file_name()?) });
+    }
+    Some(inside(path).join(path.file_stem()?).with_added_extension("so"))
+}
+
+/// Tells a library that it is loaded, if it wants to know. False if it then refuses to go on.
+#[cfg(not(windows))]
+fn enter(library: &libloading::Library, file: &Path) -> Result<bool, String> {
+    let file = CString::new(file.as_os_str().as_encoded_bytes()).map_err(|e| e.to_string())?;
+    // It wants the handle that the system has for it, which is the same each time it is asked.
+    let handle = unsafe { libc::dlopen(file.as_ptr(), libc::RTLD_NOW | libc::RTLD_NOLOAD) };
+    let enter = unsafe { library.get::<unsafe extern "C" fn(*mut c_void) -> bool>(b"ModuleEntry\0") };
+    Ok(enter.map_or(true, |enter| unsafe { enter(handle) }))
+}
+
+/// Tells a library that it is loaded, if it wants to know. False if it then refuses to go on.
+#[cfg(windows)]
+fn enter(library: &libloading::Library, _: &Path) -> Result<bool, String> {
+    let enter = unsafe { library.get::<unsafe extern "system" fn() -> bool>(b"InitDll\0") };
+    Ok(enter.map_or(true, |enter| unsafe { enter() }))
+}
+
+/// The 16 bytes that name a class, in the order that every system but Windows has them in.
+/// Windows keeps the first eight the other way round, in three groups. With this, a plugin
+/// has the same name in a project on every system. Done twice, it gives the bytes back.
+fn in_one_order(mut class: [u8; 16]) -> [u8; 16] {
+    if cfg!(windows) {
+        class[..4].reverse();
+        class[4..6].reverse();
+        class[6..8].reverse();
+    }
+    class
+}
+
+/// What a plugin is told that the window is which it is handed.
+#[cfg(not(windows))]
+const WINDOW_KIND: FIDString = kPlatformTypeX11EmbedWindowID;
+#[cfg(windows)]
+const WINDOW_KIND: FIDString = kPlatformTypeHWND;
 
 /// The way into a plugin file, and what the file as a whole can ask of the program: some have
 /// one event loop there for all their plugins.
@@ -53,18 +101,12 @@ fn loaded(path: &Path) -> Result<Loaded, String> {
         return Ok(loaded.clone());
     }
     let none = "there is no VST3 plugin in it";
-    let name = path.file_stem().ok_or(none)?;
-    let file = inside(path).join(name).with_added_extension("so");
+    let file = library_of(path).ok_or(none)?;
     let library = library(&file)?;
-    let file = CString::new(file.as_os_str().as_encoded_bytes()).map_err(|e| e.to_string())?;
-    // It wants the handle that the system has for it, which is the same each time it is asked.
-    let handle = unsafe { libc::dlopen(file.as_ptr(), libc::RTLD_NOW | libc::RTLD_NOLOAD) };
-    if let Ok(enter) = unsafe { library.get::<unsafe extern "C" fn(*mut c_void) -> bool>(b"ModuleEntry\0") }
-        && !unsafe { enter(handle) }
-    {
+    if !enter(library, &file)? {
         return Err("it does not start".into());
     }
-    let get = unsafe { library.get::<unsafe extern "C" fn() -> *mut IPluginFactory>(b"GetPluginFactory\0") };
+    let get = unsafe { library.get::<unsafe extern "system" fn() -> *mut IPluginFactory>(b"GetPluginFactory\0") };
     let factory = unsafe { ComPtr::from_raw(get.map_err(|_| none)?()) }.ok_or(none)?;
     let host = ComWrapper::new(Host::new());
     if let Some(newer) = factory.cast::<IPluginFactory3>() {
@@ -95,7 +137,8 @@ pub fn describe(path: &Path) -> Result<Vec<About>, String> {
         if text(&class.category) != "Audio Module Class" {
             continue;
         }
-        let id: String = class.cid.iter().map(|byte| format!("{:02X}", *byte as u8)).collect();
+        let id: String =
+            in_one_order(class.cid.map(|byte| byte as u8)).iter().map(|byte| format!("{byte:02X}")).collect();
         let mut about = Vst3::new(path, &id)?.about(&text(&class.subCategories));
         let maker = if class.vendor[0] == 0 { text(&from.vendor) } else { text(&class.vendor) };
         (about.id, about.name, about.maker) = (id, text(&class.name), maker);
@@ -223,7 +266,8 @@ impl Vst3 {
     pub fn new(path: &Path, id: &str) -> Result<Self, String> {
         let (factory, of_file) = loaded(path)?;
         let gone = || format!("there is no plugin {id} in it any more");
-        let class = u128::from_str_radix(id, 16).map_err(|_| gone())?.to_be_bytes().map(|byte| byte as c_char);
+        let class = in_one_order(u128::from_str_radix(id, 16).map_err(|_| gone())?.to_be_bytes());
+        let class = class.map(|byte| byte as c_char);
         let component = make::<IComponent>(&factory, &class).ok_or_else(gone)?;
         let processor = component.cast::<IAudioProcessor>().ok_or("it makes no sound")?;
         let host = ComWrapper::new(Host::new());
@@ -561,16 +605,15 @@ impl Plugin for Vst3 {
         if self.window_is_open() {
             return Ok(());
         }
-        let x11 = kPlatformTypeX11EmbedWindowID;
         let view = self.controller().map(|controller| unsafe { controller.createView(ViewType::kEditor) });
         let view = view.and_then(|view| unsafe { ComPtr::from_raw(view) });
-        let Some(view) = view.filter(|view| unsafe { view.isPlatformTypeSupported(x11) } == kResultOk) else {
+        let Some(view) = view.filter(|view| unsafe { view.isPlatformTypeSupported(WINDOW_KIND) } == kResultOk) else {
             let _ = self.windowless.set(());
             return Err("it has no window".into());
         };
         let window = PluginWindow::new(title, view_size(&view).unwrap_or((640, 480)))?;
         unsafe { view.setFrame(self.host.as_com_ref::<IPlugFrame>().unwrap().as_ptr()) };
-        if unsafe { view.attached(window.id() as usize as *mut c_void, x11) } != kResultOk {
+        if unsafe { view.attached(window.handle(), WINDOW_KIND) } != kResultOk {
             unsafe { view.setFrame(null_mut()) };
             return Err("it does not draw in the window it is given".into());
         }
@@ -806,7 +849,7 @@ fn context(song: &Song, frame: i64, rate: f64) -> ProcessContext {
         | flags::kTimeSigValid
         | flags::kContTimeValid;
     ProcessContext {
-        state: playing | known,
+        state: (playing | known) as u32,
         sampleRate: rate,
         projectTimeSamples: (song.beat * 60.0 / song.tempo * rate) as i64,
         continousTimeSamples: frame,

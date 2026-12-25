@@ -1400,6 +1400,7 @@ Other tuning systems are supported.
 - Scan for plugins on start (or on demand), and remember them.
 - If a plugin crashes, the program keeps running if at all possible (run plugins in a separate process, or at least catch the crash and turn that module off).
 - Show the plugin's own window, and also a plain list of its parameters.
+- **The program for Windows hosts VST3 plugins** (asked on 2026-12-24: "could you look at implementing Windows VST3?"). A plugin is found in the folders that Windows has for VST3, as a folder or as one file. It has the same name in a project on Linux and on Windows. Its window is a window of the system. The other three kinds of plugin, the guard against a crash and the process of its own for a plugin stay for Linux only for now.
 - **A new module of a plugin is set as a new plugin is** (found on 2026-12-24: "I tried loading the "Surge XT" VST, and all of the values were set to zero"). What a plugin gives as the default of a setting is not trusted for this: some give 0 for every setting.
 - Plugin presets can be saved and loaded.
 
@@ -1804,7 +1805,7 @@ Already there, so nothing was added: keys to move the octave of the note keys, a
 **Asked for on 2026-12-18, later: two more sources and a Windows build**
 
 1. **Piano**, and **bowed strings** that cover the violin, the viola, the cello and the double bass. Both are to sound as realistic as possible (section 7, "Piano and bowed strings details"). They come after UtaNoot.
-2. **A build for Windows** is to be attempted. (Done on 2026-12-18 as far as it goes on a Linux machine: the program is built for Windows and was tried under Wine. It hosts no plugins there, and it has never run on a Windows machine.)
+2. **A build for Windows** is to be attempted. (Done on 2026-12-18 as far as it goes on a Linux machine: the program is built for Windows and was tried under Wine. It has never run on a Windows machine. Since 2026-12-25 it hosts VST3 plugins there: section 14.)
 3. **JACK and Ableton Link** are not to be done for now.
 
 **Asked for on 2026-12-18, in the evening: after the first builds were tried**

@@ -52,6 +52,21 @@ fn a_plugin_is_a_module_with_its_ports_and_its_settings() {
     assert_eq!((names(d.inputs.as_slice()), names(d.outputs.as_slice())), (vec!["Sound in"], vec!["Sound out"]));
 }
 
+/// This test is built for Windows only. On Linux it runs under Wine: see "For Windows" in the
+/// README.
+#[cfg(windows)]
+#[test]
+fn on_windows_a_plugin_is_also_found_as_one_file_with_no_folder_around_it() {
+    let folder = folder("one-file");
+    let bundle = noot_test_plugin::vst3::copy_to(&folder.join("made"));
+    let plugins = folder.join("plugins");
+    std::fs::create_dir_all(&plugins).unwrap();
+    std::fs::copy(noot_test_plugin::vst3::library_in(&bundle), plugins.join("single.vst3")).unwrap();
+    let found = scan::look(std::slice::from_ref(&plugins), &folder.join("cache.json"), false, &scan::describe);
+    let names: Vec<&str> = found[0].modules().map(|module| module.descriptor.name.as_str()).collect();
+    assert_eq!(names, ["Test sine", "Test wheel", "Test gain"], "{:?}", found[0].plugins);
+}
+
 #[test]
 fn a_new_module_is_set_as_a_new_plugin_is_whatever_the_plugin_gives_as_its_defaults() {
     // The gain says that its default is 0, as some real plugins say of every setting. A new
@@ -65,11 +80,11 @@ fn a_bundle_without_a_library_for_this_computer_is_no_plugin_file_and_a_broken_o
     let folder = folder("broken");
     let bundle = noot_test_plugin::vst3::copy_to(&folder);
     let look = || scan::look(std::slice::from_ref(&folder), &folder.join("cache.json"), false, &scan::describe);
-    let inside = bundle.join("Contents").join(format!("{}-linux", std::env::consts::ARCH));
-    std::fs::write(inside.join("test.so"), "no library").unwrap();
+    let library = noot_test_plugin::vst3::library_in(&bundle);
+    std::fs::write(&library, "no library").unwrap();
     let why = look()[0].plugins.clone().unwrap_err();
     assert!(why.starts_with("not a plugin file"), "{why}");
-    std::fs::rename(inside, bundle.join("Contents/other-computer")).unwrap();
+    std::fs::rename(library.parent().unwrap(), bundle.join("Contents/other-computer")).unwrap();
     assert_eq!(look(), []);
 }
 

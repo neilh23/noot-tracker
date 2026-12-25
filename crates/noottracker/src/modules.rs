@@ -67,8 +67,9 @@ struct Trial {
 
 impl Trial {
     fn start(option: &str, path: &Path, patience: Duration) -> Result<Self, String> {
-        // Not by its path: there can be a newer version there by now.
-        let mut run = Command::new("/proc/self/exe");
+        // On Linux not by its path: there can be a newer version there by now.
+        let itself = if cfg!(target_os = "linux") { Ok("/proc/self/exe".into()) } else { std::env::current_exe() };
+        let mut run = Command::new(itself.map_err(|e| e.to_string())?);
         run.arg(option).arg(path).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
         let mut run = run.spawn().map_err(|e| e.to_string())?;
         fn all_of(mut from: impl Read + Send + 'static) -> JoinHandle<String> {

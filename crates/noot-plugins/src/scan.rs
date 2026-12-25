@@ -2,11 +2,11 @@
 //! program, so that one that crashes brings down that run and not this one. What was found in
 //! a file is kept, and the file is tried again only once it has changed.
 
-#[cfg(target_os = "linux")]
-use crate::vst3::inside;
+#[cfg(any(target_os = "linux", windows))]
+use crate::vst3::{self, inside};
 use crate::{About, Format, module};
 #[cfg(target_os = "linux")]
-use crate::{clap, ladspa, lv2, vst3};
+use crate::{clap, ladspa, lv2};
 use noot_module_api::ModuleTable;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
@@ -64,7 +64,17 @@ impl PluginFile {
     }
 }
 
+/// Where VST3 plugins are on Windows: for this user, and for all users.
+#[cfg(windows)]
+pub fn usual_folders() -> Vec<PathBuf> {
+    let listed = std::env::var_os("VST3_PATH").map(|paths| std::env::split_paths(&paths).collect::<Vec<_>>());
+    let of = |folder: &str, rest: &str| std::env::var_os(folder).map(|folder| PathBuf::from(folder).join(rest));
+    let (user, all) = (of("LOCALAPPDATA", "Programs\\Common\\VST3"), of("CommonProgramFiles", "VST3"));
+    listed.into_iter().flatten().chain(user).chain(all).collect()
+}
+
 /// Where plugins are on a system like this one: in the home folder, and for all users.
+#[cfg(not(windows))]
 pub fn usual_folders() -> Vec<PathBuf> {
     let of = |list: &str, name: &str| {
         let listed = std::env::var_os(list).map(|paths| std::env::split_paths(&paths).collect::<Vec<_>>());
@@ -87,14 +97,15 @@ fn format_of(path: &Path) -> Option<Format> {
     match path.extension()?.to_str()? {
         "clap" if path.is_file() => Some(Format::Clap),
         "lv2" if path.join("manifest.ttl").is_file() => Some(Format::Lv2),
-        "vst3" if inside(path).is_dir() => Some(Format::Vst3),
+        // On Windows a VST3 plugin can also be one file.
+        "vst3" if inside(path).is_dir() || cfg!(windows) && path.is_file() => Some(Format::Vst3),
         "so" if path.is_file() && has_ladspa(path) => Some(Format::Ladspa),
         _ => None,
     }
 }
 
 /// Where the library of a VST3 plugin is inside its folder.
-#[cfg(not(target_os = "linux"))]
+#[cfg(not(any(target_os = "linux", windows)))]
 fn inside(path: &Path) -> PathBuf {
     path.join("Contents")
 }
@@ -105,9 +116,12 @@ const DEEPEST: usize = 4;
 fn files_in(folder: &Path, depth: usize, found: &mut Vec<PathBuf>) {
     for entry in std::fs::read_dir(folder).into_iter().flatten().flatten() {
         let path = entry.path();
+        // A VST3 folder that is no plugin file has no library for this computer. Its library
+        // for another computer is not looked for.
+        let for_another_computer = path.extension().is_some_and(|ending| ending == "vst3");
         if format_of(&path).is_some() {
             found.push(path);
-        } else if depth < DEEPEST && path.is_dir() {
+        } else if depth < DEEPEST && path.is_dir() && !for_another_computer {
             files_in(&path, depth + 1, found);
         }
     }
@@ -169,20 +183,25 @@ pub fn look(
 
 /// What the other run of the program does: it loads the file, and writes down what each of its
 /// plugins is like.
-#[cfg(not(target_os = "linux"))]
+#[cfg(not(any(target_os = "linux", windows)))]
 pub fn describe(_: &Path) -> Result<String, String> {
     Err(crate::LINUX_ONLY.into())
 }
 
 /// What the other run of the program does: it loads the file, and writes down what each of its
 /// plugins is like.
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", windows))]
 pub fn describe(path: &Path) -> Result<String, String> {
     let plugins = match format_of(path) {
+        #[cfg(target_os = "linux")]
         Some(Format::Clap) => clap::describe(path)?,
+        #[cfg(target_os = "linux")]
         Some(Format::Lv2) => lv2::describe(path)?,
         Some(Format::Vst3) => vst3::describe(path)?,
+        #[cfg(target_os = "linux")]
         Some(Format::Ladspa) => ladspa::describe(path)?,
+        #[cfg(not(target_os = "linux"))]
+        Some(_) => return Err(crate::LINUX_ONLY.into()),
         None => return Err("not a plugin file".into()),
     };
     Ok(format!("\n{FOUND}{}\n", serde_json::to_string(&plugins).expect("it can always be written as JSON")))

@@ -8,7 +8,7 @@ A modular music studio with a tracker at its heart. Modules (synths, samplers, e
 
 The project name is NootTracker. The program calls itself noot. It is written in Rust, for Linux, with a first build for Windows.
 
-**This is version 0.0.4.** New since version 0.0.3: the EDM Bass (a bass synth for wobbles, bass drops and the donk), the Metal drums (a kit of twelve pieces of metal that are hit), five kits for the Drum synth and five sounds for the Acid synth. The settings of a module are in groups in its panel, and one thing has one name in every module. The list of effects shows what each effect does in full. The browser does not look through a folder that holds the source code of noot. A project that is opened by a short name is remembered by its whole path. Three things can sound different in a project from before: a note of the Sine that is cut is silent at once and its pan is heard, a new volume changes a piano note that sounds, and a note of the organ keeps its pan while the speaker turns. The source is newer than version 0.0.4: a new module of a VST3 or CLAP plugin starts with the settings that a new plugin has (in version 0.0.4, Surge XT started with every setting at zero). The two downloads are version 0.0.4 and do not have this. Version 0.0.4 opens the projects of versions 0.0.1 to 0.0.3. Version 0.0.1 does not open a project that a later version saved. Until release 1.0.0, we cannot promise that the modules stay as they are. A module can change from one version to the next, and such a change can break a song that was made with an older version: it can sound different, or not play as it did. From 1.0.0 on, a module that changes in such a way is to keep its older version beside the new one. The way to do that is built: [design/MODULE_VERSIONS.md](design/MODULE_VERSIONS.md).
+**This is version 0.0.4.** New since version 0.0.3: the EDM Bass (a bass synth for wobbles, bass drops and the donk), the Metal drums (a kit of twelve pieces of metal that are hit), five kits for the Drum synth and five sounds for the Acid synth. The settings of a module are in groups in its panel, and one thing has one name in every module. The list of effects shows what each effect does in full. The browser does not look through a folder that holds the source code of noot. A project that is opened by a short name is remembered by its whole path. Three things can sound different in a project from before: a note of the Sine that is cut is silent at once and its pan is heard, a new volume changes a piano note that sounds, and a note of the organ keeps its pan while the speaker turns. The source is newer than version 0.0.4: a new module of a VST3 or CLAP plugin starts with the settings that a new plugin has (in version 0.0.4, Surge XT started with every setting at zero), and the program for Windows hosts VST3 plugins. The two downloads are version 0.0.4 and have neither. Version 0.0.4 opens the projects of versions 0.0.1 to 0.0.3. Version 0.0.1 does not open a project that a later version saved. Until release 1.0.0, we cannot promise that the modules stay as they are. A module can change from one version to the next, and such a change can break a song that was made with an older version: it can sound different, or not play as it did. From 1.0.0 on, a module that changes in such a way is to keep its older version beside the new one. The way to do that is built: [design/MODULE_VERSIONS.md](design/MODULE_VERSIONS.md).
 
 | To read | What it is |
 |---|---|
@@ -56,7 +56,7 @@ Version 0.0.4. Work in progress, and usable: a song can be written, recorded and
 Two things to know before you start:
 
 - It hosts CLAP, LV2, VST3 and LADSPA plugins on Linux. Few real plugins were tried: see the limits below.
-- The program for Windows was tried under Wine only, never on a Windows machine, and it hosts no plugins.
+- The program for Windows was tried under Wine only, never on a Windows machine. Of the plugins it hosts VST3 only, and the download of version 0.0.4 hosts none.
 
 ## Download
 
@@ -70,7 +70,7 @@ The program, already built, as one file for each system:
 Unpack the file and start the program that is in it. Nothing is installed. Beside the program are a short note, the licence, and the licences of what is inside the program from others.
 
 - **Linux:** `tar xf noot-linux-x86_64.tar.xz`, then `noot-linux-x86_64/noottracker`. The program needs glibc 2.35 or newer (Ubuntu 22.04, Debian 12 and later), the ALSA library, and a graphics card with a Vulkan or OpenGL driver.
-- **Windows:** unpack the zip file and start `noottracker.exe`. The program was tried under Wine only, never on a Windows machine, and it hosts no plugins. With no folder named, it keeps its settings in a folder `noot` in the folder it is started from.
+- **Windows:** unpack the zip file and start `noottracker.exe`. The program was tried under Wine only, never on a Windows machine, and this download hosts no plugins. With no folder named, it keeps its settings in a folder `noot` in the folder it is started from.
 - Both were built on 2026-12-24 from the source with the tag `0.0.4`, and each says `0.0.4` with `--version`. A later change to the source is not in them until they are made again: see [Passing it on](#passing-it-on).
 - The two files were unpacked and tried on the machine that built them. Each prints its version and its help, renders a test song to the same file as the release build, and opens its window. Each renders a project with four EDM basses, and opens its window with it. The Linux program renders that project to the same file as the release build. The render of the Windows program differs from it in 25,038 samples of 862,428, each by 4 steps of 24 bits at the most (126 dB under full level): too little to hear. The cause was not looked for. The Windows program was tried under Wine. Nobody tried them on another machine yet.
 
@@ -247,7 +247,7 @@ export CARGO_TARGET_DIR=~/noot-target
 
 ### For Windows (a first attempt)
 
-A program for Windows can be built on Linux. It was tried under Wine only, never on a Windows machine, and it hosts no plugins: see the limits below. It needs the Rust target for Windows and the MinGW compiler:
+A program for Windows can be built on Linux. It was tried under Wine only, never on a Windows machine. Of the plugins it hosts VST3 only: see the limits below. It needs the Rust target for Windows and the MinGW compiler:
 
 ```sh
 rustup target add x86_64-pc-windows-gnu
@@ -256,6 +256,16 @@ cargo build --release --target x86_64-pc-windows-gnu -p noottracker
 ```
 
 The program is then `target/x86_64-pc-windows-gnu/release/noottracker.exe`. It needs no other file beside it. On Windows, start it with `--config` and a folder for its settings: with no folder named, it keeps them in a folder `noot` in the folder it is started from.
+
+The full check (`./check.sh`) runs no code that is for Windows only. The tests of that code are built for Windows and run under Wine, by hand. Give cargo the Wine program as the runner, then name the tests:
+
+```sh
+export CARGO_TARGET_X86_64_PC_WINDOWS_GNU_RUNNER=wine
+cargo test --target x86_64-pc-windows-gnu --workspace --test vst3 --test scan --test window_win
+cargo test --target x86_64-pc-windows-gnu --workspace --test cli a_project_with_a_vst3
+```
+
+`window_win` (the window of a plugin) needs a screen. The other tests of the project are for Linux: many of them do not build or do not pass for Windows.
 
 ### Passing it on
 
@@ -575,6 +585,8 @@ Each package in the plan lists its limits. The ones most likely to be met:
 - A LADSPA plugin with one channel is run twice, once for each side. A plugin that cannot run twice at once is wrong on one side: of the 109 that were tried, the impulse convolver of the SWH set. LADSPA has no word for what a setting is measured in, so a setting shows the bare number. The exception is a frequency that a plugin gives as a share of the frames a second: it is shown in Hz.
 - A plugin that is not in a process of its own can still end the program. This happens if it crashes in a thread of its own, or spoils the memory of the program. One that hangs stops the program. In a process of its own, it stops the sound for two seconds and is then turned off.
 - The windows of LV2 plugins are shown if they are made for X11 or open by themselves, and not if they are made with GTK or Qt. MIDI controllers and the presets that come with a plugin are not passed on.
+- On Windows only VST3 plugins are hosted, and not yet in the download of version 0.0.4. The program looks in `%LOCALAPPDATA%\Programs\Common\VST3`, in `%CommonProgramFiles%\VST3`, in the folders of `VST3_PATH` and in your own folders. A plugin there is a folder or one file. A plugin has the same name in a project on both systems. There is no guard against a crash and no process of its own for a plugin on Windows: a plugin that crashes ends the program. A file is still tried in another run of the program when it is found, so a plugin that crashes as it loads is only listed with the reason.
+- VST3 on Windows was tried under Wine only, on 2026-12-25. The tests of the VST3 host pass there with the test plugin built for Windows, and the program for Windows renders a project through that plugin. Surge XT 1.3.4 for Windows was tried by hand with no sound card: the program lists it with 774 settings, a new module plays a note of its start patch at the same level as on Linux, and on a screen that nobody sees its window opens inside a window of noot and draws that patch. The program for Windows, with a project that has the test plugin, opens its own window for four seconds and stops with no error. Not tried: a Windows machine, a plugin window that is used with the mouse or the keys, a plugin window opened from the program itself (the probe opened it through the host), and any other real plugin.
 - A drop-in module that writes to memory that is not its own can bring the program down: only loading a file is tried in a separate process. A new build of a file is used from the next start of the program. Only the modules of this project were tried as files.
 
 **MIDI**
@@ -584,7 +596,7 @@ Each package in the plan lists its limits. The ones most likely to be met:
 
 **The program**
 
-- The program for Windows has never run on a Windows machine. Under Wine on Linux it starts and draws its window, lists the sound card outputs, and renders a song to the same file as the Linux program, or nearly the same: see S6.28 in the plan. Not tried at all: sound that is heard, sound in, MIDI, drop-in module files, and anything that is done with the mouse or the keys. It hosts no plugins: a plugin file is listed with the reason. It does not ask Windows for a higher priority for the audio thread. It does not know the folders of Windows: the settings are in a folder `noot` in the folder it is started from unless `--config` names one, and the file lists start at the top of the drive.
+- The program for Windows has never run on a Windows machine. Under Wine on Linux it starts and draws its window, lists the sound card outputs, and renders a song to the same file as the Linux program, or nearly the same: see S6.28 in the plan. Not tried at all: sound that is heard, sound in, MIDI, drop-in module files, and anything that is done with the mouse or the keys. Of the plugins it hosts VST3 only: see "Plugins and module files" above. It does not ask Windows for a higher priority for the audio thread. It does not know the folders of Windows: the settings are in a folder `noot` in the folder it is started from unless `--config` names one, and the file lists start at the top of the drive.
 - Several processor cores are off until you choose them on the Settings tab. They were tried for seconds at a time on one machine, and not through a long set. A render uses one core for each file.
 - Text was checked for fit at 1920 by 1080 and at 1366 by 768, at 100 %. In a window under about 1470 points wide the transport leaves out "Lock", "Panic" and "KEYS PLAY" (they keep their keys), and under about 1320 the processor meter. A window under about 1150 points wide loses buttons at the right of the transport and of the tool bars. The top bar keeps its tabs whole there: it leaves out the Light and Dark switch first (the Settings tab has it too), then file buttons from the right. The biggest text (150 %) in a window of 1280 pixels is such a window. A long name that you give is cut off with no mark that it is cut.
 - The whole program was reviewed as a user meets it on 2026-12-21: the report is in [`.unslop-anything/visits`](.unslop-anything/visits/). Three of its findings were put right. The others are open. The biggest: the program gives a screen reader nothing, a control with no command (a knob, the choices on the Settings tab) is reached with the pointer only, a failure is shown in the same small line as every other message, and files cannot be dropped onto the window.
@@ -625,7 +637,7 @@ Screens and keys:
 - Plugins: real plugins tried with their windows (the rest of S6.3). The names of settings that a plugin changes.
 - Sync: left out for now, as asked on 2026-12-18: the JACK backend, JACK transport and Ableton Link.
 - The versions of a module (S6.57), before 1.0.0: a check that a kept version still sounds as it did, and favourites kept for a module and not for one version. A fix of a fault that can be heard in an older project is decided each time: into the old version, or a new version ([design/MODULE_VERSIONS.md](design/MODULE_VERSIONS.md), section 6).
-- The program for Windows (S6.28) tried on a Windows machine, and made to use the folders of Windows. Plugins on Windows: the hosts, the guard against a crash and the windows of plugins are written for Linux only.
+- The program for Windows (S6.28) tried on a Windows machine, and made to use the folders of Windows. Plugins on Windows: VST3 tried on a Windows machine, the other three kinds, the guard against a crash and the process of its own for a plugin.
 
 ### Later
 

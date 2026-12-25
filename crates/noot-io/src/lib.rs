@@ -9,9 +9,15 @@ use std::time::{Duration, Instant};
 mod ears;
 pub mod midi;
 pub mod rt;
+#[cfg(not(windows))]
+mod window;
+#[cfg(windows)]
+#[path = "window_win.rs"]
 mod window;
 
 pub use ears::{AudioIn, input_devices};
+#[cfg(windows)]
+pub use window::pump;
 pub use window::{PluginWindow, WindowEvent};
 
 #[derive(Default)]

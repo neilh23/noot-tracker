@@ -40,7 +40,8 @@ pub const LATE: usize = 32;
 fn built() -> PathBuf {
     let test_program = std::env::current_exe().unwrap();
     let builds = test_program.ancestors().nth(4).unwrap().join("noot-test-plugin");
-    let file = |build: std::io::Result<std::fs::DirEntry>| build.unwrap().path().join("out/libnoot_test_plugin.so");
+    let name = if cfg!(windows) { "out/noot_test_plugin.dll" } else { "out/libnoot_test_plugin.so" };
+    let file = |build: std::io::Result<std::fs::DirEntry>| build.unwrap().path().join(name);
     let built = std::fs::read_dir(builds).unwrap().map(file).filter(|file| file.exists());
     built.max_by_key(|file| file.metadata().unwrap().modified().unwrap()).unwrap()
 }

@@ -90,6 +90,13 @@ impl Host {
                 unsafe { handler.onTimer() };
             }
         }
+        #[cfg(unix)]
+        self.look_at_the_files();
+    }
+
+    /// Calls those who wait for a file or a socket that has something in it now.
+    #[cfg(unix)]
+    fn look_at_the_files(&self) {
         let files = self.files.lock().unwrap().clone();
         if files.is_empty() {
             return;

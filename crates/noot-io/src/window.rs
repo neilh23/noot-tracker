@@ -38,6 +38,11 @@ impl PluginWindow {
         self.id
     }
 
+    /// That number, as a plugin is handed it where it asks for a pointer.
+    pub fn handle(&self) -> *mut std::ffi::c_void {
+        self.id as usize as *mut std::ffi::c_void
+    }
+
     pub fn show(&self) {
         let _ = self.connection.map_window(self.id);
         let _ = self.connection.flush();

@@ -1766,6 +1766,7 @@ dependencies = [
  "libc",
  "midir",
  "rtrb",
+ "windows-sys 0.52.0",
  "x11rb",
  "zbus",
 ]
@@ -1871,6 +1872,7 @@ version = "0.0.4"
 dependencies = [
  "clap-sys",
  "vst3",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]

@@ -794,7 +794,7 @@ A module or a sample that the project uses and the program does not find is name
 
 ## 12. Plugins and modules of your own
 
-- **Plugins.** CLAP, LV2, VST3 and LADSPA plugins are modules like any other. Those of the first three kinds have their own windows. They are looked for in the usual folders and in folders of your own (Settings tab) when the program starts. What a plugin keeps is saved in the project. A plugin that crashes is turned off, and can be started again from its panel. A plugin whose file changed after it was found, so that it has other ports or settings now, is not started: "Look again" on the Settings tab finds it as it is. Plugins are hosted on Linux only.
+- **Plugins.** CLAP, LV2, VST3 and LADSPA plugins are modules like any other. Those of the first three kinds have their own windows. They are looked for in the usual folders and in folders of your own (Settings tab) when the program starts. What a plugin keeps is saved in the project. A plugin that crashes is turned off, and can be started again from its panel. A plugin whose file changed after it was found, so that it has other ports or settings now, is not started: "Look again" on the Settings tab finds it as it is. On Windows only VST3 plugins are hosted, and a plugin that crashes there ends the program: save your project before you try a new one.
 - **LADSPA plugins** are effects with sound in, sound out and numbers to set: no notes, no window, and nothing to save but their settings. They are looked for in `LADSPA_PATH`, in `~/.ladspa` and in `/usr/lib/ladspa`. Each number that a plugin takes is a setting of the module. Two ports that are a left and a right (by their names) are one port of the module. A plugin with one channel only is run twice, once for each side, so that a stereo sound stays stereo.
 - **Modules of your own.** A module can be built as a file of its own and put into the modules folder. [design/MODULES.md](../design/MODULES.md) tells how to write one, and `crates/dropin-tremolo` is an example.
 
@@ -887,7 +887,7 @@ The [README](../README.md#what-is-still-to-do) lists what is not done. The ones 
 - A recording does not keep mute and solo, the faders of the mixer, or the tempo.
 - In a recording into the song, a key that is down when the song goes round is let go on the last row of the loop.
 
-- Linux is the platform that is tested. The program for Windows is a first attempt: it was tried under Wine only, and hosts no plugins.
+- Linux is the platform that is tested. The program for Windows is a first attempt: it was tried under Wine only, and of the plugins it hosts VST3 only.
 - A module that is bypassed still runs, so that an echo or a reverb holds nothing old when the bypass ends. It still uses processor time: freeze a module to spare the processor.
 - A LADSPA plugin with one channel is run twice, once for each side. A plugin that cannot run twice at once is wrong on one side: of those tried, the impulse convolver of the SWH set.
 - Some plugins get ready in a thread of their own after they start (ZynAddSubFX does). Such a plugin can miss the first notes of a render that starts at once after the project is opened.

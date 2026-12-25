@@ -17,7 +17,9 @@ fn folder(name: &str) -> PathBuf {
 fn noottracker(folder: &Path, args: &[&str]) -> std::process::Output {
     let mut program = Command::new(env!("CARGO_BIN_EXE_noottracker"));
     program.args(args).arg("--config").arg(folder.join("config"));
-    program.env("HOME", folder).env("CLAP_PATH", folder.join("plugins")).output().unwrap()
+    program.env("CLAP_PATH", folder.join("plugins")).env("VST3_PATH", folder.join("plugins"));
+    // Where Linux and Windows have the plugins of the user and of the machine.
+    program.env("HOME", folder).env("LOCALAPPDATA", folder).env("CommonProgramFiles", folder).output().unwrap()
 }
 
 /// Saves a project in which a synth plays one note over and over. Its song is one block of
@@ -373,4 +375,22 @@ fn a_project_with_a_plugin_is_rendered_with_it_and_names_it_if_it_has_gone() {
     let (_, said) = render("apart.wav");
     assert!(said.is_empty(), "{said}");
     assert!(std::fs::read(folder.join("apart.wav")).unwrap() == std::fs::read(folder.join("with.wav")).unwrap());
+}
+
+/// VST3 is the one kind of plugin that the program for Windows hosts too. This test passes
+/// there as it does on Linux.
+#[test]
+fn a_project_with_a_vst3_plugin_is_rendered_with_it() {
+    let folder = folder("with-vst3");
+    let plugins = folder.join("plugins");
+    noot_test_plugin::vst3::copy_to(&plugins);
+    let about = noot_plugins::scan::look(&[plugins], &folder.join("cache"), false, &noot_plugins::scan::describe);
+    let gain = about[0].modules().find(|module| module.descriptor.name.as_str() == "Test gain").unwrap();
+    let song = project_through(&folder, Some(gain));
+
+    let wav = folder.join("with.wav");
+    let output = noottracker(&folder, &[song.to_str().unwrap(), "--render", wav.to_str().unwrap()]);
+    assert!(output.status.success() && output.stderr.is_empty(), "{}", text(&output.stderr));
+    let mut samples = hound::WavReader::open(&wav).unwrap().into_samples::<i32>();
+    assert!(samples.any(|sample| sample.unwrap() != 0), "the synth is heard through the plugin");
 }

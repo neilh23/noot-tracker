@@ -3,23 +3,32 @@
 //! - "Test sine" is an instrument in two parts, the sound and the panel. A note between two
 //!   keys is tuned by an expression of the note. Its button has the panel send the sound a
 //!   message to go an octave up, which the sound keeps as its state. That is done by the event
-//!   loop that the file as a whole has got from the program.
+//!   loop that the file as a whole has got from the program. On Windows it is done by a timer
+//!   of the system, which rings when the program fetches what Windows has for its thread.
 //! - "Test wheel" is the same, but a note between two keys is tuned by the wheel of its channel.
 //! - "Test gain" is an effect in one part, with one channel, that is 32 frames late. Its gain
 //!   can follow the tempo. It puts a gain that is too high back to 1 by itself, and it can be
 //!   later than it was.
 
 #![allow(non_snake_case, non_upper_case_globals)]
+// The numbers that name kinds and sides are signed on Windows, and not on Linux.
+#![allow(clippy::unnecessary_cast)]
 
 use crate::LATE;
 use std::cell::{Cell, RefCell};
 use std::ffi::{CStr, c_char, c_void};
+#[cfg(unix)]
 use std::io::{Read, Write};
+#[cfg(unix)]
 use std::os::fd::AsRawFd;
+#[cfg(unix)]
 use std::os::unix::net::UnixStream;
 use std::path::{Path, PathBuf};
 use std::ptr::null_mut;
-use std::sync::{Mutex, OnceLock};
+use std::sync::Mutex;
+#[cfg(unix)]
+use std::sync::OnceLock;
+#[cfg(unix)]
 use vst3::Steinberg::Linux::*;
 use vst3::Steinberg::Vst::BusDirections_::{kInput, kOutput};
 use vst3::Steinberg::Vst::ControllerNumbers_::kPitchBend;
@@ -35,10 +44,16 @@ use vst3::{Class, ComPtr, ComRef, ComWrapper, Interface, uid};
 /// Writes a bundle with the plugins into a folder, for a test: `test.vst3`.
 pub fn copy_to(folder: &Path) -> PathBuf {
     let bundle = folder.join("test.vst3");
-    let inside = bundle.join("Contents").join(format!("{}-linux", std::env::consts::ARCH));
-    std::fs::create_dir_all(&inside).unwrap();
-    std::fs::copy(crate::built(), inside.join("test.so")).unwrap();
+    let library = library_in(&bundle);
+    std::fs::create_dir_all(library.parent().unwrap()).unwrap();
+    std::fs::copy(crate::built(), library).unwrap();
     bundle
+}
+
+/// Where the library for this computer is in the bundle.
+pub fn library_in(bundle: &Path) -> PathBuf {
+    let (system, library) = if cfg!(windows) { ("win", "test.vst3") } else { ("linux", "test.so") };
+    bundle.join("Contents").join(format!("{}-{system}", std::env::consts::ARCH)).join(library)
 }
 
 const LEVEL: ParamID = 10;
@@ -402,19 +417,30 @@ struct Panel {
 
 /// Where the panels are, and how the event loop is told that a button is down.
 static PANELS: Mutex<Vec<usize>> = Mutex::new(Vec::new());
+#[cfg(unix)]
 static TELL: OnceLock<UnixStream> = OnceLock::new();
+
+/// Does what the button of each panel is for, if it is down.
+fn do_the_buttons() {
+    let panels = PANELS.lock().unwrap().clone();
+    let panels = panels.into_iter().map(|panel| unsafe { &*(panel as *const Panel) });
+    panels.filter(|panel| panel.pressed.take()).for_each(|panel| unsafe { panel.octave_up() });
+}
 
 /// What the file does in the event loop of the program: it hears that a button is down, and
 /// does what the button is for when its timer rings next.
+#[cfg(unix)]
 struct Loop {
     hears: UnixStream,
     heard: Cell<bool>,
 }
 
+#[cfg(unix)]
 impl Class for Loop {
     type Interfaces = (IEventHandler, ITimerHandler);
 }
 
+#[cfg(unix)]
 impl IEventHandlerTrait for Loop {
     unsafe fn onFDIsSet(&self, fd: FileDescriptor) {
         assert_eq!(fd, self.hears.as_raw_fd());
@@ -423,14 +449,21 @@ impl IEventHandlerTrait for Loop {
     }
 }
 
+#[cfg(unix)]
 impl ITimerHandlerTrait for Loop {
     unsafe fn onTimer(&self) {
         if self.heard.take() {
-            let panels = PANELS.lock().unwrap().clone();
-            let panels = panels.into_iter().map(|panel| unsafe { &*(panel as *const Panel) });
-            panels.filter(|panel| panel.pressed.take()).for_each(|panel| unsafe { panel.octave_up() });
+            do_the_buttons();
         }
     }
+}
+
+/// The timer of the system rings, once. It does only when the program fetches what Windows
+/// has for the thread that set it.
+#[cfg(windows)]
+unsafe extern "system" fn rings(_: windows_sys::Win32::Foundation::HWND, _: u32, timer: usize, _: u32) {
+    unsafe { windows_sys::Win32::UI::WindowsAndMessaging::KillTimer(0, timer) };
+    do_the_buttons();
 }
 
 impl Class for Panel {
@@ -550,7 +583,12 @@ impl IEditControllerTrait for Panel {
         self.values.set(id, value);
         if id == OCTAVE_UP && value == 1.0 {
             self.pressed.set(true);
+            #[cfg(unix)]
             TELL.get().unwrap().write_all(&[0]).unwrap();
+            #[cfg(windows)]
+            unsafe {
+                windows_sys::Win32::UI::WindowsAndMessaging::SetTimer(0, 0, 1, Some(rings))
+            };
         }
         kResultOk
     }
@@ -910,6 +948,12 @@ impl IPluginFactory3Trait for Factory {
         kNotImplemented
     }
 
+    #[cfg(windows)]
+    unsafe fn setHostContext(&self, _: *mut FUnknown) -> tresult {
+        kResultOk
+    }
+
+    #[cfg(unix)]
     unsafe fn setHostContext(&self, context: *mut FUnknown) -> tresult {
         let program = unsafe { ComRef::from_raw(context) }.unwrap().cast::<IRunLoop>().unwrap();
         let (tell, hears) = UnixStream::pair().unwrap();
@@ -924,13 +968,27 @@ impl IPluginFactory3Trait for Factory {
     }
 }
 
+#[cfg(unix)]
 #[unsafe(no_mangle)]
 pub extern "system" fn ModuleEntry(handle: *mut c_void) -> bool {
     !handle.is_null()
 }
 
+#[cfg(unix)]
 #[unsafe(no_mangle)]
 pub extern "system" fn ModuleExit() -> bool {
+    true
+}
+
+#[cfg(windows)]
+#[unsafe(no_mangle)]
+pub extern "system" fn InitDll() -> bool {
+    true
+}
+
+#[cfg(windows)]
+#[unsafe(no_mangle)]
+pub extern "system" fn ExitDll() -> bool {
     true
 }
 
