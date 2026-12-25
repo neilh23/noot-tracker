@@ -10,6 +10,10 @@ use x11rb::protocol::xproto::{
 use x11rb::rust_connection::RustConnection;
 use x11rb::wrapper::ConnectionExt as _;
 
+/// The name and the class that every plugin window has, and no other window of the program:
+/// a rule of a window manager can match it.
+const CLASS: &[u8] = b"noot-plugin\0noot-plugin\0";
+
 pub struct PluginWindow {
     connection: RustConnection,
     id: u32,
@@ -97,8 +101,10 @@ fn make(
     connection.change_property32(PropMode::REPLACE, id, protocols, AtomEnum::ATOM, &[close])?;
     connection.change_property8(PropMode::REPLACE, id, name, utf8, title.as_bytes())?;
     connection.change_property8(PropMode::REPLACE, id, AtomEnum::WM_NAME, AtomEnum::STRING, title.as_bytes())?;
-    let class = b"noot\0noot\0";
-    connection.change_property8(PropMode::REPLACE, id, AtomEnum::WM_CLASS, AtomEnum::STRING, class)?;
+    connection.change_property8(PropMode::REPLACE, id, AtomEnum::WM_CLASS, AtomEnum::STRING, CLASS)?;
+    // A window manager that tiles lets a dialog float at the size it asks for.
+    let kinds = [atom("_NET_WM_WINDOW_TYPE_DIALOG")?, atom("_NET_WM_WINDOW_TYPE_NORMAL")?];
+    connection.change_property32(PropMode::REPLACE, id, atom("_NET_WM_WINDOW_TYPE")?, AtomEnum::ATOM, &kinds)?;
     connection.flush()?;
     Ok((id, close))
 }

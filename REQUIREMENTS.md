@@ -1401,6 +1401,7 @@ Other tuning systems are supported.
 - If a plugin crashes, the program keeps running if at all possible (run plugins in a separate process, or at least catch the crash and turn that module off).
 - Show the plugin's own window, and also a plain list of its parameters.
 - **The program for Windows hosts VST3 plugins** (asked on 2026-12-24: "could you look at implementing Windows VST3?"). A plugin is found in the folders that Windows has for VST3, as a folder or as one file. It has the same name in a project on Linux and on Windows. Its window is a window of the system. The other three kinds of plugin, the guard against a crash and the process of its own for a plugin stay for Linux only for now.
+- **The window of a plugin on Linux floats** (asked on 2026-12-25: "is there a way to signify that the window open as a floating window so it doesn't go full screen, otherwise is there a marker you can set in the window's X properties that can be matched by Umbriel to make it float?"). The program itself stays a Wayland program, so the window of a plugin stays a window of its own. It says that it is a dialog, which a window manager that tiles its windows lets float, and it has a class of its own, `noot-plugin`, for a rule.
 - **A new module of a plugin is set as a new plugin is** (found on 2026-12-24: "I tried loading the "Surge XT" VST, and all of the values were set to zero"). What a plugin gives as the default of a setting is not trusted for this: some give 0 for every setting.
 - Plugin presets can be saved and loaded.
 
@@ -1853,6 +1854,19 @@ What was found in use:
 1. **Everything that was built up to then counts as heard and accepted.** The README no longer says of a sound that nobody listened to it, or that it was set by figures and not by ear, and it no longer lists such a sound as work to do. What a module does not do stays in the README as a limit. What was not tried because the machine for it was not there also stays: a Windows machine, another MIDI machine, a sound card with four outputs.
 2. **Version 0.0.4** is tagged, built and given out after that. It was first asked for the morning of 2026-12-28.
 3. **VST3** (section 14): the settings of Surge XT all showed zero. The window of a plugin is to be inside the window of the program, if that can be done. VST3 plugins in the program for Windows are to be looked at.
+
+**Asked for on 2026-12-25: the window of a plugin, more drum synths, version 0.0.5, and macOS**
+
+"Keep Noot under wayland, the placement of new windows is awkward with Umbriel, is there a way to signify that the window open as a floating window so it doesn't go full screen, otherwise is there a marker you can set in the window's X properties that can be matched by Umbriel to make it float? In Windows, make it a window within noot, but can you have a switch to undock/dock the window? Commit as two commits, including an up-versioned release build (and local build). After that's pushed, can you investigate a MacOS build? If you cannot build locally, I can have access to a MacOS machine to try the build on, in which case attempt the work even if you cannot build locally." And a little later: "Wait - can you fix the projects folder, add groups to the drone and step sequencer panels, and build the three suggested drum synths before doing the build/release?"
+
+1. **The program stays a Wayland program.** The window of a plugin on Linux stays a window of its own, and it floats (section 14).
+2. **On Windows the window of a plugin is inside the window of the program**, with a switch that takes it out and puts it back (section 14).
+3. **The Drone and the step sequencer** get groups in their panels, as the other modules have.
+4. **The three other drum synths** that were suggested are built: an FM drum, an electronic drum and a kick (section 7).
+5. **Version 0.0.5** is built and given out after that, and the program on this machine is built from it.
+6. **A program for macOS** is looked at after that. If it cannot be built on this machine, the work is done all the same, and the user tries it on a Mac.
+
+The folder for projects in the settings of the user pointed at a folder of the tests. It is the home folder again.
 
 ---
 
