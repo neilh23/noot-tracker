@@ -521,6 +521,64 @@ Inputs: none. Outputs: out.
 | rattle | 0 % to 100 % | The loose parts of the kit: they rattle while a piece moves far enough, and stop at once when it does not. The lid rattles most, then the can, the sheet, the barrel and the plate. |
 | volume | -inf dB to +6.0 dB | How loud the whole kit is. |
 
+#### FM drum
+
+One drum made by FM: a wave whose pitch falls, and a second wave that bends the first. This gives hard kicks, zaps, snares, bells and hats that no filter makes. Each note is one hit, and the note says how high the drum is. A note that is played harder is louder. The drum rings for its decay, whatever the key does. Several of these, each on a track of its own, are a kit.
+
+Inputs: none. Outputs: out.
+
+| Setting | Values | What it does |
+|---|---|---|
+| pitch | -48 semitones to +48 semitones | How far the drum is from the note that plays it. At -24 it is two octaves under the note, so C-5 gives a low C of 65 Hz. |
+| bend | -24 semitones to +72 semitones | How far over its pitch the drum starts. Under 0, it starts low and comes up. |
+| bend time | 5.0 ms to 2.00 s | How long the drum takes to come to its pitch. Short is a knock, long is a zap. |
+| decay | 10 ms to 4.00 s | How long the drum rings. |
+| fm | 0 % to 100 % | How far the second wave bends the first at the start of a hit. More is a brighter, harder sound. |
+| fm ratio | 0.2 x to 16.0 x | How many times as high as the drum the second wave is. At 1, 2 or 3 the overtones fit the drum. Between whole numbers they do not, which is the sound of metal. |
+| fm decay | 5.0 ms to 4.00 s | How long the bend by the second wave lasts. Short, only the start of the hit is bright. Long, the whole hit is. |
+| fm feedback | 0 % to 100 % | How far the second wave bends itself. All the way up it is a noise with a pitch. |
+| noise level | 0 % to 100 % | How loud the noise is: the wires of a snare, the hiss of a hat. |
+| noise decay | 10 ms to 4.00 s | How long the noise lasts. |
+| volume | -inf dB to +6.0 dB | How loud the drum is. |
+
+#### Electronic drum
+
+One electronic drum with the three parts that the first electronic kits had: a tone that bends, a noise through a filter, and a click. Each note is one hit, and the note says how high the drum is, so one module is a row of toms. A note that is played harder is louder. The drum rings for its decay, whatever the key does. Several of these, each on a track of its own, are a kit.
+
+Inputs: none. Outputs: out.
+
+| Setting | Values | What it does |
+|---|---|---|
+| pitch | -48 semitones to +48 semitones | How far the tone is from the note that plays the drum. At -12 it is one octave under the note. |
+| bend | -24 semitones to +48 semitones | How far over its pitch the drum starts. The tone and the filter of the noise start there and come down together. Under 0, they start low and come up. |
+| bend time | 5.0 ms to 2.00 s | How long the drum takes to come to its pitch. |
+| tone level | 0 % to 100 % | How loud the tone is. |
+| tone decay | 10 ms to 4.00 s | How long the tone rings. |
+| noise level | 0 % to 100 % | How loud the noise is. A snare is mostly noise. |
+| noise decay | 10 ms to 4.00 s | How long the noise lasts. |
+| noise cutoff | 200 Hz to 16.00 kHz | Where the filter of the noise ends up. Lower is a duller noise. |
+| click level | 0 % to 100 % | How loud the click at the very start is: the stick on the drum. |
+| volume | -inf dB to +6.0 dB | How loud the drum is. |
+
+#### Kick
+
+A kick drum whose tail is a note: the kick of the hard dance styles, which is played as a bass line. Each note is one kick. It starts high and comes down fast to the pitch of its note, and that low tone is its tail. A note that is played harder is louder. For a kick as a drum has it, keep "sustain" at nothing: the tail dies by itself. For a bass line, turn "sustain" up: the tail then lasts as long as the note.
+
+Inputs: none. Outputs: out.
+
+| Setting | Values | What it does |
+|---|---|---|
+| pitch | -48 semitones to +24 semitones | How far the tail is from the note that plays the kick. At -24 it is two octaves under the note, so C-5 gives a low C of 65 Hz. |
+| bend | 0.0 semitones to 72.0 semitones | How far over its tail the kick starts. More is a harder knock. |
+| bend time | 5.0 ms to 1.00 s | How long the kick takes to come down to its tail. Short is a click, long is a zap. |
+| decay | 20 ms to 5.00 s | How long the kick takes to die by itself. With "sustain" up, it is how long the tail takes to fall to that level. |
+| sustain | 0 % to 100 % | How loud the tail stays while the note is held. At nothing the kick dies by itself, whatever the key does. Higher, the tail is a bass note that lasts until the note is let go. |
+| release | 5.0 ms to 1.00 s | How long the part of the tail that "sustain" holds takes to die once the note is let go. |
+| click level | 0 % to 100 % | How loud the click at the very start is. The drive and the filter do not change it. |
+| drive | 0 % to 100 % | How hard the kick is pushed into a soft ceiling. This makes its wave square and its tail as loud as its start, with a buzz on top. |
+| cutoff | 100 Hz to 20.00 kHz | Where the filter after the drive is. It takes the buzz above this away. |
+| volume | -inf dB to +6.0 dB | How loud the kick is. |
+
 #### Sine
 
 A plain sine wave, one note at a time: a new note takes over from the one before it. The simplest sound there is: for testing, and for sub bass.

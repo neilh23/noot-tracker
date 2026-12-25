@@ -584,7 +584,13 @@ Wavetable synth details:
   - The chain is many small hits that come more and more slowly. The sheet has a shimmer that comes up after the hit.
   - A hit on a piece that still rings adds to it. A key that is hit harder is louder and brighter. Letting a key go does nothing. A cut, a volume and a pan of a note work as in the drum synth.
   - Six presets: Scrapyard (a new module), Workshop, Shipyard, Tin cans, Bells, Soft mallets.
-  - The three other suggestions (an FM drum, an electronic drum, a kick) are not built: the user chooses.
+  - **The three other suggestions (asked for on 2026-12-25).** "build the three suggested drum synths before doing the build/release". Each is a module of its own with one voice: one module is one drum. The note that plays it says how high it is, so one module also plays a row of toms or a bass line. A kit is several of them, each on a track of its own.
+    - All three have "pitch" (how far the drum is from the note, in semitones), "bend" (how far over its pitch it starts) and "bend time".
+    - **FM drum**: a wave whose pitch falls, a second wave that bends it ("fm", "fm ratio", "fm decay", "fm feedback"), a noise with a level and a decay, and a decay. Six presets: Kick (a new module), Snare, Hat, Tom, Cowbell, Zap.
+    - **Electronic drum**: a triangle tone with a level and a decay, a noise through a low-pass filter with a level, a decay and a cutoff, and a click. The bend moves the tone and the filter of the noise together. Six presets: Tom (a new module), Low tom, Snare, Kick, Zap, Rim.
+    - **Kick**: a sine that comes down to its tail, which is a note two octaves under the key in a new module. "Decay", "sustain" and "release" shape the tail: with sustain it lasts as long as the note, which makes a bass line of kicks. A click, a drive into a soft ceiling, and a low-pass filter after the drive. Five presets: Round (a new module), Hard, Long, Tight, Gabber.
+    - The FM drum and the electronic drum ring for their decay whatever the key does. So does the kick with its sustain at nothing. With sustain up, the part of its tail that the sustain holds ends when its key goes up.
+    - A new hit takes over from the one before, which fades out in 4 ms. A cut, a volume and a pan of a note work as in the drum synth.
 
 Drum synth details:
 

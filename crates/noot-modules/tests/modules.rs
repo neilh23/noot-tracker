@@ -13,6 +13,7 @@ use noot_modules::{Chorus, Crusher, Flanger, Gate, Phaser, Width, chorus, crushe
 use noot_modules::{Compressor, Delay, Distortion, Drums, Eq, Filter, Lfo, Limiter, Out, Reverb, Sampler, Synth};
 use noot_modules::{Drone, drone};
 use noot_modules::{EdmBass, edm_bass};
+use noot_modules::{ElectronicDrum, FmDrum, Kick, electronic_drum, fm_drum, kick};
 use noot_modules::{Follower, LevelGate, follower, level_gate};
 use noot_modules::{Fuzz, Overdrive, Pitch, Ring, fuzz, overdrive, pitch, ring};
 use noot_modules::{Glitch, Repeat, TapeStop, glitch, repeat, tape_stop};
@@ -9911,4 +9912,460 @@ fn the_pan_of_a_sine_note_places_it_and_the_next_note_is_in_the_middle_again() {
     assert!(peak(&right[4800 + 480..9600]) < 0.001 && peak(&left[4800..9600]) > 0.4, "to the left");
     assert!(biggest_step(&right[4800..9600]) <= biggest_step(&right[..4800]), "without a click");
     assert!(left[48_000..] == right[48_000..] && peak(&left[52_800..]) > 0.4);
+}
+
+// ---- Kick: a kick drum whose tail is a note
+
+/// A kick at full volume with no click and no drive, so that its wave is heard by itself.
+fn plain_kick() -> Play<'static> {
+    Play::new(table::<Kick>()).set(kick::VOLUME, 0.0).set(kick::CLICK_LEVEL, 0.0).set(kick::DRIVE, 0.0)
+}
+
+/// A plain kick with no bend, whose tail stays as it is while the note is held.
+fn steady_kick() -> Play<'static> {
+    plain_kick().set(kick::BEND, 0.0).set(kick::SUSTAIN, 1.0)
+}
+
+/// A second of the left side of what a kick plays.
+fn thump(play: Play) -> Vec<f32> {
+    play.run(table::<Kick>(), 48_000).0
+}
+
+#[test]
+fn the_kick_is_silent_until_a_note_and_comes_down_to_two_octaves_under_the_note() {
+    let (left, right) = plain_kick().set(kick::SUSTAIN, 1.0).at(4800, on(60)).run(table::<Kick>(), 52_800);
+    assert_eq!(peak(&left[..4800]), 0.0);
+    assert_eq!(left, right, "a kick is in the middle");
+    // Middle C is 261.6 Hz, so the tail is at 65.4 Hz.
+    let tail = &left[28_800..52_800];
+    assert!(level_at(tail, 65.41) > 0.9, "{}", level_at(tail, 65.41));
+    // It starts high: its first 25 ms turn more often than 25 ms of its tail do.
+    let (start, later) = (cycles(&left[4800..6000]), cycles(&left[28_800..30_000]));
+    assert!(start >= later + 3, "{start} {later}");
+}
+
+#[test]
+fn the_pitch_of_a_kick_and_the_note_that_plays_it_say_how_high_its_tail_is() {
+    let tail = |play: Play| thump(play)[24_000..].to_vec();
+    // An octave under the note, and two octaves under the note an octave higher: both 130.8 Hz.
+    let by_the_setting = tail(steady_kick().set(kick::PITCH, -12.0).at(0, on(60)));
+    let by_the_note = tail(steady_kick().at(0, on(72)));
+    for sound in [by_the_setting, by_the_note] {
+        assert!(level_at(&sound, 130.81) > 0.9 && level_at(&sound, 65.41) < 0.01, "{}", level_at(&sound, 130.81));
+    }
+}
+
+#[test]
+fn the_bend_of_a_kick_is_how_high_it_starts_and_the_bend_time_how_long_it_takes_to_come_down() {
+    let turns = |bend: f32, time: f32, frames: std::ops::Range<usize>| {
+        let play = plain_kick().set(kick::SUSTAIN, 1.0).set(kick::BEND, bend).set(kick::BEND_TIME, time);
+        cycles(&thump(play.at(0, on(60)))[frames])
+    };
+    // The first 25 ms. With no bend the kick is at its tail from the start: 65.4 Hz.
+    let start = |bend: f32| turns(bend, 60.0, 0..1200);
+    assert!(start(0.0) <= 2 && start(24.0) > start(0.0) + 1 && start(48.0) > start(24.0) + 3);
+    assert!(start(48.0) > start(24.0), "{} {}", start(48.0), start(24.0));
+    // From 50 ms to 100 ms a fast bend is over, and a slow one is still on its way down.
+    let (fast, slow) = (turns(36.0, 20.0, 2400..4800), turns(36.0, 400.0, 2400..4800));
+    assert!(fast <= 4 && slow >= 2 * fast, "{fast} {slow}");
+}
+
+#[test]
+fn the_tail_of_a_kick_dies_by_itself_over_its_decay_whatever_the_key_does() {
+    let kick = |decay: f32| plain_kick().set(kick::BEND, 0.0).set(kick::DECAY, decay).at(0, on(60));
+    let (short, long) = (thump(kick(200.0)), thump(kick(2000.0)));
+    assert!(peak(&short[..2400]) > 0.7, "{}", peak(&short[..2400]));
+    assert!(peak(&short[9600..]) < 0.02, "all but gone after its decay: {}", peak(&short[9600..]));
+    assert_eq!(peak(&short[24_000..]), 0.0, "and then silent");
+    assert!(peak(&long[9600..14_400]) > 0.4, "{}", peak(&long[9600..14_400]));
+    assert_eq!(thump(kick(2000.0).at(2400, off(60))), long, "letting go of the key does nothing");
+}
+
+#[test]
+fn with_sustain_the_tail_of_a_kick_lasts_as_long_as_the_note_and_then_dies_over_its_release() {
+    let held = || plain_kick().set(kick::BEND, 0.0).set(kick::DECAY, 100.0).set(kick::SUSTAIN, 0.5).at(0, on(60));
+    let whole = thump(held());
+    let stays = peak(&whole[38_400..]);
+    assert!((0.45..0.55).contains(&stays), "half as loud as its start, for as long as the note: {stays}");
+
+    // Let go after a quarter of a second: a tenth of a second later.
+    let let_go = |release: f32| thump(held().set(kick::RELEASE, release).at(12_000, off(60)));
+    assert!(peak(&let_go(50.0)[16_800..]) < 0.001, "{}", peak(&let_go(50.0)[16_800..]));
+    assert!(peak(&let_go(1000.0)[16_800..21_600]) > 0.2, "{}", peak(&let_go(1000.0)[16_800..21_600]));
+    // A key of another note that goes up is not the key of this kick.
+    assert_eq!(thump(held().at(12_000, off(62))), whole);
+}
+
+#[test]
+fn the_click_of_a_kick_is_a_short_high_tick_at_its_very_start() {
+    let kick = |click: f32| thump(plain_kick().set(kick::CLICK_LEVEL, click).at(0, on(60)));
+    let (without, with) = (kick(0.0), kick(1.0));
+    // The click is a tone of 3 kHz. In the first 5 ms the kick has next to nothing that high.
+    let (tick, none) = (level_at(&with[..240], 3000.0), level_at(&without[..240], 3000.0));
+    assert!(tick > 0.1 && none < 0.2 * tick, "{tick} {none}");
+    // 20 ms later nothing of the click is left.
+    assert!(apart(&with[960..], &without[960..]) < 0.001, "{}", apart(&with[960..], &without[960..]));
+}
+
+#[test]
+fn the_drive_of_a_kick_squares_its_wave_and_holds_its_tail_up_and_the_cutoff_takes_the_buzz_away() {
+    let kick = |drive: f32, cutoff: f32| {
+        let play = Play::new(table::<Kick>()).set(kick::VOLUME, 0.0).set(kick::CLICK_LEVEL, 0.0).set(kick::BEND, 0.0);
+        thump(play.set(kick::DRIVE, drive).set(kick::CUTOFF, cutoff).at(0, on(60)))
+    };
+    let (clean, driven, dull) = (kick(0.0, 20_000.0), kick(1.0, 20_000.0), kick(1.0, 150.0));
+    // The third overtone of the tail of 65.4 Hz, in the first tenth of a second.
+    let third = |sound: &[f32]| level_at(&sound[..4800], 3.0 * 65.41) / level_at(&sound[..4800], 65.41);
+    assert!(third(&clean) < 0.03, "a kick with no drive is a plain wave: {}", third(&clean));
+    assert!(third(&driven) > 0.2, "{}", third(&driven));
+    assert!(third(&dull) < 0.5 * third(&driven), "{} {}", third(&dull), third(&driven));
+    // The drive makes the kick no louder at its start, and holds its tail up: from 0.2 s to 0.3 s.
+    assert!((0.9..1.1).contains(&peak(&driven)) && (0.9..1.1).contains(&peak(&clean)));
+    let (tail, driven_tail) = (loudness(&clean[9600..14_400]), loudness(&driven[9600..14_400]));
+    assert!(driven_tail > 4.0 * tail, "{driven_tail} {tail}");
+}
+
+#[test]
+fn a_kick_that_is_played_harder_is_louder_and_a_new_kick_is_loud_enough_and_does_not_clip() {
+    let played = |velocity: f32| peak(&thump(plain_kick().at(0, event(NOTE_ON, 60, 60, velocity))));
+    assert!((played(0.5) / played(1.0) - 0.5).abs() < 0.02, "{} {}", played(0.5), played(1.0));
+    let new = peak(&thump(Play::new(table::<Kick>()).at(0, on(60))));
+    assert!((0.2..0.5).contains(&new), "{new}");
+    let quieter = peak(&thump(Play::new(table::<Kick>()).set(kick::VOLUME, -15.0).at(0, on(60))));
+    assert!((quieter / new - 0.5).abs() < 0.02, "6 dB down is half: {quieter} {new}");
+}
+
+#[test]
+fn a_new_kick_takes_over_from_the_one_before_without_a_click() {
+    // A tail that is held, and a second kick a tenth of a second and a little more after the first.
+    let one = thump(steady_kick().at(0, on(60)));
+    for second_at in [4800, 5000, 5200] {
+        let two = thump(steady_kick().at(0, on(60)).at(second_at, on(60)));
+        assert_ne!(two[second_at..], one[second_at..]);
+        assert!(biggest_step(&two[second_at..]) <= 3.0 * biggest_step(&one), "{}", biggest_step(&two[second_at..]));
+        // 10 ms later only the new one is heard.
+        assert!(apart(&two[second_at + 480..], &one[480..48_000 - second_at]) < 0.001);
+    }
+}
+
+#[test]
+fn every_preset_of_the_kick_plays_a_kick_that_does_not_clip() {
+    let presets = table::<Kick>().presets.as_slice();
+    let names: Vec<&str> = presets.iter().map(|preset| preset.name.as_str()).collect();
+    assert_eq!(names, ["Round", "Hard", "Long", "Tight", "Gabber"]);
+    assert!(presets[0].sets.as_slice().is_empty(), "the first is a new module");
+    let kick = |name: &str| thump(preset_of(table::<Kick>(), name).at(0, on(60)).at(24_000, off(60)));
+    for name in &names {
+        assert!((0.2..0.6).contains(&peak(&kick(name))), "{name}: {}", peak(&kick(name)));
+    }
+    // From 0.3 s to 0.5 s of a note that is held for half a second: the hard kicks are a bass
+    // note, the long one still rings, and the tight one is gone.
+    let rings = |name: &str| loudness(&kick(name)[14_400..24_000]);
+    assert!(rings("Hard") > 0.15 && rings("Gabber") > 0.15, "{} {}", rings("Hard"), rings("Gabber"));
+    assert!(rings("Long") > 4.0 * rings("Round"), "{} {}", rings("Long"), rings("Round"));
+    assert_eq!(rings("Tight"), 0.0);
+}
+
+// ---- Electronic drum: a tone that bends, a noise and a click
+
+/// An electronic drum at full volume: its tone alone, with no bend.
+fn plain_tone() -> Play<'static> {
+    let table = table::<ElectronicDrum>();
+    let play = Play::new(table).set(electronic_drum::VOLUME, 0.0).set(electronic_drum::TONE_LEVEL, 1.0);
+    let quiet = play.set(electronic_drum::NOISE_LEVEL, 0.0).set(electronic_drum::CLICK_LEVEL, 0.0);
+    quiet.set(electronic_drum::BEND, 0.0)
+}
+
+/// An electronic drum at full volume: its noise alone, with no bend.
+fn plain_noise() -> Play<'static> {
+    plain_tone().set(electronic_drum::TONE_LEVEL, 0.0).set(electronic_drum::NOISE_LEVEL, 1.0)
+}
+
+/// A second of the left side of what an electronic drum plays.
+fn drum(play: Play) -> Vec<f32> {
+    play.run(table::<ElectronicDrum>(), 48_000).0
+}
+
+#[test]
+fn the_electronic_drum_is_silent_until_a_hit_and_its_tone_is_an_octave_under_the_note() {
+    let ringing = || plain_tone().set(electronic_drum::TONE_DECAY, 4000.0);
+    let (left, right) = ringing().at(4800, on(60)).run(table::<ElectronicDrum>(), 14_400);
+    assert_eq!(peak(&left[..4800]), 0.0);
+    assert_eq!(left, right, "a hit is in the middle");
+    // Middle C is 261.6 Hz. The tone is a triangle: it has a little of its third overtone and none of its second.
+    let tone = level_at(&left[4800..], 130.81);
+    assert!(tone > 0.5, "{tone}");
+    let (second, third) = (level_at(&left[4800..], 261.63) / tone, level_at(&left[4800..], 392.44) / tone);
+    assert!(second < 0.02 && (0.05..0.2).contains(&third), "{second} {third}");
+
+    // One module is a row of toms: a note a fifth higher, and the pitch a fifth higher.
+    let a_fifth_up = |play: Play| level_at(&drum(play)[..9600], 196.0);
+    assert!(a_fifth_up(ringing().at(0, on(67))) > 0.5);
+    assert!(a_fifth_up(ringing().set(electronic_drum::PITCH, -5.0).at(0, on(60))) > 0.5);
+    assert!(a_fifth_up(ringing().at(0, on(60))) < 0.05);
+}
+
+#[test]
+fn the_bend_of_an_electronic_drum_starts_it_high_or_low_and_the_bend_time_brings_it_to_its_pitch() {
+    let turns = |bend: f32, time: f32, frames: std::ops::Range<usize>| {
+        let play = plain_tone().set(electronic_drum::TONE_DECAY, 4000.0);
+        let play = play.set(electronic_drum::BEND, bend).set(electronic_drum::BEND_TIME, time);
+        cycles(&drum(play.at(0, on(60)))[frames])
+    };
+    // The first 50 ms of a tone of 130.8 Hz: 6 turns with no bend.
+    let start = |bend: f32| turns(bend, 150.0, 0..2400);
+    assert!((6..=7).contains(&start(0.0)), "{}", start(0.0));
+    assert!(start(24.0) > start(12.0) && start(12.0) > start(0.0) + 2, "{} {}", start(24.0), start(12.0));
+    assert!(start(-24.0) < start(0.0) - 2, "under 0 it comes up from below: {}", start(-24.0));
+    // From 0.1 s to 0.2 s a fast bend is over: 13 turns. A slow one is still on its way down.
+    let (fast, slow) = (turns(24.0, 20.0, 4800..9600), turns(24.0, 1000.0, 4800..9600));
+    assert!((12..=14).contains(&fast) && slow >= fast + 10, "{fast} {slow}");
+}
+
+#[test]
+fn the_tone_of_an_electronic_drum_rings_for_its_decay_whatever_the_key_does() {
+    let tone = |decay: f32| plain_tone().set(electronic_drum::TONE_DECAY, decay).at(0, on(60));
+    let (short, long) = (drum(tone(100.0)), drum(tone(2000.0)));
+    assert!(peak(&short[..2400]) > 0.7 && peak(&short[4800..]) < 0.02, "{}", peak(&short[4800..]));
+    assert_eq!(peak(&short[14_400..]), 0.0, "and then silent");
+    assert!(peak(&long[9600..14_400]) > 0.4, "{}", peak(&long[9600..14_400]));
+    assert_eq!(drum(tone(2000.0).at(2400, off(60))), long, "letting go of the key does nothing");
+    // The level of the tone: at half, half as loud.
+    let half = drum(tone(2000.0).set(electronic_drum::TONE_LEVEL, 0.5));
+    assert!((peak(&half) / peak(&long) - 0.5).abs() < 0.01);
+}
+
+#[test]
+fn the_noise_of_an_electronic_drum_has_a_level_a_decay_and_a_filter_that_the_bend_moves_too() {
+    let noise = |decay: f32, cutoff: f32| {
+        let play = plain_noise().set(electronic_drum::NOISE_DECAY, decay).set(electronic_drum::NOISE_CUTOFF, cutoff);
+        drum(play.at(0, on(60)))
+    };
+    let (short, long) = (noise(100.0, 4000.0), noise(2000.0, 4000.0));
+    assert!(loudness(&short[..960]) > 0.2, "{}", loudness(&short[..960]));
+    assert!(peak(&short[4800..]) < 0.02 && loudness(&long[9600..14_400]) > 0.1);
+    // It is a noise and no tone: it does not turn at an even pace.
+    let (shortest, longest) = cycle_lengths(&long[..9600]);
+    assert!(longest > 3 * shortest, "{shortest} {longest}");
+    // A lower cutoff is a duller noise, and a quieter one.
+    let (dull, bright) = (noise(2000.0, 500.0), noise(2000.0, 12_000.0));
+    assert!(brightness(&bright[..9600]) > 3.0 * brightness(&dull[..9600]));
+    // With a bend the filter starts high and comes down: the noise is brighter at its start than later.
+    let bent = || plain_noise().set(electronic_drum::NOISE_DECAY, 4000.0).set(electronic_drum::NOISE_CUTOFF, 500.0);
+    let falls = drum(bent().set(electronic_drum::BEND, 48.0).set(electronic_drum::BEND_TIME, 400.0).at(0, on(60)));
+    assert!(brightness(&falls[..2400]) > 2.0 * brightness(&falls[24_000..26_400]));
+    // The level of the noise: at half, half as loud.
+    let half = drum(bent().set(electronic_drum::NOISE_LEVEL, 0.5).at(0, on(60)));
+    let full = drum(bent().at(0, on(60)));
+    assert!((loudness(&half) / loudness(&full) - 0.5).abs() < 0.01);
+}
+
+#[test]
+fn the_click_of_an_electronic_drum_is_a_short_high_tick_at_its_very_start() {
+    let hit = |click: f32| drum(plain_tone().set(electronic_drum::CLICK_LEVEL, click).at(0, on(60)));
+    let (without, with) = (hit(0.0), hit(1.0));
+    // The click is a tone of 3 kHz. In the first 5 ms the drum has next to nothing that high.
+    let (tick, none) = (level_at(&with[..240], 3000.0), level_at(&without[..240], 3000.0));
+    assert!(tick > 0.1 && none < 0.2 * tick, "{tick} {none}");
+    assert!(apart(&with[960..], &without[960..]) < 0.001, "20 ms later nothing of it is left");
+}
+
+#[test]
+fn an_electronic_drum_that_is_hit_harder_is_louder_and_a_new_one_is_loud_enough_and_does_not_clip() {
+    let table = table::<ElectronicDrum>();
+    let hit = |velocity: f32| peak(&drum(plain_tone().at(0, event(NOTE_ON, 60, 60, velocity))));
+    assert!((hit(0.5) / hit(1.0) - 0.5).abs() < 0.02, "{} {}", hit(0.5), hit(1.0));
+    let new = peak(&drum(Play::new(table).at(0, on(60))));
+    assert!((0.2..0.5).contains(&new), "{new}");
+    let quieter = peak(&drum(Play::new(table).set(electronic_drum::VOLUME, -15.0).at(0, on(60))));
+    assert!((quieter / new - 0.5).abs() < 0.02, "6 dB down is half: {quieter} {new}");
+}
+
+#[test]
+fn a_new_hit_on_an_electronic_drum_takes_over_from_the_one_before_without_a_click() {
+    let ringing = || plain_tone().set(electronic_drum::TONE_DECAY, 4000.0);
+    let one = drum(ringing().at(0, on(60)));
+    for second_at in [4800, 4900, 5000] {
+        let two = drum(ringing().at(0, on(60)).at(second_at, on(60)));
+        assert_ne!(two[second_at..], one[second_at..]);
+        assert!(biggest_step(&two[second_at..]) <= 3.0 * biggest_step(&one), "{}", biggest_step(&two[second_at..]));
+        // 10 ms later only the new one is heard.
+        assert!(apart(&two[second_at + 480..], &one[480..48_000 - second_at]) < 0.001);
+    }
+}
+
+#[test]
+fn every_preset_of_the_electronic_drum_plays_a_drum_that_does_not_clip() {
+    let table = table::<ElectronicDrum>();
+    let names: Vec<&str> = table.presets.as_slice().iter().map(|preset| preset.name.as_str()).collect();
+    assert_eq!(names, ["Tom", "Low tom", "Snare", "Kick", "Zap", "Rim"]);
+    assert!(table.presets.as_slice()[0].sets.as_slice().is_empty(), "the first is a new module");
+    let hit = |name: &str| drum(preset_of(table, name).at(0, on(60)));
+    for name in &names {
+        assert!((0.15..0.6).contains(&peak(&hit(name))), "{name}: {}", peak(&hit(name)));
+    }
+    // The snare is the brightest and the kick the lowest. The rim is over the soonest.
+    let bright = |name: &str| brightness(&hit(name)[480..4800]);
+    assert!(names.iter().all(|name| *name == "Snare" || bright(name) < bright("Snare")));
+    let turns = |name: &str| cycles(&hit(name)[4800..9600]);
+    assert!(names.iter().all(|name| ["Kick", "Rim"].contains(name) || turns(name) > turns("Kick")));
+    assert!(peak(&hit("Rim")[4800..]) < 0.01 && peak(&hit("Low tom")[4800..]) > 0.1);
+}
+
+// ---- FM drum: a wave that is bent by a second wave
+
+/// An FM drum at full volume that rings for long: its first wave alone, with no bend.
+fn plain_wave() -> Play<'static> {
+    let play = Play::new(table::<FmDrum>()).set(fm_drum::VOLUME, 0.0).set(fm_drum::DECAY, 4000.0);
+    play.set(fm_drum::BEND, 0.0).set(fm_drum::FM, 0.0)
+}
+
+/// A second of the left side of what an FM drum plays.
+fn fm_hit(play: Play) -> Vec<f32> {
+    play.run(table::<FmDrum>(), 48_000).0
+}
+
+/// How loud a tone of so many times 65.4 Hz is in the first fifth of a second of a sound,
+/// against the tone of 65.4 Hz itself.
+fn over_low_c(sound: &[f32], times: f32) -> f32 {
+    level_at(&sound[..9600], times * 65.41) / level_at(&sound[..9600], 65.41)
+}
+
+#[test]
+fn the_fm_drum_is_silent_until_a_hit_and_its_wave_is_two_octaves_under_the_note() {
+    let (left, right) = plain_wave().at(4800, on(60)).run(table::<FmDrum>(), 14_400);
+    assert_eq!(peak(&left[..4800]), 0.0);
+    assert_eq!(left, right, "a hit is in the middle");
+    // Middle C is 261.6 Hz. With no FM the drum is one plain wave.
+    assert!(level_at(&left[4800..], 65.41) > 0.8, "{}", level_at(&left[4800..], 65.41));
+    let sound = fm_hit(plain_wave().at(0, on(60)));
+    assert!([2.0, 3.0, 4.0, 5.0].iter().all(|times| over_low_c(&sound, *times) < 0.02));
+
+    // The pitch moves it, and so does the note: an octave up by each.
+    let an_octave_up = |play: Play| level_at(&fm_hit(play)[..9600], 130.81);
+    assert!(an_octave_up(plain_wave().set(fm_drum::PITCH, -12.0).at(0, on(60))) > 0.8);
+    assert!(an_octave_up(plain_wave().at(0, on(72))) > 0.8);
+    assert!(an_octave_up(plain_wave().at(0, on(60))) < 0.02);
+}
+
+#[test]
+fn the_bend_of_an_fm_drum_starts_it_high_or_low_and_the_bend_time_brings_it_to_its_pitch() {
+    let turns = |bend: f32, time: f32, frames: std::ops::Range<usize>| {
+        let play = plain_wave().set(fm_drum::BEND, bend).set(fm_drum::BEND_TIME, time);
+        cycles(&fm_hit(play.at(0, on(72)))[frames])
+    };
+    // The first 50 ms of a wave of 130.8 Hz: 6 turns with no bend.
+    let start = |bend: f32| turns(bend, 150.0, 0..2400);
+    assert!((6..=7).contains(&start(0.0)), "{}", start(0.0));
+    assert!(start(24.0) > start(12.0) && start(12.0) > start(0.0) + 2, "{} {}", start(24.0), start(12.0));
+    assert!(start(-24.0) < start(0.0) - 2, "under 0 it comes up from below: {}", start(-24.0));
+    // From 0.1 s to 0.2 s a fast bend is over: 13 turns. A slow one is still on its way down.
+    let (fast, slow) = (turns(24.0, 20.0, 4800..9600), turns(24.0, 1000.0, 4800..9600));
+    assert!((12..=14).contains(&fast) && slow >= fast + 10, "{fast} {slow}");
+}
+
+#[test]
+fn an_fm_drum_rings_for_its_decay_whatever_the_key_does() {
+    let hit = |decay: f32| plain_wave().set(fm_drum::DECAY, decay).at(0, on(60));
+    let (short, long) = (fm_hit(hit(100.0)), fm_hit(hit(2000.0)));
+    assert!(peak(&short[..2400]) > 0.7 && peak(&short[4800..]) < 0.02, "{}", peak(&short[4800..]));
+    assert_eq!(peak(&short[14_400..]), 0.0, "and then silent");
+    assert!(peak(&long[9600..14_400]) > 0.4, "{}", peak(&long[9600..14_400]));
+    assert_eq!(fm_hit(hit(2000.0).at(2400, off(60))), long, "letting go of the key does nothing");
+}
+
+#[test]
+fn the_second_wave_of_an_fm_drum_gives_it_overtones_that_fit_at_a_whole_ratio_and_do_not_fit_between() {
+    let bent = |ratio: f32| {
+        let play = plain_wave().set(fm_drum::FM, 0.3).set(fm_drum::FM_RATIO, ratio).set(fm_drum::FM_DECAY, 4000.0);
+        fm_hit(play.at(0, on(60)))
+    };
+    // A second wave at twice the pitch: tones at three and at five times the pitch.
+    let fits = bent(2.0);
+    assert!(over_low_c(&fits, 3.0) > 0.2 && over_low_c(&fits, 5.0) > 0.05, "{}", over_low_c(&fits, 3.0));
+    assert!(over_low_c(&fits, 2.5) < 0.05, "{}", over_low_c(&fits, 2.5));
+    // At one and a half times the pitch: a tone at two and a half times, which is no overtone of the drum.
+    let metal = bent(1.5);
+    assert!(over_low_c(&metal, 2.5) > 0.2 && over_low_c(&metal, 3.0) < 0.05, "{}", over_low_c(&metal, 2.5));
+
+    // More FM is more of them, and the FM decay is how long they last: from 0.5 s on.
+    let amount = |fm: f32, decay: f32, from: usize| {
+        let play = plain_wave().set(fm_drum::FM, fm).set(fm_drum::FM_RATIO, 2.0).set(fm_drum::FM_DECAY, decay);
+        let sound = fm_hit(play.at(0, on(60)));
+        level_at(&sound[from..from + 9600], 3.0 * 65.41) / level_at(&sound[from..from + 9600], 65.41)
+    };
+    assert!(amount(0.6, 4000.0, 0) > 1.5 * amount(0.2, 4000.0, 0), "{}", amount(0.6, 4000.0, 0));
+    assert!(amount(0.3, 100.0, 24_000) < 0.02 && amount(0.3, 4000.0, 24_000) > 0.05);
+}
+
+#[test]
+fn the_feedback_of_an_fm_drum_turns_its_second_wave_into_a_noise_with_a_pitch() {
+    let hit = |feedback: f32| {
+        let play = plain_wave().set(fm_drum::FM, 0.5).set(fm_drum::FM_DECAY, 4000.0);
+        fm_hit(play.set(fm_drum::FM_FEEDBACK, feedback).at(0, on(84)))
+    };
+    let (clean, rough) = (hit(0.0), hit(1.0));
+    assert!(brightness(&rough[..9600]) > 1.5 * brightness(&clean[..9600]));
+    // The clean one turns at an even pace. The rough one does not.
+    let even = |sound: &[f32]| {
+        let (shortest, longest) = cycle_lengths(&sound[..9600]);
+        longest as f32 / shortest as f32
+    };
+    assert!(even(&rough) > 2.0 * even(&clean), "{} {}", even(&rough), even(&clean));
+    assert!(peak(&rough) <= 1.0);
+}
+
+#[test]
+fn the_noise_of_an_fm_drum_has_a_level_and_a_decay_of_its_own() {
+    // A drum that is over at once, so that its noise is heard by itself.
+    let noise = |level: f32, decay: f32| {
+        let play = plain_wave().set(fm_drum::DECAY, 10.0);
+        fm_hit(play.set(fm_drum::NOISE_LEVEL, level).set(fm_drum::NOISE_DECAY, decay).at(0, on(60)))
+    };
+    assert_eq!(peak(&noise(0.0, 2000.0)[2400..]), 0.0, "no noise in a new drum");
+    let (short, long) = (noise(1.0, 100.0), noise(1.0, 2000.0));
+    assert!(peak(&short[4800..]) < 0.02 && loudness(&long[9600..14_400]) > 0.1);
+    assert!(brightness(&long[2400..9600]) > 1.0, "every frequency at once: {}", brightness(&long[2400..9600]));
+    let half = noise(0.5, 2000.0);
+    assert!((loudness(&half[2400..]) / loudness(&long[2400..]) - 0.5).abs() < 0.01);
+}
+
+#[test]
+fn an_fm_drum_that_is_hit_harder_is_louder_and_a_new_one_is_loud_enough_and_does_not_clip() {
+    let hit = |velocity: f32| peak(&fm_hit(plain_wave().at(0, event(NOTE_ON, 60, 60, velocity))));
+    assert!((hit(0.5) / hit(1.0) - 0.5).abs() < 0.02, "{} {}", hit(0.5), hit(1.0));
+    let new = peak(&fm_hit(Play::new(table::<FmDrum>()).at(0, on(60))));
+    assert!((0.2..0.5).contains(&new), "{new}");
+    let quieter = peak(&fm_hit(Play::new(table::<FmDrum>()).set(fm_drum::VOLUME, -15.0).at(0, on(60))));
+    assert!((quieter / new - 0.5).abs() < 0.02, "6 dB down is half: {quieter} {new}");
+}
+
+#[test]
+fn a_new_hit_on_an_fm_drum_takes_over_from_the_one_before_without_a_click() {
+    let one = fm_hit(plain_wave().at(0, on(72)));
+    for second_at in [4800, 4900, 5000] {
+        let two = fm_hit(plain_wave().at(0, on(72)).at(second_at, on(72)));
+        assert_ne!(two[second_at..], one[second_at..]);
+        assert!(biggest_step(&two[second_at..]) <= 3.0 * biggest_step(&one), "{}", biggest_step(&two[second_at..]));
+        // 10 ms later only the new one is heard.
+        assert!(apart(&two[second_at + 480..], &one[480..48_000 - second_at]) < 0.001);
+    }
+}
+
+#[test]
+fn every_preset_of_the_fm_drum_plays_a_drum_that_does_not_clip() {
+    let table = table::<FmDrum>();
+    let names: Vec<&str> = table.presets.as_slice().iter().map(|preset| preset.name.as_str()).collect();
+    assert_eq!(names, ["Kick", "Snare", "Hat", "Tom", "Cowbell", "Zap"]);
+    assert!(table.presets.as_slice()[0].sets.as_slice().is_empty(), "the first is a new module");
+    let hit = |name: &str| fm_hit(preset_of(table, name).at(0, on(60)));
+    for name in &names {
+        assert!((0.2..0.6).contains(&peak(&hit(name))), "{name}: {}", peak(&hit(name)));
+    }
+    // The hat is the brightest and the shortest. The kick is the lowest.
+    let bright = |name: &str| brightness(&hit(name)[..2400]);
+    assert!(names.iter().all(|name| *name == "Hat" || bright(name) < bright("Hat")));
+    assert!(peak(&hit("Hat")[4800..]) < 0.01 && peak(&hit("Cowbell")[4800..]) > 0.03);
+    let turns = |name: &str| cycles(&hit(name)[4800..9600]);
+    assert!(names.iter().all(|name| ["Kick", "Hat"].contains(name) || turns(name) > turns("Kick")));
 }

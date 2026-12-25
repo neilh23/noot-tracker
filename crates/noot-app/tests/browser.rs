@@ -138,9 +138,12 @@ fn the_browser_lists_modules_presets_samples_and_projects_in_one_list() {
     assert_eq!(that_come_with("EDM Bass"), basses);
     let kits = ["Bells", "Scrapyard", "Shipyard", "Soft mallets", "Tin cans", "Workshop"];
     assert_eq!(that_come_with("Metal drums"), kits);
+    assert_eq!(that_come_with("FM drum"), ["Cowbell", "Hat", "Kick", "Snare", "Tom", "Zap"]);
+    assert_eq!(that_come_with("Electronic drum"), ["Kick", "Low tom", "Rim", "Snare", "Tom", "Zap"]);
+    assert_eq!(that_come_with("Kick"), ["Gabber", "Hard", "Long", "Round", "Tight"]);
     assert_eq!(that_come_with("Drum synth"), ["Boom", "Deep", "Plain kit", "Punch", "Tight"]);
     assert_eq!(that_come_with("Acid synth"), ["Classic", "Deep", "Pluck", "Rubber", "Scream"]);
-    assert_eq!(of_kind(ItemKind::Preset).len(), 139);
+    assert_eq!(of_kind(ItemKind::Preset).len(), 156);
 }
 
 #[test]
@@ -185,7 +188,11 @@ fn nothing_is_looked_for_until_the_browser_is_shown_and_ctrl_b_shows_and_hides_i
 fn a_search_keeps_what_has_every_word_in_its_name_or_in_what_is_said_beside_it() {
     let mut studio = browsing();
     studio.run(Action::SearchBrowser("KICK".into()));
-    assert_eq!(listed(&studio), ["Chip kick", "Hard kick", "Kick hard.wav"], "capital letters make no difference");
+    // The module "Kick", every preset with the word in its name, the presets of the module
+    // "Kick", which have its name beside them, and a file.
+    let presets = ["Chip kick", "Gabber", "Hard", "Hard kick", "Kick", "Kick", "Long", "Round", "Tight"];
+    let found: Vec<_> = ["Kick"].into_iter().chain(presets).chain(["Kick hard.wav"]).collect();
+    assert_eq!(listed(&studio), found, "capital letters make no difference");
     studio.run(Action::SearchBrowser("wav drums".into()));
     assert_eq!(listed(&studio), ["Snare tight.wav"], "the folder a file is in counts");
     studio.run(Action::SearchBrowser("wav hard pad".into()));
@@ -253,7 +260,10 @@ fn modules_are_listed_in_groups_by_what_they_do_and_are_found_by_the_name_of_the
             "Drone",
             "Drum synth",
             "EDM Bass",
+            "Electronic drum",
+            "FM drum",
             "FM synth",
+            "Kick",
             "Metal drums",
             "Noise source",
             "Organ",

@@ -2,7 +2,7 @@
 
 Asked for on 2026-12-24: "can you research and suggest other drum synths, there's only one option at the moment, although most drums are likely to be sample-based. I'd be interested in a 'metallic' drum kit, designed to sound like metal being hit. Can you build anything that is obvious."
 
-This file is the research, the suggestions, and the plan of the one module that was built: the Metal drums (`crates/noot-modules/src/metal/v1/mod.rs`).
+This file is the research, the suggestions, the plan of the Metal drums (`crates/noot-modules/src/metal/v1/mod.rs`), which were built first, and what the three other suggestions became (section 4).
 
 Two research helpers read the sources. The figures here are as they reported them. Each source has a mark: [P] a paper, a manual or source code, [M] a magazine, [F] a forum, [B] a blog, [S] seen as a search excerpt only. Where a figure is a choice and not from a source, the text says so.
 
@@ -34,14 +34,14 @@ What other programs have: Ableton has eight small drum devices with five to eigh
 
 ## 2. Suggestions
 
-In the order of what each adds to the Drum synth. The first is built. The others are for the user to choose from.
+In the order of what each adds to the Drum synth. The first was built at once. The user asked for the other three on 2026-12-25: section 4.
 
 | # | Module | What it is | Why |
 |---|---|---|---|
 | 1 | **Metal drums** | A kit of twelve pieces of metal that are hit, each from a model of how it rings | Asked for. The furthest from what the Drum synth can do. **Built: section 3** |
-| 2 | FM drum | A kit, or one voice, of two waves with feedback, a pitch ramp and a noise. Eight knobs to a drum, as the EFM | Zaps, FM kicks and snares, hard hats. The FM synth of the program has four operators and no pitch ramp, so it is not made for drums |
-| 3 | Electronic drum | One free voice: a tone with a bend, a filtered noise, a click. The toms of the Simmons are this | A drum that is not one of ten fixed ones. Several of them, each on a track of its own, are a kit |
-| 4 | Kick | A sine with a start pitch, an end pitch, a sweep time, a decay, a click, a drive and a tail that is a note | The kick of hard dance styles, which is played as a bass line. The EDM Bass has two presets of this kind ("808", "Hard kick"), so this adds the least |
+| 2 | **FM drum** | A kit, or one voice, of two waves with feedback, a pitch ramp and a noise. Eight knobs to a drum, as the EFM | Zaps, FM kicks and snares, hard hats. The FM synth of the program has four operators and no pitch ramp, so it is not made for drums. **Built: section 4** |
+| 3 | **Electronic drum** | One free voice: a tone with a bend, a filtered noise, a click. The toms of the Simmons are this | A drum that is not one of ten fixed ones. Several of them, each on a track of its own, are a kit. **Built: section 4** |
+| 4 | **Kick** | A sine with a start pitch, an end pitch, a sweep time, a decay, a click, a drive and a tail that is a note | The kick of hard dance styles, which is played as a bass line. The EDM Bass has two presets of this kind ("808", "Hard kick"), so this adds the least. **Built: section 4** |
 
 Not suggested: a cymbal synth of its own. A crash cymbal has more than 100 ways of moving and they feed each other, so a simple model does not reach it [27][P]. The plate and the sheet of the Metal drums are not cymbals.
 
@@ -173,6 +173,91 @@ The test of every module at every sample rate with its settings at either end co
 - More than 14 overtones to a piece. Real scrap metal has hundreds, so a piece of this kit can sound cleaner than scrap.
 - A pitch setting for the chain.
 - A measured anvil, brake drum, oil barrel or sheet: none was found.
+
+## 4. The FM drum, the Electronic drum and the Kick
+
+Asked for on 2026-12-25: "build the three suggested drum synths before doing the build/release".
+
+### What the three share
+
+- **One voice to a module.** The suggestion for the FM drum was "a kit, or one voice". It is one voice: a kit of FM drums with eight knobs to a drum is 80 knobs, and one drum with a track of its own is what the Electronic drum and the Kick are too. A kit is several modules.
+- **The note says how high the drum is.** "Pitch" is in semitones from the note, as the style guide has it for the pitch of a whole module. So one module plays a row of toms, a tuned zap or a bass line.
+- **"Bend" and "bend time"** are how far over its pitch a drum starts, in semitones, and how long it takes to come down. The EDM Bass has the same two under "bend from" and "bend time". Under 0 the drum starts low and comes up, in the FM drum and the Electronic drum.
+- **A new hit takes over.** The hit before fades out in 4 ms under the new one. Nothing is added up, as it is in the Metal drums: these are oscillators and not pieces that ring.
+- A hit that is played harder is louder. A cut, a pan and a volume of a note work as in every source. Each hit starts its noise from the same place, so every hit is the same.
+- A time is how long the change takes: after a decay of 100 ms a drum is all but gone (1 % is left).
+
+### FM drum (`crates/noot-modules/src/fm_drum/v1/mod.rs`, kind `noot.fm_drum`)
+
+Two sine waves. The second bends the phase of the first by up to one turn of the wave ("fm" all the way up), and that depth dies over "fm decay". The second wave is "fm ratio" times as high as the first, at every moment of the bend. It bends itself by up to half a turn ("fm feedback"), from the mean of its last two values, which keeps it steady. A white noise with a level and a decay of its own is added. The eight knobs of the EFM kick [9][P] are the model: pitch, decay, ramp, ramp decay, mod, mod frequency, mod decay, mod feedback.
+
+| Setting | Range | New module |
+|---|---|---|
+| pitch | -48 to 48 semitones | -24 |
+| bend | -24 to 72 semitones | 24 |
+| bend time | 5 to 2000 ms | 40 |
+| decay | 10 to 4000 ms | 350 |
+| fm | a share | 35 % |
+| fm ratio | 0.25 to 16 x | 1.5 |
+| fm decay | 5 to 4000 ms | 80 |
+| fm feedback | a share | 0 |
+| noise level | a share | 0 |
+| noise decay | 10 to 4000 ms | 150 |
+| volume | -60 to 6 dB | -9 |
+
+Presets: Kick (a new module), Snare, Hat, Tom, Cowbell, Zap.
+
+### Electronic drum (`crates/noot-modules/src/electronic_drum/v1/mod.rs`, kind `noot.electronic_drum`)
+
+A triangle that starts at nothing, a white noise through a low-pass filter that rings a little, and a click. The three parts are those of the Simmons [11]. The bend moves the pitch of the triangle and the cutoff of the filter together (a choice: the noise then falls with the tone). The tone and the noise have a decay each, so that a snare can have a short tone under a longer noise. The filter takes most of a noise away, so the noise is given one and a half times the level of the tone to start with (a choice).
+
+| Setting | Range | New module |
+|---|---|---|
+| pitch | -48 to 48 semitones | -12 |
+| bend | -24 to 48 semitones | 12 |
+| bend time | 5 to 2000 ms | 150 |
+| tone level | a share | 80 % |
+| tone decay | 10 to 4000 ms | 350 |
+| noise level | a share | 25 % |
+| noise decay | 10 to 4000 ms | 200 |
+| noise cutoff | 200 to 16 000 Hz | 4000 |
+| click level | a share | 40 % |
+| volume | -60 to 6 dB | -9 |
+
+Presets: Tom (a new module), Low tom, Snare, Kick, Zap, Rim.
+
+### Kick (`crates/noot-modules/src/kick/v1/mod.rs`, kind `noot.kick`)
+
+A sine that starts "bend" semitones over its tail and comes down in "bend time". The tail is the note, moved by "pitch": two octaves under the key in a new module, as in the EDM Bass. The tail has two parts. One dies over "decay", whatever the key does. The other is as loud as "sustain" says: it stays while the key is held and dies over "release" once the key goes up. So with sustain at nothing it is a kick as a drum has it, and a short press of a key plays all of it. With sustain up it is a bass note for as long as the key is held, which is how the hard dance styles play their kick. The drive pushes the sine by up to 36 dB into a soft ceiling (the soft clip of the DSP crate, which keeps false tones down without oversampling, so the module is not late). A low-pass filter comes after the drive. The click is added after the filter, so the drive and the filter do not change it.
+
+| Setting | Range | New module |
+|---|---|---|
+| pitch | -48 to 24 semitones | -24 |
+| bend | 0 to 72 semitones | 36 |
+| bend time | 5 to 1000 ms | 60 |
+| decay | 20 to 5000 ms | 450 |
+| sustain | a share | 0 |
+| release | 5 to 1000 ms | 100 |
+| click level | a share | 30 % |
+| drive | a share | 25 % |
+| cutoff | 100 to 20 000 Hz | 6000 |
+| volume | -60 to 6 dB | -9 |
+
+Presets: Round (a new module), Hard, Long, Tight, Gabber.
+
+The click of the Kick and of the Electronic drum is a tone of 3 kHz that is gone in 6 ms (a choice).
+
+### Tests
+
+27 tests in `crates/noot-modules/tests/modules.rs`, under "Kick", "Electronic drum" and "FM drum": 10, 8 and 9. Each setting has a test that shows what it does. Each module has a test that a new hit takes over without a click, and a test that plays every preset. The tests of every source and of every sample rate cover the three too.
+
+### Not built
+
+- A kit of several FM drums or electronic drums in one module.
+- A filter in the FM drum, and a choice of wave for its two waves.
+- A choice of filter for the noise of the Electronic drum. A hat needs a noise with its low end taken away, which a low-pass filter does not give: the FM drum has the hat.
+- Oversampling in the FM drum. A high drum with much FM has false tones, as the hardware of this kind has.
+- A glide from one kick to the next.
 
 ## Sources
 

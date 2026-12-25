@@ -21,6 +21,7 @@ pub mod drone;
 pub mod drums;
 pub mod edm_bass;
 pub mod effects_loop;
+pub mod electronic_drum;
 pub mod envelope;
 pub mod eq;
 pub mod feedbacker;
@@ -28,12 +29,14 @@ pub mod file;
 pub mod filter;
 pub mod flanger;
 pub mod fm;
+pub mod fm_drum;
 pub mod follower;
 pub mod fuzz;
 pub mod gate;
 pub mod glitch;
 pub mod granular;
 pub mod group_out;
+pub mod kick;
 pub mod level_gate;
 pub mod lfo;
 pub mod limiter;
@@ -94,6 +97,7 @@ pub use drone::Drone;
 pub use drums::Drums;
 pub use edm_bass::EdmBass;
 pub use effects_loop::EffectsLoop;
+pub use electronic_drum::ElectronicDrum;
 pub use envelope::Envelope;
 pub use eq::Eq;
 pub use feedbacker::Feedbacker;
@@ -101,12 +105,14 @@ pub use file::LongFile;
 pub use filter::Filter;
 pub use flanger::Flanger;
 pub use fm::Fm;
+pub use fm_drum::FmDrum;
 pub use follower::Follower;
 pub use fuzz::Fuzz;
 pub use gate::Gate;
 pub use glitch::Glitch;
 pub use granular::Granular;
 pub use group_out::GroupOut;
+pub use kick::Kick;
 pub use level_gate::LevelGate;
 pub use lfo::Lfo;
 pub use limiter::Limiter;
@@ -180,6 +186,9 @@ pub static MODULES: &[&ModuleTable] = &[
     table::<Rave>(),
     table::<EdmBass>(),
     table::<MetalDrums>(),
+    table::<FmDrum>(),
+    table::<ElectronicDrum>(),
+    table::<Kick>(),
     table::<Sine>(),
     table::<MidiOut>(),
     table::<SampleRecorder>(),

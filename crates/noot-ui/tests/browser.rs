@@ -154,7 +154,7 @@ fn the_star_of_an_item_makes_it_a_favourite_and_the_favourites_can_be_listed_alo
 #[test]
 fn tags_typed_for_the_chosen_item_become_buttons_that_narrow_the_list() {
     let (mut display, _) = browsing();
-    display.click_on("Clip player");
+    display.click_on("Chip synth");
     assert!(display.shows("Module") && display.shows("Add to the project"));
     display.click(display.find("Tags") + vec2(80.0, 0.0));
     display.type_text("loud, Space");
@@ -163,7 +163,7 @@ fn tags_typed_for_the_chosen_item_become_buttons_that_narrow_the_list() {
 
     display.click_on("space");
     assert_eq!(display.app.browser.tag.as_deref(), Some("space"));
-    assert!(display.shows("Clip player") && !display.shows("Simple synth"));
+    assert!(display.shows("Chip synth") && !display.shows("Simple synth"));
     display.click_on("space");
     assert!(display.shows("Simple synth"), "clicked again, the tag lets everything through");
 }
@@ -171,11 +171,11 @@ fn tags_typed_for_the_chosen_item_become_buttons_that_narrow_the_list() {
 #[test]
 fn a_double_click_on_a_module_adds_it_to_the_floor_where_it_can_be_seen() {
     let (mut display, _) = browsing();
-    display.double_click(display.find("Clip player"));
+    display.double_click(display.find("Chip synth"));
     let Selected::Module(added) = display.app.view.selected else { panic!("the new module is selected") };
-    assert_eq!(display.app.doc().module(added).unwrap().kind, "noot.clip");
+    assert_eq!(display.app.doc().module(added).unwrap().kind, "noot.chip");
     // In the module editor it has a box of its own, to the right of the browser.
-    let boxes = display.all("Clip player");
+    let boxes = display.all("Chip synth");
     assert!(boxes.iter().any(|at| at.x > 300.0), "{boxes:?}");
 }
 
