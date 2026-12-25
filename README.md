@@ -8,7 +8,7 @@ A modular music studio with a tracker at its heart. Modules (synths, samplers, e
 
 The project name is NootTracker. The program calls itself noot. It is written in Rust, for Linux, with a first build for Windows.
 
-**This is version 0.0.4.** New since version 0.0.3: the EDM Bass (a bass synth for wobbles, bass drops and the donk), the Metal drums (a kit of twelve pieces of metal that are hit), five kits for the Drum synth and five sounds for the Acid synth. The settings of a module are in groups in its panel, and one thing has one name in every module. The list of effects shows what each effect does in full. The browser does not look through a folder that holds the source code of noot. A project that is opened by a short name is remembered by its whole path. Three things can sound different in a project from before: a note of the Sine that is cut is silent at once and its pan is heard, a new volume changes a piano note that sounds, and a note of the organ keeps its pan while the speaker turns. Version 0.0.4 opens the projects of versions 0.0.1 to 0.0.3. Version 0.0.1 does not open a project that a later version saved. Until release 1.0.0, we cannot promise that the modules stay as they are. A module can change from one version to the next, and such a change can break a song that was made with an older version: it can sound different, or not play as it did. From 1.0.0 on, a module that changes in such a way is to keep its older version beside the new one. The way to do that is built: [design/MODULE_VERSIONS.md](design/MODULE_VERSIONS.md).
+**This is version 0.0.4.** New since version 0.0.3: the EDM Bass (a bass synth for wobbles, bass drops and the donk), the Metal drums (a kit of twelve pieces of metal that are hit), five kits for the Drum synth and five sounds for the Acid synth. The settings of a module are in groups in its panel, and one thing has one name in every module. The list of effects shows what each effect does in full. The browser does not look through a folder that holds the source code of noot. A project that is opened by a short name is remembered by its whole path. Three things can sound different in a project from before: a note of the Sine that is cut is silent at once and its pan is heard, a new volume changes a piano note that sounds, and a note of the organ keeps its pan while the speaker turns. The source is newer than version 0.0.4: a new module of a VST3 or CLAP plugin starts with the settings that a new plugin has (in version 0.0.4, Surge XT started with every setting at zero). The two downloads are version 0.0.4 and do not have this. Version 0.0.4 opens the projects of versions 0.0.1 to 0.0.3. Version 0.0.1 does not open a project that a later version saved. Until release 1.0.0, we cannot promise that the modules stay as they are. A module can change from one version to the next, and such a change can break a song that was made with an older version: it can sound different, or not play as it did. From 1.0.0 on, a module that changes in such a way is to keep its older version beside the new one. The way to do that is built: [design/MODULE_VERSIONS.md](design/MODULE_VERSIONS.md).
 
 | To read | What it is |
 |---|---|
@@ -55,7 +55,7 @@ Version 0.0.4. Work in progress, and usable: a song can be written, recorded and
 
 Two things to know before you start:
 
-- It hosts CLAP, LV2, VST3 and LADSPA plugins on Linux. Few real plugins were tried, and one fault with a VST3 plugin is known: see the limits below.
+- It hosts CLAP, LV2, VST3 and LADSPA plugins on Linux. Few real plugins were tried: see the limits below.
 - The program for Windows was tried under Wine only, never on a Windows machine, and it hosts no plugins.
 
 ## Download
@@ -569,7 +569,8 @@ Each package in the plan lists its limits. The ones most likely to be met:
 **Plugins and module files**
 
 - Plugins were tested with small plugins made for the tests. Real ones were run in the engine on 2026-12-21, with a sine or a note going in and no sound card: all 109 LADSPA plugins of the SWH set, 105 LV2 plugins of the x42 set (44 more give no sound and were not run), the seven ZynAddSubFX effects and its synth, one CLAP effect and one VST3 effect. All started, and none gave a number that is not one. Their windows were not opened then. Save your project before you try a new plugin.
-- A fault that is known: the VST3 plugin Surge XT showed every one of its settings at zero when it was tried on 2026-12-24. The cause is not found yet.
+- Up to version 0.0.4, a new module of a VST3 or CLAP plugin was set to what the plugin gives as the default of each setting. Some plugins give 0 for every setting: Surge XT does, for 774 of its 775. Such a module started with every setting at zero. A new module is now set as a new plugin is. A module from before keeps its zeros, also in a saved project: add the plugin again. The program looks for plugins once more after this change, because what it kept of them held the wrong values.
+- Surge XT (VST3) was tried with this on 2026-12-24, with no sound card and on a screen that nobody sees: a new module plays a note of its start patch, and its window opens and draws that patch. Its 775 settings are all in the panel of the module. They keep the names they had when the plugin was found, such as "FX A1 -": a plugin that gives its settings other names when its patch changes is not followed.
 - ZynAddSubFX gets ready in a thread of its own after it starts. A render that starts at once after the project is opened can miss its first notes: played from the sound card there is time enough.
 - A LADSPA plugin with one channel is run twice, once for each side. A plugin that cannot run twice at once is wrong on one side: of the 109 that were tried, the impulse convolver of the SWH set. LADSPA has no word for what a setting is measured in, so a setting shows the bare number. The exception is a frequency that a plugin gives as a share of the frames a second: it is shown in Hz.
 - A plugin that is not in a process of its own can still end the program. This happens if it crashes in a thread of its own, or spoils the memory of the program. One that hangs stops the program. In a process of its own, it stops the sound for two seconds and is then turned off.
@@ -621,7 +622,7 @@ Screens and keys:
 
 ### Stage 6 - open it up
 
-- Plugins: real plugins tried with their windows (the rest of S6.3), and the fault with Surge XT found.
+- Plugins: real plugins tried with their windows (the rest of S6.3). The names of settings that a plugin changes.
 - Sync: left out for now, as asked on 2026-12-18: the JACK backend, JACK transport and Ableton Link.
 - The versions of a module (S6.57), before 1.0.0: a check that a kept version still sounds as it did, and favourites kept for a module and not for one version. A fix of a fault that can be heard in an older project is decided each time: into the old version, or a new version ([design/MODULE_VERSIONS.md](design/MODULE_VERSIONS.md), section 6).
 - The program for Windows (S6.28) tried on a Windows machine, and made to use the folders of Windows. Plugins on Windows: the hosts, the guard against a crash and the windows of plugins are written for Linux only.

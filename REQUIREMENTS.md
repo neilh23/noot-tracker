@@ -1400,6 +1400,7 @@ Other tuning systems are supported.
 - Scan for plugins on start (or on demand), and remember them.
 - If a plugin crashes, the program keeps running if at all possible (run plugins in a separate process, or at least catch the crash and turn that module off).
 - Show the plugin's own window, and also a plain list of its parameters.
+- **A new module of a plugin is set as a new plugin is** (found on 2026-12-24: "I tried loading the "Surge XT" VST, and all of the values were set to zero"). What a plugin gives as the default of a setting is not trusted for this: some give 0 for every setting.
 - Plugin presets can be saved and loaded.
 
 ### MIDI

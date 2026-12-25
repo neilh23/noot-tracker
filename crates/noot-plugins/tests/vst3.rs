@@ -53,6 +53,14 @@ fn a_plugin_is_a_module_with_its_ports_and_its_settings() {
 }
 
 #[test]
+fn a_new_module_is_set_as_a_new_plugin_is_whatever_the_plugin_gives_as_its_defaults() {
+    // The gain says that its default is 0, as some real plugins say of every setting. A new
+    // gain is at a half. With the settings at what it says, a new module would be silent.
+    let [_, _, gain] = modules("defaults");
+    assert_eq!(gain.descriptor.params.as_slice()[GAIN].default, 0.5);
+}
+
+#[test]
 fn a_bundle_without_a_library_for_this_computer_is_no_plugin_file_and_a_broken_one_says_why() {
     let folder = folder("broken");
     let bundle = noot_test_plugin::vst3::copy_to(&folder);

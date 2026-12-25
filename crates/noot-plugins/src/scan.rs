@@ -16,6 +16,18 @@ use std::time::UNIX_EPOCH;
 /// plugin may write lines of its own.
 const FOUND: &str = "noot-plugins: ";
 
+/// Which way of reading a plugin file this build has. What a build with another way found is
+/// not used: its files are tried again. 2: the default of a setting is where the setting is
+/// in a new plugin, and no longer what the plugin gives as its default.
+const READING: u32 = 2;
+
+/// What is kept of the files between runs.
+#[derive(Serialize, Deserialize)]
+struct Kept {
+    reading: u32,
+    files: Vec<PluginFile>,
+}
+
 /// A plugin file: its plugins, or why they are not used.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct PluginFile {
@@ -113,7 +125,8 @@ fn files(folders: &[PathBuf]) -> Vec<PathBuf> {
 /// What was found when the files were tried last.
 pub fn known(cache: &Path) -> Vec<PluginFile> {
     let text = std::fs::read_to_string(cache).unwrap_or_default();
-    serde_json::from_str(&text).unwrap_or_default()
+    let kept = serde_json::from_str::<Kept>(&text).ok().filter(|kept| kept.reading == READING);
+    kept.map_or(Vec::new(), |kept| kept.files)
 }
 
 /// Looks through the folders, and keeps what it finds in the file `cache`. A file that has not
@@ -147,7 +160,9 @@ pub fn look(
         });
     }
     if found != known {
-        let _ = std::fs::write(cache, serde_json::to_string(&found).expect("it can always be written as JSON"));
+        let kept = Kept { reading: READING, files: found };
+        let _ = std::fs::write(cache, serde_json::to_string(&kept).expect("it can always be written as JSON"));
+        return kept.files;
     }
     found
 }

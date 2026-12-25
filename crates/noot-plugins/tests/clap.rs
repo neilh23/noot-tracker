@@ -77,6 +77,15 @@ fn a_plugin_is_a_module_with_its_ports_and_its_settings() {
 }
 
 #[test]
+fn a_new_module_is_set_as_a_new_plugin_is_whatever_the_plugin_gives_as_its_defaults() {
+    // The gain says that its default is 0, as some real plugins say of every setting. A new
+    // gain is at 1. With the settings at what it says, a new module would be silent.
+    let [_, gain] = modules("defaults");
+    let gain = &gain.descriptor.params.as_slice()[0];
+    assert_eq!((gain.name.as_str(), gain.default), ("Gain", 1.0));
+}
+
+#[test]
 fn a_plugin_plays_the_notes_of_its_pattern_at_their_pitch_and_lets_them_go() {
     let [plugin, _] = modules("notes");
     let mut rig = Rig::new(&[plugin]);

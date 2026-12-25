@@ -243,6 +243,12 @@ impl Clap {
             let positions: Option<Vec<String>> = (stepped && (1.0..MOST_POSITIONS).contains(&steps))
                 .then(|| (0..=steps as u32).map(|step| self.in_words(about.id, min + step as f64)).collect())
                 .flatten();
+            // Not the default that it gives: some give 0 for every parameter. A new module gets
+            // its defaults as its settings, and it must sound as a new plugin does.
+            let mut now = about.default_value;
+            if let Some(get) = unsafe { self.params.as_ref() }.and_then(|params| params.get_value) {
+                unsafe { get(self.plugin, about.id, &mut now) };
+            }
             Some(Knob {
                 id: about.id,
                 cookie: about.cookie,
@@ -250,7 +256,7 @@ impl Clap {
                 low: if positions.is_some() { min } else { 0.0 },
                 min,
                 max,
-                default: about.default_value,
+                default: if (min..=max).contains(&now) { now } else { about.default_value },
                 positions: positions.unwrap_or_default(),
                 stepped,
             })

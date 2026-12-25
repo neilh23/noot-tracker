@@ -433,7 +433,9 @@ unsafe extern "C" fn param_info(plugin: *const clap_plugin, index: u32, info: *m
     };
     info.id = param.id;
     info.flags = CLAP_PARAM_IS_AUTOMATABLE | if param.positions.is_empty() { 0 } else { CLAP_PARAM_IS_STEPPED };
-    (info.min_value, info.max_value, info.default_value) = (param.min, param.max, param.default);
+    // Some real plugins give 0 as the default of every parameter. The gain does that.
+    let default = if param.id == GAIN { 0.0 } else { param.default };
+    (info.min_value, info.max_value, info.default_value) = (param.min, param.max, default);
     write(&mut info.name, param.name);
     true
 }

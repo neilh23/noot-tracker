@@ -140,6 +140,7 @@ struct Knob {
     id: ParamID,
     name: String,
     unit: String,
+    /// Where it is in a plugin that was just made.
     default: f64,
     positions: Vec<String>,
 }
@@ -335,11 +336,14 @@ impl Vst3 {
             let mut dial =
                 Dial { id: about.id, knob: None, to_processor: NOTHING.into(), to_controller: NOTHING.into() };
             if shown {
+                // Not the default that it gives: some give 0 for every parameter. A new module
+                // gets its defaults as its settings, and it must sound as a new plugin does.
+                let now = unsafe { self.controller().unwrap().getParamNormalized(about.id) };
                 let mut knob = Knob {
                     id: about.id,
                     name: wide_text(&about.title),
                     unit: wide_text(&about.units),
-                    default: about.defaultNormalizedValue,
+                    default: if (0.0..=1.0).contains(&now) { now } else { about.defaultNormalizedValue },
                     positions: Vec::new(),
                 };
                 if (1..MOST_POSITIONS).contains(&about.stepCount) {

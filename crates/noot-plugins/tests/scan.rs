@@ -47,6 +47,26 @@ fn a_file_is_tried_once_and_again_when_it_has_changed() {
 }
 
 #[test]
+fn what_a_build_that_read_the_files_another_way_found_is_not_used() {
+    let folder = folder("reading");
+    std::fs::create_dir_all(folder.join("plugins")).unwrap();
+    std::fs::write(folder.join("plugins/one.clap"), "one").unwrap();
+    let (found, _) = look(&folder, false);
+    let cache = folder.join("cache.json");
+    let kept = std::fs::read_to_string(&cache).unwrap();
+    assert!(kept.starts_with(r#"{"reading":2,"#), "{kept}");
+
+    std::fs::write(&cache, kept.replacen(r#""reading":2"#, r#""reading":1"#, 1)).unwrap();
+    assert_eq!(scan::known(&cache), []);
+    assert_eq!(look(&folder, false), (found.clone(), 1), "the file is tried again");
+    assert_eq!((scan::known(&cache), look(&folder, false).1), (found.clone(), 0), "and is known from then on");
+
+    // The first builds kept a bare list.
+    std::fs::write(&cache, serde_json::to_string(&found).unwrap()).unwrap();
+    assert_eq!((scan::known(&cache), look(&folder, false).1), (vec![], 1));
+}
+
+#[test]
 #[cfg(unix)]
 fn a_plugin_with_a_link_that_leads_nowhere_in_its_folder_is_found_all_the_same() {
     let folder = folder("link");

@@ -94,7 +94,8 @@ impl Values {
         write(param.name, &mut info.title);
         write(param.unit, &mut info.units);
         info.stepCount = param.positions.len().saturating_sub(1) as i32;
-        info.defaultNormalizedValue = param.default;
+        // Some real plugins give 0 as the default of every parameter. The gain does that.
+        info.defaultNormalizedValue = if param.id == GAIN { 0.0 } else { param.default };
         info.flags = kCanAutomate;
         kResultOk
     }
