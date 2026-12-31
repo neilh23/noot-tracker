@@ -126,6 +126,20 @@ fn the_visualizers_are_a_group_of_their_own_in_the_list_of_modules() {
     assert!(noot_app::ADD_PAGES.contains(&"Visualizers"));
 }
 
+#[test]
+fn every_visualizer_is_left_out_of_the_list_of_patterns_until_it_has_one() {
+    let mut studio = Studio::new();
+    let delay = studio.add("noot.delay");
+    let listed = |studio: &Studio, id: Id| studio.app.listed_for_patterns(studio.app.doc().module(id).unwrap());
+    assert!(listed(&studio, delay), "an effect has a use for patterns: they move its settings");
+    for kind in ALL {
+        let picture = studio.add(kind);
+        assert!(!listed(&studio, picture), "{kind} has no use for patterns");
+        studio.run(Action::AddPattern(picture));
+        assert!(listed(&studio, picture), "{kind} has a pattern now, and it is not hidden");
+    }
+}
+
 // ---- The size of the box
 
 #[test]

@@ -1,6 +1,8 @@
 //! The program's side of the interface: making instances, and loading module files.
 
-use crate::{ABI_MAJOR, ABI_MINOR, Descriptor, Entry, Help, Listing, ModuleTable, Part, Preset, RawProcess, Slice};
+use crate::{
+    ABI_MAJOR, ABI_MINOR, Descriptor, Effect, Entry, Help, Listing, ModuleTable, Part, Preset, RawProcess, Slice,
+};
 use std::collections::BTreeMap;
 use std::ffi::c_void;
 use std::fmt;
@@ -149,9 +151,28 @@ fn tables(entry: &Entry) -> Result<&'static [&'static ModuleTable], LoadError> {
     if entry.abi_major != ABI_MAJOR || entry.abi_minor > ABI_MINOR {
         return Err(LoadError::Version { major: entry.abi_major, minor: entry.abi_minor });
     }
+    // A file that is read again has the tables it had: each is copied once.
+    static COPIES: Mutex<BTreeMap<usize, &'static ModuleTable>> = Mutex::new(BTreeMap::new());
+    let mut copies = COPIES.lock().unwrap();
     if entry.abi_minor >= 25 {
-        // A module from before the effects were written down once is not held to them.
         let tables = entry.modules.as_slice();
+        if entry.abi_minor >= 40 {
+            return effects_fit(tables);
+        }
+        // A listing from before 0.40 ends before it says whether the module has a use for
+        // patterns. Each table is copied with a listing of today.
+        let copied = tables.iter().map(|&table| {
+            *copies.entry(table as *const ModuleTable as usize).or_insert_with(|| {
+                Box::leak(Box::new(ModuleTable {
+                    listing: listing_of_today((&raw const table.listing).cast()),
+                    parts: unsafe { (&raw const table.parts).read() },
+                    presets: unsafe { (&raw const table.presets).read() },
+                    ..*table
+                }))
+            })
+        });
+        let tables = Vec::leak(copied.collect());
+        // A module from before the effects were written down once is not held to them.
         return if entry.abi_minor >= 31 { effects_fit(tables) } else { Ok(tables) };
     }
     // An older table ends before what has been added since, so nothing is read from there.
@@ -161,9 +182,6 @@ fn tables(entry: &Entry) -> Result<&'static [&'static ModuleTable], LoadError> {
     unsafe extern "C" fn never_late(_: *mut c_void) -> u32 {
         0
     }
-    // A file that is read again has the tables it had: each is copied once.
-    static COPIES: Mutex<BTreeMap<usize, &'static ModuleTable>> = Mutex::new(BTreeMap::new());
-    let mut copies = COPIES.lock().unwrap();
     let older = unsafe { std::slice::from_raw_parts(entry.modules.ptr as *const *const Before25, entry.modules.len) };
     let tables = older.iter().map(|&table| {
         *copies.entry(table as usize).or_insert_with(|| {
@@ -174,7 +192,10 @@ fn tables(entry: &Entry) -> Result<&'static [&'static ModuleTable], LoadError> {
             let before5 = unsafe { &raw const (*before9).before.before };
             let latency = if minor >= 3 { unsafe { (&raw const (*before5).latency).read() } } else { never_late };
             let help = if minor >= 5 { unsafe { (&raw const (*before9).before.help).read() } } else { &Help::NONE };
-            let listing = if minor >= 8 { unsafe { (&raw const (*before9).listing).read() } } else { &Listing::NONE };
+            let listing = match minor >= 8 {
+                true => listing_of_today(unsafe { &raw const (*before9).listing }.cast()),
+                false => &Listing::NONE,
+            };
             let (parts, presets) = match minor >= 9 {
                 true => unsafe { ((&raw const (*table).parts).read(), (&raw const (*table).presets).read()) },
                 false => (Slice::new(&[]), Slice::new(&[])),
@@ -206,6 +227,20 @@ fn effects_fit(tables: &'static [&'static ModuleTable]) -> Result<&'static [&'st
             .map_err(|why| LoadError::Effects(format!("{name}: {why}")))?;
     }
     Ok(tables)
+}
+
+/// `Listing` as it was before interface 0.40.
+#[repr(C)]
+struct ListingBefore40 {
+    group: u32,
+    effects: Slice<Effect>,
+}
+
+/// A listing of today for the one that a table from before 0.40 names: `at` is where the
+/// table keeps its address. Such a module does not say that it has no use for patterns.
+fn listing_of_today(at: *const *const ListingBefore40) -> &'static Listing {
+    let ListingBefore40 { group, effects } = unsafe { at.read().read() };
+    Box::leak(Box::new(Listing { group, effects, no_patterns: 0 }))
 }
 
 /// `ModuleTable` as it was before interface 0.3.

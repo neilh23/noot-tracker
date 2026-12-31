@@ -475,6 +475,7 @@ A visualizer draws the sound that goes through it. It passes the sound on as it 
 - **The settings** are in the panel, under the picture: click the box, or press F for the full view. A modulator, a letter and a controller move them as they move any knob.
 - The picture shows the sound after the volume and the pan of the visualizer. M on its box mutes the sound that goes through it, as on an effect.
 - The picture is drawn at any zoom of the floor.
+- A visualizer has no row in the list of the pattern editor, because it plays no notes. The song editor and the launcher still have a lane for it.
 
 Four of them are tools:
 
@@ -498,7 +499,7 @@ The spectrogram, the sunburst and the ridges have four sets of colours: fire, ic
 
 ![The pattern editor](images/pattern.png)
 
-A pattern belongs to a module (or to a group that is played as one). The list at the left has every module with its patterns: the **+** beside a module makes a new one. The triangle marks the pattern that the module plays in pattern mode.
+A pattern belongs to a module (or to a group that is played as one). The list at the left has every module with its patterns: the **+** beside a module makes a new one. A module that has no use for patterns is not in the list. The visualizers are such modules: they only draw the sound that goes through them. One that has a pattern from an older project stays in the list. The triangle marks the pattern that the module plays in pattern mode.
 
 ### The grid
 

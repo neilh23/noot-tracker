@@ -2257,8 +2257,22 @@ The question was: "do you want a sub-bass swell in the dungeon and cavern reverb
 - In every other tab, Space plays or stops the song, as before.
 - Decided: Space is the one key that two commands have in one place. The rule of the keys stays for all others: a key that works anywhere is not given to a second command.
 
+**Asked for on 2026-12-31: modules that need no rows in the pattern editor**
+
+"can you add a feature that some modules can be flagged as not needing rows in the pattern editor - apply this to the visualizers"
+
+- A kind of module can say that it has no use for patterns. The six visualizers say so.
+- The list at the left of the pattern editor leaves such a module out.
+- Decided: such a module that has a pattern stays in the list, so that nothing of an older project is hidden.
+- Decided: the flag is a part of the module interface (0.40), so a module file of another maker can say it too. A module file from before has a use for patterns.
+- Not done: the song editor and the launcher still have a lane for a visualizer. The request named the pattern editor. The question is in section 20.
+
 ---
 
 ## 20. Open questions
+
+**The visualizers and the tuned percussion (2026-12-31).**
+
+1. Is a visualizer to be left out of the song editor and of the launcher too, as it is left out of the list of the pattern editor?
 
 **The editor "Sample" (2026-12-30).** The seven questions of `design/SAMPLE_EDITOR.md` were answered on 2026-12-30. The answers are in section 19, under "Asked for on 2026-12-30, after the review of the mockups".

@@ -9,7 +9,7 @@ pub mod host;
 
 /// A module is refused unless its major version is this one. Minor versions only add.
 pub const ABI_MAJOR: u32 = 0;
-pub const ABI_MINOR: u32 = 39;
+pub const ABI_MINOR: u32 = 40;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -733,6 +733,10 @@ pub struct Listing {
     /// One of the numbers of `group`.
     pub group: u32,
     pub effects: Slice<Effect>,
+    /// 1 for a module that has no use for patterns: the pattern editor lists it only once
+    /// it has one. 0 for any other. Since 0.40: a listing from a module file made before
+    /// that ends at `effects`.
+    pub no_patterns: u32,
 }
 
 impl Listing {
@@ -740,7 +744,14 @@ impl Listing {
     pub const NONE: Listing = Listing::new(group::UNSAID);
 
     pub const fn new(group: u32) -> Self {
-        Self { group, effects: Slice::new(&[]) }
+        Self { group, effects: Slice::new(&[]), no_patterns: 0 }
+    }
+
+    /// The module has no use for patterns: a visualizer, whose settings change a picture
+    /// and never the sound.
+    pub const fn no_patterns(mut self) -> Self {
+        self.no_patterns = 1;
+        self
     }
 
     pub const fn effects(mut self, effects: &'static [Effect]) -> Self {

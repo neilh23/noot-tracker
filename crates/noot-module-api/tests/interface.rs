@@ -819,6 +819,49 @@ fn a_module_file_from_before_parts_and_presets_still_loads_and_keeps_its_listing
 }
 
 #[test]
+fn a_module_says_in_its_listing_that_it_has_no_use_for_patterns() {
+    assert_eq!(Listing::new(group::SYNTH).no_patterns, 0, "a module has a use for them unless it says so");
+    assert_eq!(Listing::new(group::VISUALIZER).no_patterns().no_patterns, 1);
+}
+
+#[test]
+fn a_module_file_from_before_a_listing_said_more_still_loads_and_has_a_use_for_patterns() {
+    // The listing of interface 0.39 ended after `effects`. Here a number that is not 0 follows it.
+    #[repr(C)]
+    struct Listing39 {
+        group: u32,
+        effects: Slice<Effect>,
+        not_part_of_it: u32,
+    }
+    let listing: &'static Listing39 =
+        Box::leak(Box::new(Listing39 { group: group::SOURCE, effects: Slice::new(&[]), not_part_of_it: 7 }));
+    let now = table::<LooksAhead>();
+    let old: &'static ModuleTable = Box::leak(Box::new(ModuleTable {
+        descriptor: now.descriptor,
+        create: now.create,
+        activate: now.activate,
+        process: now.process,
+        destroy: now.destroy,
+        latency: now.latency,
+        help: now.help,
+        listing: unsafe { std::mem::transmute::<&'static Listing39, &'static Listing>(listing) },
+        parts: Slice::new(&[]),
+        presets: Slice::new(&[]),
+        hosted: None,
+    }));
+    let tables: &'static [&'static ModuleTable] = Vec::leak(vec![old]);
+    let entry = Entry { abi_major: ABI_MAJOR, abi_minor: 39, modules: Slice::new(tables) };
+
+    let loaded = host::check(&entry).unwrap();
+    assert_eq!((loaded[0].listing.group, loaded[0].listing.no_patterns), (group::SOURCE, 0));
+    assert_eq!(Instance::new(loaded[0], 48_000.0, 64).unwrap().latency(), 64, "it is the same module");
+    assert!(
+        std::ptr::eq(host::check(&entry).unwrap()[0], loaded[0]),
+        "what plays goes on when the folder is read again"
+    );
+}
+
+#[test]
 fn a_module_file_from_before_plugins_still_loads_and_has_the_same_modules_when_it_is_read_again() {
     // The table of interface 0.24 ended after `presets`. Here a number follows it.
     #[repr(C)]

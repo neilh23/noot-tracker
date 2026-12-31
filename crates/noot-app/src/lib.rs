@@ -2410,6 +2410,13 @@ impl App {
         })
     }
 
+    /// The pattern editor lists the module: its kind has a use for patterns, or the module
+    /// has a pattern. A visualizer says that it has no use for them.
+    pub fn listed_for_patterns(&self, module: &noot_doc::Module) -> bool {
+        let no_use = self.table(&module.kind).is_some_and(|table| table.listing.no_patterns != 0);
+        !no_use || self.doc.patterns.iter().any(|pattern| pattern.module == module.id)
+    }
+
     /// The module is a note effect: its note links carry the notes it sends out, and not
     /// the notes it is played.
     pub fn is_note_effect(&self, id: Id) -> bool {

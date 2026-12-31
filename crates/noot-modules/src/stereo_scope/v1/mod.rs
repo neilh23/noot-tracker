@@ -30,7 +30,7 @@ impl Module for StereoScope {
         ],
     );
 
-    const LISTING: Listing = Listing::new(group::VISUALIZER);
+    const LISTING: Listing = Listing::new(group::VISUALIZER).no_patterns();
     const PARTS: &'static [Part] =
         &[Part::picture("picture"), Part::group("picture", &[SHOW as u32, FREEZE as u32, GLOW as u32, ZOOM as u32])];
 

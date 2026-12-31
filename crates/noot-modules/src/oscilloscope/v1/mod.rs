@@ -32,7 +32,7 @@ impl Module for Oscilloscope {
         ],
     );
 
-    const LISTING: Listing = Listing::new(group::VISUALIZER);
+    const LISTING: Listing = Listing::new(group::VISUALIZER).no_patterns();
     const PARTS: &'static [Part] = &[
         Part::picture("picture"),
         Part::group(

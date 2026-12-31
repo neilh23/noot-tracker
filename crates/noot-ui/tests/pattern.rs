@@ -67,6 +67,21 @@ fn a_module_gets_its_first_pattern_from_the_plus_beside_its_name() {
 }
 
 #[test]
+fn a_visualizer_has_no_row_in_the_list_of_patterns_until_it_has_a_pattern() {
+    let mut display = Display::new();
+    let synth = display.add("noot.synth", [200.0, 200.0]);
+    display.run(Action::RenameModule { id: synth, name: "Lead".into() });
+    let scope = display.add("noot.oscilloscope", [200.0, 400.0]);
+    display.run(Action::ShowTab(Tab::Pattern));
+    assert!(display.shows("LEAD"), "a synth is listed, so that it can get a pattern");
+    assert!(!display.shows("OSCILLOSCOPE"), "a visualizer has no use for patterns");
+
+    // A project of before may have a pattern for a visualizer. It is not hidden.
+    display.run(Action::AddPattern(scope));
+    assert!(display.shows("OSCILLOSCOPE") && display.shows("Pattern 1"));
+}
+
+#[test]
 fn the_button_after_the_last_track_adds_one_and_the_cursor_goes_there() {
     let mut display = with_a_pattern();
     let last = display.find("Track 4");

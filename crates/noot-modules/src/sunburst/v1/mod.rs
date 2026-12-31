@@ -30,7 +30,7 @@ impl Module for Sunburst {
         ],
     );
 
-    const LISTING: Listing = Listing::new(group::VISUALIZER);
+    const LISTING: Listing = Listing::new(group::VISUALIZER).no_patterns();
     const PARTS: &'static [Part] = &[
         Part::picture("picture"),
         Part::group("picture", &[COLOURS as u32, RAYS as u32, RATE as u32, PULSE as u32, FALL as u32]),

@@ -34,7 +34,7 @@ impl Module for Spectrogram {
         ],
     );
 
-    const LISTING: Listing = Listing::new(group::VISUALIZER);
+    const LISTING: Listing = Listing::new(group::VISUALIZER).no_patterns();
     const PARTS: &'static [Part] = &[
         Part::picture("picture"),
         Part::group("picture", &[DETAIL as u32, COLOURS as u32, FREEZE as u32, TIME as u32, RANGE as u32]),

@@ -39,7 +39,7 @@ impl Module for Spectrum {
         ],
     );
 
-    const LISTING: Listing = Listing::new(group::VISUALIZER);
+    const LISTING: Listing = Listing::new(group::VISUALIZER).no_patterns();
     const PARTS: &'static [Part] = &[
         Part::picture("picture"),
         Part::group("picture", &[DETAIL as u32, PEAKS as u32, FREEZE as u32, TILT as u32, FALL as u32, RANGE as u32]),

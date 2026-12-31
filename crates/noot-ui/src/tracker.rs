@@ -397,7 +397,9 @@ fn pattern_list(ui: &mut Ui, app: &mut App, theme: &Theme, list: Rect) {
         (group.id, format!("{} - GROUP", group.name.to_uppercase()), group.pattern, Some(add))
     });
     // A module that plays the part of another has no patterns that play, and is left out.
+    // So is a module that has no use for patterns, until it has one.
     let of_modules = doc.modules.iter().filter(|m| m.kind != OUT && m.kind != GROUP_OUT && !app.led(m.id));
+    let of_modules = of_modules.filter(|m| app.listed_for_patterns(m));
     let of_modules = of_modules.map(|m| (m.id, m.name.to_uppercase(), m.pattern, Some(Action::AddPattern(m.id))));
     // The patterns of a view are made by recording.
     let of_views = doc.desks.iter().filter(has_moves).map(|view| (view.id, view.name.to_uppercase(), None, None));

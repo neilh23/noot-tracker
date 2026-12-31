@@ -1571,6 +1571,11 @@ How the new packages are meant to be built:
   - The commands of a place are looked through with the most particular first (`App::commands`), so the Space of the tab wins over the Space that works anywhere. The help strip shows a key once.
   - The test of the keys (`the_keys_a_command_has_are_its_own_wherever_it_works`) names this pair as the one that is taken on purpose.
   - Tests: `space_plays_and_stops_the_sample_in_the_editor_and_shift_space_the_song` in `sample` of the app.
+- S6.102, done (2026-12-31). Modules with no use for patterns, as asked: "can you add a feature that some modules can be flagged as not needing rows in the pattern editor - apply this to the visualizers".
+  - Interface 0.40: `Listing::no_patterns`, set with `Listing::new(group).no_patterns()`. The six visualizers set it. `host::tables` copies the listing of a module file from before 0.40, which ends at `effects`.
+  - `App::listed_for_patterns` is false for such a module with no pattern. `pattern_list` in `tracker.rs` asks it.
+  - Not done: the lanes of the song editor and of the launcher. Asked in the requirements, section 20.
+  - Tests: two in `interface`, one in `pattern` of the UI, one over all six visualizers in `visual` of the app.
 - S6.85, done (2026-12-30). A vocoder, as asked: "Create a vocoder module. I'd expect it to have two inputs (carrier and modulator, see if there are more snappy standard names?) and an output. Do some research on more advanced features and parameters." The research and the design are `design/VOCODER.md`.
   - `noot.vocoder`, in the group of the modulation effects, after the ring modulator. Inputs "voice" and "carrier", one output. Seventeen settings in four groups ("bands", "follow", "clear", "carrier"), then "mix" and "volume". Five presets.
   - Each band is two state variable filters, tuned a little under and a little over its middle (a Butterworth band pass). Every second band of the carrier is turned over, so that neighbours add up where they meet. The follower of a band is a one-pole with a time up and a time down, and never faster than two turns of the wave of the band.
