@@ -5,8 +5,8 @@
 //! (`scan`). The program makes its modules from that, and loads a plugin only when a project
 //! has it.
 //!
-//! Plugins are hosted on Linux: the hosts of the four formats, the guard against a crash and
-//! the process of its own for a plugin are made of what Linux has. On Windows only VST3
+//! Plugins are hosted on Linux: the hosts of the five formats, the guard against a crash and
+//! the process of its own for a plugin are made of what Linux has. On Windows VST3 and VST2
 //! plugins are hosted, with no guard and in the process of the program. For every other
 //! plugin file that it is shown there, the program says that it is not hosted.
 #![cfg_attr(not(target_os = "linux"), allow(dead_code, unused_imports))]
@@ -25,6 +25,10 @@ mod main_thread;
 mod notes;
 pub mod scan;
 mod sound;
+#[cfg(any(target_os = "linux", windows))]
+mod vst2;
+#[cfg(any(target_os = "linux", windows))]
+mod vst2_32;
 #[cfg(any(target_os = "linux", windows))]
 mod vst3;
 
@@ -64,10 +68,11 @@ pub enum Format {
     Lv2,
     Vst3,
     Ladspa,
+    Vst2,
 }
 
 impl Format {
-    const ALL: [Self; 4] = [Self::Clap, Self::Lv2, Self::Vst3, Self::Ladspa];
+    const ALL: [Self; 5] = [Self::Clap, Self::Lv2, Self::Vst3, Self::Ladspa, Self::Vst2];
 
     /// What the id of its modules starts with, before a colon.
     pub fn name(self) -> &'static str {
@@ -76,6 +81,7 @@ impl Format {
             Self::Lv2 => "lv2",
             Self::Vst3 => "vst3",
             Self::Ladspa => "ladspa",
+            Self::Vst2 => "vst2",
         }
     }
 }
@@ -286,6 +292,11 @@ fn plugin_of(path: &Path, about: &About) -> Result<Box<dyn Plugin>, String> {
         #[cfg(target_os = "linux")]
         Format::Ladspa => {
             let plugin = ladspa::Ladspa::new(path, &about.id)?;
+            same(plugin.shape())?;
+            Box::new(plugin)
+        }
+        Format::Vst2 => {
+            let plugin = vst2::Vst2::new(path)?;
             same(plugin.shape())?;
             Box::new(plugin)
         }

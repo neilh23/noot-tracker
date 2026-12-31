@@ -2,11 +2,14 @@
 //! program, so that one that crashes brings down that run and not this one. What was found in
 //! a file is kept, and the file is tried again only once it has changed.
 
-#[cfg(any(target_os = "linux", windows))]
-use crate::vst3::{self, inside};
 use crate::{About, Format, module};
 #[cfg(target_os = "linux")]
 use crate::{clap, ladspa, lv2};
+#[cfg(any(target_os = "linux", windows))]
+use crate::{
+    vst2,
+    vst3::{self, inside},
+};
 use noot_module_api::ModuleTable;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
@@ -83,7 +86,14 @@ pub fn usual_folders() -> Vec<PathBuf> {
         let system = system.map(|folder| Path::new(folder).join(name));
         listed.into_iter().flatten().chain(home).chain(system).collect::<Vec<_>>()
     };
-    [of("CLAP_PATH", "clap"), of("LV2_PATH", "lv2"), of("VST3_PATH", "vst3"), of("LADSPA_PATH", "ladspa")].concat()
+    [
+        of("CLAP_PATH", "clap"),
+        of("LV2_PATH", "lv2"),
+        of("VST_PATH", "vst"),
+        of("VST3_PATH", "vst3"),
+        of("LADSPA_PATH", "ladspa"),
+    ]
+    .concat()
 }
 
 /// True for a library that says it has LADSPA plugins. Such a file has no name of its own
@@ -93,6 +103,54 @@ fn has_ladspa(path: &Path) -> bool {
     std::fs::read(path).is_ok_and(|file| file.windows(asked.len()).any(|part| part == asked))
 }
 
+/// True for a library that says it has a VST2 plugin and that can be hosted here: one of this
+/// computer, or a 32-bit one of Windows, which goes into a bridge. A plugin of that kind is a
+/// DLL like any other: it is known by what a host asks it for.
+#[cfg(any(target_os = "linux", windows))]
+fn has_vst2(path: &Path) -> bool {
+    let Ok(file) = std::fs::read(path) else { return false };
+    let number = |at: usize| file.get(at..at + 2).map(|two| u16::from_le_bytes([two[0], two[1]]));
+    // Where the header of the program is, and there the kind of processor it is for.
+    let header = number(0x3c).map(usize::from);
+    let kind = header.and_then(|header| number(header + 4));
+    let small = crate::vst2_32::is_32_bit(&file);
+    // On Linux the loader says of a library for another processor that it cannot be loaded.
+    if cfg!(windows) && !small && kind != Some(0x8664) {
+        return false;
+    }
+    let asked = crate::vst2::ENTRY.as_bytes();
+    file.windows(asked.len()).any(|part| part == asked) || exports(&file).any(|name| name == b"main")
+}
+
+/// The names of the functions that a library of Windows gives out.
+#[cfg(any(target_os = "linux", windows))]
+fn exports(file: &[u8]) -> impl Iterator<Item = &[u8]> {
+    let two = |at: usize| file.get(at..at + 2).map(|b| u16::from_le_bytes([b[0], b[1]]) as usize);
+    let four = |at: usize| file.get(at..at + 4).map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]) as usize);
+    let table = || {
+        let header = four(0x3c).filter(|_| file.starts_with(b"MZ"))?;
+        let optional = header + 24;
+        // Where the list of folders of the header is differs for 32 and 64 bits.
+        let folders = optional + if two(optional)? == 0x20b { 112 } else { 96 };
+        let sections = optional + two(header + 20)?;
+        let count = two(header + 6)?;
+        // An address in memory, as a place in the file.
+        let place = move |address: usize| {
+            (0..count).map(|at| sections + at * 40).find_map(|section| {
+                let (length, start, raw) = (four(section + 16)?, four(section + 12)?, four(section + 20)?);
+                (start..start + length).contains(&address).then(|| address - start + raw)
+            })
+        };
+        let exports = place(four(folders)?)?;
+        let names = place(four(exports + 32)?)?;
+        Some((0..four(exports + 24)?.min(4096)).filter_map(move |at| {
+            let name = file.get(place(four(names + at * 4)?)?..)?;
+            name.split(|c| *c == 0).next()
+        }))
+    };
+    table().into_iter().flatten()
+}
+
 fn format_of(path: &Path) -> Option<Format> {
     match path.extension()?.to_str()? {
         "clap" if path.is_file() => Some(Format::Clap),
@@ -100,6 +158,15 @@ fn format_of(path: &Path) -> Option<Format> {
         // On Windows a VST3 plugin can also be one file.
         "vst3" if inside(path).is_dir() || cfg!(windows) && path.is_file() => Some(Format::Vst3),
         "so" if path.is_file() && has_ladspa(path) => Some(Format::Ladspa),
+        #[cfg(windows)]
+        "dll" if path.is_file() && has_vst2(path) => Some(Format::Vst2),
+        #[cfg(target_os = "linux")]
+        "so" if path.is_file() && has_vst2(path) => Some(Format::Vst2),
+        // A 32-bit plugin of Windows runs here too, in the bridge under Wine.
+        #[cfg(target_os = "linux")]
+        "dll" if std::fs::read(path).is_ok_and(|file| crate::vst2_32::is_32_bit(&file)) && has_vst2(path) => {
+            Some(Format::Vst2)
+        }
         _ => None,
     }
 }
@@ -200,6 +267,7 @@ pub fn describe(path: &Path) -> Result<String, String> {
         Some(Format::Vst3) => vst3::describe(path)?,
         #[cfg(target_os = "linux")]
         Some(Format::Ladspa) => ladspa::describe(path)?,
+        Some(Format::Vst2) => vst2::describe(path)?,
         #[cfg(not(target_os = "linux"))]
         Some(_) => return Err(crate::LINUX_ONLY.into()),
         None => return Err("not a plugin file".into()),

@@ -16,8 +16,8 @@ To start it on Windows:
 
     noottracker.exe
 
-Of the plugins, the program for Windows hosts VST3 only. With no folder named, it keeps
-its settings in a folder "noot" in the folder it is started from. To name a folder, start
+Of the plugins, the program for Windows hosts VST3 and 64-bit VST2. With no folder named,
+it keeps its settings in a folder "noot" in the folder it is started from. To name a folder, start
 it with --config and the folder.
 
     noottracker --help       lists the other options.

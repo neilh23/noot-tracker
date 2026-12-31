@@ -28,3 +28,6 @@ noot-engine.workspace = true
 noot-modules.workspace = true
 noot-render.workspace = true
 noot-test-plugin = { path = "../test-plugin" }
+
+[target.'cfg(windows)'.dev-dependencies]
+windows-sys.workspace = true

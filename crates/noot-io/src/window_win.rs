@@ -12,13 +12,14 @@ use std::time::{Duration, Instant};
 use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
 use windows_sys::Win32::Graphics::Gdi::ScreenToClient;
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
-use windows_sys::Win32::UI::Input::KeyboardAndMouse::SetFocus;
+use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetKeyState, SetFocus, VK_CONTROL, VK_MENU};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     AdjustWindowRect, CW_USEDEFAULT, CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, GWL_STYLE,
-    GetClientRect, GetWindowLongPtrW, GetWindowRect, HWND_TOP, MSG, PM_REMOVE, PeekMessageW, RegisterClassW, SW_SHOW,
-    SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SetParent, SetWindowLongPtrW, SetWindowPos,
-    ShowWindow, TranslateMessage, WM_CLOSE, WM_MOUSEACTIVATE, WM_SIZE, WNDCLASSW, WS_CAPTION, WS_CHILD,
-    WS_CLIPCHILDREN, WS_CLIPSIBLINGS, WS_EX_NOPARENTNOTIFY, WS_OVERLAPPEDWINDOW, WS_SYSMENU, WS_THICKFRAME, WS_VISIBLE,
+    GetClassNameW, GetClientRect, GetParent, GetWindowLongPtrW, GetWindowRect, HWND_TOP, MSG, PM_REMOVE, PeekMessageW,
+    PostMessageW, RegisterClassW, SW_SHOW, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER,
+    SetParent, SetWindowLongPtrW, SetWindowPos, ShowWindow, TranslateMessage, WM_CLOSE, WM_KEYDOWN, WM_KEYUP,
+    WM_MOUSEACTIVATE, WM_SIZE, WNDCLASSW, WS_CAPTION, WS_CHILD, WS_CLIPCHILDREN, WS_CLIPSIBLINGS, WS_EX_NOPARENTNOTIFY,
+    WS_OVERLAPPEDWINDOW, WS_SYSMENU, WS_THICKFRAME, WS_VISIBLE,
 };
 
 pub struct PluginWindow {
@@ -117,6 +118,45 @@ fn in_the_middle_of(main: HWND, (wide, tall): (i32, i32)) -> (i32, i32) {
     (((inside.right - wide) / 2).max(0), ((inside.bottom - tall) / 2).max(0))
 }
 
+/// The window of the program, or 0.
+pub fn main_window() -> isize {
+    MAIN.load(Relaxed)
+}
+
+/// Where the keys that play notes are on the keyboard, by their scan codes: the two rows of the
+/// tracker with the keys between them, and the comma.
+const NOTE_KEYS: [isize; 26] = [
+    0x2c, 0x1f, 0x2d, 0x20, 0x2e, 0x2f, 0x22, 0x30, 0x23, 0x31, 0x24, 0x32, 0x33, 0x10, 0x03, 0x11, 0x04, 0x12, 0x13,
+    0x06, 0x14, 0x07, 0x15, 0x08, 0x16, 0x17,
+];
+
+fn class_of(window: HWND) -> String {
+    let mut name = [0u16; 64];
+    let length = unsafe { GetClassNameW(window, name.as_mut_ptr(), name.len() as i32) };
+    String::from_utf16_lossy(&name[..length.max(0) as usize])
+}
+
+/// A plugin that has the keys keeps them from the program, which then plays no notes. A note
+/// key for a window of a plugin, or one inside it, goes to the program instead, unless the
+/// plugin takes words there or Ctrl or Alt is held. True when it did.
+fn hand_on_note_key(message: &MSG) -> bool {
+    let main = MAIN.load(Relaxed);
+    let down = message.message == WM_KEYDOWN;
+    if main == 0 || !(down || message.message == WM_KEYUP) || !NOTE_KEYS.contains(&((message.lParam >> 16) & 0x1ff)) {
+        return false;
+    }
+    // A key going up always gets through, so that no note is left sounding.
+    let held = |key: u16| unsafe { GetKeyState(key.into()) } < 0;
+    if down && (held(VK_CONTROL) || held(VK_MENU)) || class_of(message.hwnd).to_ascii_lowercase().contains("edit") {
+        return false;
+    }
+    let mut window = message.hwnd;
+    while window != 0 && class_of(window) != CLASS {
+        window = unsafe { GetParent(window) };
+    }
+    window != 0 && unsafe { PostMessageW(main, message.message, message.wParam, message.lParam) } != 0
+}
+
 /// For how long at a time what Windows has is fetched. A plugin that draws slower than its
 /// timer rings has something more each time it is asked.
 const PATIENCE: Duration = Duration::from_millis(8);
@@ -126,6 +166,9 @@ pub fn pump() {
     let until = Instant::now() + PATIENCE;
     let mut message: MSG = unsafe { std::mem::zeroed() };
     while Instant::now() < until && unsafe { PeekMessageW(&mut message, 0, 0, 0, PM_REMOVE) } != 0 {
+        if hand_on_note_key(&message) {
+            continue;
+        }
         unsafe { TranslateMessage(&message) };
         unsafe { DispatchMessageW(&message) };
     }

@@ -25,11 +25,13 @@ pub struct State {
     settings: Option<(noot_doc::Id, noot_doc::Id, Pos2)>,
     /// What was typed to filter the list of modules that can be added.
     add_filter: String,
+    /// That list was open in the last frame.
+    add_open: bool,
 }
 
 impl Default for State {
     fn default() -> Self {
-        Self { view: Rect::ZERO, wire: None, settings: None, add_filter: String::new() }
+        Self { view: Rect::ZERO, wire: None, settings: None, add_filter: String::new(), add_open: false }
     }
 }
 
@@ -293,10 +295,11 @@ pub fn show(
     if app.view.adding {
         let free = free_place(app, state, body);
         let (at, bottom) = (floor.left_top() + vec2(150.0, 4.0), ui.ctx().content_rect().bottom() - 8.0);
-        add_list(ui, app, theme, at, bottom, free, &mut state.add_filter);
+        add_list(ui, app, theme, at, bottom, free, state);
     } else {
         state.add_filter.clear();
     }
+    state.add_open = app.view.adding;
     settings_list(ui, app, theme, state);
 }
 
@@ -325,7 +328,8 @@ pub fn free_place(app: &App, state: &State, body: Rect) -> Pos2 {
 /// time, with a button for each page over it. While something is typed in `filter`, it
 /// lists instead the modules of every page that have that in their name, in any case. It
 /// ends at `bottom` at the latest, and scrolls where it is longer than that.
-fn add_list(ui: &Ui, app: &mut App, theme: &Theme, at: Pos2, bottom: f32, new_module_at: Pos2, filter: &mut String) {
+fn add_list(ui: &Ui, app: &mut App, theme: &Theme, at: Pos2, bottom: f32, new_module_at: Pos2, state: &mut State) {
+    let (opened, filter) = (!state.add_open, &mut state.add_filter);
     // The groups on each page of built-in modules, with a list for each column: the inputs,
     // the effects with what sound leaves by, and what moves settings. No column is so long
     // that its page has to scroll in a window of 1280 by 720.
@@ -424,7 +428,9 @@ fn add_list(ui: &Ui, app: &mut App, theme: &Theme, at: Pos2, bottom: f32, new_mo
         ui.allocate_rect(list, Sense::hover());
         ui.painter().add(Shadow { offset: [0, 3], blur: 10, spread: 0, color: theme.lo }.as_shape(list, 7.0));
         ui.painter().rect(list, 7.0, theme.m[0], Stroke::new(1.0, theme.m[4]), StrokeKind::Inside);
+        let mut take_keyboard = opened;
         if let Some(to) = theme::segmented(ui, at + vec2(5.0, 5.0), &ADD_PAGES, page, theme) {
+            take_keyboard = true;
             filter.clear();
             app.run(Action::TurnAddPage(to as i32 - page as i32));
         }
@@ -435,9 +441,23 @@ fn add_list(ui: &Ui, app: &mut App, theme: &Theme, at: Pos2, bottom: f32, new_mo
             text(ui.painter(), at, Align2::RIGHT_CENTER, &hint, SMALL, theme.ink[2]);
         }
         let field = Rect::from_min_size(list.left_top() + vec2(8.0, 34.0), vec2(300.0, 22.0));
-        if ui.put(field, TextEdit::singleline(filter).hint_text("Filter by name")).changed() {
+        let words = ui.put(field, TextEdit::singleline(filter).hint_text("Filter by name"));
+        if words.changed() {
             // The list above was made before the field was read.
             ui.ctx().request_repaint();
+        }
+        // What is typed goes here without a click on it first.
+        if take_keyboard {
+            words.request_focus();
+        }
+        // While a field has the keyboard the program runs no commands: those of the list are
+        // run from here. Not in the frame it opens in, whose key opened it.
+        if words.has_focus() {
+            let keep = egui::EventFilter { tab: true, escape: true, horizontal_arrows: true, vertical_arrows: true };
+            ui.memory_mut(|memory| memory.set_focus_lock_filter(words.id, keep));
+            if !opened {
+                list_keys(ui, app);
+            }
         }
         for (n, line) in nothing.iter().enumerate() {
             let at = list.left_top() + vec2(12.0, BAR + 16.0 + n as f32 * 18.0);
@@ -475,6 +495,20 @@ fn add_list(ui: &Ui, app: &mut App, theme: &Theme, at: Pos2, bottom: f32, new_mo
             }
         });
     });
+}
+
+fn list_keys(ui: &Ui, app: &mut App) {
+    for event in ui.input(|i| i.events.clone()) {
+        let egui::Event::Key { key, pressed: true, modifiers, .. } = event else { continue };
+        let pressed = crate::keys::combo(modifiers, key);
+        if key == egui::Key::Escape {
+            app.run(Action::ShowAdd(false));
+        } else if pressed == crate::key_of(app, "modules.add") {
+            app.run(Action::TurnAddPage(1));
+        } else if pressed == crate::key_of(app, "modules.add_back") {
+            app.run(Action::TurnAddPage(-1));
+        }
+    }
 }
 
 /// A link's curve from an output to an input. Returns the middle of it, where its handle goes.

@@ -9,11 +9,21 @@ use windows_sys::Win32::Foundation::RECT;
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DispatchMessageW, GetClientRect, GetMessageW, GetParent, GetWindowRect, MSG,
-    RegisterClassW, WNDCLASSW, WS_CLIPCHILDREN, WS_OVERLAPPEDWINDOW, WS_VISIBLE,
+    PostMessageW, RegisterClassW, WM_KEYDOWN, WM_KEYUP, WNDCLASSW, WS_CLIPCHILDREN, WS_OVERLAPPEDWINDOW, WS_VISIBLE,
 };
 
 /// The tests share the window of the program and the last choice of the user.
 static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
+
+/// The keys that the window of the program was given, by their scan codes.
+static KEYS: Mutex<Vec<(u32, isize)>> = Mutex::new(Vec::new());
+
+unsafe extern "system" fn told_the_program(window: isize, message: u32, w: usize, l: isize) -> isize {
+    if message == WM_KEYDOWN || message == WM_KEYUP {
+        KEYS.lock().unwrap().push((message, (l >> 16) & 0x1ff));
+    }
+    unsafe { DefWindowProcW(window, message, w, l) }
+}
 
 /// A window that stands for that of the program. As in the program, the thread that made it
 /// is another than the one of the plugins, and fetches what Windows has for it.
@@ -25,7 +35,7 @@ fn the_window_of_the_program() -> isize {
             let class: Vec<u16> = "stands for the program\0".encode_utf16().collect();
             let program = GetModuleHandleW(std::ptr::null());
             let about = WNDCLASSW {
-                lpfnWndProc: Some(DefWindowProcW),
+                lpfnWndProc: Some(told_the_program),
                 hInstance: program,
                 lpszClassName: class.as_ptr(),
                 ..std::mem::zeroed()
@@ -136,4 +146,36 @@ fn while_the_program_asks_something_the_window_inside_it_is_out_of_sight() {
     assert_eq!((place().left, place().top), (before.left, before.top));
     noot_io::hide_docked_windows(false);
     window.dock(true);
+}
+
+/// Presses and lets go a key in a window, and gives the keys that reached the program.
+fn pressed_in(plugin: &PluginWindow, window: isize, scan: isize) -> Vec<(u32, isize)> {
+    KEYS.lock().unwrap().clear();
+    for message in [WM_KEYDOWN, WM_KEYUP] {
+        unsafe { PostMessageW(window, message, 0, scan << 16) };
+    }
+    for _ in 0..20 {
+        plugin.events();
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    KEYS.lock().unwrap().clone()
+}
+
+#[test]
+fn a_note_key_in_the_window_of_a_plugin_is_handed_to_the_program() {
+    let _one = ONE_AT_A_TIME.lock().unwrap();
+    the_window_of_the_program();
+    let window = shown("Keys");
+    let own = window.handle() as isize;
+    let (z, f1) = (0x2c, 0x3b);
+    assert_eq!(pressed_in(&window, own, z), [(WM_KEYDOWN, z), (WM_KEYUP, z)]);
+    assert_eq!(pressed_in(&window, own, f1), [], "other keys are the plugin's");
+
+    // Where the plugin has a field for words, it keeps what is typed.
+    let class: Vec<u16> = "EDIT\0".encode_utf16().collect();
+    let style = windows_sys::Win32::UI::WindowsAndMessaging::WS_CHILD;
+    let nothing = std::ptr::null();
+    let field = unsafe { CreateWindowExW(0, class.as_ptr(), nothing, style, 0, 0, 100, 20, own, 0, 0, nothing.cast()) };
+    assert!(field != 0);
+    assert_eq!(pressed_in(&window, field, z), []);
 }

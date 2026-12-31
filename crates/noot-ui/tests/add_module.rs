@@ -116,3 +116,28 @@ fn the_star_of_a_module_makes_it_a_favourite_and_the_first_page_lists_the_favour
     assert!(!display.app.view.adding);
     assert_eq!(display.app.doc().modules.last().unwrap().kind, "noot.piano");
 }
+
+#[test]
+fn what_is_typed_when_the_list_has_just_opened_filters_it() {
+    let mut display = Display::new();
+    display.click_on("+ Add module");
+    display.type_text("pian");
+    display.settle();
+    assert!(display.shows("Piano") && !display.shows("Reverb"));
+
+    // Also after a button of a page, which starts the filter over.
+    display.click_on("Effects");
+    display.type_text("rever");
+    display.settle();
+    assert!(display.shows("Reverb") && !display.shows("Piano"));
+
+    // The keys of the list still work, and a list that opens again has an empty filter.
+    display.press(Key::Tab);
+    assert_eq!(page(&display), "Modulators");
+    display.press(Key::Escape);
+    assert!(!display.app.view.adding);
+    display.press(Key::Tab);
+    display.type_text("lfo");
+    display.settle();
+    assert!(display.shows("LFO") && !display.shows("Reverb"));
+}

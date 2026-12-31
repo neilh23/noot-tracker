@@ -11,6 +11,7 @@
 
 pub mod ladspa;
 pub mod lv2;
+pub mod vst2;
 pub mod vst3;
 
 use clap_sys::entry::clap_plugin_entry;

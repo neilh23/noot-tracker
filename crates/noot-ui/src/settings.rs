@@ -350,7 +350,7 @@ pub fn show(
         heading(ui, y, "PLUGINS");
         y += 28.0;
         let words =
-            "CLAP, LV2, VST3 and LADSPA plugins are looked for in these folders, and in the folders inside them.";
+            "CLAP, LV2, VST2, VST3 and LADSPA plugins are looked for in these folders, and in the folders inside them.";
         note(ui, y, words);
         for folder in &folders {
             y += 24.0;
