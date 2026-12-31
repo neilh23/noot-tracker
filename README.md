@@ -8,19 +8,21 @@ A modular music studio with a tracker at its heart. Modules (synths, samplers, e
 
 The project name is NootTracker. The program calls itself noot. It is written in Rust, for Linux, with a first build for Windows.
 
-**This is version 0.0.8.** New since version 0.0.7: the effects loop has a second way round, "DRY FX", for effects on its dry sound, and the way it had is called "MAIN FX". The beat slicer keeps its slices to the tempo of the song with "sync to tempo": by tape speed or, with "preserve pitch", by a stretch that keeps the pitch and plays each drum hit once. "Quantize" puts each slice marker on a grid. The beat slicer has sixteen slots: "Extract" in the sample editor puts each selected slice into a slot of its own, and a slot with one slice is played higher or lower by the note. The button "Put in the song" of the chord progression editor is whole in a narrow window. Version 0.0.8 opens the projects of versions 0.0.1 to 0.0.7. An older version does not open a project that version 0.0.8 saved: it says that the project needs version 0.0.8. Until release 1.0.0, we cannot promise that the modules stay as they are. A module can change from one version to the next, and such a change can break a song that was made with an older version: it can sound different, or not play as it did. From 1.0.0 on, a module that changes in such a way is to keep its older version beside the new one. The way to do that is built: [design/MODULE_VERSIONS.md](design/MODULE_VERSIONS.md).
+**This is version 0.0.9.** New since version 0.0.8:
 
-**In the source after version 0.0.8, and not in the two downloads yet:**
-
-- The tab "Sample": the sample editor with a list of every sample of the project, a bench for samples that are in no slot, "Send to slots" in place of "Extract", and FLAC, Ogg Vorbis and MP3 files.
+- The tab "Sample": the sample editor with a list of every sample of the project, a bench for samples that are in no slot, "Send to slots" in place of "Extract", and FLAC, Ogg Vorbis and MP3 files. Space plays the selected part of the sample there.
 - A sample on the bench can have stems, each a lane under it. The stems come from the Spleeter model (vocals, drums, bass and other), from a Demucs that is installed on the computer, from the stem files of another program, or from the built-in "Hits and tones" and "Centre and sides". A lane has solo and mute for listening, and a tick for the edits and for "Send".
 - The program has no model in it. It fetches the Spleeter model (78.7 MB) only when the user asks for it, after it said what it fetches, from where and under which licence.
 - A sample can have a tempo: typed, tapped, set from a selection of some bars, or found by "Detect" with the hits and the beats. The editor has a grid of beats and bars, a snap to hits, beats, bars or markers, and "Slice by grid".
 - A vocoder, a drum machine of recorded drums, a stereo spread, a waveshaper, a notch filter and a lo-fi effect.
-- Six visualizers, on a page of their own in "Add module": an oscilloscope, a spectrum, a spectrogram, a stereo scope, and two pictures to look at. The box of each shows a picture of the sound that goes through it, and its corner is dragged to make it larger.
-- The reverb types "dungeon" and "cavern", and low notes that ring on at their own pitch in the reverb.
-- A steelpan in the tuned percussion, and a speed setting in the beat slicer.
+- Six visualizers, on a page of their own in "Add module": an oscilloscope, a spectrum, a spectrogram, a stereo scope, and two pictures to look at. The box of each shows a picture of the sound that goes through it, and its corner is dragged to make it larger. A visualizer has no row in the list of the pattern editor.
+- The reverb types "dungeon" and "cavern", with a rumble that swells after any sound, and low notes that ring on at their own pitch in the reverb.
+- A steelpan in the tuned percussion, and a roll for every type of it: with "roll" on, a note is struck again and again, and the roll comes in and fades by an envelope of its own.
+- The equaliser has twelve bands. It had six.
+- A speed setting in the beat slicer.
 - A filter in the list of modules, a "Random" button in the panel of a module, and a presets menu that scrolls.
+
+Version 0.0.9 opens the projects of versions 0.0.1 to 0.0.8. The save format did not change. Version 0.0.8 opens a project that version 0.0.9 saved, and plays it without what it does not know: a module of a new kind is left out, with the sound that goes through it, and the new settings of the equaliser and of the tuned percussion do nothing. Until release 1.0.0, we cannot promise that the modules stay as they are. A module can change from one version to the next, and such a change can break a song that was made with an older version: it can sound different, or not play as it did. From 1.0.0 on, a module that changes in such a way is to keep its older version beside the new one. The way to do that is built: [design/MODULE_VERSIONS.md](design/MODULE_VERSIONS.md).
 
 | To read | What it is |
 |---|---|
@@ -64,7 +66,7 @@ There is a dark look too.
 
 ## Status
 
-Version 0.0.8. Work in progress, and usable: a song can be written, recorded and rendered with the modules that come with the program. Stages 0 to 5 of the [plan](design/IMPLEMENTATION_PLAN.md) are done, and most of Stage 6. What is not done, and the limits of what is, are under [What is still to do](#what-is-still-to-do).
+Version 0.0.9. Work in progress, and usable: a song can be written, recorded and rendered with the modules that come with the program. Stages 0 to 5 of the [plan](design/IMPLEMENTATION_PLAN.md) are done, and most of Stage 6. What is not done, and the limits of what is, are under [What is still to do](#what-is-still-to-do).
 
 Two things to know before you start:
 
@@ -370,7 +372,7 @@ The programs are then `target/dist/noottracker` and `target/x86_64-pc-windows-gn
 
 The release build for Windows was measured before the woodwind, the brass and the timpani were added. The other figures are with them.
 
-**The version.** The program takes its version from git when it is built: `git describe --tags --always`. Built from the commit that has the tag `0.0.8`, it is version 0.0.8. Three commits later it is `0.0.8-3-g1a2b3c4`, which names the commit. The start screen, "About noot" (a click on the name of the program in the top bar) and `--version` show it. Changes that are not committed do not show in it. Source that is not in git has the version in `Cargo.toml`. For a new version: set `version` in `Cargo.toml`, commit, give the commit a tag with the same number, and make the two downloads from that commit.
+**The version.** The program takes its version from git when it is built: `git describe --tags --always`. Built from the commit that has the tag `0.0.9`, it is version 0.0.9. Three commits later it is `0.0.9-3-g1a2b3c4`, which names the commit. The start screen, "About noot" (a click on the name of the program in the top bar) and `--version` show it. Changes that are not committed do not show in it. Source that is not in git has the version in `Cargo.toml`. For a new version: set `version` in `Cargo.toml`, commit, give the commit a tag with the same number, and make the two downloads from that commit.
 
 The two files under [Download](#download) are made by one script, from the top folder of the project:
 

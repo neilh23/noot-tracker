@@ -1556,6 +1556,11 @@ How the new packages are meant to be built:
   - Tests: 8 more in `sample` of the app (129), 1 more in `sample` of the screen (41).
   - Not built, with the reason: the keys S, M and T for a lane. They are note keys in the sample editor.
 - `./check.sh` passes after S6.99 (2026-12-30): 7182 tests over both profiles, none failed, and the licence check.
+- `./check.sh` passes with the version set to 0.0.9 (2026-12-31): 7220 tests over both profiles, none failed, and the licence check. That is 638 more than with version 0.0.8.
+- `./check.sh` passes after S6.100 (2026-12-31): 7190 tests over both profiles, none failed, and the licence check.
+- `./check.sh` passes after S6.101 to S6.104 (2026-12-31): 7220 tests over both profiles, none failed, and the licence check. Each of the three commits between was tried on a copy of its own: the format check and the debug tests pass (3596, 3600 and 3608 tests).
+  - The first run of that check stopped at a test of a saved group with a Timpani module, which listed every setting of the tuned percussion: it has six more now, those of the roll. The test looks at the settings that the old file had, and at the roll being off.
+  - The memory disk was full when that check ended: the two build caches had 26 GB. They were deleted before the next build.
 - A fix (2026-12-30): a long text in the status bar lay over the texts beside it ("Undo: ...", "Saved"). It showed in a window of 1280 points with a project that opens without a plugin. Now a part that has no room beside the status is left out, the last step of undo first. Test: 1 more in `text_fit` of the screen. `./check.sh` passes after it: 7184 tests over both profiles, none failed, and the licence check.
   - Limits: nothing was tried on recorded music. A beat slicer that had samples before a send gets the new "beats" for them too.
 - S6.100, done (2026-12-31). A sub-bass swell for any sound in the dungeon and the cavern, as asked: "Yes, add the sub-bass swell for any sound". It answers the question that S6.90 left open.
