@@ -19,8 +19,10 @@ fn noottracker(folder: &Path, args: &[&str]) -> std::process::Output {
     let mut program = Command::new(env!("CARGO_BIN_EXE_noottracker"));
     program.args(args).arg("--config").arg(folder.join("config"));
     program.env("CLAP_PATH", folder.join("plugins")).env("VST3_PATH", folder.join("plugins"));
-    // Where Linux and Windows have the plugins of the user and of the machine.
-    program.env("HOME", folder).env("LOCALAPPDATA", folder).env("CommonProgramFiles", folder).output().unwrap()
+    // Where Linux and Windows have the plugins of the user and of the machine. With no
+    // WINEPREFIX, the Wine prefix is the one under HOME, and there is none there.
+    program.env("HOME", folder).env("LOCALAPPDATA", folder).env("CommonProgramFiles", folder);
+    program.env_remove("WINEPREFIX").output().unwrap()
 }
 
 /// Saves a project in which a synth plays one note over and over. Its song is one block of
@@ -191,7 +193,7 @@ fn an_argument_that_is_not_text_is_an_error_with_a_message() {
     let run = |args: &[&std::ffi::OsStr]| {
         let mut program = Command::new(env!("CARGO_BIN_EXE_noottracker"));
         program.args(args).arg("--config").arg(folder.join("config"));
-        program.env("HOME", &folder).current_dir(&folder).output().unwrap()
+        program.env("HOME", &folder).env_remove("WINEPREFIX").current_dir(&folder).output().unwrap()
     };
     let (not_text, render, wav) =
         (std::ffi::OsStr::from_bytes(b"caf\xe9.noot"), "--render".as_ref(), "never.wav".as_ref());

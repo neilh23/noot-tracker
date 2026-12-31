@@ -9,9 +9,13 @@
 //! the process of its own for a plugin are made of what Linux has. On Windows VST3 and VST2
 //! plugins are hosted, with no guard and in the process of the program. For every other
 //! plugin file that it is shown there, the program says that it is not hosted.
+//!
+//! A VST3 or VST2 plugin for Windows is hosted on Linux too: Wine runs a small program for
+//! Windows that hosts it, and the program reaches it as it reaches a plugin in a process of
+//! its own (`wine`, `bridge`).
 #![cfg_attr(not(target_os = "linux"), allow(dead_code, unused_imports))]
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", windows))]
 pub mod bridge;
 #[cfg(target_os = "linux")]
 mod clap;
@@ -31,12 +35,14 @@ mod vst2;
 mod vst2_32;
 #[cfg(any(target_os = "linux", windows))]
 mod vst3;
+#[cfg(target_os = "linux")]
+pub mod wine;
 
 #[cfg(not(target_os = "linux"))]
 const LINUX_ONLY: &str = "plugins of this kind are hosted on Linux only so far";
 
 /// What the program asks of the bridge, where there is none.
-#[cfg(not(target_os = "linux"))]
+#[cfg(not(any(target_os = "linux", windows)))]
 pub mod bridge {
     use std::path::Path;
 
@@ -119,6 +125,8 @@ struct Kind {
     table: ModuleTable,
     path: PathBuf,
     about: About,
+    /// It is a plugin for Windows, which Wine runs on Linux.
+    for_windows: bool,
 }
 
 static HOSTED: Hosted = Hosted { create, save, load };
@@ -162,7 +170,11 @@ pub fn module(path: &Path, about: About) -> &'static ModuleTable {
         presets: Slice::new(&[]),
         hosted: Some(&HOSTED),
     };
-    &Box::leak(Box::new(Kind { table, path: path.into(), about })).table
+    #[cfg(target_os = "linux")]
+    let for_windows = wine::is_for_windows(path);
+    #[cfg(not(target_os = "linux"))]
+    let for_windows = false;
+    &Box::leak(Box::new(Kind { table, path: path.into(), about, for_windows })).table
 }
 
 /// The library in a file. It is loaded once, and stays for the life of the program: many
@@ -189,6 +201,12 @@ pub fn is_plugin(kind: &str) -> bool {
 fn kind(table: &'static ModuleTable) -> Option<&'static Kind> {
     let ours = table.hosted.is_some_and(|hosted| std::ptr::eq(hosted, &HOSTED));
     ours.then(|| unsafe { &*(&raw const *table).cast::<Kind>() })
+}
+
+/// True for a module that stands for a plugin for Windows on Linux. Wine runs such a plugin,
+/// always in a process of its own.
+pub fn runs_under_wine(table: &'static ModuleTable) -> bool {
+    kind(table).is_some_and(|kind| kind.for_windows)
 }
 
 /// The file a module comes from, and who made it, if it stands for a plugin.
@@ -409,6 +427,7 @@ impl Live {
         let count = kind.about.settings.len();
         #[cfg(target_os = "linux")]
         let plugin = guarded(|| match bridge::is_apart(kind.table.descriptor.id.as_str()) {
+            _ if kind.for_windows => wine::hosted(&kind.path, &kind.about).map(|plugin| Box::new(plugin) as _),
             true => bridge::Bridged::new(&kind.path, &kind.about).map(|plugin| Box::new(plugin) as _),
             false => plugin_of(&kind.path, &kind.about),
         });

@@ -588,6 +588,12 @@ pub enum Action {
     /// Looks for plugins in this folder too, or no longer.
     AddPluginFolder(PathBuf),
     RemovePluginFolder(PathBuf),
+    /// On Linux: which Wine program runs the plugins for Windows, and in which prefix. None
+    /// is the usual one.
+    SetWine {
+        program: Option<PathBuf>,
+        prefix: Option<PathBuf>,
+    },
     /// Leaves out the plugins of a file, or uses them again.
     BlockPlugins {
         file: PathBuf,
@@ -2171,6 +2177,7 @@ impl App {
     ) -> Self {
         let settings = files::load_settings(&config);
         noot_plugins::bridge::run_apart(&settings.apart_plugins);
+        plugins::settle_wine(&settings);
         let (engine, cue, audio_error) = start_engine(&kinds, audio.as_mut(), &settings.audio, &live);
         let (send, jobs) = std::sync::mpsc::channel();
         let mut app = Self {
@@ -2979,6 +2986,7 @@ impl App {
             RescanPlugins
             | AddPluginFolder(_)
             | RemovePluginFolder(_)
+            | SetWine { .. }
             | BlockPlugins { .. }
             | PluginWindow(_)
             | DockPluginWindow(_)

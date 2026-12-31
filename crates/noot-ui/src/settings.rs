@@ -80,7 +80,7 @@ pub fn show(
     let listed = (devices.len() + 1 + sound_inputs.len() + 2 + ports + setups.len().max(1) + module_files.len()) as f32
         * 28.0
         + (folders.len() + plugin_files.len() + 7) as f32 * 28.0;
-    let height = 2310.0 + listed + (COMMANDS.len() + 2 * PLACES.len()) as f32 * KEY_ROW;
+    let height = 2400.0 + listed + (COMMANDS.len() + 2 * PLACES.len()) as f32 * KEY_ROW;
 
     crate::scrolled(ui, page, "settings", height, |ui, origin| {
         let at = |y: f32| origin + vec2(40.0, y);
@@ -352,6 +352,10 @@ pub fn show(
         let words =
             "CLAP, LV2, VST2, VST3 and LADSPA plugins are looked for in these folders, and in the folders inside them.";
         note(ui, y, words);
+        if app.wine_prefix().is_some() {
+            y += 20.0;
+            note(ui, y, "VST2 and VST3 plugins for Windows are found too. Wine runs them, if it is installed.");
+        }
         for folder in &folders {
             y += 24.0;
             note(ui, y, &folder.display().to_string());
@@ -367,6 +371,29 @@ pub fn show(
         let field = Rect::from_min_size(at(y - 13.0) + vec2(WIDE - 300.0, 0.0), vec2(300.0, 26.0));
         if let Some(folder) = theme::text_field(ui, Id::unique("plugin folder"), field, "", editing) {
             app.run(Action::AddPluginFolder(folder.trim().into()));
+        }
+        // Only on Linux does Wine run the plugins for Windows.
+        if let Some(prefix) = app.wine_prefix() {
+            let chosen =
+                |typed: String| Some(typed.trim()).filter(|typed| !typed.is_empty()).map(std::path::PathBuf::from);
+            let (program, own_prefix) = (app.settings().wine.clone(), app.settings().wine_prefix.clone());
+            y += 34.0;
+            label(ui, y, "Wine program, for plugins for Windows");
+            let field = Rect::from_min_size(at(y - 13.0) + vec2(WIDE - 300.0, 0.0), vec2(300.0, 26.0));
+            let now = program.clone().unwrap_or_else(|| "wine".into()).display().to_string();
+            if let Some(typed) = theme::text_field(ui, Id::unique("wine program"), field, &now, editing) {
+                let program = chosen(typed).filter(|program| program.as_os_str() != "wine");
+                app.run(Action::SetWine { program, prefix: own_prefix.clone() });
+            }
+            y += 32.0;
+            label(ui, y, "Wine prefix");
+            let field = Rect::from_min_size(at(y - 13.0) + vec2(WIDE - 300.0, 0.0), vec2(300.0, 26.0));
+            let now = prefix.display().to_string();
+            if let Some(typed) = theme::text_field(ui, Id::unique("wine prefix"), field, &now, editing) {
+                // The usual prefix is no choice: it stays the usual one when that changes.
+                let own = own_prefix.is_some() || typed.trim() != now;
+                app.run(Action::SetWine { program, prefix: chosen(typed).filter(|_| own) });
+            }
         }
         y += 12.0;
         for file in &plugin_files {

@@ -2347,7 +2347,44 @@ The question was: "do you want a sub-bass swell in the dungeon and cavern reverb
 - This asks for a study, and nothing is built. The study is `design/WINDOWS_PLUGINS_ON_LINUX.md`: what the program has, what was tried, three ways, what each needs, and what is recommended.
 - Yes: each way needs Wine on the machine.
 - Pull request 4 holds a bridge for 32-bit VST2 plugins that the Linux program starts with Wine. Built as a 64-bit program in a trial, it played a 64-bit Windows VST2 plugin on Linux.
-- Five questions are open. They are in section 20.
+- Five questions were asked. The answers are below.
+
+**Asked for on 2026-12-31, after the study: build it, and a list of plugins to try**
+
+"1. C.  2. Yes. 3. Yes 4. that's installed now. 5. n/a  -- After you've done that, can you do some research an compile a list of the 20 most popular free VST plugins, I'd like to manually try these all with noot"
+
+The five answers, to the five questions of the study:
+
+1. Way C: one host program for Windows plugins of every kind. The program for Linux hosts VST3 and VST2 plugins for Windows through it.
+2. Yes: the usual Wine prefix is the default (`~/.wine`, or what `WINEPREFIX` names), with a setting for another.
+3. Yes: the host program is inside the Linux program, so the download stays one file.
+4. The 32-bit compiler `gcc-mingw-w64-i686` is installed on the build machine now. So 32-bit plugins are hosted too.
+5. No trial of yabridge.
+
+What follows from the answers:
+
+- On Linux, a VST3 or VST2 plugin for Windows is a module like any other plugin, if Wine is installed. It can be a 64-bit or a 32-bit plugin.
+- The plugins are looked for in the plugin folders of the Wine prefix, and in the folders of the user.
+- The Settings tab has two fields under "PLUGINS": the Wine program and the Wine prefix. An empty field is the usual one.
+- The two hosts (64-bit and 32-bit) are inside the program for Linux. `downloads/make.sh` builds them first.
+- A plugin for Windows always runs in a process of its own. Its panel says "Runs under Wine, in its own process", and has no button for that.
+- Its window is a window of Wine. It floats where the window manager tiles, as the window of a Linux plugin does.
+- With no Wine on the machine, a plugin file for Windows is listed as not used, with the reason. It is tried again at each look.
+- The program runs no installer of a plugin.
+
+Decided without asking:
+
+- The host is the small program `host-plugin` of `noot-plugins`, built for Windows. It is the program that the tests run on Linux, so `./check.sh` tests the way to it with no Wine.
+- On Linux every plugin for Windows goes through this host, also a 32-bit VST2 plugin. The bridge of pull request 4 stays for the program for Windows only.
+- A plugin that is there for Linux and for Windows is used as the one for Linux.
+- The program asks the system for real-time scheduling for the sound thread of the host, as a program for Windows cannot ask Linux for it.
+- The list of the 20 plugins is `design/PLUGINS_TO_TRY.md`, with a table for what the user finds.
+
+Not done:
+
+- CLAP plugins for Windows.
+- The window of a plugin for Windows inside the window of the program.
+- The 20 plugins were not tried by the builder, but for Surge XT. The user tries them by hand.
 
 ---
 
@@ -2355,10 +2392,4 @@ The question was: "do you want a sub-bass swell in the dungeon and cavern reverb
 
 **The editor "Sample" (2026-12-30).** The seven questions of `design/SAMPLE_EDITOR.md` were answered on 2026-12-30. The answers are in section 19, under "Asked for on 2026-12-30, after the review of the mockups".
 
-**Windows plugins on Linux (2026-12-31).** From section 7 of `design/WINDOWS_PLUGINS_ON_LINUX.md`:
-
-1. Which way first: the bridge of pull request 4 for VST2 plugins of both sizes (way B), one host program for plugins of every kind (way C), or only a trial of yabridge (way A)? Recommended: B, then C.
-2. Is the usual Wine prefix (`~/.wine`, or what `WINEPREFIX` names) right as the default, with a setting for another?
-3. Can the bridge program be inside the Linux program, so that the download stays one file?
-4. For 32-bit plugins: can `gcc-mingw-w64-i686` be installed on the build machine, or do 32-bit plugins wait?
-5. For a trial of yabridge: can it be downloaded and run on the machine, in a scratch folder with a Wine prefix of its own?
+**Windows plugins on Linux (2026-12-31).** The five questions of section 7 of `design/WINDOWS_PLUGINS_ON_LINUX.md` were answered on 2026-12-31. The answers are in section 19, under "Asked for on 2026-12-31, after the study".

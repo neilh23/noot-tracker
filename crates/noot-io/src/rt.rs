@@ -25,16 +25,29 @@ mod elsewhere {
 #[cfg(not(target_os = "linux"))]
 pub use elsewhere::*;
 
+/// The real-time priority to ask the system for.
+#[cfg(target_os = "linux")]
+fn priority() -> libc::sched_param {
+    let mut limit = unsafe { std::mem::zeroed::<libc::rlimit>() };
+    unsafe { libc::getrlimit(libc::RLIMIT_RTPRIO, &mut limit) };
+    let priority = if limit.rlim_cur == 0 { 70 } else { limit.rlim_cur.min(70) };
+    libc::sched_param { sched_priority: priority as i32 }
+}
+
 /// Asks for real-time scheduling for the calling thread. False if the system refuses.
 #[cfg(target_os = "linux")]
 pub fn promote() -> bool {
-    unsafe {
-        let mut limit = std::mem::zeroed::<libc::rlimit>();
-        libc::getrlimit(libc::RLIMIT_RTPRIO, &mut limit);
-        let priority = if limit.rlim_cur == 0 { 70 } else { limit.rlim_cur.min(70) };
-        let param = libc::sched_param { sched_priority: priority as i32 };
-        libc::pthread_setschedparam(libc::pthread_self(), libc::SCHED_FIFO, &param) == 0
-    }
+    unsafe { libc::pthread_setschedparam(libc::pthread_self(), libc::SCHED_FIFO, &priority()) == 0 }
+}
+
+/// Asks for real-time scheduling for a thread of another program of this user, which cannot
+/// ask for itself: a program for Windows that Wine runs. First the system is asked, then
+/// RealtimeKit. This waits for an answer, so it is not for the audio thread to call.
+#[cfg(target_os = "linux")]
+pub fn promote_thread_of(process: i32, thread: i32) -> bool {
+    is_realtime(thread)
+        || unsafe { libc::sched_setscheduler(thread, libc::SCHED_FIFO, &priority()) } == 0
+        || realtimekit(process, thread).is_ok()
 }
 
 /// The system's number for the calling thread.
@@ -48,11 +61,12 @@ pub fn thread_id() -> i32 {
 /// This waits for an answer, so it is not for the audio thread to call.
 #[cfg(target_os = "linux")]
 pub fn promote_through_realtimekit(thread: i32) -> bool {
-    realtimekit(thread).is_ok()
+    realtimekit(0, thread).is_ok()
 }
 
+/// `process` is the program that the thread is of. 0 is this program.
 #[cfg(target_os = "linux")]
-fn realtimekit(thread: i32) -> zbus::Result<()> {
+fn realtimekit(process: i32, thread: i32) -> zbus::Result<()> {
     const NAME: &str = "org.freedesktop.RealtimeKit1";
     const PATH: &str = "/org/freedesktop/RealtimeKit1";
     zbus::block_on(async {
@@ -69,12 +83,17 @@ fn realtimekit(thread: i32) -> zbus::Result<()> {
         // run without a pause. The system stops a thread that goes over.
         unsafe {
             let mut cap = std::mem::zeroed::<libc::rlimit>();
-            libc::getrlimit(libc::RLIMIT_RTTIME, &mut cap);
+            libc::prlimit(process, libc::RLIMIT_RTTIME, std::ptr::null(), &mut cap);
             cap.rlim_cur = cap.rlim_cur.min(run_time as u64);
             cap.rlim_max = cap.rlim_max.min(run_time as u64);
-            libc::setrlimit(libc::RLIMIT_RTTIME, &cap);
+            libc::prlimit(process, libc::RLIMIT_RTTIME, &cap, std::ptr::null_mut());
         }
-        bus.call_method(Some(NAME), PATH, Some(NAME), "MakeThreadRealtime", &(thread as u64, priority as u32)).await?;
+        let (to, thread, priority) = (Some(NAME), thread as u64, priority as u32);
+        if process == 0 {
+            bus.call_method(to, PATH, to, "MakeThreadRealtime", &(thread, priority)).await?;
+        } else {
+            bus.call_method(to, PATH, to, "MakeThreadRealtimeWithPID", &(process as u64, thread, priority)).await?;
+        }
         Ok(())
     })
 }

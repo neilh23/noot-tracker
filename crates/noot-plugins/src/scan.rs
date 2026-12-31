@@ -51,6 +51,8 @@ impl PluginFile {
         let files_of =
             |folder: &Path| std::fs::read_dir(folder).into_iter().flatten().flatten().map(|file| file.path());
         let inside = files_of(&path).chain(files_of(&inside(&path)));
+        #[cfg(target_os = "linux")]
+        let inside = inside.chain(crate::wine::library_folders(&path).into_iter().flat_map(|folder| files_of(&folder)));
         let (mut size, mut changed) = (0, 0);
         for file in inside.chain([path.clone()]) {
             // A file inside it that cannot be read, such as a link that leads nowhere, is left
@@ -104,8 +106,9 @@ fn has_ladspa(path: &Path) -> bool {
 }
 
 /// True for a library that says it has a VST2 plugin and that can be hosted here: one of this
-/// computer, or a 32-bit one of Windows, which goes into a bridge. A plugin of that kind is a
-/// DLL like any other: it is known by what a host asks it for.
+/// computer, a 32-bit one of Windows, which goes into a bridge there, or on Linux any one of
+/// Windows, which Wine runs. A plugin of that kind is a DLL like any other: it is known by
+/// what a host asks it for.
 #[cfg(any(target_os = "linux", windows))]
 fn has_vst2(path: &Path) -> bool {
     let Ok(file) = std::fs::read(path) else { return false };
@@ -162,11 +165,11 @@ fn format_of(path: &Path) -> Option<Format> {
         "dll" if path.is_file() && has_vst2(path) => Some(Format::Vst2),
         #[cfg(target_os = "linux")]
         "so" if path.is_file() && has_vst2(path) => Some(Format::Vst2),
-        // A 32-bit plugin of Windows runs here too, in the bridge under Wine.
+        // A plugin for Windows runs here too: Wine runs a host for it.
         #[cfg(target_os = "linux")]
-        "dll" if std::fs::read(path).is_ok_and(|file| crate::vst2_32::is_32_bit(&file)) && has_vst2(path) => {
-            Some(Format::Vst2)
-        }
+        "vst3" if crate::wine::is_for_windows(path) => Some(Format::Vst3),
+        #[cfg(target_os = "linux")]
+        "dll" if crate::wine::is_for_windows(path) && has_vst2(path) => Some(Format::Vst2),
         _ => None,
     }
 }
@@ -200,6 +203,10 @@ fn files(folders: &[PathBuf]) -> Vec<PathBuf> {
     folders.iter().for_each(|folder| files_in(folder, 0, &mut found));
     found.sort();
     found.dedup();
+    // A plugin that is here for Linux and for Windows is used as the one for Linux: the
+    // first of two files with the same plugin counts.
+    #[cfg(target_os = "linux")]
+    found.sort_by_key(|path| crate::wine::is_for_windows(path));
     found
 }
 
@@ -222,7 +229,8 @@ pub fn look(
     let known = known(cache);
     let mut found: Vec<PluginFile> = files(folders).into_iter().filter_map(PluginFile::untried).collect();
     let same = |file: &PluginFile| {
-        known.iter().find(|k| (&k.path, k.size, k.changed) == (&file.path, file.size, file.changed)).filter(|_| !all)
+        let tried = known.iter().find(|k| (&k.path, k.size, k.changed) == (&file.path, file.size, file.changed));
+        tried.filter(|tried| !all && !was_not_tried(tried))
     };
     let mut new: Vec<&mut PluginFile> = Vec::new();
     for file in &mut found {
@@ -236,7 +244,7 @@ pub fn look(
     for some in new.chunks_mut(at_once) {
         std::thread::scope(|scope| {
             for file in some {
-                scope.spawn(|| file.plugins = try_out(&file.path).and_then(|said| read(&said)));
+                scope.spawn(|| file.plugins = tried(&file.path, try_out).and_then(|said| read(&said)));
             }
         });
     }
@@ -246,6 +254,27 @@ pub fn look(
         return kept.files;
     }
     found
+}
+
+/// A plugin file for Windows that Wine was not there for, or the host. It is tried again each
+/// time, until it has been tried.
+fn was_not_tried(_file: &PluginFile) -> bool {
+    #[cfg(target_os = "linux")]
+    return [crate::wine::NO_WINE, crate::wine::NO_HOST]
+        .iter()
+        .any(|why| _file.plugins.as_ref() == Err(&why.to_string()));
+    #[cfg(not(target_os = "linux"))]
+    false
+}
+
+/// Has another program load the file and say what is in it. For a plugin file for Windows
+/// that program is the host that Wine runs, and for every other file it is `try_out`.
+fn tried(path: &Path, try_out: &(dyn Fn(&Path) -> Result<String, String> + Sync)) -> Result<String, String> {
+    #[cfg(target_os = "linux")]
+    if crate::wine::is_for_windows(path) {
+        return crate::wine::describe(path);
+    }
+    try_out(path)
 }
 
 /// What the other run of the program does: it loads the file, and writes down what each of its
@@ -259,6 +288,11 @@ pub fn describe(_: &Path) -> Result<String, String> {
 /// plugins is like.
 #[cfg(any(target_os = "linux", windows))]
 pub fn describe(path: &Path) -> Result<String, String> {
+    // This program cannot load a plugin file for Windows. The host that Wine runs can.
+    #[cfg(target_os = "linux")]
+    if crate::wine::is_for_windows(path) {
+        return crate::wine::describe(path);
+    }
     let plugins = match format_of(path) {
         #[cfg(target_os = "linux")]
         Some(Format::Clap) => clap::describe(path)?,

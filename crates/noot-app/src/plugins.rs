@@ -23,13 +23,43 @@ const JUST_AFTER: Duration = Duration::from_secs(1);
 /// What a plugin keeps is fetched once it has been quiet for this long. It can be big.
 const QUIET: Duration = Duration::from_millis(500);
 
-fn folders(settings: &Settings) -> Vec<PathBuf> {
-    noot_plugins::scan::usual_folders().into_iter().chain(settings.plugin_folders.clone()).collect()
+/// Tells the host of the plugins for Windows what the settings say of Wine. On a system
+/// that is not Linux there is nothing to tell.
+pub(crate) fn settle_wine(_settings: &Settings) {
+    #[cfg(target_os = "linux")]
+    noot_plugins::wine::choose(_settings.wine.clone(), _settings.wine_prefix.clone());
 }
 
-/// The folders that are looked through for plugins, by the settings kept in this folder.
+/// The folders of the system, those of the Wine prefix where plugins for Windows are, and
+/// those of the user.
+fn folders(settings: &Settings) -> Vec<PathBuf> {
+    let usual = noot_plugins::scan::usual_folders().into_iter();
+    let of_wine = wine_prefix(settings).map_or(Vec::new(), |_prefix| {
+        #[cfg(target_os = "linux")]
+        return noot_plugins::wine::folders_in(&_prefix);
+        #[cfg(not(target_os = "linux"))]
+        Vec::new()
+    });
+    usual.chain(of_wine).chain(settings.plugin_folders.clone()).collect()
+}
+
+/// The prefix that Wine works in when it runs a plugin for Windows: the one of the settings,
+/// or the one that Wine takes itself. None where plugins for Windows are not run with Wine:
+/// on every system but Linux.
+fn wine_prefix(_settings: &Settings) -> Option<PathBuf> {
+    #[cfg(target_os = "linux")]
+    return _settings.wine_prefix.clone().or_else(noot_plugins::wine::usual_prefix);
+    #[cfg(not(target_os = "linux"))]
+    None
+}
+
+/// The folders that are looked through for plugins, by the settings kept in this folder. A
+/// program that asks for them is about to look for plugins without the rest of the
+/// application, so it is told here what the settings say of Wine.
 pub fn plugin_folders(config: &Path) -> Vec<PathBuf> {
-    folders(&crate::files::load_settings(config))
+    let settings = crate::files::load_settings(config);
+    settle_wine(&settings);
+    folders(&settings)
 }
 
 #[derive(Default)]
@@ -84,6 +114,12 @@ impl App {
     /// The folders that are looked through: those of the system, and those of the user.
     pub fn plugin_folders(&self) -> Vec<PathBuf> {
         folders(&self.settings)
+    }
+
+    /// The prefix that Wine works in when it runs a plugin for Windows. None where plugins
+    /// for Windows are not run with Wine: on every system but Linux.
+    pub fn wine_prefix(&self) -> Option<PathBuf> {
+        wine_prefix(&self.settings)
     }
 
     fn look_for_plugins(&mut self, all: bool) {
@@ -151,6 +187,16 @@ impl App {
                 self.save_settings();
                 self.look_for_plugins(false);
             }
+            Action::SetWine { program, prefix } => {
+                if let Some(folder) = prefix.as_ref().filter(|folder| !folder.is_dir()) {
+                    self.status = format!("{} is not a folder", folder.display());
+                    return;
+                }
+                (self.settings.wine, self.settings.wine_prefix) = (program, prefix);
+                self.save_settings();
+                settle_wine(&self.settings);
+                self.look_for_plugins(false);
+            }
             Action::BlockPlugins { file, on } => {
                 self.settings.blocked_plugins.retain(|known| *known != file);
                 if on {
@@ -214,6 +260,12 @@ impl App {
     pub fn maker(&self, kind: &str) -> Option<&str> {
         let table = self.kinds.iter().find(|table| table.descriptor.id.as_str() == kind)?;
         noot_plugins::origin(table).map(|(_, maker)| maker)
+    }
+
+    /// True for a plugin for Windows on Linux: Wine runs it, always in a process of its own.
+    pub fn runs_under_wine(&self, kind: &str) -> bool {
+        let table = self.kinds.iter().find(|table| table.descriptor.id.as_str() == kind);
+        table.is_some_and(|table| noot_plugins::runs_under_wine(table))
     }
 
     /// Why a plugin does not run, if it does not.

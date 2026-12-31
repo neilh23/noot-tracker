@@ -3,9 +3,31 @@ fn main() {
     println!("cargo::rerun-if-changed=bridge32");
     match std::env::var("CARGO_CFG_TARGET_OS").as_deref() {
         // The guard is made of signals, as Linux has them.
-        Ok("linux") => cc::Build::new().file("src/guard.c").compile("noot_guard"),
+        Ok("linux") => {
+            cc::Build::new().file("src/guard.c").compile("noot_guard");
+            wine_hosts();
+        }
         Ok("windows") if std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") => bridge32(),
         _ => {}
+    }
+}
+
+/// The two programs that host a plugin for Windows under Wine go into the Linux program
+/// (`src/wine.rs`). They are built first, for Windows, and named here: `downloads/make.sh`
+/// does both. A build that is told of none has two empty files in their place.
+fn wine_hosts() {
+    let out = std::path::PathBuf::from(std::env::var_os("OUT_DIR").unwrap());
+    for bits in ["32", "64"] {
+        let named = format!("NOOT_WINE_HOST_{bits}");
+        println!("cargo::rerun-if-env-changed={named}");
+        let to = out.join(format!("wine-host-{bits}.exe"));
+        match std::env::var_os(&named) {
+            Some(host) => {
+                println!("cargo::rerun-if-changed={}", std::path::Path::new(&host).display());
+                std::fs::copy(&host, &to).unwrap_or_else(|e| panic!("{named} names a file that cannot be read: {e}"));
+            }
+            None => std::fs::write(&to, []).unwrap(),
+        }
     }
 }
 

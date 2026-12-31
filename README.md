@@ -19,6 +19,7 @@ The project name is NootTracker. The program calls itself noot. It is written in
 
 - The sample editor has the way to stems at the head of its right column: a filled button "Split into stems" for a sample on the bench. The plain button "Stems" in the rows of tools is gone.
 - A sample is loaded out of a zip file. In the file list for a sample, a zip file is a folder that can be clicked into.
+- On Linux, VST3 and VST2 plugins for Windows are modules, 64-bit and 32-bit, if Wine is installed: see [Plugins](#plugins). A build from the source has them only if it is built with the two host programs: see [Plugins for Windows on Linux](#plugins-for-windows-on-linux).
 
 Version 0.0.10 opens the projects of versions 0.0.1 to 0.0.9. The save format did not change. Version 0.0.9 opens a project that version 0.0.10 saved. It plays a quiet note of a kettledrum, a celesta or tubular bells as bright as it did. It leaves a VST2 plugin out, with the sound that goes through it, and says so. Until release 1.0.0, we cannot promise that the modules stay as they are. A module can change from one version to the next, and such a change can break a song that was made with an older version: it can sound different, or not play as it did. From 1.0.0 on, a module that changes in such a way is to keep its older version beside the new one. The way to do that is built: [design/MODULE_VERSIONS.md](design/MODULE_VERSIONS.md).
 
@@ -68,9 +69,9 @@ Version 0.0.10. Work in progress, and usable: a song can be written, recorded an
 
 Two things to know before you start:
 
-- It hosts CLAP, LV2, VST3 and LADSPA plugins on Linux. Few real plugins were tried: see the limits below.
+- It hosts CLAP, LV2, VST2, VST3 and LADSPA plugins on Linux. With Wine it also hosts VST3 and VST2 plugins for Windows there. Few real plugins were tried: see the limits below.
 - Of the plugins, the program for Windows hosts VST3 and VST2.
-- VST2 plugins are hosted on Linux and Windows. 32-bit ones run through `vst2-bridge32.exe`, which a build on Windows with the MSVC compiler puts beside the program; keep them together. On Linux the bridge needs Wine, and the file from that build. A 32-bit plugin has a window of its own, which cannot be docked.
+- The program for Windows hosts a 32-bit VST2 plugin through `vst2-bridge32.exe`, which a build on Windows with the MSVC compiler puts beside the program: keep them together. Such a plugin has a window of its own, which cannot be docked. The program for Linux does not use that bridge. Wine runs every plugin for Windows there, 32-bit or 64-bit.
 
 ## Download
 
@@ -242,6 +243,7 @@ The [reference](docs/REFERENCE.md#modules) has every module with all its setting
 - Plugins are looked for in the usual folders and in folders of your own, when the program starts.
 - What a plugin keeps is in the project, in undo and in presets.
 - A plugin that crashes is turned off, and can be started again from its panel. From then on it runs in a process of its own, where it cannot harm the program. Any plugin can be put there with "In its own process" in its panel.
+- On Linux, VST3 and VST2 plugins for Windows are modules too, 64-bit and 32-bit, if Wine is installed. Wine runs a small host program for each plugin. The two host programs are inside noot. The plugins are looked for in the Wine prefix: the one that `WINEPREFIX` names, else `~/.wine`. The Settings tab takes another prefix and another Wine program. Such a plugin always runs in a process of its own, and its panel says so. Its window is a window of Wine, which floats as the window of a Linux plugin does. Install the plugin with Wine yourself: noot runs no installer.
 
 ### Projects and render
 
@@ -261,6 +263,7 @@ The [reference](docs/REFERENCE.md#modules) has every module with all its setting
   sudo apt install build-essential pkg-config libasound2-dev
   ```
 
+- For plugins for Windows on Linux only: Wine. The program starts `wine` from a folder of `PATH`, or the program that the Settings tab names. It was tried with Wine 12.0-rc2.
 - For the full check only: `cargo install cargo-deny`.
 
 ## Building
@@ -295,11 +298,45 @@ The full check (`./check.sh`) runs no code that is for Windows only. The tests o
 
 ```sh
 export CARGO_TARGET_X86_64_PC_WINDOWS_GNU_RUNNER=wine
-cargo test --target x86_64-pc-windows-gnu --workspace --test vst3 --test scan --test window_win --test window_docked_win
+cargo test --target x86_64-pc-windows-gnu --workspace --test vst3 --test scan --test window_win --test window_docked_win --test window_dialog_win
 cargo test --target x86_64-pc-windows-gnu --workspace --test cli a_project_with_a_vst3
 ```
 
-`window_win` (the window of a plugin) and `window_docked_win` (that window inside the window of the program) need a screen. The other tests of the project are for Linux: many of them do not build or do not pass for Windows.
+`window_win` (the window of a plugin), `window_docked_win` (that window inside the window of the program) and `window_dialog_win` (that window as Wine shows it on Linux) need a screen. The other tests of the project are for Linux: many of them do not build or do not pass for Windows.
+
+### Plugins for Windows on Linux
+
+The program for Linux hosts a plugin for Windows through a small program for Windows that Wine runs: `host-plugin`, from the package `noot-plugins`. A 64-bit plugin needs a 64-bit host and a 32-bit plugin a 32-bit host, so there are two. The build of the program for Linux puts them inside the program, if two variables say where they are. So the hosts are built first:
+
+```sh
+rustup target add x86_64-pc-windows-gnu i686-pc-windows-gnu
+sudo apt install gcc-mingw-w64-x86-64-posix gcc-mingw-w64-i686-posix
+cargo build --release --target x86_64-pc-windows-gnu -p noot-plugins --bin host-plugin
+cargo build --release --target i686-pc-windows-gnu -p noot-plugins --bin host-plugin
+export NOOT_WINE_HOST_64=$PWD/target/x86_64-pc-windows-gnu/release/host-plugin.exe
+export NOOT_WINE_HOST_32=$PWD/target/i686-pc-windows-gnu/release/host-plugin.exe
+cargo build --release -p noottracker
+```
+
+`downloads/make.sh` does the same for the download. At its first plugin for Windows the program writes the host into `~/.cache/noot/hosts` (or `$XDG_CACHE_HOME/noot/hosts`), and Wine runs it from there.
+
+A build without the two variables has no hosts inside. It lists a plugin for Windows as "not used", with the reason that this build cannot host those. Such a build can still take the hosts from a folder: name the folder in `NOOT_WINE_HOSTS`, and call the two files `noot-plugin-host-64.exe` and `noot-plugin-host-32.exe`.
+
+`./check.sh` starts no Wine. It tests the way from the program to a host with a host for Linux, and it tests which files are plugins for Windows. The tests with Wine are run by hand. They use the test plugin of this project, built for Windows:
+
+```sh
+cargo build --release --target x86_64-pc-windows-gnu -p noot-test-plugin
+cargo build --release --target i686-pc-windows-gnu -p noot-test-plugin
+mkdir /tmp/hosts /tmp/test-plugins
+cp target/x86_64-pc-windows-gnu/release/host-plugin.exe /tmp/hosts/noot-plugin-host-64.exe
+cp target/i686-pc-windows-gnu/release/host-plugin.exe /tmp/hosts/noot-plugin-host-32.exe
+cp target/x86_64-pc-windows-gnu/release/noot_test_plugin.dll /tmp/test-plugins/test-64.dll
+cp target/i686-pc-windows-gnu/release/noot_test_plugin.dll /tmp/test-plugins/test-32.dll
+export NOOT_WINE_HOSTS=/tmp/hosts NOOT_WINDOWS_TEST_PLUGINS=/tmp/test-plugins
+cargo test --workspace --test wine -- --ignored
+```
+
+Wine works in the prefix that `WINEPREFIX` names, or in `~/.wine`. The tests need no screen.
 
 ### For macOS (not built yet)
 
@@ -376,7 +413,7 @@ The programs are then `target/dist/noottracker` and `target/x86_64-pc-windows-gn
 
 The release build for Windows was measured before the woodwind, the brass and the timpani were added. The other figures are with them.
 
-The programs grew since then. Version 0.0.10, measured on 2026-12-31: the release build for Linux is 49.6 MB. The `dist` builds are 31.7 MB for Linux and 28.0 MB for Windows. Packed they are 9.8 MB (xz) and 11.5 MB (zip).
+The programs grew since then. Version 0.0.10, measured on 2026-12-31: the release build for Linux is 49.6 MB. The `dist` builds are 31.7 MB for Linux and 28.0 MB for Windows. Packed they are 9.8 MB (xz) and 11.5 MB (zip). The two hosts for plugins for Windows came after version 0.0.10. They are 0.6 MB each, so the next program for Linux is about 1.3 MB larger before it is packed.
 
 **The version.** The program takes its version from git when it is built: `git describe --tags --always`. Built from the commit that has the tag `0.0.10`, it is version 0.0.10. Three commits later it is `0.0.10-3-g1a2b3c4`, which names the commit. The start screen, "About noot" (a click on the name of the program in the top bar) and `--version` show it. Changes that are not committed do not show in it. Source that is not in git has the version in `Cargo.toml`. For a new version: set `version` in `Cargo.toml`, commit, give the commit a tag with the same number, and make the two downloads from that commit.
 
@@ -532,7 +569,7 @@ Every save format ever written has a file in `crates/noot-storage/tests/corpus`,
 | `noot-storage` | The project file, its format versions and upgrades, sample files, UTAU voice banks |
 | `noot-render` | Writing a song to a sound file |
 | `noot-app` | Everything the program does, as actions on a state, with no screen |
-| `noot-plugins` | Hosts CLAP, LV2, VST3 and LADSPA plugins, with a guard against a crash and a process of its own for a plugin |
+| `noot-plugins` | Hosts CLAP, LV2, VST2, VST3 and LADSPA plugins, with a guard against a crash and a process of its own for a plugin. Hosts plugins for Windows on Linux, through a host that Wine runs |
 | `noot-ui` | The screens (egui) |
 | `noottracker` | The program: window, sound card, command line |
 | `dropin-tremolo` | An example of a module of your own, built as a file of its own |
@@ -747,6 +784,10 @@ Each package in the plan lists its limits. The ones most likely to be met:
 - VST3 on Windows was tried under Wine on 2026-12-25. The tests of the VST3 host pass there with the test plugin built for Windows, and the program for Windows renders a project through that plugin. Surge XT 1.3.4 for Windows was tried by hand with no sound card: the program lists it with 774 settings, a new module plays a note of its start patch at the same level as on Linux, and on a screen that nobody sees its window opens inside a window of noot and draws that patch. The program for Windows, with a project that has the test plugin, opens its own window for four seconds and stops with no error.
 - On Windows the window of a plugin is a window inside the window of the program, and nothing of the program can be drawn over it. So it is out of sight while the program asks a question, shows the list of modules to add or has a menu open, and it comes back after that. It can be dragged out of the part of the program that you see: "Close its window" and "Open its window" bring it back to the middle. A window that was taken out opens taken out the next time, until the program ends.
 - The window inside the program was tried under Wine on 2026-12-25, with Surge XT Effects 1.3.4 for Windows, on a screen that nobody sees and with the mouse and the keys moved by a program. The window opened in the middle and drew the plugin. A drag by its title bar moved it. A drag on a knob of the plugin changed the setting in the plugin and in the project. The list of modules to add and the question about changes that are not saved were not covered, and the window came back after each. After a click in the program the keys went to the program. "Undock its window" made a second window, and the window manager closed it. "Dock its window" was tried in the program with an earlier build of this work, and by the test with this one. Expected, and not looked at under Wine: on a Windows machine the program does not draw while you drag the window of a plugin.
+- Plugins for Windows on Linux: only VST3 and VST2 plugins, not CLAP plugins. The program runs no installer: install a plugin with Wine in the prefix that the Settings tab shows, or put its file into a plugin folder of that prefix, then press "Look again". The folders are `Program Files/Common Files/VST3`, `Program Files/Common Files/VST2`, `Program Files/VstPlugins`, `Program Files/Steinberg/VstPlugins` and `Common Files/Steinberg/VST2`, the same under `Program Files (x86)`, and `users/<name>/AppData/Local/Programs/Common/VST3`. Your own folders are looked through too. A plugin that is there for Linux and for Windows is used as the one for Linux.
+- A plugin for Windows has a host of its own, which Wine starts when the module is made. The program waits for it: about a third of a second with no screen and two seconds on a desktop for Surge XT, and the screen of the program stands still for that long. The first start of Wine after the computer was started takes longer. In a new prefix, or after Wine was updated, Wine sets the prefix up first, which can take a minute: the program waits up to three minutes for that, once. A file that was not tried because Wine or the host was missing is tried again at the next look.
+- The window of a plugin for Windows belongs to Wine. It cannot be put inside the window of the program. Wine gives it the class of the host, `noot-plugin-host-64.exe` or `noot-plugin-host-32.exe`: a rule of your window manager for `noot-plugin` at the start of the class matches these windows and those of the Linux plugins. A program for Windows cannot ask Linux for real-time scheduling, so the program asks for the thread of the host that plays the sound: the system first, then RealtimeKit.
+- Plugins for Windows on Linux were tried on 2026-12-31, with Wine 12.0-rc2 on one machine. With the test plugins of this project built for Windows, as VST3 and as VST2, 64-bit and 32-bit: they are found, they have the settings of the Linux plugins, a VST3 sine sounds as the Linux one does (not more than 0.0001 apart) and a VST2 gain gives the same samples, words, moves and kept state come over, and a host that is ended takes only its plugin with it. With Surge XT 1.3.4 for Windows, by hand: it is listed with 774 settings, a note of its start patch plays at the level it has on Linux, its state of 50,247 bytes is kept, and its window opens and draws the patch on a desktop that nobody sees. In the Umbriel compositor 1.1.0 with no screen that window floats. Not tried: a real 32-bit plugin, a plugin that needs an installer, an account or a licence, the mouse and the keys in a window, a sound card, another version of Wine, a Wine whose program `wine` is the host itself (before Wine 10). The list of plugins to try by hand is [design/PLUGINS_TO_TRY.md](design/PLUGINS_TO_TRY.md).
 - A drop-in module that writes to memory that is not its own can bring the program down: only loading a file is tried in a separate process. A new build of a file is used from the next start of the program. Only the modules of this project were tried as files.
 
 **MIDI**
@@ -795,7 +836,7 @@ Screens and keys:
 ### Stage 6 - open it up
 
 - Plugins: real plugins tried with their windows (the rest of S6.3). The names of settings that a plugin changes.
-- Windows plugins on Linux, through Wine: studied, not built. The study is [design/WINDOWS_PLUGINS_ON_LINUX.md](design/WINDOWS_PLUGINS_ON_LINUX.md). The source has a bridge for 32-bit VST2 plugins of Windows that the Linux program starts with Wine (pull request 4), and no download has the bridge program. In a trial, the bridge built as a 64-bit program played a 64-bit Windows VST2 plugin on Linux. In that trial the sound through the bridge was silent after the end of the song: the cause was not looked for.
+- Windows plugins on Linux, through Wine (S6.110): built, and tried with one real plugin. Left: the free plugins of [design/PLUGINS_TO_TRY.md](design/PLUGINS_TO_TRY.md) tried by hand, CLAP plugins for Windows, and the wait of the screen while a host starts. How it is made is in [design/WINDOWS_PLUGINS_ON_LINUX.md](design/WINDOWS_PLUGINS_ON_LINUX.md). The bridge of pull request 4 for 32-bit VST2 plugins is used by the program for Windows only.
 - Sync: left out for now, as asked on 2026-12-18: the JACK backend, JACK transport and Ableton Link.
 - The versions of a module (S6.57), before 1.0.0: a check that a kept version still sounds as it did, and favourites kept for a module and not for one version. A fix of a fault that can be heard in an older project is decided each time: into the old version, or a new version ([design/MODULE_VERSIONS.md](design/MODULE_VERSIONS.md), section 6).
 - The program for macOS (S6.74) built and tried on a Mac: see [For macOS](#for-macos-not-built-yet). After that: plugins, real-time helper threads, the folders of macOS, an application with an icon, a download.

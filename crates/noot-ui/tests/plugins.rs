@@ -199,3 +199,58 @@ fn the_settings_page_lists_the_plugin_files_and_one_can_be_blocked() {
     display.click_on("Remove");
     assert!(!display.shows(&listed));
 }
+
+/// Only on Linux does Wine run the plugins for Windows.
+#[cfg(target_os = "linux")]
+#[test]
+fn the_wine_program_and_its_prefix_are_typed_on_the_settings_page() {
+    let mut display = with(&[]);
+    display.run(Action::ShowTab(Tab::Settings));
+    display.turn_to("PLUGINS");
+    assert!(display.shows("VST2 and VST3 plugins for Windows are found too. Wine runs them, if it is installed."));
+    assert!(display.shows("wine"), "the program of Wine, until another one is typed");
+    // Each field has what holds now in it. What is typed goes in its place.
+    let type_over = |display: &mut Display, label: &str, text: &str| {
+        let field = display.find(label);
+        display.click(pos2(field.x + 400.0, field.y));
+        display.press_with(Modifiers::COMMAND, Key::A);
+        display.press(Key::Backspace);
+        display.type_text(text);
+        display.press(Key::Enter);
+    };
+
+    let prefix = display.folder.join("prefix");
+    std::fs::create_dir(&prefix).unwrap();
+    type_over(&mut display, "Wine prefix", prefix.to_str().unwrap());
+    type_over(&mut display, "Wine program, for plugins for Windows", "/opt/wine/bin/wine");
+    assert_eq!(display.app.settings().wine_prefix, Some(prefix.clone()));
+    assert_eq!(display.app.settings().wine, Some("/opt/wine/bin/wine".into()));
+    assert!(display.shows(prefix.to_str().unwrap()) && display.shows("/opt/wine/bin/wine"));
+
+    // An empty field is the usual one again.
+    type_over(&mut display, "Wine prefix", "");
+    type_over(&mut display, "Wine program, for plugins for Windows", "");
+    assert_eq!((&display.app.settings().wine, &display.app.settings().wine_prefix), (&None, &None));
+    assert!(display.shows("wine") && !display.shows(prefix.to_str().unwrap()));
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn the_panel_of_a_plugin_for_windows_says_that_wine_runs_it() {
+    let mut display = Display::new();
+    // A file is known as one for Windows by its start: "MZ", and where its header is.
+    let mut start = vec![0; 0x80];
+    start[..2].copy_from_slice(b"MZ");
+    start[60] = 0x40;
+    start[0x40..0x46].copy_from_slice(b"PE\0\0\x64\x86");
+    let path = display.folder.join("for windows.vst3");
+    std::fs::write(&path, start).unwrap();
+    let files = vec![PluginFile { path, size: 0, changed: 0, plugins: Ok(vec![about("Windows synth", &["Amount"])]) }];
+    display.app.set_plugins(files.clone(), Arc::new(move |_, _| files.clone()));
+    display.app.wait();
+    display.settle();
+
+    display.add("clap:example.Windows synth", [300.0, 300.0]);
+    assert!(display.shows("Runs under Wine, in its own process"));
+    assert!(!display.shows("In its own process"), "it has no choice");
+}

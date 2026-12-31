@@ -281,7 +281,11 @@ fn names(channels: i32, one: &str) -> Vec<String> {
 impl Vst2 {
     pub fn new(path: &Path) -> Result<Self, String> {
         type Main = unsafe extern "C" fn(Callback) -> *mut Effect;
-        let bridged = std::fs::read(path).is_ok_and(|file| is_32_bit(&file));
+        // A 64-bit program for Windows cannot load a 32-bit plugin, which goes into a bridge
+        // there. A 32-bit program loads it. On Linux a plugin for Windows does not come here:
+        // Wine runs a host of its size for it (`wine`).
+        let small_in_large = cfg!(all(windows, target_pointer_width = "64"));
+        let bridged = small_in_large && std::fs::read(path).is_ok_and(|file| is_32_bit(&file));
         let effect = if bridged {
             crate::vst2_32::open(path, host)?
         } else {

@@ -54,7 +54,7 @@ One Cargo workspace. Each crate has one job. Dependencies only point downwards. 
 | `noot-doc` | The project document, its operations and the history | no |
 | `noot-engine` | Two halves. Compiler: document to plan. Real-time: song clock, sequencer, graph, links, meters | half |
 | `noot-io` | Audio backend, MIDI, sync, file locations, fonts, plugin windows, thread priority | callback glue |
-| `noot-plugins` | CLAP, VST3 and LV2 adapters, the scanner, the bridge process | adapters |
+| `noot-plugins` | CLAP, VST3, VST2, LV2 and LADSPA adapters, the scanner, the bridge process, the host for Windows plugins under Wine | adapters |
 | `noot-storage` | Project file, format versions and upgrades, sample store, autosave | no |
 | `noot-render` | Song to file: passes, finishing steps, encoders | no |
 | `noot-app` | Commands and keys, the session (document, history, where the user has got to, settings), engine controller, background jobs. No drawing | no |
@@ -527,6 +527,7 @@ As built in Stage 6 (S6.1 to S6.5, interface 0.25): a plugin is a `ModuleTable` 
 - **Windows** are X11 windows of their own. On Wayland, Xwayland shows them.
 - **The guard.** Each call into a plugin is made through `guard::run`. The handler of the signals that a crash sends jumps back to there, and the plugin is never called again. This is the "at least catch the crash" of the requirements.
 - **A process of its own.** `Bridged` is one more kind of `Plugin`. It starts the program again with `--host-plugin`, and that run hosts the one plugin. The sound, the notes, and the settings that are set or moved are in memory that both see (`bridge/room.rs`). For each chunk the audio thread wakes the other one with a futex and sleeps until it is done. The main thread asks its questions through a socket. If the other process ends, or does not answer in time, the plugin counts as crashed.
+- **A plugin for Windows, on Linux (S6.110).** The same `Bridged`, with another host: the bin `host-plugin` built for Windows, which Wine runs (`wine.rs`). A program for Windows can be handed no socket and no memory, so both sides open named pipes and a file in `/dev/shm` by their names. The two hosts, for 64 and for 32 bits, are inside the Linux program. [WINDOWS_PLUGINS_ON_LINUX.md](WINDOWS_PLUGINS_ON_LINUX.md), section 9, has the whole of it.
 - **The event loop** of a VST3 plugin: some plugins ask for it once for the whole file, others for each plugin. So both hosts are looked after in `idle`.
 
 ---

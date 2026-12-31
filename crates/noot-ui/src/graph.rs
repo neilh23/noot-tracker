@@ -1991,8 +1991,13 @@ fn module_panel(
         if window.is_some() || finds || problem.is_some() {
             y += 34.0;
         }
-        // Only on Linux can a plugin run in a process of its own.
-        if plugin && cfg!(target_os = "linux") {
+        // Only on Linux can a plugin run in a process of its own. A plugin for Windows
+        // always does there.
+        if plugin && app.runs_under_wine(&module.kind) {
+            let words = "Runs under Wine, in its own process";
+            text(ui.painter(), at(16.0, y), Align2::LEFT_CENTER, words, BODY, theme.ink[2]);
+            y += 34.0;
+        } else if plugin && cfg!(target_os = "linux") {
             let button = Rect::from_min_size(at(16.0, y - 13.0), vec2(190.0, 26.0));
             let apart = app.plugin_is_apart(&module.kind);
             let pressed = theme::button(ui, Id::unique("plugin apart"), button, "In its own process", apart, theme);

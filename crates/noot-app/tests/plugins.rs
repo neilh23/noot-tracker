@@ -128,6 +128,29 @@ fn the_folders_of_the_user_are_remembered() {
     assert!(!studio.app.plugin_folders().contains(&folder));
 }
 
+/// Wine runs the plugins for Windows. They are in the prefix that Wine works in.
+#[test]
+fn the_wine_of_the_user_is_remembered_and_the_plugin_folders_of_its_prefix_are_looked_through() {
+    let mut studio = studio();
+    let prefix = studio.folder.join("prefix");
+    let wine = Some(studio.folder.join("wine"));
+    let for_windows = prefix.join("drive_c/Program Files/Common Files/VST3");
+    studio.run(Action::SetWine { program: wine.clone(), prefix: Some(prefix.clone()) });
+    assert!(studio.app.status.ends_with("prefix is not a folder"), "{}", studio.app.status);
+    assert_ne!(studio.app.wine_prefix(), Some(prefix.clone()), "it stays the one that Wine takes itself");
+
+    std::fs::create_dir_all(&for_windows).unwrap();
+    studio.run(Action::SetWine { program: wine.clone(), prefix: Some(prefix.clone()) });
+    let next = Studio::in_folder(studio.folder.clone());
+    assert_eq!((&next.app.settings().wine, next.app.wine_prefix()), (&wine, Some(prefix)));
+    assert!(next.app.plugin_folders().contains(&for_windows));
+
+    studio.app.wait();
+    studio.run(Action::SetWine { program: None, prefix: None });
+    assert!(!studio.app.plugin_folders().contains(&for_windows));
+    studio.app.wait();
+}
+
 /// The gain moves its first setting by itself when its second is switched on.
 #[test]
 fn a_setting_that_a_plugin_moves_by_itself_is_moved_in_the_project_in_the_same_step() {

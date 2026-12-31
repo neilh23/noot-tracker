@@ -19,7 +19,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     PostMessageW, RegisterClassW, SW_SHOW, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER,
     SetParent, SetWindowLongPtrW, SetWindowPos, ShowWindow, TranslateMessage, WM_CLOSE, WM_KEYDOWN, WM_KEYUP,
     WM_MOUSEACTIVATE, WM_SIZE, WNDCLASSW, WS_CAPTION, WS_CHILD, WS_CLIPCHILDREN, WS_CLIPSIBLINGS, WS_EX_NOPARENTNOTIFY,
-    WS_OVERLAPPEDWINDOW, WS_SYSMENU, WS_THICKFRAME, WS_VISIBLE,
+    WS_OVERLAPPEDWINDOW, WS_POPUP, WS_SYSMENU, WS_THICKFRAME, WS_VISIBLE,
 };
 
 pub struct PluginWindow {
@@ -59,8 +59,39 @@ const FAR_AWAY: i32 = -32000;
 
 /// A window of its own.
 const APART: u32 = WS_OVERLAPPEDWINDOW;
+/// A window of its own that another window owns. Wine tells the window manager of Linux that
+/// such a window is a dialog. The user can still change its size.
+const DIALOG: u32 = WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME;
 /// Inside the window of the program it has a title to move it by and a cross to close it.
 const INSIDE: u32 = WS_CHILD | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME | WS_CLIPCHILDREN | WS_CLIPSIBLINGS;
+
+/// The window that owns the windows of plugins, where they are dialogs. Else 0.
+static OWNER: AtomicIsize = AtomicIsize::new(0);
+
+/// The class of the windows of plugins, made known to Windows, and the program it is of.
+fn class() -> (Vec<u16>, isize) {
+    let (class, program) = (wide(CLASS), unsafe { GetModuleHandleW(std::ptr::null()) });
+    let about: WNDCLASSW = WNDCLASSW {
+        lpfnWndProc: Some(told),
+        hInstance: program,
+        lpszClassName: class.as_ptr(),
+        ..unsafe { std::mem::zeroed() }
+    };
+    // The second caller finds the class there already, which is no fault.
+    unsafe { RegisterClassW(&about) };
+    (class, program)
+}
+
+/// For a program that Wine runs on Linux, with no window of its own. The windows of plugins
+/// are dialogs from now on: a window manager that tiles its windows lets a dialog float at
+/// the size it asks for. Wine calls a window a dialog when another window owns it. So this
+/// makes an owner, which is never shown.
+pub fn open_as_dialogs() {
+    let (class, program) = class();
+    let (no_title, nothing) = (std::ptr::null(), std::ptr::null());
+    let owner = unsafe { CreateWindowExW(0, class.as_ptr(), no_title, WS_POPUP, 0, 0, 0, 0, 0, 0, program, nothing) };
+    OWNER.store(owner, Relaxed);
+}
 
 /// Says which window is that of the program. The windows of plugins are made inside it from
 /// now on. It belongs to the thread that made it, which has to go on fetching what Windows
@@ -177,22 +208,19 @@ pub fn pump() {
 impl PluginWindow {
     /// A window that is not shown yet.
     pub fn new(title: &str, size: (u32, u32)) -> Result<Self, String> {
-        let (class, title) = (wide(CLASS), wide(title));
-        let program = unsafe { GetModuleHandleW(std::ptr::null()) };
-        let about: WNDCLASSW = WNDCLASSW {
-            lpfnWndProc: Some(told),
-            hInstance: program,
-            lpszClassName: class.as_ptr(),
-            ..unsafe { std::mem::zeroed() }
-        };
-        // The second window finds the class there already, which is no fault.
-        unsafe { RegisterClassW(&about) };
+        let ((class, program), title) = (class(), wide(title));
         let main = if OPENS_INSIDE.load(Relaxed) { MAIN.load(Relaxed) } else { 0 };
-        let (style, more) = if main != 0 { (INSIDE, WS_EX_NOPARENTNOTIFY) } else { (APART, 0) };
+        let owner = OWNER.load(Relaxed);
+        // `over` is the window it is inside, or the window that owns it.
+        let (style, more, over) = match (main, owner) {
+            (0, 0) => (APART, 0, 0),
+            (0, _) => (DIALOG, 0, owner),
+            _ => (INSIDE, WS_EX_NOPARENTNOTIFY, main),
+        };
         let (wide, tall) = with_its_frame(size, style);
         let (x, y) = if main != 0 { in_the_middle_of(main, (wide, tall)) } else { (CW_USEDEFAULT, CW_USEDEFAULT) };
         let (class, title, nothing) = (class.as_ptr(), title.as_ptr(), std::ptr::null());
-        let window = unsafe { CreateWindowExW(more, class, title, style, x, y, wide, tall, main, 0, program, nothing) };
+        let window = unsafe { CreateWindowExW(more, class, title, style, x, y, wide, tall, over, 0, program, nothing) };
         if window == 0 {
             return Err(format!("the window did not open ({})", std::io::Error::last_os_error()));
         }
@@ -258,12 +286,12 @@ impl PluginWindow {
         let (wide, tall) = with_its_frame((within.right as u32, within.bottom as u32), style);
         // The style of a child is set before it gets a parent, and taken away after it has none.
         let (x, y) = if inside {
-            unsafe { SetWindowLongPtrW(self.window, GWL_STYLE, (style | shown) as isize) };
+            unsafe { SetWindowLongPtrW(self.window, GWL_STYLE, (style | shown) as _) };
             unsafe { SetParent(self.window, main) };
             in_the_middle_of(main, (wide, tall))
         } else {
             unsafe { SetParent(self.window, 0) };
-            unsafe { SetWindowLongPtrW(self.window, GWL_STYLE, (style | shown) as isize) };
+            unsafe { SetWindowLongPtrW(self.window, GWL_STYLE, (style | shown) as _) };
             (all.left, all.top)
         };
         unsafe { SetWindowPos(self.window, HWND_TOP, x, y, wide, tall, SWP_FRAMECHANGED | SWP_NOACTIVATE) };

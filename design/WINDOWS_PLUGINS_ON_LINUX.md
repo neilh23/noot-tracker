@@ -2,7 +2,7 @@
 
 Asked for on 2026-12-31: "can you look at the logistics of implementing a way of loading Windows VST files in Linux - presumably, this would require wine to be installed on the machine"
 
-This note says what is there, what was tried, which ways there are, and what each costs. Nothing of it is built yet, but for what section 2 names.
+This note says what was there, what was tried, which ways there are, and what each costs. Sections 1 to 8 are the study, as it was written before anything was built. The user chose way C on the same day. Section 9 says what was built, and how.
 
 ## 1. The short answer
 
@@ -116,6 +116,8 @@ Use the second bridge (`bridge.rs`), which works for every kind of plugin, acros
 4. For 32-bit plugins: can `gcc-mingw-w64-i686` be installed on this machine, or do 32-bit plugins wait?
 5. For a trial of way A: can I download yabridge and run it here, in a scratch folder with a Wine prefix of its own?
 
+The answers, on 2026-12-31: "1. C.  2. Yes. 3. Yes 4. that's installed now. 5. n/a". So: way C, the usual prefix with a setting for another, the host inside the Linux program, 32-bit plugins too, and no trial of yabridge.
+
 ## 8. Sources
 
 Read on 2026-12-31 by a research agent. The facts about yabridge and Wine above are from these.
@@ -125,3 +127,67 @@ Read on 2026-12-31 by a research agent. The facts about yabridge and Wine above 
 - Wine: the source at `github.com/wine-mirror/wine` (tag wine-11.0 and master), the notes of Wine 10.0 and 11.0, the Wine bugs 57603, 58377, 54635.
 - VST3 licence: `steinbergmedia.github.io/vst3_dev_portal/pages/VST+3+Licensing/VST3+License.html`.
 - GPL and separate programs: `gnu.org/licenses/gpl-faq.html#MereAggregation`.
+
+## 9. What was built (way C, S6.110)
+
+### The parts
+
+- **The host.** `crates/noot-plugins/src/bin/host-plugin.rs`, built for Windows. It is the same small program that the tests run on Linux as the process of a plugin. There are two builds of it: `x86_64-pc-windows-gnu` for 64-bit plugins and `i686-pc-windows-gnu` for 32-bit plugins. It hosts VST3 and VST2 with the code of the program for Windows (`vst3.rs`, `vst2.rs`).
+- **The side of Linux.** `crates/noot-plugins/src/wine.rs`: which files are for Windows, where they are in a prefix, which Wine runs the host, and where the host is.
+- **The way between them.** `bridge.rs` and `bridge/room.rs`: the questions and answers of the main thread, and the memory with the sound, as for a Linux plugin in a process of its own.
+
+### How the program reaches the host
+
+- A program for Windows cannot be handed a socket or memory by the program that starts it. So the Linux program makes a folder in `/dev/shm` (`noot-plugin-<process>-<count>-pipes`, for the user only) with four named pipes and one file, and tells the host the folder.
+- The pipes `asks` and `answers` carry the questions and the answers of the main thread: JSON with a length before it. The first message is what the plugin is like. A command line of Windows is too short for that.
+- The file `room` is the memory that both see: the sound, the notes, the settings that are set and those that moved. The host opens it as a file mapping. Its layout is the same for 32 and for 64 bits, and the build checks its size.
+- The pipes `asked` and `done` carry one byte for each chunk of sound: the audio thread of the program wakes the audio thread of the host, and the other way round.
+- The folder is taken away when the host has opened what is in it. Both sides keep what they opened.
+- The host turns the Linux paths that it is given into paths of Windows with `wine_get_dos_file_name`, which Wine has in its `kernel32`.
+
+### How a host ends
+
+- With Wine 10 and newer, the program `wine` is not the host. It starts the host as a process that is no child of noot, and waits for it. So noot finds the host by the folder in its command line, holds it with `pidfd_open`, and ends it through that.
+- When the program has gone, the pipes say so, and the host ends by itself. If the plugin stands still, the host ends two seconds later.
+- The host does not take a plugin out of the process. It ends at once, with `TerminateProcess`: a plugin for Windows can stand still or crash when it is unloaded.
+- A host that looks at a plugin file ends by itself after 60 seconds, also when nobody waits for it any more.
+
+### Finding plugins
+
+- A file is for Windows if it starts as a program for Windows does (`MZ`, then the header `PE`). The header says if it is for x86-64 or for x86. A VST3 folder is for Windows if it has `Contents/x86_64-win` or `Contents/x86-win` and no library for Linux.
+- The folders of a prefix are in `wine::folders_in`. Their names are matched in any case, as Windows does.
+- The host loads a file and writes down its plugins (`--describe-plugin`). A file that crashes there is listed with the reason, as for a Linux plugin.
+- Before the first plugin, Wine is started once with nothing to do, for up to three minutes. So the long first start of Wine does not count as a plugin that does not load.
+- Files for Windows come last in the list. Where two files have a plugin with the same id, the first counts: the one for Linux.
+
+### The window, and the priority of the sound
+
+- The window is that of the program for Windows, as a window of its own. Under Wine it is a window with an owner that is never shown, with a frame to change its size by and no button to put it away. Wine tells the window manager that such a window is a dialog, so a window manager that tiles lets it float. This was found with a probe of seven window styles in the Umbriel compositor.
+- Wine names the threads of Linux as the program for Windows names them. The thread of the host that plays the sound is `noot-sound`. After the plugin has started, noot asks for real-time scheduling for that thread: the system first, then RealtimeKit (`MakeThreadRealtimeWithPID`).
+
+### The hosts inside the program
+
+- `crates/noot-plugins/build.rs` copies the two files that `NOOT_WINE_HOST_64` and `NOOT_WINE_HOST_32` name into the build, and `wine.rs` takes them in with `include_bytes!`. With no variable, the file is empty, and the program says that this build cannot host plugins for Windows.
+- At the first use the program writes the host into `~/.cache/noot/hosts/<sum>/`. Each build of the host has a folder of its own.
+- A folder named in `NOOT_WINE_HOSTS` comes before the hosts inside the program.
+- `downloads/make.sh` builds the two hosts first, in the profile `dist`: about 0.6 MB each.
+
+### Tests
+
+- With no Wine, in `./check.sh`: every test of `tests/bridge.rs` runs through the named pipes too, with the host built for Linux. A host that stands still and was started by another program is ended (two scripts stand for Wine). `tests/windows_plugins.rs`: which files are for Windows, the folders of a prefix, and a file that waits for Wine. `noot-io/tests/rt.rs`: real-time scheduling for a thread of another program.
+- With Wine, by hand: `tests/wine.rs`, six tests, each for 64 and for 32 bits. `noot-io/tests/window_dialog_win.rs` for the window. The README says how to run them.
+
+### What was tried, on 2026-12-31 with Wine 12.0-rc2
+
+- The six tests of `tests/wine.rs` pass, with a Wine prefix in a scratch folder and no screen.
+- The Linux program rendered a song through the 64-bit VST2 test plugin for Windows. The file is the same, byte for byte, as with the plugin for Linux.
+- Surge XT 1.3.4 for Windows (VST3, 64-bit): the first look at its two files took 1.5 seconds. A module was made in 0.3 seconds with no screen, and in about 2 seconds on a desktop. Two seconds of sound took 57 ms to play. Its state has 50,247 bytes. Its window drew the start patch on a desktop that nobody sees. In Umbriel 1.1.0 with no screen the window floated, at 913 by 569.
+- The thread `noot-sound` of the host got real-time scheduling from RealtimeKit.
+
+### Limits, and what is not done
+
+- The main thread waits while a host starts.
+- Only VST3 and VST2. No CLAP plugins for Windows.
+- The window cannot be inside the window of the program.
+- A Wine before version 10, where `wine` is the host itself, was not tried. The code does not count on either.
+- No plugin with an installer, an account or a licence was tried. `design/PLUGINS_TO_TRY.md` is the list for that.

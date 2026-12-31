@@ -55,6 +55,10 @@ pub struct Settings {
     pub blocked_plugins: Vec<PathBuf>,
     /// The plugins that run in a process of their own, by the id of their module.
     pub apart_plugins: Vec<String>,
+    /// On Linux: the Wine program that runs the plugins for Windows, where it is not `wine`.
+    pub wine: Option<PathBuf>,
+    /// The prefix that Wine works in for them, where it is not the one that Wine takes itself.
+    pub wine_prefix: Option<PathBuf>,
 }
 
 const RECENT: usize = 10;

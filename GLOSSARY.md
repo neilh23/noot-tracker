@@ -63,7 +63,8 @@ Short meanings of the words that noot uses for its parts. The words are in group
 | Connector | The round port on the right side of a group. It is the one way out of the group. |
 | Saved group | A group that is kept as a file, to use in other projects. |
 | Mixer view | The module editor with every module as a strip with a fader. |
-| Plugin | A module that is made by someone else, in the CLAP, LV2, VST3 or LADSPA format. |
+| Plugin | A module that is made by someone else, in the CLAP, LV2, VST2, VST3 or LADSPA format. On Linux, a VST3 or VST2 plugin for Windows is a plugin too, if Wine is installed. |
+| Wine prefix | The folder in which Wine keeps its files of Windows. Plugins for Windows are installed there, and looked for there. |
 | Module of your own | A module that is built as a file of its own and put into the modules folder. The code calls it a drop-in module. |
 | Freeze | A recording of a module plays in the place of the module, to spare the processor. |
 | Notch filter | An effect that takes a narrow band out of a sound and leaves the rest. It can have more notches, at the overtones of the first. |
