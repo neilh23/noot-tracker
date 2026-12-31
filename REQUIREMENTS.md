@@ -2282,7 +2282,13 @@ The question was: "do you want a sub-bass swell in the dungeon and cavern reverb
 - Measured: the volume of a note at a half makes the note 6 dB quieter. Against the note itself, its overtones then fall by this much more: steelpan 4.6 dB, marimba 3.4 dB, vibraphone 3.2 to 3.5 dB, xylophone 1.8 dB, glockenspiel 1.5 dB, tubular bells 1.3 dB, celesta 0.9 to 1.4 dB, kettledrum 0.4 dB. At a quarter: steelpan 8.3 dB, marimba 8.8 to 9.6 dB, vibraphone 7.5 to 9.2 dB, xylophone 4.9 dB, glockenspiel 3.8 dB, tubular bells 2.7 dB, celesta 2.0 to 3.5 dB, kettledrum 0.8 to 1.0 dB.
 - So the answer is yes for the bars and the steelpan, and nearly no for a kettledrum: its overtones are close to its note, and a softer mallet takes little of them away.
 - A value in the volume column of a row with no note only makes a bar that rings louder or quieter. A bar that was struck can only ring.
-- Nothing was changed for this. The question about the kettledrum is in section 20.
+- Nothing was changed for this at first. Asked on 2026-12-31: "A kettledrum that is played less hard is nearly only quieter [...] Is a quiet stroke on these to be made darker than it is now?" (the kettledrum, the celesta and the tubular bells). Answered on 2026-12-31: "2. Yes."
+- So a stroke that is less hard on one of these three has less of its high overtones, beyond what the softer mallet takes away. An overtone loses the more, the higher it is above the loudest tone of the instrument.
+  - Measured in the first fifth of a second, with the volume of a note at a half and at a quarter: what is above the loudest tone falls against that tone by 3.5 dB and 6.9 dB on a kettledrum (before: 0.4 dB and 1.0 dB), and by 4.0 dB and 9.2 dB on the celesta (before: 1.4 dB and 4.0 dB). The marimba has 3.6 dB and 9.9 dB.
+  - The tubular bells are loudest an octave above the note that is heard. Against that tone they lost 3.7 dB and 9.9 dB before, which is as much as a marimba. The 1.3 dB of the first measurement were against the faint note itself. They got a small change only: 5.0 dB and 12.3 dB now.
+  - A kettledrum at half volume is 6.9 dB quieter now, and not 6.4 dB, because its overtones carry a part of its loudness.
+  - The other types did not change.
+  - Decided: no setting for this. It changes how the three sound in a song that has quiet notes on them, which the question said.
 
 **Asked for on 2026-12-31: modules that need no rows in the pattern editor**
 
@@ -2310,9 +2316,5 @@ The question was: "do you want a sub-bass swell in the dungeon and cavern reverb
 ---
 
 ## 20. Open questions
-
-**The tuned percussion (2026-12-31).** The question about the lanes of a visualizer was answered on 2026-12-31: section 19.
-
-1. A kettledrum that is played less hard is nearly only quieter: its overtones fall by 0.4 dB more than its note at half volume. The celesta and the tubular bells change by about 1 dB. Is a quiet stroke on these to be made darker than it is now? That changes how the timpani sound in a song that has quiet notes.
 
 **The editor "Sample" (2026-12-30).** The seven questions of `design/SAMPLE_EDITOR.md` were answered on 2026-12-30. The answers are in section 19, under "Asked for on 2026-12-30, after the review of the mockups".

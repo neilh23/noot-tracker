@@ -5459,6 +5459,27 @@ fn a_harder_mallet_and_a_harder_hit_are_brighter_and_the_tube_makes_the_note_ful
     assert!(note(1.0) > 2.5 * note(0.0), "{} and {}", note(1.0), note(0.0));
 }
 
+#[test]
+fn a_celesta_and_tubular_bells_are_darker_when_they_are_played_less_hard() {
+    // The A below middle C, which is 220 Hz, played at full strength and at half of it. How
+    // many dB the tone that is `times` the note loses by that, next to the loudest tone of
+    // the instrument, which is `loudest` times the note.
+    let darker = |kind: f32, times: f32, loudest: f32| {
+        let start = |velocity: f32| struck_for(bars(kind).at(4800, blown_at(57, velocity)), 14_400)[4800..].to_vec();
+        let share = |sound: &[f32]| db_over(level_at(sound, 220.0 * times), level_at(sound, 220.0 * loudest));
+        share(&start(1.0)) - share(&start(0.5))
+    };
+    // The overtone of a celesta is 2.756 times the note. A glockenspiel has the same one, and
+    // loses less of it: there the softer mallet of a softer stroke is all that takes it away.
+    let (celesta, glockenspiel) = (darker(bars::CELESTA, 2.756, 1.0), darker(bars::GLOCKENSPIEL, 2.756, 1.0));
+    assert!((3.5..4.5).contains(&celesta), "{celesta} dB");
+    assert!((1.0..2.0).contains(&glockenspiel), "{glockenspiel} dB");
+    // Tubular bells are loudest an octave above the note that is heard. What is above that
+    // falls, and the more the higher it is.
+    let (low, high) = (darker(bars::TUBULAR_BELLS, 2.99, 2.0), darker(bars::TUBULAR_BELLS, 5.56, 2.0));
+    assert!((1.3..2.0).contains(&low) && (7.7..9.5).contains(&high), "{low} dB and {high} dB");
+}
+
 // ---- The roll of the tuned percussion
 
 /// A xylophone whose notes are short, with the roll on: a stroke every fifth of a second,
@@ -9000,7 +9021,11 @@ fn a_harder_mallet_and_a_harder_stroke_make_a_kettledrum_brighter() {
     let (soft, hard) = (struck(0.25), struck(1.0));
     let louder = db_over(loudness(&hard), loudness(&soft));
     assert!((louder - 12.0).abs() < 3.0, "four times as hard is about four times as loud: {louder} dB");
-    assert!(twelfth(&hard) > twelfth(&soft) + 1.0, "{} dB and {} dB", twelfth(&hard), twelfth(&soft));
+    // The softer stroke is darker: it loses more of an overtone the higher that is.
+    let fifth = |sound: &[f32]| db_over(level_at(&sound[..24_000], 110.0 * 1.51), level_at(&sound[..24_000], 110.0));
+    let (of_fifth, of_twelfth) = (fifth(&hard) - fifth(&soft), twelfth(&hard) - twelfth(&soft));
+    assert!((4.0..8.0).contains(&of_fifth), "{of_fifth} dB less of the fifth");
+    assert!((15.0..23.0).contains(&of_twelfth), "{of_twelfth} dB less of the twelfth");
 }
 
 /// A roll on a drum that is tuned to `hz`: so many strokes, one every fifteenth of a second.

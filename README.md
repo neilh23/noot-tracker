@@ -25,6 +25,7 @@ The project name is NootTracker. The program calls itself noot. It is written in
 **In the source after version 0.0.9, and not in the two downloads yet:**
 
 - A visualizer has no lane in the song editor, as it has no row in the list of the pattern editor.
+- A kettledrum, a celesta and tubular bells that are played less hard are darker than in version 0.0.9, and not only quieter. A song that has quiet notes on them sounds different.
 
 Version 0.0.9 opens the projects of versions 0.0.1 to 0.0.8. The save format did not change. Version 0.0.8 opens a project that version 0.0.9 saved, and plays it without what it does not know: a module of a new kind is left out, with the sound that goes through it, and the new settings of the equaliser and of the tuned percussion do nothing. Until release 1.0.0, we cannot promise that the modules stay as they are. A module can change from one version to the next, and such a change can break a song that was made with an older version: it can sound different, or not play as it did. From 1.0.0 on, a module that changes in such a way is to keep its older version beside the new one. The way to do that is built: [design/MODULE_VERSIONS.md](design/MODULE_VERSIONS.md).
 
@@ -571,7 +572,7 @@ Each package in the plan lists its limits. The ones most likely to be met:
   - A stroke of a roll is up to one turn of the wave of the note late, by chance, as a stroke on a kettledrum that rings is.
   - The roll reads its step and its envelope as it goes, so a knob that is turned is heard at once. The mallet, the place and the ring are those of the start of the note.
   - Two notes of one track that follow each other both roll for a time: the first one for its release, the second one from its start.
-- A note of the tuned percussion that is played less hard is softer as well as quieter. How much softer depends on the type. Measured with the volume of a note at a half, which is 6 dB quieter: the overtones fall against the note itself by 4.6 dB on the steelpan, by 3.4 dB on the marimba and the vibraphone, by 1.8 dB on the xylophone, by 1.5 dB on the glockenspiel, by 1.3 dB on the tubular bells, by about 1 dB on the celesta, and by 0.4 dB on a kettledrum. So a quiet kettledrum is little more than a kettledrum turned down.
+- A note of the tuned percussion that is played less hard is softer as well as quieter. How much softer depends on the type. Measured with the volume of a note at a half, which is 6 dB quieter: what is above the loudest tone of the note falls against that tone by 5.0 dB on the tubular bells, by 4.6 dB on the steelpan, by 4.0 dB on the celesta, by 3.6 dB on the marimba and the vibraphone, by 3.5 dB on a kettledrum, by 1.8 dB on the xylophone, and by 1.5 dB on the glockenspiel. Nobody listened to this: it was measured.
 - A value in the volume column of a row with no note makes a bar that rings louder or quieter and changes nothing else in its sound: a bar that was struck can only ring.
 - The equaliser has twelve bands. The names of four of its settings changed with that: "low mid", "mid", "high mid" and "presence" are band 4, band 6, band 8 and band 10. A preset or a hardware setup that was saved with an old name still finds the setting.
   - With twelve sliders in the panel, the numbers under a slider have no unit.

@@ -1,4 +1,4 @@
-use noot_dsp::{Bar, Overtone, Place, Strike, approach, db_to_gain};
+use noot_dsp::{Bar, OVERTONES, Overtone, Place, Strike, approach, db_to_gain};
 use noot_module_api::*;
 use std::f32::consts::TAU;
 
@@ -13,6 +13,9 @@ const DAMPED_S: f32 = 0.08;
 /// a bar, and on a skin.
 const SOFTER: f32 = 0.5;
 const SKIN_SOFTER: f32 = 0.4;
+/// The overtones of a kettledrum are near its note, so a softer mallet takes little of them
+/// away. A stroke that is less hard has less of them by this too: see `Kind::darker`.
+const SKIN_DARKER: f32 = 0.75;
 /// The most the motor takes away of the note itself, when its discs close the tubes.
 const CLOSED: f32 = 0.7;
 /// The skin is not struck nearer to its edge than this share of the way from the middle.
@@ -71,6 +74,16 @@ const FAINT: f32 = 0.01;
 pub struct Kind {
     pub overtones: &'static [Overtone],
     pub falls: f32,
+    /// How much darker a stroke is that is less hard, beyond what its softer mallet does.
+    /// With 1, a stroke that is half as hard has half as much again of an overtone that is
+    /// an octave above the loudest one. With 0 it has as much of every overtone.
+    pub darker: f32,
+}
+
+/// How much there is of an overtone in a stroke that is this hard: see `Kind::darker`.
+/// `over` is how many times the pitch of the loudest overtone it is.
+fn left_of(over: f32, darker: f32, hard: f32) -> f32 {
+    hard.powf(darker * over.log2().max(0.0))
 }
 
 const fn tone(ratio: f32, level: f32, ring: f32) -> Overtone {
@@ -86,14 +99,17 @@ pub const KINDS: [Kind; 6] = [
     Kind {
         overtones: &[tone(1.0, 1.0, 1.3), tone(4.0, 0.35, 0.45), tone(10.0, 0.12, 0.15), tone(18.6, 0.04, 0.06)],
         falls: 0.85,
+        darker: 0.0,
     },
     Kind {
         overtones: &[tone(1.0, 1.0, 0.7), tone(3.0, 0.5, 0.35), tone(6.7, 0.25, 0.15), tone(11.0, 0.1, 0.08)],
         falls: 0.85,
+        darker: 0.0,
     },
     Kind {
         overtones: &[tone(1.0, 1.0, 7.0), tone(4.0, 0.25, 2.5), tone(10.0, 0.08, 1.0), tone(19.3, 0.02, 0.4)],
         falls: 0.4,
+        darker: 0.0,
     },
     Kind {
         overtones: &[
@@ -104,8 +120,9 @@ pub const KINDS: [Kind; 6] = [
             tone(13.34, 0.05, 0.4),
         ],
         falls: 0.5,
+        darker: 0.0,
     },
-    Kind { overtones: &[tone(1.0, 1.0, 3.0), tone(2.756, 0.12, 1.0), tone(5.404, 0.04, 0.4)], falls: 0.5 },
+    Kind { overtones: &[tone(1.0, 1.0, 3.0), tone(2.756, 0.12, 1.0), tone(5.404, 0.04, 0.4)], falls: 0.5, darker: 0.3 },
     Kind {
         overtones: &[
             tone(1.0, 0.15, 8.0),
@@ -118,6 +135,7 @@ pub const KINDS: [Kind; 6] = [
             tone(0.617, 0.08, 10.0),
         ],
         falls: 0.3,
+        darker: 0.2,
     },
 ];
 
@@ -336,7 +354,7 @@ impl Voice {
         let hard = velocity * strength;
         if self.skin {
             let modes: [Overtone; MODES.len() + 1] = std::array::from_fn(|number| match MODES.get(number) {
-                Some(m) => Overtone::new(m.ratio, m.level * moves(m, at), m.ring),
+                Some(m) => Overtone::new(m.ratio, m.level * moves(m, at) * left_of(m.ratio, SKIN_DARKER, hard), m.ring),
                 None => Overtone::new(SUB.ratio, SUB.level * tube * moves(&SUB, at), SUB.ring),
             });
             let mallet = mallet - SKIN_SOFTER * (1.0 - hard);
@@ -354,7 +372,13 @@ impl Voice {
         } else {
             let kind = &KINDS[(kind as usize).min(KINDS.len() - 1)];
             let strike = Strike { mallet, at, tube, ring, falls: kind.falls };
-            self.bar.strike_on(hz, strength, kind.overtones, &strike, rate);
+            let loudest = kind.overtones.iter().max_by(|a, b| a.level.total_cmp(&b.level)).unwrap().ratio;
+            let mut tones = [tone(1.0, 0.0, 1.0); OVERTONES];
+            for (tone, overtone) in tones.iter_mut().zip(kind.overtones) {
+                let level = overtone.level * left_of(overtone.ratio / loudest, kind.darker, hard);
+                *tone = Overtone { level, ..*overtone };
+            }
+            self.bar.strike_on(hz, strength, &tones[..kind.overtones.len()], &strike, rate);
         }
     }
 
