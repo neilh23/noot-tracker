@@ -8,27 +8,14 @@ A modular music studio with a tracker at its heart. Modules (synths, samplers, e
 
 The project name is NootTracker. The program calls itself noot. It is written in Rust, for Linux, with a first build for Windows.
 
-**This is version 0.0.9.** New since version 0.0.8:
+**This is version 0.0.10.** New since version 0.0.9:
 
-- The tab "Sample": the sample editor with a list of every sample of the project, a bench for samples that are in no slot, "Send to slots" in place of "Extract", and FLAC, Ogg Vorbis and MP3 files. Space plays the selected part of the sample there.
-- A sample on the bench can have stems, each a lane under it. The stems come from the Spleeter model (vocals, drums, bass and other), from a Demucs that is installed on the computer, from the stem files of another program, or from the built-in "Hits and tones" and "Centre and sides". A lane has solo and mute for listening, and a tick for the edits and for "Send".
-- The program has no model in it. It fetches the Spleeter model (78.7 MB) only when the user asks for it, after it said what it fetches, from where and under which licence.
-- A sample can have a tempo: typed, tapped, set from a selection of some bars, or found by "Detect" with the hits and the beats. The editor has a grid of beats and bars, a snap to hits, beats, bars or markers, and "Slice by grid".
-- A vocoder, a drum machine of recorded drums, a stereo spread, a waveshaper, a notch filter and a lo-fi effect.
-- Six visualizers, on a page of their own in "Add module": an oscilloscope, a spectrum, a spectrogram, a stereo scope, and two pictures to look at. The box of each shows a picture of the sound that goes through it, and its corner is dragged to make it larger. A visualizer has no row in the list of the pattern editor.
-- The reverb types "dungeon" and "cavern", with a rumble that swells after any sound, and low notes that ring on at their own pitch in the reverb.
-- A steelpan in the tuned percussion, and a roll for every type of it: with "roll" on, a note is struck again and again, and the roll comes in and fades by an envelope of its own.
-- The equaliser has twelve bands. It had six.
-- A speed setting in the beat slicer.
-- A filter in the list of modules, a "Random" button in the panel of a module, and a presets menu that scrolls.
-
-**In the source after version 0.0.9, and not in the two downloads yet:**
-
+- VST2 plugins are hosted, on Linux and on Windows (pull request 4). The download for Windows hosts 64-bit VST2 plugins. A 32-bit plugin runs in a bridge program, `vst2-bridge32.exe`, which only a build on Windows with the MSVC compiler makes: the two downloads do not have it.
+- The filter of the list of modules takes what is typed as soon as the list opens. The note keys play in the program while a plugin window has the keys.
 - A visualizer has no lane in the song editor, as it has no row in the list of the pattern editor.
-- A kettledrum, a celesta and tubular bells that are played less hard are darker than in version 0.0.9, and not only quieter. A song that has quiet notes on them sounds different.
-- From pull request 4: VST2 plugins are hosted, on Linux and on Windows. The filter of the list of modules takes what is typed as soon as the list opens. The note keys play in the program while a plugin window has the keys. The two downloads of version 0.0.9 host no VST2 plugin.
+- A kettledrum, a celesta and tubular bells that are played less hard are darker, and not only quieter. A song that has quiet notes on them sounds different from version 0.0.9.
 
-Version 0.0.9 opens the projects of versions 0.0.1 to 0.0.8. The save format did not change. Version 0.0.8 opens a project that version 0.0.9 saved, and plays it without what it does not know: a module of a new kind is left out, with the sound that goes through it, and the new settings of the equaliser and of the tuned percussion do nothing. Until release 1.0.0, we cannot promise that the modules stay as they are. A module can change from one version to the next, and such a change can break a song that was made with an older version: it can sound different, or not play as it did. From 1.0.0 on, a module that changes in such a way is to keep its older version beside the new one. The way to do that is built: [design/MODULE_VERSIONS.md](design/MODULE_VERSIONS.md).
+Version 0.0.10 opens the projects of versions 0.0.1 to 0.0.9. The save format did not change. Version 0.0.9 opens a project that version 0.0.10 saved. It plays a quiet note of a kettledrum, a celesta or tubular bells as bright as it did. It leaves a VST2 plugin out, with the sound that goes through it, and says so. Until release 1.0.0, we cannot promise that the modules stay as they are. A module can change from one version to the next, and such a change can break a song that was made with an older version: it can sound different, or not play as it did. From 1.0.0 on, a module that changes in such a way is to keep its older version beside the new one. The way to do that is built: [design/MODULE_VERSIONS.md](design/MODULE_VERSIONS.md).
 
 | To read | What it is |
 |---|---|
@@ -72,7 +59,7 @@ There is a dark look too.
 
 ## Status
 
-Version 0.0.9. Work in progress, and usable: a song can be written, recorded and rendered with the modules that come with the program. Stages 0 to 5 of the [plan](design/IMPLEMENTATION_PLAN.md) are done, and most of Stage 6. What is not done, and the limits of what is, are under [What is still to do](#what-is-still-to-do).
+Version 0.0.10. Work in progress, and usable: a song can be written, recorded and rendered with the modules that come with the program. Stages 0 to 5 of the [plan](design/IMPLEMENTATION_PLAN.md) are done, and most of Stage 6. What is not done, and the limits of what is, are under [What is still to do](#what-is-still-to-do).
 
 Two things to know before you start:
 
@@ -385,7 +372,7 @@ The release build for Windows was measured before the woodwind, the brass and th
 
 The programs grew since then. Version 0.0.9, measured on 2026-12-31: the release build for Linux is 49.5 MB. The `dist` builds are 31.7 MB for Linux and 28.0 MB for Windows. Packed they are 9.8 MB (xz) and 11.5 MB (zip).
 
-**The version.** The program takes its version from git when it is built: `git describe --tags --always`. Built from the commit that has the tag `0.0.9`, it is version 0.0.9. Three commits later it is `0.0.9-3-g1a2b3c4`, which names the commit. The start screen, "About noot" (a click on the name of the program in the top bar) and `--version` show it. Changes that are not committed do not show in it. Source that is not in git has the version in `Cargo.toml`. For a new version: set `version` in `Cargo.toml`, commit, give the commit a tag with the same number, and make the two downloads from that commit.
+**The version.** The program takes its version from git when it is built: `git describe --tags --always`. Built from the commit that has the tag `0.0.10`, it is version 0.0.10. Three commits later it is `0.0.10-3-g1a2b3c4`, which names the commit. The start screen, "About noot" (a click on the name of the program in the top bar) and `--version` show it. Changes that are not committed do not show in it. Source that is not in git has the version in `Cargo.toml`. For a new version: set `version` in `Cargo.toml`, commit, give the commit a tag with the same number, and make the two downloads from that commit.
 
 The two files under [Download](#download) are made by one script, from the top folder of the project:
 
