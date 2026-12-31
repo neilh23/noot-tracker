@@ -26,6 +26,7 @@ The project name is NootTracker. The program calls itself noot. It is written in
 
 - A visualizer has no lane in the song editor, as it has no row in the list of the pattern editor.
 - A kettledrum, a celesta and tubular bells that are played less hard are darker than in version 0.0.9, and not only quieter. A song that has quiet notes on them sounds different.
+- From pull request 4: VST2 plugins are hosted, on Linux and on Windows. The filter of the list of modules takes what is typed as soon as the list opens. The note keys play in the program while a plugin window has the keys. The two downloads of version 0.0.9 host no VST2 plugin.
 
 Version 0.0.9 opens the projects of versions 0.0.1 to 0.0.8. The save format did not change. Version 0.0.8 opens a project that version 0.0.9 saved, and plays it without what it does not know: a module of a new kind is left out, with the sound that goes through it, and the new settings of the equaliser and of the tuned percussion do nothing. Until release 1.0.0, we cannot promise that the modules stay as they are. A module can change from one version to the next, and such a change can break a song that was made with an older version: it can sound different, or not play as it did. From 1.0.0 on, a module that changes in such a way is to keep its older version beside the new one. The way to do that is built: [design/MODULE_VERSIONS.md](design/MODULE_VERSIONS.md).
 

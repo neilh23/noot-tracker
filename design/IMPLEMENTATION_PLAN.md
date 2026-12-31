@@ -1572,6 +1572,9 @@ How the new packages are meant to be built:
   - The release build of that source renders the five songs of the trial of version 0.0.9, and two of the trial of version 0.0.8, to the same files as version 0.0.9. So a xylophone, with its roll and without, sounds as it did.
   - A picture of the song editor was made of a project with a sound card input and six visualizers, and looked at: it has one lane, that of the input.
   - Not tried: a kettledrum, a celesta or tubular bells in a render of the program. The tests of the module measure them.
+- Pull request 4 (VST2 plugins, by another author) was merged on GitHub on 2026-12-31, after the two downloads of version 0.0.9 were made. The commits of S6.105 and S6.106 were put on top of it with a rebase. `./check.sh` passes on that source (2026-12-31): 7232 tests over both profiles, none failed, and the licence check.
+  - The pull request itself was not reviewed or tried by hand here. Its bridge for 32-bit plugins is built only on Windows with the MSVC compiler, so the check on Linux does not build it.
+  - The two downloads are those of the tag `0.0.9`: they do not have what the pull request added.
 - A fix (2026-12-30): a long text in the status bar lay over the texts beside it ("Undo: ...", "Saved"). It showed in a window of 1280 points with a project that opens without a plugin. Now a part that has no room beside the status is left out, the last step of undo first. Test: 1 more in `text_fit` of the screen. `./check.sh` passes after it: 7184 tests over both profiles, none failed, and the licence check.
   - Limits: nothing was tried on recorded music. A beat slicer that had samples before a send gets the new "beats" for them too.
 - S6.100, done (2026-12-31). A sub-bass swell for any sound in the dungeon and the cavern, as asked: "Yes, add the sub-bass swell for any sound". It answers the question that S6.90 left open.
