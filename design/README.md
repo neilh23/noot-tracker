@@ -12,6 +12,7 @@ Everything that describes how NootTracker will look and how it will be built. Wh
 | [VOCODER.md](VOCODER.md) | Research and design for the vocoder: the names of its two inputs, what other vocoders have, the settings, how it works. Built as S6.85 |
 | [LETTERS.md](LETTERS.md) | A design for automation from the rows of a pattern: a letter, A to Z, moves settings of modules from a column of hex values. It has the corner cases, the order of work, what was decided and how the build differs. Built in version 0.0.6 |
 | [SAMPLE_EDITOR.md](SAMPLE_EDITOR.md) | Research and design for the editor "Sample": a tab of its own, the bench, send to the slots of any module, tempo, beats and bars, and stems. It says what of a stem separator can be promised. Not built: it waits for the answers to its section 10 |
+| [WINDOWS_PLUGINS_ON_LINUX.md](WINDOWS_PLUGINS_ON_LINUX.md) | A study of how Windows plugins can be loaded on Linux through Wine: what is there, two trials, three ways and what each needs. Nothing of it is built. Five questions are open |
 | [mockups/index.html](mockups/index.html) | The 53 screen mockups (A01 to H05), with screenshots in `mockups/screenshots/`. D01 to D04 are VocalNoot ("Vocal synth" in the screenshots), whose design is in [../VOCAL_SYNTH.md](../VOCAL_SYNTH.md). F01 to F03 are the drafts of the drone module. G01 to G05 are the letters of [LETTERS.md](LETTERS.md). H01 to H05 are the editor of [SAMPLE_EDITOR.md](SAMPLE_EDITOR.md) |
 
 ## Diagrams

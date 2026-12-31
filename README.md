@@ -795,6 +795,7 @@ Screens and keys:
 ### Stage 6 - open it up
 
 - Plugins: real plugins tried with their windows (the rest of S6.3). The names of settings that a plugin changes.
+- Windows plugins on Linux, through Wine: studied, not built. The study is [design/WINDOWS_PLUGINS_ON_LINUX.md](design/WINDOWS_PLUGINS_ON_LINUX.md). The source has a bridge for 32-bit VST2 plugins of Windows that the Linux program starts with Wine (pull request 4), and no download has the bridge program. In a trial, the bridge built as a 64-bit program played a 64-bit Windows VST2 plugin on Linux. In that trial the sound through the bridge was silent after the end of the song: the cause was not looked for.
 - Sync: left out for now, as asked on 2026-12-18: the JACK backend, JACK transport and Ableton Link.
 - The versions of a module (S6.57), before 1.0.0: a check that a kept version still sounds as it did, and favourites kept for a module and not for one version. A fix of a fault that can be heard in an older project is decided each time: into the old version, or a new version ([design/MODULE_VERSIONS.md](design/MODULE_VERSIONS.md), section 6).
 - The program for macOS (S6.74) built and tried on a Mac: see [For macOS](#for-macos-not-built-yet). After that: plugins, real-time helper threads, the folders of macOS, an application with an icon, a download.

@@ -2340,8 +2340,25 @@ The question was: "do you want a sub-bass swell in the dungeon and cavern reverb
 - Decided: the reader is the one that reads voice banks. It reads files that are stored or packed with "deflate". It reads no zip file of 4 GB or more.
 - Not done: a zip file in a zip file.
 
+**Asked for on 2026-12-31: Windows plugins on Linux**
+
+"can you look at the logistics of implementing a way of loading Windows VST files in Linux - presumably, this would require wine to be installed on the machine"
+
+- This asks for a study, and nothing is built. The study is `design/WINDOWS_PLUGINS_ON_LINUX.md`: what the program has, what was tried, three ways, what each needs, and what is recommended.
+- Yes: each way needs Wine on the machine.
+- Pull request 4 holds a bridge for 32-bit VST2 plugins that the Linux program starts with Wine. Built as a 64-bit program in a trial, it played a 64-bit Windows VST2 plugin on Linux.
+- Five questions are open. They are in section 20.
+
 ---
 
 ## 20. Open questions
 
 **The editor "Sample" (2026-12-30).** The seven questions of `design/SAMPLE_EDITOR.md` were answered on 2026-12-30. The answers are in section 19, under "Asked for on 2026-12-30, after the review of the mockups".
+
+**Windows plugins on Linux (2026-12-31).** From section 7 of `design/WINDOWS_PLUGINS_ON_LINUX.md`:
+
+1. Which way first: the bridge of pull request 4 for VST2 plugins of both sizes (way B), one host program for plugins of every kind (way C), or only a trial of yabridge (way A)? Recommended: B, then C.
+2. Is the usual Wine prefix (`~/.wine`, or what `WINEPREFIX` names) right as the default, with a setting for another?
+3. Can the bridge program be inside the Linux program, so that the download stays one file?
+4. For 32-bit plugins: can `gcc-mingw-w64-i686` be installed on the build machine, or do 32-bit plugins wait?
+5. For a trial of yabridge: can it be downloaded and run on the machine, in a scratch folder with a Wine prefix of its own?
