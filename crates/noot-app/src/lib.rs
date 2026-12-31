@@ -126,7 +126,7 @@ const LFO: &str = "noot.lfo";
 const ARPEGGIATOR: &str = "noot.arp";
 /// The settings that a new module holds in beats, so that it keeps time with the song: the
 /// kind of module, the name of the setting, and how many beats.
-pub const HELD_IN_BEATS: [(&str, &str, f32); 9] = [
+pub const HELD_IN_BEATS: [(&str, &str, f32); 10] = [
     (ARPEGGIATOR, "step", 0.25),
     ("noot.bounce", "first gap", 1.0),
     ("noot.vocal", "step", 0.25),
@@ -136,6 +136,7 @@ pub const HELD_IN_BEATS: [(&str, &str, f32); 9] = [
     ("noot.tape_stop", "slow down", 1.0),
     ("noot.glitch", "buffer", 4.0),
     ("noot.glitch", "piece", 0.25),
+    ("noot.bars", "roll step", 0.125),
 ];
 const SLICER_FIRST_NOTE: usize = 0;
 const SLICER_SLOT: usize = 6;

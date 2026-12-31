@@ -376,6 +376,7 @@ Tuned percussion details:
 - The vibraphone has its **motor**: the slow wobble that its turning discs give, with a speed and an amount.
 - A switch says what letting go of the key does: the note rings on, or it is damped (the pedal of a vibraphone).
 - A note that is played harder is brighter as well as louder.
+- A **roll** switch, for every type: each note is struck again and again after its own stroke, at a step that is held in beats. The roll has an envelope of its own (attack, decay, sustain and release, with times of up to 30 seconds): it comes in over the attack, and fades over the release after the end of the note. (Asked for on 2026-12-31: section 19.)
 
 Acid synth details:
 
@@ -2257,6 +2258,32 @@ The question was: "do you want a sub-bass swell in the dungeon and cavern reverb
 - In every other tab, Space plays or stops the song, as before.
 - Decided: Space is the one key that two commands have in one place. The rule of the keys stays for all others: a key that works anywhere is not given to a second command.
 
+**Asked for on 2026-12-31: a roll in the tuned percussion**
+
+"can you add "roll" to the tuned percussion - this should apply the note repeatedly at a defined fraction of a beat, there should be an "ADSR" equivelant that applies to the roll (with longer times than a normal ADSR envelope) - the initial note will play, then the roll will fade in based on the attack, and fade out based on the release after note-off."
+
+- The tuned percussion has a switch "roll" (section 7). With it on, each note is struck again and again after its own stroke, for every type: the bars, the kettledrums and the steelpan.
+- "roll step" is the time from one stroke to the next, from 10 ms to 2 seconds. A new module holds it in beats, at 1/8 of a beat.
+- "roll attack", "roll decay", "roll sustain" and "roll release" are the envelope of the roll. The times go up to 30 seconds. An envelope of a synth goes up to 5 or 10 seconds.
+- The first stroke of a note is as hard as the note is played. The strokes of the roll start with no strength. They reach the strength of the note over the attack, and fall to the sustain over the decay. After the end of the note they fade over the release, and then the roll stops.
+- Decided: a new module has the roll off, an attack, a decay and a release of 1 second each, and a sustain of 70 %.
+- Decided: a weaker stroke is struck with a softer mallet, as a note is that is played less hard. So the roll fades in tone as well as in level.
+- Decided: each stroke adds to what still rings, and is up to one turn of the wave of the note late, by chance. With strokes at exact steps, a bar at one pitch would get louder and louder, and a bar a few Hz away would cancel itself.
+- Decided: a stroke that is weaker than a hundredth of the note is not played.
+- Decided: with "key up" at "damps", the note is damped when the roll has ended, and not when the key goes up. A cut, a stop of all notes and the switch itself end a roll at once.
+- Decided: a value in the volume column of a row with no note sets how hard the strokes are from that row on.
+- Limit: measured in tests and not listened to.
+
+**Asked on 2026-12-31: does a quiet note of the tuned percussion sound softer?**
+
+"Can you verify that the sound on tuned percussion is altered to play softer with the volume, and not just a reducing of volume?"
+
+- Checked in the code and by measurement. A note with a lower value in the volume column is struck with a softer mallet, for every type. The steelpan also has less of its octave and its twelfth.
+- Measured: the volume of a note at a half makes the note 6 dB quieter. Against the note itself, its overtones then fall by this much more: steelpan 4.6 dB, marimba 3.4 dB, vibraphone 3.2 to 3.5 dB, xylophone 1.8 dB, glockenspiel 1.5 dB, tubular bells 1.3 dB, celesta 0.9 to 1.4 dB, kettledrum 0.4 dB. At a quarter: steelpan 8.3 dB, marimba 8.8 to 9.6 dB, vibraphone 7.5 to 9.2 dB, xylophone 4.9 dB, glockenspiel 3.8 dB, tubular bells 2.7 dB, celesta 2.0 to 3.5 dB, kettledrum 0.8 to 1.0 dB.
+- So the answer is yes for the bars and the steelpan, and nearly no for a kettledrum: its overtones are close to its note, and a softer mallet takes little of them away.
+- A value in the volume column of a row with no note only makes a bar that rings louder or quieter. A bar that was struck can only ring.
+- Nothing was changed for this. The question about the kettledrum is in section 20.
+
 **Asked for on 2026-12-31: modules that need no rows in the pattern editor**
 
 "can you add a feature that some modules can be flagged as not needing rows in the pattern editor - apply this to the visualizers"
@@ -2274,5 +2301,6 @@ The question was: "do you want a sub-bass swell in the dungeon and cavern reverb
 **The visualizers and the tuned percussion (2026-12-31).**
 
 1. Is a visualizer to be left out of the song editor and of the launcher too, as it is left out of the list of the pattern editor?
+2. A kettledrum that is played less hard is nearly only quieter: its overtones fall by 0.4 dB more than its note at half volume. The celesta and the tubular bells change by about 1 dB. Is a quiet stroke on these to be made darker than it is now? That changes how the timpani sound in a song that has quiet notes.
 
 **The editor "Sample" (2026-12-30).** The seven questions of `design/SAMPLE_EDITOR.md` were answered on 2026-12-30. The answers are in section 19, under "Asked for on 2026-12-30, after the review of the mockups".

@@ -5426,6 +5426,151 @@ fn a_harder_mallet_and_a_harder_hit_are_brighter_and_the_tube_makes_the_note_ful
     assert!(note(1.0) > 2.5 * note(0.0), "{} and {}", note(1.0), note(0.0));
 }
 
+// ---- The roll of the tuned percussion
+
+/// A xylophone whose notes are short, with the roll on: a stroke every fifth of a second,
+/// which is 9600 frames. The roll is at full strength from its first stroke, and stays there.
+fn rolling() -> Play<'static> {
+    let roll = bars(bars::XYLOPHONE).set(bars::RING, 0.25).set(bars::ROLL, 1.0).set(bars::ROLL_STEP, 200.0);
+    let at_once = roll.set(bars::ROLL_ATTACK, 1.0).set(bars::ROLL_DECAY, 1.0);
+    at_once.set(bars::ROLL_SUSTAIN, 1.0).set(bars::ROLL_RELEASE, 1.0)
+}
+
+/// The A an octave above the A above middle C. On `rolling` it has died away after a tenth
+/// of a second.
+const HIGH_A: i32 = 81;
+/// The notes of these tests start a tenth of a second in, when the volume of the module
+/// has settled.
+const ROLL_FROM: usize = 4800;
+
+/// How loud each stroke of `rolling` is, for so many seconds from the start of the note:
+/// the first tenth of a second of each fifth of a second.
+fn strokes(play: Play, seconds: usize) -> Vec<f32> {
+    let sound = struck_for(play.at(ROLL_FROM, on(HIGH_A)), ROLL_FROM + 48_000 * seconds);
+    sound[ROLL_FROM..].as_chunks::<9600>().0.iter().map(|step| loudness(&step[..4800])).collect()
+}
+
+#[test]
+fn with_the_roll_on_a_note_is_struck_again_and_again_while_its_key_is_down() {
+    let (once, rolled) = (strokes(rolling().set(bars::ROLL, 0.0), 2), strokes(rolling(), 2));
+    assert!(once[0] > 0.02 && once[1..].iter().all(|later| *later < 0.001 * once[0]), "one stroke: {once:?}");
+    // Ten strokes in two seconds, each as loud as the first.
+    assert!(rolled.iter().all(|stroke| (stroke / once[0] - 1.0).abs() < 0.1), "{rolled:?} and {}", once[0]);
+
+    // Between two strokes there is no other: the second tenth of each fifth is silent.
+    let sound = struck_for(rolling().at(ROLL_FROM, on(HIGH_A)), ROLL_FROM + 96_000);
+    let between =
+        sound[ROLL_FROM..].as_chunks::<9600>().0.iter().map(|step| loudness(&step[4800..])).fold(0.0, f32::max);
+    assert!(between < 0.01 * once[0], "{between}");
+
+    // A shorter step is more strokes: twenty in the same time.
+    let faster = struck_for(rolling().set(bars::ROLL_STEP, 100.0).at(ROLL_FROM, on(HIGH_A)), ROLL_FROM + 96_000);
+    let twenty: Vec<f32> =
+        faster[ROLL_FROM..].as_chunks::<4800>().0.iter().map(|step| loudness(&step[..2400])).collect();
+    assert!(twenty.iter().all(|stroke| *stroke > 0.7 * once[0]), "{twenty:?}");
+}
+
+#[test]
+fn a_roll_comes_in_over_its_attack_and_its_weak_strokes_are_softer_as_well_as_quieter() {
+    // The attack is two seconds, so the stroke after one second is half as strong.
+    let slow = || rolling().set(bars::ROLL_ATTACK, 2000.0);
+    let loud = strokes(slow(), 3);
+    assert!(loud[1] < 0.2 * loud[0], "the note itself is struck in full, and the roll starts weak: {loud:?}");
+    assert!(loud.windows(2).skip(1).take(9).all(|pair| pair[1] > pair[0]), "each stroke is stronger: {loud:?}");
+    assert!((0.35..0.6).contains(&(loud[5] / loud[10])), "half way it is about half as strong: {loud:?}");
+    assert!((loud[10] / loud[0] - 1.0).abs() < 0.1, "after the attack it is as strong as the note: {loud:?}");
+    assert!((loud[11] / loud[10] - 1.0).abs() < 0.1, "and it stays so: {loud:?}");
+
+    // A weak stroke is struck with a softer mallet, as a note is that is played less hard:
+    // it has less of its overtone, a twelfth above the note, which is at 880 Hz.
+    let sound = struck_for(slow().at(ROLL_FROM, on(HIGH_A)), ROLL_FROM + 115_200);
+    let bright = |stroke: usize| overtone(&sound[ROLL_FROM + 9600 * stroke..][..4800], 880.0, 3.0);
+    assert!(bright(10) > 1.5 * bright(3), "{} and {}", bright(10), bright(3));
+}
+
+#[test]
+fn a_roll_falls_to_its_sustain_over_its_decay_and_fades_over_its_release_once_the_key_is_up() {
+    // The decay is one second and the sustain is a half. The key goes up after two seconds,
+    // and the release is one second.
+    let play = rolling().set(bars::ROLL_DECAY, 1000.0).set(bars::ROLL_SUSTAIN, 0.5).set(bars::ROLL_RELEASE, 1000.0);
+    let loud = strokes(play.at(ROLL_FROM + 96_000, off(HIGH_A)), 4);
+    let against_the_first = |stroke: usize| loud[stroke] / loud[0];
+    assert!((0.65..0.9).contains(&against_the_first(2)), "it is falling 0.4 seconds in: {loud:?}");
+    assert!((0.35..0.6).contains(&against_the_first(5)), "after the decay it is at the sustain: {loud:?}");
+    assert!((0.35..0.6).contains(&against_the_first(9)), "and it stays there while the key is down: {loud:?}");
+    // The key is up: after 0.4 seconds of the release the roll is at 0.6 of the sustain.
+    assert!((0.15..0.4).contains(&against_the_first(12)), "{loud:?}");
+    assert!(loud[12] > loud[13] && loud[13] > loud[14], "each stroke is weaker: {loud:?}");
+    assert!(loud[15..].iter().all(|stroke| *stroke < 0.001 * loud[0]), "after the release there are none: {loud:?}");
+}
+
+#[test]
+fn the_strokes_of_a_roll_add_to_what_still_rings_and_about_as_much_on_one_bar_as_on_another() {
+    // A vibraphone rings for a long time. The roll has a stroke every tenth of a second.
+    let vibes = || bars(bars::VIBRAPHONE).set(bars::MOTOR, 0.0).set(bars::ROLL_STEP, 100.0).set(bars::ROLL_ATTACK, 1.0);
+    let vibes = || vibes().set(bars::ROLL_DECAY, 1.0).set(bars::ROLL_SUSTAIN, 1.0);
+    let third_second =
+        |play: Play, hz: f64| loudness(&struck_for(play.at(0, Event { pitch: hz, ..on(69) }), 144_000)[96_000..]);
+    let (once, rolled) = (third_second(vibes(), 440.0), third_second(vibes().set(bars::ROLL, 1.0), 440.0));
+    assert!(rolled > 2.0 * once, "{rolled} and {once}");
+
+    // Strokes that fell just at the step would all meet a bar of 440 Hz at the same place
+    // in its turn and push it on, and on a bar of 445 Hz each would stop what the last one
+    // started. Each stroke is a moment late, by chance, as on a kettledrum.
+    let loud = |hz: f64| db_over(third_second(vibes().set(bars::ROLL, 1.0), hz), 1.0);
+    let (low, middle, high) = (loud(440.0), loud(445.0), loud(450.0));
+    assert!((middle - low).abs() < 3.0 && (middle - high).abs() < 3.0, "{low} dB, {middle} dB and {high} dB");
+}
+
+#[test]
+fn a_kettledrum_and_a_steelpan_roll_too() {
+    for kind in [bars::TIMPANI, bars::STEELPAN] {
+        // The roll comes in over half a second. The last half of the second second is heard.
+        let play = || bars(kind).set(bars::ROLL_STEP, 100.0).set(bars::ROLL_ATTACK, 500.0).set(bars::ROLL_SUSTAIN, 1.0);
+        let end = |play: Play| loudness(&struck_for(play.at(0, on(57)), 96_000)[72_000..]);
+        let (once, rolled) = (end(play()), end(play().set(bars::ROLL, 1.0)));
+        assert!(rolled > 2.0 * once, "type {kind}: {rolled} and {once}");
+    }
+}
+
+#[test]
+fn a_cut_a_stop_for_all_notes_and_the_switch_end_a_roll_at_once() {
+    // The release is ten seconds. One second into the note, the roll is stopped.
+    let play = || rolling().set(bars::ROLL_RELEASE, 10_000.0);
+    let stop = ROLL_FROM + 48_000;
+    let after = |play: Play| strokes(play, 3)[6..].iter().copied().fold(0.0, f32::max);
+    let heard = strokes(play(), 3)[0];
+    assert!(after(play()) > 0.9 * heard, "left alone, it goes on");
+    assert!(after(play().at(stop, off(HIGH_A))) > 0.5 * heard, "with the key up, it fades for ten seconds");
+    assert!(after(play().at(stop, event(NOTE_CUT, HIGH_A as u32, HIGH_A, 0.0))) < 0.001 * heard, "a cut");
+    assert!(after(play().at(stop, event(ALL_NOTES_OFF, 0, 0, 0.0))) < 0.001 * heard, "a stop for all notes");
+    assert!(after(play().turn(stop, bars::ROLL, 0.0)) < 0.001 * heard, "the switch");
+}
+
+#[test]
+fn a_bar_that_damps_when_its_key_goes_up_is_damped_when_its_roll_has_ended() {
+    // A vibraphone that damps. The key goes up after half a second, and the roll fades
+    // for half a second more.
+    let vibes = bars(bars::VIBRAPHONE).set(bars::MOTOR, 0.0).set(bars::KEY_UP, bars::DAMPS);
+    let roll = vibes.set(bars::ROLL, 1.0).set(bars::ROLL_STEP, 100.0).set(bars::ROLL_RELEASE, 500.0);
+    let sound = struck_for(roll.at(0, on(69)).at(24_000, off(69)), 96_000);
+    let (rolling, fading, ended) = (loudness(tenth(&sound, 0.4)), loudness(tenth(&sound, 0.7)), peak(&sound[72_000..]));
+    assert!(fading > 0.3 * rolling, "the bar is free while the roll fades: {fading} and {rolling}");
+    assert!(ended < 0.01 * rolling, "half a second after the roll has ended, the bar is still: {ended}");
+}
+
+#[test]
+fn a_new_volume_for_a_note_sets_how_hard_the_strokes_of_its_roll_are_from_then_on() {
+    for kind in [bars::XYLOPHONE, bars::TIMPANI] {
+        // One second in, the note is turned down to a quarter.
+        let play = rolling().set(bars::TYPE, kind).at(0, on(HIGH_A));
+        let quieter = play.at(48_000, event(NOTE_VOLUME, HIGH_A as u32, HIGH_A, 0.25));
+        let sound = struck_for(quieter, 96_000);
+        let (before, after) = (loudness(&sound[28_800..48_000]), loudness(&sound[76_800..]));
+        assert!((0.1..0.4).contains(&(after / before)), "type {kind}: {after} and {before}");
+    }
+}
+
 #[test]
 fn where_a_bar_is_struck_sets_which_overtones_it_has() {
     let first_overtone = |at: f32| {

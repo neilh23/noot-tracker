@@ -1178,8 +1178,9 @@ fn a_group_saved_with_a_timpani_module_is_added_with_tuned_percussion_of_the_tim
     let added = last_put_in(doc);
     assert_eq!(added.kind, "noot.bars");
     // The type, the mallet, "strike at", the ring, the sub-bass and the motor of a new
-    // module, "key up" and the volume.
-    assert_eq!(added.params, [bars::TIMPANI, 0.9, 0.6, 2.0, 0.5, 5.0, 0.5, bars::DAMPS, -6.0]);
+    // module, "key up" and the volume. After them is the roll of a new module, which is off.
+    assert_eq!(added.params[..9], [bars::TIMPANI, 0.9, 0.6, 2.0, 0.5, 5.0, 0.5, bars::DAMPS, -6.0]);
+    assert_eq!(added.params[bars::ROLL], 0.0);
     assert_eq!(added.small, [bars::MALLET, bars::KEY_UP]);
     let Selected::Group(new) = studio.app.view.selected else { panic!("the group that was added is not selected") };
     let on_its_box = noot_doc::ParamRef { module: added.id, param: bars::RING };

@@ -64,6 +64,12 @@ impl Bar {
     /// Strikes the bar, which then sounds at `hz`. What it was doing is forgotten.
     pub fn strike(&mut self, hz: f32, level: f32, overtones: &[Overtone], strike: &Strike, rate: f32) {
         self.tones = [Tone::default(); OVERTONES];
+        self.strike_on(hz, level, overtones, strike, rate);
+    }
+
+    /// Strikes a bar that may still be moving from the stroke before, which it goes on
+    /// doing: a roll on a bar.
+    pub fn strike_on(&mut self, hz: f32, level: f32, overtones: &[Overtone], strike: &Strike, rate: f32) {
         let at = strike.at.clamp(0.0, 1.0);
         let moving: [Overtone; OVERTONES] = std::array::from_fn(|number| match overtones.get(number) {
             Some(overtone) => Overtone { level: overtone.level * moves(number + 1, at), ..*overtone },

@@ -33,6 +33,12 @@ pub const MOTOR_SPEED: usize = 5;
 pub const MOTOR: usize = 6;
 pub const KEY_UP: usize = 7;
 pub const VOLUME: usize = 8;
+pub const ROLL: usize = 9;
+pub const ROLL_STEP: usize = 10;
+pub const ROLL_ATTACK: usize = 11;
+pub const ROLL_DECAY: usize = 12;
+pub const ROLL_SUSTAIN: usize = 13;
+pub const ROLL_RELEASE: usize = 14;
 
 pub const MARIMBA: f32 = 0.0;
 pub const XYLOPHONE: f32 = 1.0;
@@ -56,6 +62,9 @@ const TYPES: [Str; 8] = [
 pub const RINGS_ON: f32 = 0.0;
 pub const DAMPS: f32 = 1.0;
 const KEY_UPS: [Str; 2] = [Str::new("rings on"), Str::new("damps")];
+const OFF_ON: [Str; 2] = [Str::new("off"), Str::new("on")];
+/// A stroke of a roll that is weaker than this share of the stroke of its note is not played.
+const FAINT: f32 = 0.01;
 
 /// An instrument: its overtones, the first of which is the note itself, and how much
 /// shorter a note rings for each octave it is higher (1 is half as long).
@@ -238,16 +247,56 @@ pub fn moves(mode: &Mode, at: f32) -> f32 {
     (curve(mode.lines, mode.zero * at as f64) / MOST[mode.lines as usize]).abs() as f32
 }
 
-/// A stroke on a kettledrum as it was asked for: the pitch of the drum, how hard it is
-/// struck, and the mallet, the place, the ring and the sub-bass that were set then.
+/// The stroke of a note as it was asked for: the type of the instrument, its pitch, how
+/// hard it is struck, and the mallet, the place, the ring and the tube that were set then.
+/// The strokes of a roll are the same stroke again, weaker or as strong.
 #[derive(Clone, Copy, Default)]
 struct Stroke {
+    kind: f32,
     hz: f32,
     velocity: f32,
     mallet: f32,
     at: f32,
     ring: f32,
-    sub: f32,
+    tube: f32,
+}
+
+/// The roll of a note: strokes that follow the stroke of the note at even steps.
+#[derive(Clone, Copy)]
+struct Roll {
+    /// How many frames ago the note started, and in how many frames the next stroke falls.
+    on_for: f32,
+    next: f32,
+    /// How many frames late the last stroke was (see `Bars::stroke`).
+    late: f32,
+    /// How strong the roll was when the key went up, and how many frames ago that was.
+    let_go: Option<(f32, f32)>,
+}
+
+/// The settings of a roll, with the times in frames.
+#[derive(Clone, Copy)]
+struct Rolls {
+    step: f32,
+    attack: f32,
+    decay: f32,
+    sustain: f32,
+    release: f32,
+}
+
+impl Roll {
+    /// How strong the roll is now, against the stroke of the note: it comes in over the
+    /// attack and falls to the sustain over the decay. From the moment the key goes up, it
+    /// fades over the release.
+    fn strength(&self, rolls: &Rolls) -> f32 {
+        match self.let_go {
+            Some((from, since)) => from * (1.0 - since / rolls.release).max(0.0),
+            None if self.on_for < rolls.attack => self.on_for / rolls.attack,
+            None => {
+                let fallen = ((self.on_for - rolls.attack) / rolls.decay).min(1.0);
+                1.0 - (1.0 - rolls.sustain) * fallen
+            }
+        }
+    }
 }
 
 #[derive(Clone, Copy, Default)]
@@ -265,10 +314,12 @@ struct Voice {
     /// It is the skin of a kettledrum. How hard it was struck is in what it does, and
     /// `velocity` is 1.
     skin: bool,
-    /// The last stroke on the skin. It has not met the skin yet if `waits` says in how many
-    /// frames it does.
+    /// The stroke of the note. On a skin, it has not met the skin yet if `waits` says in
+    /// how many frames it does.
     stroke: Stroke,
     waits: Option<u32>,
+    /// The roll of the note, for as long as it goes on.
+    roll: Option<Roll>,
     velocity: f32,
     place: Place,
     /// Falls from 1 to 0 while a voice is being cut.
@@ -277,18 +328,48 @@ struct Voice {
 }
 
 impl Voice {
-    /// The stroke meets the skin, which goes on with what it was doing.
-    fn land(&mut self, rate: f32) {
-        let Stroke { hz, velocity, mallet, at, ring, sub } = self.stroke;
-        let modes: [Overtone; MODES.len() + 1] = std::array::from_fn(|number| match MODES.get(number) {
-            Some(m) => Overtone::new(m.ratio, m.level * moves(m, at), m.ring),
-            None => Overtone::new(SUB.ratio, SUB.level * sub * moves(&SUB, at), SUB.ring),
-        });
-        let mallet = mallet - SKIN_SOFTER * (1.0 - velocity);
-        let strike = Strike { mallet, at: 0.0, tube: 0.0, ring, falls: SKIN_FALLS };
-        self.bar.strike_again(hz, velocity, &modes, &strike, rate);
-        self.waits = None;
+    /// The stroke meets the bar or the skin, which goes on with what it was doing.
+    /// `strength` is 1 for the stroke of the note, and less for a weaker stroke of its roll:
+    /// that one is softer as well as quieter, as a note is that is played less hard.
+    fn land(&mut self, strength: f32, rate: f32) {
+        let Stroke { kind, hz, velocity, mallet, at, ring, tube } = self.stroke;
+        let hard = velocity * strength;
+        if self.skin {
+            let modes: [Overtone; MODES.len() + 1] = std::array::from_fn(|number| match MODES.get(number) {
+                Some(m) => Overtone::new(m.ratio, m.level * moves(m, at), m.ring),
+                None => Overtone::new(SUB.ratio, SUB.level * tube * moves(&SUB, at), SUB.ring),
+            });
+            let mallet = mallet - SKIN_SOFTER * (1.0 - hard);
+            let strike = Strike { mallet, at: 0.0, tube: 0.0, ring, falls: SKIN_FALLS };
+            self.bar.strike_again(hz, hard, &modes, &strike, rate);
+            self.waits = None;
+            return;
+        }
+        // How hard a bar was struck is in how loud its voice is (`velocity`), so that the
+        // volume of a note that rings can be changed.
+        let mallet = mallet - SOFTER * (1.0 - hard);
+        if kind == STEELPAN {
+            let strike = Strike { mallet, at: 0.0, tube: 0.0, ring, falls: pan::FALLS };
+            self.bar.strike_again(hz, strength, &pan_tones(hard, at, tube), &strike, rate);
+        } else {
+            let kind = &KINDS[(kind as usize).min(KINDS.len() - 1)];
+            let strike = Strike { mallet, at, tube, ring, falls: kind.falls };
+            self.bar.strike_on(hz, strength, kind.overtones, &strike, rate);
+        }
     }
+
+    /// Nothing sounds in it and nothing will: a new note can have it.
+    fn free(&self) -> bool {
+        self.bar.quiet() && self.roll.is_none()
+    }
+}
+
+/// A number from 0 to 1 that nothing can tell from chance.
+fn chance(seed: &mut u32) -> f32 {
+    *seed ^= *seed << 13;
+    *seed ^= *seed >> 17;
+    *seed ^= *seed << 5;
+    (*seed >> 8) as f32 / (1 << 24) as f32
 }
 
 /// Bars, plates, tubes and kettledrums that are struck with a mallet, worked out from a model.
@@ -314,9 +395,15 @@ impl Module for Bars {
             Param::new("motor", "", 0.0, 1.0, 0.5),
             Param::switch("key up", &KEY_UPS, 0),
             Param::new("volume", "dB", -60.0, 6.0, -12.0),
+            Param::switch("roll", &OFF_ON, 0),
+            Param::new("roll step", "ms", 10.0, 2000.0, 62.5).exponential(),
+            Param::new("roll attack", "ms", 1.0, 30_000.0, 1000.0).exponential(),
+            Param::new("roll decay", "ms", 1.0, 30_000.0, 1000.0).exponential(),
+            Param::new("roll sustain", "", 0.0, 1.0, 0.7),
+            Param::new("roll release", "ms", 1.0, 30_000.0, 1000.0).exponential(),
         ]);
     const HELP: Help = Help::new(
-        "Bars, plates, tubes, kettledrums and steelpans that are hit with a mallet. The sound is worked out from a model, not from a recording: each instrument is the set of overtones it has and the time each of them rings. A note that is played harder is brighter as well as louder. Several notes can ring at once. With the timpani, each note is a kettledrum that is tuned to it, and it sounds an octave under its key. A second stroke on a drum that still rings adds to its ring, so notes that follow each other fast make a roll. Such a stroke meets the skin a few thousandths of a second late, by chance, as the hands of a player do. With the steelpan, the octave and the twelfth of a note grow for a moment after the stroke, and more so in a note that is played hard.",
+        "Bars, plates, tubes, kettledrums and steelpans that are hit with a mallet. The sound is worked out from a model, not from a recording: each instrument is the set of overtones it has and the time each of them rings. A note that is played harder is brighter as well as louder. Several notes can ring at once. With the timpani, each note is a kettledrum that is tuned to it, and it sounds an octave under its key. A second stroke on a drum that still rings adds to its ring, so notes that follow each other fast make a roll. Such a stroke meets the skin a few thousandths of a second late, by chance, as the hands of a player do. With the steelpan, the octave and the twelfth of a note grow for a moment after the stroke, and more so in a note that is played hard. With \"roll\" on, every note is a roll: it is struck again and again while its key is down, and the roll comes in and fades by settings of its own.",
         &[
             Str::new(
                 "The instrument: marimba, xylophone, vibraphone, glockenspiel, celesta, tubular bells, timpani or steelpan.",
@@ -343,10 +430,40 @@ impl Module for Bars {
                 "What letting go of the key does: the note rings on, or it is damped, as by the pedal of a vibraphone or by a hand on the skin of a kettledrum.",
             ),
             Str::new("How loud the module is."),
+            Str::new(
+                "With this on, a note is a roll: after its own stroke, the note is struck again and again for as long as the key is down, and for a while after. Each stroke adds to what still rings.",
+            ),
+            Str::new(
+                "The time from one stroke of a roll to the next. A new module holds it in beats, so that a roll keeps to the tempo.",
+            ),
+            Str::new(
+                "How long the roll takes to come in after the stroke of the note. The strokes of the roll start with no strength and get as strong as the note was played. A weaker stroke is softer as well as quieter.",
+            ),
+            Str::new("How long the roll then takes to fall to the strength that \"roll sustain\" sets."),
+            Str::new(
+                "How strong the strokes of the roll stay while the key is down, as a share of how hard the note was played.",
+            ),
+            Str::new(
+                "How long the roll takes to fade once the key is up. Its strokes get weaker until there are none. With \"key up\" at \"damps\", the note is damped when the roll has ended.",
+            ),
         ],
     );
 
     const LISTING: Listing = Listing::new(group::SYNTH);
+
+    const PARTS: &'static [Part] = &[
+        Part::group("instrument", &[TYPE as u32, MALLET as u32, AT as u32, RING as u32, TUBE as u32, KEY_UP as u32]),
+        Part::group("motor", &[MOTOR_SPEED as u32, MOTOR as u32]),
+        Part::group("roll", &[ROLL as u32, ROLL_STEP as u32]),
+        Part::envelope(
+            "roll envelope",
+            &[ROLL_ATTACK as u32, ROLL_DECAY as u32, ROLL_SUSTAIN as u32, ROLL_RELEASE as u32],
+        ),
+        Part::group(
+            "roll envelope",
+            &[ROLL_ATTACK as u32, ROLL_DECAY as u32, ROLL_SUSTAIN as u32, ROLL_RELEASE as u32],
+        ),
+    ];
 
     const PRESETS: &'static [Preset] = &[
         Preset::new("Timpani, felt mallets", &timpani(0.4, RINGS_ON)),
@@ -399,8 +516,9 @@ impl Bars {
             NOTE_ON if params[TYPE].round() == TIMPANI => self.stroke(e, params),
             NOTE_ON => {
                 self.notes += 1;
+                let (rate, roll) = (self.rate, self.roll(params));
                 // A free voice, or else the one that has been sounding longest.
-                let voice = self.voices.iter_mut().min_by_key(|v| if v.bar.quiet() { 0 } else { v.started }).unwrap();
+                let voice = self.voices.iter_mut().min_by_key(|v| if v.free() { 0 } else { v.started }).unwrap();
                 voice.note = e.note;
                 (voice.held, voice.stopped) = (true, false);
                 (voice.skin, voice.waits) = (false, None);
@@ -408,29 +526,42 @@ impl Bars {
                 voice.velocity = e.velocity;
                 voice.place = Place::default();
                 (voice.fade, voice.cut) = (1.0, false);
-                let hard = e.velocity.clamp(0.0, 1.0);
-                let mallet = params[MALLET] - SOFTER * (1.0 - hard);
-                let hz = (e.pitch as f32).clamp(8.0, 0.4 * self.rate);
-                if params[TYPE].round() == STEELPAN {
-                    let tones = pan_tones(hard, params[AT].clamp(0.0, 1.0), params[TUBE].clamp(0.0, 1.0));
-                    let strike = Strike { mallet, at: 0.0, tube: 0.0, ring: params[RING], falls: pan::FALLS };
-                    voice.bar = Bar::default();
-                    voice.bar.strike_again(hz, 1.0, &tones, &strike, self.rate);
-                    return;
-                }
-                let kind = &KINDS[(params[TYPE].round() as usize).min(KINDS.len() - 1)];
-                let strike =
-                    Strike { mallet, at: params[AT], tube: params[TUBE], ring: params[RING], falls: kind.falls };
-                voice.bar.strike(hz, 1.0, kind.overtones, &strike, self.rate);
+                voice.stroke = Stroke {
+                    kind: params[TYPE].round(),
+                    hz: (e.pitch as f32).clamp(8.0, 0.4 * rate),
+                    velocity: e.velocity.clamp(0.0, 1.0),
+                    mallet: params[MALLET],
+                    at: params[AT].clamp(0.0, 1.0),
+                    ring: params[RING],
+                    tube: params[TUBE].clamp(0.0, 1.0),
+                };
+                (voice.bar, voice.roll) = (Bar::default(), roll);
+                voice.land(1.0, rate);
             }
-            NOTE_OFF => self.voices.iter_mut().filter(|v| v.note == e.note).for_each(|v| v.held = false),
-            ALL_NOTES_OFF => self.voices.iter_mut().for_each(|v| (v.held, v.stopped) = (false, true)),
+            NOTE_OFF => {
+                let rolls = self.rolls(params);
+                for voice in self.voices.iter_mut().filter(|v| v.note == e.note) {
+                    voice.held = false;
+                    // The roll fades from as strong as it is now.
+                    if let Some(roll) = voice.roll.as_mut().filter(|roll| roll.let_go.is_none()) {
+                        roll.let_go = Some((roll.strength(&rolls), 0.0));
+                    }
+                }
+            }
+            ALL_NOTES_OFF => self.voices.iter_mut().for_each(|v| (v.held, v.stopped, v.roll) = (false, true, None)),
             NOTE_CUT => {
-                self.voices.iter_mut().filter(|v| v.note == e.note).for_each(|v| (v.cut, v.waits) = (true, None))
+                let cut = self.voices.iter_mut().filter(|v| v.note == e.note);
+                cut.for_each(|v| (v.cut, v.waits, v.roll) = (true, None, None))
             }
             NOTE_VOLUME => {
-                let bars = self.voices.iter_mut().filter(|v| v.held && v.note == e.note && !v.skin);
-                bars.for_each(|v| v.velocity = e.velocity)
+                // A bar that rings gets louder or quieter. A skin does not, but the strokes
+                // of its roll from now on are as hard as this says.
+                for voice in self.voices.iter_mut().filter(|v| v.held && v.note == e.note) {
+                    voice.stroke.velocity = e.velocity.clamp(0.0, 1.0);
+                    if !voice.skin {
+                        voice.velocity = e.velocity;
+                    }
+                }
             }
             NOTE_PAN => {
                 self.voices.iter_mut().filter(|v| v.held && v.note == e.note).for_each(|v| v.place.move_to(e.velocity))
@@ -444,14 +575,14 @@ impl Bars {
         self.notes += 1;
         // The drum of this note if it still rings, or a free voice, or else the one that has
         // been sounding longest.
-        let rings = |v: &Voice| v.skin && (!v.bar.quiet() || v.waits.is_some()) && !v.cut && v.step == e.step;
+        let rings = |v: &Voice| v.skin && (!v.free() || v.waits.is_some()) && !v.cut && v.step == e.step;
         let again = self.voices.iter().position(rings);
-        let late = self.chance();
-        let rate = self.rate;
+        let late = chance(&mut self.seed);
+        let (rate, roll) = (self.rate, self.roll(params));
         let voice = match again {
             Some(at) => &mut self.voices[at],
             None => {
-                let voice = self.voices.iter_mut().min_by_key(|v| if v.bar.quiet() { 0 } else { v.started });
+                let voice = self.voices.iter_mut().min_by_key(|v| if v.free() { 0 } else { v.started });
                 let voice = voice.unwrap();
                 (voice.bar, voice.place, voice.waits) = (Bar::default(), Place::default(), None);
                 voice
@@ -459,19 +590,21 @@ impl Bars {
         };
         // A stroke that still waits meets the skin now, before the new one takes its place.
         if voice.waits.is_some() {
-            voice.land(rate);
+            voice.land(1.0, rate);
         }
+        voice.roll = roll;
         (voice.note, voice.step, voice.started) = (e.note, e.step, self.notes);
         (voice.held, voice.stopped, voice.skin) = (true, false, true);
         (voice.fade, voice.cut, voice.velocity) = (1.0, false, 1.0);
         let hz = (SKIN_UNDER_KEY * e.pitch as f32).clamp(8.0, 0.1 * rate);
         voice.stroke = Stroke {
+            kind: TIMPANI,
             hz,
             velocity: e.velocity.clamp(0.0, 1.0),
             mallet: params[MALLET],
             at: EDGE * params[AT].clamp(0.0, 1.0),
             ring: params[RING],
-            sub: params[TUBE].clamp(0.0, 1.0),
+            tube: params[TUBE].clamp(0.0, 1.0),
         };
         // The hands of a player do not fall evenly to the thousandth of a second, so each
         // stroke of a roll meets the skin somewhere else in its turn, and on the whole the
@@ -481,16 +614,26 @@ impl Bars {
         // one turn of the note late, by chance.
         match again {
             Some(_) => voice.waits = Some((late * rate / hz) as u32),
-            None => voice.land(rate),
+            None => voice.land(1.0, rate),
         }
     }
 
-    /// A number from 0 to 1 that nothing can tell from chance.
-    fn chance(&mut self) -> f32 {
-        self.seed ^= self.seed << 13;
-        self.seed ^= self.seed >> 17;
-        self.seed ^= self.seed << 5;
-        (self.seed >> 8) as f32 / (1 << 24) as f32
+    /// The settings of a roll, with the times in frames.
+    fn rolls(&self, params: &[f32]) -> Rolls {
+        let frames = |ms: f32| (ms * 0.001 * self.rate).max(1.0);
+        Rolls {
+            step: frames(params[ROLL_STEP]),
+            attack: frames(params[ROLL_ATTACK]),
+            decay: frames(params[ROLL_DECAY]),
+            sustain: params[ROLL_SUSTAIN].clamp(0.0, 1.0),
+            release: frames(params[ROLL_RELEASE]),
+        }
+    }
+
+    /// The roll of a new note, if the roll is switched on.
+    fn roll(&self, params: &[f32]) -> Option<Roll> {
+        let roll = Roll { on_for: 0.0, next: self.rolls(params).step, late: 0.0, let_go: None };
+        (params[ROLL] >= 0.5).then_some(roll)
     }
 
     /// Adds every sounding voice into the two sides.
@@ -503,14 +646,37 @@ impl Bars {
         let deep = if params[TYPE].round() == VIBRAPHONE { CLOSED * params[MOTOR].clamp(0.0, 1.0) } else { 0.0 };
         let (discs, turn) = (self.discs, params[MOTOR_SPEED] / rate);
         self.discs = (discs + turn * left.len() as f32).fract();
-        for voice in self.voices.iter_mut().filter(|v| !v.bar.quiet() || v.waits.is_some()) {
-            let free = voice.held || params[KEY_UP] == RINGS_ON && !voice.stopped;
+        let (rolls, rolling) = (self.rolls(params), params[ROLL] >= 0.5);
+        let seed = &mut self.seed;
+        for voice in self.voices.iter_mut().filter(|v| !v.free() || v.waits.is_some()) {
+            // A roll stops when it is switched off. A note is not damped while its roll goes on.
+            voice.roll = voice.roll.filter(|_| rolling);
+            let free = voice.held || voice.roll.is_some() || params[KEY_UP] == RINGS_ON && !voice.stopped;
             let damp = if free { 1.0 } else { damped };
             for (i, (left, right)) in left.iter_mut().zip(right.iter_mut()).enumerate() {
                 match voice.waits {
-                    Some(0) => voice.land(rate),
+                    Some(0) => voice.land(1.0, rate),
                     Some(frames) => voice.waits = Some(frames - 1),
                     None => {}
+                }
+                if let Some(mut roll) = voice.roll {
+                    (roll.on_for, roll.next) = (roll.on_for + 1.0, roll.next - 1.0);
+                    roll.let_go = roll.let_go.map(|(from, since)| (from, since + 1.0));
+                    let strength = roll.strength(&rolls);
+                    if roll.next <= 0.0 {
+                        // Each stroke is up to one turn of the note late, by chance: see `stroke`.
+                        let late = chance(seed) * rate / voice.stroke.hz;
+                        (roll.next, roll.late) = (roll.next + rolls.step + late - roll.late, late);
+                        if strength >= FAINT {
+                            // A stroke that still waits meets the skin first.
+                            if voice.waits.is_some() {
+                                voice.land(1.0, rate);
+                            }
+                            voice.land(strength, rate);
+                        }
+                    }
+                    // The roll has ended when it has faded.
+                    voice.roll = Some(roll).filter(|roll| roll.let_go.is_none() || strength > 0.0);
                 }
                 if voice.cut {
                     voice.fade -= cut;

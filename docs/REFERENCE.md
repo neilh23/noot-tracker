@@ -57,7 +57,7 @@ Inputs: none. Outputs: out.
 
 #### Tuned percussion
 
-Bars, plates, tubes, kettledrums and steelpans that are hit with a mallet. The sound is worked out from a model, not from a recording: each instrument is the set of overtones it has and the time each of them rings. A note that is played harder is brighter as well as louder. Several notes can ring at once. With the timpani, each note is a kettledrum that is tuned to it, and it sounds an octave under its key. A second stroke on a drum that still rings adds to its ring, so notes that follow each other fast make a roll. Such a stroke meets the skin a few thousandths of a second late, by chance, as the hands of a player do. With the steelpan, the octave and the twelfth of a note grow for a moment after the stroke, and more so in a note that is played hard.
+Bars, plates, tubes, kettledrums and steelpans that are hit with a mallet. The sound is worked out from a model, not from a recording: each instrument is the set of overtones it has and the time each of them rings. A note that is played harder is brighter as well as louder. Several notes can ring at once. With the timpani, each note is a kettledrum that is tuned to it, and it sounds an octave under its key. A second stroke on a drum that still rings adds to its ring, so notes that follow each other fast make a roll. Such a stroke meets the skin a few thousandths of a second late, by chance, as the hands of a player do. With the steelpan, the octave and the twelfth of a note grow for a moment after the stroke, and more so in a note that is played hard. With "roll" on, every note is a roll: it is struck again and again while its key is down, and the roll comes in and fades by settings of its own.
 
 Inputs: none. Outputs: out.
 
@@ -72,6 +72,12 @@ Inputs: none. Outputs: out.
 | motor | 0 % to 100 % | The motor of the vibraphone: how deep the slow wobble is that its turning discs give. At 0 the motor is off. |
 | key up | rings on, damps | What letting go of the key does: the note rings on, or it is damped, as by the pedal of a vibraphone or by a hand on the skin of a kettledrum. |
 | volume | -inf dB to +6.0 dB | How loud the module is. |
+| roll | off, on | With this on, a note is a roll: after its own stroke, the note is struck again and again for as long as the key is down, and for a while after. Each stroke adds to what still rings. |
+| roll step | 10 ms to 2.00 s | The time from one stroke of a roll to the next. A new module holds it in beats, so that a roll keeps to the tempo. |
+| roll attack | 1.0 ms to 30.00 s | How long the roll takes to come in after the stroke of the note. The strokes of the roll start with no strength and get as strong as the note was played. A weaker stroke is softer as well as quieter. |
+| roll decay | 1.0 ms to 30.00 s | How long the roll then takes to fall to the strength that "roll sustain" sets. |
+| roll sustain | 0 % to 100 % | How strong the strokes of the roll stay while the key is down, as a share of how hard the note was played. |
+| roll release | 1.0 ms to 30.00 s | How long the roll takes to fade once the key is up. Its strokes get weaker until there are none. With "key up" at "damps", the note is damped when the roll has ended. |
 
 #### Piano
 
