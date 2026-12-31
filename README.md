@@ -15,6 +15,10 @@ The project name is NootTracker. The program calls itself noot. It is written in
 - A visualizer has no lane in the song editor, as it has no row in the list of the pattern editor.
 - A kettledrum, a celesta and tubular bells that are played less hard are darker, and not only quieter. A song that has quiet notes on them sounds different from version 0.0.9.
 
+**In the source after version 0.0.10, and not in the two downloads yet:**
+
+- The sample editor has the way to stems at the head of its right column: a filled button "Split into stems" for a sample on the bench. The plain button "Stems" in the rows of tools is gone.
+
 Version 0.0.10 opens the projects of versions 0.0.1 to 0.0.9. The save format did not change. Version 0.0.9 opens a project that version 0.0.10 saved. It plays a quiet note of a kettledrum, a celesta or tubular bells as bright as it did. It leaves a VST2 plugin out, with the sound that goes through it, and says so. Until release 1.0.0, we cannot promise that the modules stay as they are. A module can change from one version to the next, and such a change can break a song that was made with an older version: it can sound different, or not play as it did. From 1.0.0 on, a module that changes in such a way is to keep its older version beside the new one. The way to do that is built: [design/MODULE_VERSIONS.md](design/MODULE_VERSIONS.md).
 
 | To read | What it is |

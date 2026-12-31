@@ -1,7 +1,9 @@
 //! The sample editor: the wave of one sample, its selection and loop, and the edits.
 
 use crate::theme::{self, BODY, CAPS, MONO, SMALL, STRONG, Theme, mix, text};
-use egui::{Align2, Id, LayerId, Order, Pos2, Rect, ScrollArea, Sense, Stroke, StrokeKind, Ui, UiBuilder, pos2, vec2};
+use egui::{
+    Align2, Color32, Id, LayerId, Order, Pos2, Rect, ScrollArea, Sense, Stroke, StrokeKind, Ui, UiBuilder, pos2, vec2,
+};
 use noot_app::{
     Action, App, Audition, LaneSwitch, LaneView, Pick, Place, Purpose, SAMPLE_BITS, SAMPLE_RATES, SNAPS, SampleEdit,
     SampleView, counted,
@@ -334,11 +336,7 @@ pub fn show(ui: &mut Ui, app: &mut App, theme: &Theme, editing: &mut Option<(Id,
         app.run(by_grid(every));
     }
     flow.at.x -= 8.0;
-    let row = [
-        ("Clear slices", false, Action::ClearSlices),
-        ("Send", false, Action::ShowSend(true)),
-        ("Stems", false, Action::ShowStems(true)),
-    ];
+    let row = [("Clear slices", false, Action::ClearSlices), ("Send", false, Action::ShowSend(true))];
     buttons(ui, app, theme, flow, &row);
 
     // The tempo of the sample, and where its bars are.
@@ -772,22 +770,46 @@ fn lane_head(
     );
 }
 
-/// At the head of the right column: the stems of the sample, and how far the making of
-/// stems is. Returns where what is under it starts.
+/// At the head of the right column: the way to the dialog "Stems", the stems of the sample,
+/// and how far the making of stems is. Returns where what is under it starts.
 fn stems_panel(ui: &Ui, app: &mut App, theme: &Theme, rect: Rect) -> f32 {
+    /// The words on the button that opens the dialog.
+    const SPLIT: &str = "Split into stems";
     let names: Vec<String> = app.stems_in_editor().iter().map(|stem| stem.name.clone()).collect();
     let work = app.stems_at_work().map(|(doing, done, seconds)| (doing.to_string(), done, seconds));
-    if names.is_empty() && work.is_none() {
-        return rect.top();
-    }
+    let on_bench = matches!(app.view.sample.as_ref().map(|view| view.place), Some(Place::Bench(_)));
     let painter = ui.painter_at(rect);
     let (left, wide) = (rect.left() + PAD, rect.width() - 2.0 * PAD);
     let mut y = rect.top() + 19.0;
     text(&painter, pos2(left, y), Align2::LEFT_CENTER, "STEMS", CAPS, theme.ink[1]);
+    if !on_bench {
+        y += 12.0;
+        let about = "To split a song into stems, load it to the bench with \"Load a file\".";
+        theme::text_within(&painter, pos2(left, y), Align2::LEFT_TOP, about, SMALL, theme.ink[2], wide, 2);
+        y += 2.0 * 14.0;
+    }
+    if names.is_empty() && work.is_none() && on_bench {
+        // The one filled button of the editor: a sample on the bench is most often a mix
+        // that the user came to take apart.
+        y += 15.0;
+        let split = Rect::from_min_size(pos2(left, y), vec2(wide, 28.0));
+        let pressed = ui.interact(split, Id::unique("split into stems"), Sense::click());
+        let fill = if pressed.hovered() { mix(theme.accent, 0.85, Color32::BLACK) } else { theme.accent };
+        painter.rect_filled(split, 5.0, fill);
+        text(&painter, split.center(), Align2::CENTER_CENTER, SPLIT, STRONG, Color32::WHITE);
+        if pressed.clicked() {
+            app.run(Action::ShowStems(true));
+        }
+        y += 28.0;
+    }
     if !names.is_empty() {
-        let count = counted(names.len(), "stem");
-        text(&painter, pos2(rect.right() - PAD, y), Align2::RIGHT_CENTER, &count, SMALL, theme.ink[2]);
-        y += 22.0;
+        // A sample that has stems can be taken apart again, in another way.
+        let again = theme::width(&painter, SPLIT, BODY) + 22.0;
+        let split = Rect::from_min_size(pos2(rect.right() - PAD - again, y - 12.0), vec2(again, 24.0));
+        if theme::button(ui, Id::unique("split into stems"), split, SPLIT, false, theme).clicked() {
+            app.run(Action::ShowStems(true));
+        }
+        y += 24.0;
         theme::name_within(&painter, pos2(left, y), Align2::LEFT_CENTER, &names.join(", "), MONO, theme.ink[1], wide);
         y += 14.0;
         let note = "S: the lane is heard alone. M: it is not heard. Trim, cut, delete, paste, rate and bits work on \
@@ -859,7 +881,7 @@ fn list(ui: &mut Ui, app: &mut App, theme: &Theme, rect: Rect) -> Vec<Target> {
         rows.push(Row::Sample(Place::Bench(one.id), String::new(), one.sample.name.clone(), note));
     }
     if rows.len() == 1 {
-        rows.push(Row::Hint("Load a file here: a song, or a loop to cut up."));
+        rows.push(Row::Hint("Load a file here: a song to split into stems, or a loop to cut up."));
     }
     rows.push(Row::Heading("IN MODULES", ""));
     let modules = app.sample_modules();
@@ -1034,7 +1056,9 @@ fn slice_list(
     let mut picked = None;
     let inside = Rect::from_min_max(pos2(rect.left() + 7.0, y + 10.0), pos2(rect.right() - 6.0, rect.bottom() - FOOT));
     ui.scope_builder(UiBuilder::new().max_rect(inside), |ui| {
-        ScrollArea::vertical().id_salt("slices").auto_shrink(false).show_rows(ui, ROW, count, |ui, range| {
+        // The list is as low as its room, so that no row lies over the button under it.
+        let list = ScrollArea::vertical().id_salt("slices").auto_shrink(false).min_scrolled_height(0.0);
+        list.show_rows(ui, ROW, count, |ui, range| {
             for slice in range {
                 let start = if slice == 0 { 0 } else { slot.slices[slice - 1] as usize };
                 let end = slot.slices.get(slice).map_or(sound.frames(), |at| *at as usize);

@@ -2313,6 +2313,20 @@ The question was: "do you want a sub-bass swell in the dungeon and cavern reverb
 - Decided: the six new bells are at 160 Hz, 250 Hz, 630 Hz, 1.6 kHz, 3.5 kHz and 6.3 kHz in a new equaliser, each 1.5 octaves wide and flat.
 - Decided: twelve sliders are side by side in the panel. The numbers under each are written short, with no unit: "2.5k", "1.5". The knobs under the sliders show them in full.
 
+**Asked for on 2026-12-31: stems that are easier to find**
+
+"Can you make the 'Stems' more prominent in the sample editor, as this is a fairly important feature."
+
+- The right column of the sample editor starts with a panel "STEMS" for every sample (section 10).
+- For a sample on the bench that has no stems, the panel has a button "Split into stems" as wide as the column. It is the one button of the editor that is filled with the accent colour. It opens the dialog "Stems".
+- For a sample with stems, the panel lists them as before, with a plain button "Split into stems" beside its heading.
+- For a sample in a slot of a module, the panel says how to get stems: "To split a song into stems, load it to the bench with "Load a file"."
+- Decided: the plain button "Stems" in the rows of tools is gone, so that there is one way to the dialog. The rows of tools are for edits of the sound and for slices.
+- Decided: the panel has no text about what a stem is. The dialog says it. The panel is low, so that the list of slices under it keeps its room.
+- Decided: the panel does not count the stems any more ("2 stems"). It names them.
+- The hint of the empty bench names stems too: "Load a file here: a song to split into stems, or a loop to cut up."
+- A fault that this showed: in a low window, the list of slices was drawn over the button "Send ... to slots" under it. The list is as low as its room now.
+
 ---
 
 ## 20. Open questions

@@ -893,7 +893,7 @@ The tab "Sample" is the sample editor. "Edit" beside a slot in the panel of a mo
 
 ![A drum loop with its hits and its tones as two stems, each a lane under the sample](images/sample-stems.png)
 
-- "Stems" opens the dialog "Stems". It has these ways to get stems.
+- "Split into stems" opens the dialog "Stems". The button is at the head of the right column, under "STEMS", while a sample on the bench is in the editor. For a sample in a slot of a module, the column says to load the song to the bench. The dialog has these ways to get stems.
 
 ![The dialog "Stems", on a computer that does not have the model yet](images/sample-stems-dialog.png)
 

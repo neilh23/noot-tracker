@@ -81,7 +81,7 @@ fn a_sample_is_opened_from_its_slot_in_the_panel_of_its_module_in_the_tab_sample
 fn the_list_shows_the_bench_and_the_modules_and_a_click_opens_a_sample() {
     let mut display = in_the_editor();
     assert!(display.shows("BENCH") && display.shows("IN MODULES") && display.shows("15 of 16 free"));
-    assert!(display.shows("Load a file here: a song, or a loop to cut up."), "the bench is empty");
+    assert!(display.shows("Load a file here: a song to split into stems, or a loop to cut up."), "the bench is empty");
     display.click_on("Load a file");
     assert!(display.shows("Load a sample to the bench"), "the file list opens for the bench");
     display.run(Action::ClosePicker);
@@ -91,7 +91,8 @@ fn the_list_shows_the_bench_and_the_modules_and_a_click_opens_a_sample() {
     display.app.wait();
     display.settle();
     assert!(
-        display.shows("song.wav - on the bench") && !display.shows("Load a file here: a song, or a loop to cut up.")
+        display.shows("song.wav - on the bench")
+            && !display.shows("Load a file here: a song to split into stems, or a loop to cut up.")
     );
 
     // The sample of the module, and back to the one on the bench.
@@ -765,7 +766,7 @@ fn reset_puts_the_sound_back_as_it_was_loaded() {
 /// The drum loop with its hits and its tones as two stems.
 fn with_stems() -> Display {
     let mut display = a_drum_loop();
-    display.click_on("Stems");
+    display.click_on("Split into stems");
     display.click_on("Hits and tones");
     display.click_on("Make the stems");
     display.app.wait();
@@ -786,10 +787,52 @@ fn tick_of(display: &Display, lane: &str) -> Pos2 {
 }
 
 #[test]
+fn the_right_column_offers_to_split_a_sample_on_the_bench_into_stems() {
+    let mut display = a_drum_loop();
+    assert!(display.shows("STEMS") && display.count("Split into stems") == 1);
+    assert_eq!(display.misfits(), Vec::<String>::new());
+    display.click_on("Split into stems");
+    assert!(display.shows("WHERE THE STEMS COME FROM"));
+}
+
+#[test]
+fn a_sample_with_stems_can_be_split_again_from_the_right_column() {
+    let mut display = with_stems();
+    assert!(display.shows("hits, tones") && display.count("Split into stems") == 1);
+    assert_eq!(display.misfits(), Vec::<String>::new());
+    display.click_on("Split into stems");
+    assert!(display.shows("THE STEMS OF LOOP.WAV"));
+}
+
+#[test]
+fn for_a_sample_in_a_slot_the_right_column_says_that_stems_are_made_on_the_bench() {
+    let mut display = in_the_editor();
+    assert!(display.shows("To split a song into stems, load it to the bench with \"Load a file\"."));
+    assert!(display.shows("STEMS") && !display.shows("Split into stems"));
+    assert_eq!(display.misfits(), Vec::<String>::new());
+}
+
+#[test]
+fn in_a_low_window_no_row_of_the_slice_list_lies_over_the_send_button() {
+    let mut display = with_stems();
+    display.run(Action::SliceEvenly(8));
+    // Every slice is picked, so each row of the list is filled.
+    display.run(Action::SelectInSample { from: 0, to: 0 });
+    (0..8).for_each(|slice| display.run(Action::SelectSlice { slice, how: noot_app::Pick::Toggle }));
+    for high in [500.0, 520.0, 540.0, 560.0] {
+        display.size = vec2(1280.0, high);
+        display.settle();
+        let over_the_button: Vec<String> =
+            display.misfits().into_iter().filter(|line| line.contains("to slots")).collect();
+        assert_eq!(over_the_button, Vec::<String>::new(), "in a window {high} high");
+    }
+}
+
+#[test]
 fn the_dialog_stems_makes_the_hits_and_the_tones_and_each_is_a_lane_under_the_sample() {
     let mut display = a_drum_loop();
     assert!(display.shows("Mono") && !display.shows("Mix"));
-    display.click_on("Stems");
+    display.click_on("Split into stems");
     assert!(
         display.shows("WHERE THE STEMS COME FROM") && display.shows("Stem files") && display.shows("Hits and tones")
     );
@@ -805,7 +848,7 @@ fn the_dialog_stems_makes_the_hits_and_the_tones_and_each_is_a_lane_under_the_sa
     display.settle();
     assert!(!display.shows("WHERE THE STEMS COME FROM"), "the dialog closes when the stems are made");
     assert!(display.shows("Mix") && display.shows("hits") && display.shows("tones") && !display.shows("Mono"));
-    assert!(display.shows("STEMS") && display.shows("2 stems") && display.shows("hits, tones"));
+    assert!(display.shows("STEMS") && display.shows("hits, tones"));
     assert!(display.shows("1 lane ticked"));
     assert_eq!(display.misfits(), Vec::<String>::new());
 }
@@ -845,7 +888,7 @@ fn the_send_dialog_says_which_lanes_the_pieces_come_from() {
 #[test]
 fn the_dialog_stems_takes_a_stem_off_or_all_of_them() {
     let mut display = with_stems();
-    display.click_on("Stems");
+    display.click_on("Split into stems");
     assert!(display.shows("THE STEMS OF LOOP.WAV") && display.count("Take off") == 2);
     display.click(display.all("Take off")[0]);
     assert_eq!(display.app.stems_in_editor().len(), 1);
@@ -853,7 +896,7 @@ fn the_dialog_stems_takes_a_stem_off_or_all_of_them() {
     display.click_on("Take all stems off");
     assert!(display.app.stems_in_editor().is_empty());
     display.click_on("Close");
-    assert!(display.shows("Mono") && !display.shows("Mix") && !display.shows("STEMS"));
+    assert!(display.shows("Mono") && !display.shows("Mix") && !display.shows("tones"));
 }
 
 // ---- Stems from the Spleeter model
@@ -872,7 +915,7 @@ fn a_model_on_the_computer(display: &mut Display) {
 #[test]
 fn the_dialog_stems_asks_before_it_fetches_the_model_and_says_what_and_from_where() {
     let mut display = a_drum_loop();
-    display.click_on("Stems");
+    display.click_on("Split into stems");
     assert!(display.shows("Spleeter model") && display.shows("needs the model: 78.7 MB"));
     let (missing, _) = display.starting("The model is not on this computer.");
     assert!(missing.contains("It is 4 files, 78.7 MB together."), "{missing}");
@@ -908,7 +951,7 @@ fn a_fetch_of_the_model_shows_how_far_it_is_and_can_be_stopped() {
     common::script(&program, "#!/bin/sh\nexec sleep 30\n");
     display.app.model_source.fetchers = vec![program];
 
-    display.click_on("Stems");
+    display.click_on("Split into stems");
     display.click_on("Get the model...");
     display.click_on("Fetch 78.7 MB");
     assert!(display.shows("Fetching the model: 0 bytes of 78.7 MB") && !display.shows("Fetch 78.7 MB"));
@@ -922,7 +965,7 @@ fn a_fetch_of_the_model_shows_how_far_it_is_and_can_be_stopped() {
 fn with_the_model_on_the_computer_the_dialog_makes_its_stems() {
     let mut display = a_drum_loop();
     a_model_on_the_computer(&mut display);
-    display.click_on("Stems");
+    display.click_on("Split into stems");
     assert!(display.shows("the model is on this computer") && !display.shows("Get the model..."));
     assert!(display.shows("Make the stems"));
     display.click_on("Make the stems");
@@ -937,7 +980,7 @@ fn with_the_model_on_the_computer_the_dialog_makes_its_stems() {
 #[test]
 fn the_dialog_stems_offers_demucs_only_when_it_is_on_the_computer() {
     let mut display = a_drum_loop();
-    display.click_on("Stems");
+    display.click_on("Split into stems");
     assert!(display.shows("Spleeter model") && !display.shows("Demucs"));
     display.click_on("Close");
 
@@ -945,7 +988,7 @@ fn the_dialog_stems_offers_demucs_only_when_it_is_on_the_computer() {
     let program = display.folder.join("demucs");
     std::fs::write(&program, "").unwrap();
     display.app.demucs_program = program;
-    display.click_on("Stems");
+    display.click_on("Split into stems");
     assert!(display.shows("Demucs") && display.shows("found on this computer"));
     let (about, _) = display.starting("Four lanes: vocals, drums, bass and other, cleaner");
     assert!(about.contains("The first time, Demucs fetches its own model from the internet."), "{about}");
