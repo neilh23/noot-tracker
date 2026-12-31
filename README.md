@@ -18,6 +18,7 @@ The project name is NootTracker. The program calls itself noot. It is written in
 **In the source after version 0.0.10, and not in the two downloads yet:**
 
 - The sample editor has the way to stems at the head of its right column: a filled button "Split into stems" for a sample on the bench. The plain button "Stems" in the rows of tools is gone.
+- A sample is loaded out of a zip file. In the file list for a sample, a zip file is a folder that can be clicked into.
 
 Version 0.0.10 opens the projects of versions 0.0.1 to 0.0.9. The save format did not change. Version 0.0.9 opens a project that version 0.0.10 saved. It plays a quiet note of a kettledrum, a celesta or tubular bells as bright as it did. It leaves a VST2 plugin out, with the sound that goes through it, and says so. Until release 1.0.0, we cannot promise that the modules stay as they are. A module can change from one version to the next, and such a change can break a song that was made with an older version: it can sound different, or not play as it did. From 1.0.0 on, a module that changes in such a way is to keep its older version beside the new one. The way to do that is built: [design/MODULE_VERSIONS.md](design/MODULE_VERSIONS.md).
 
@@ -191,7 +192,7 @@ The [reference](docs/REFERENCE.md#modules) has every module with all its setting
 - A snap to zero crossings, hits, beats, bars or slice markers. Slice markers at every beat or every few bars.
 - "Send to slots": copies of the selection or of slices go to the slots of any module that loads a sample, or to a new module. The selection can also be dragged to a slot.
 - Stems of a bench sample, each a lane under it: from the Spleeter model, from an installed Demucs, from the stem files of another program, or from the built-in "Hits and tones" and "Centre and sides". Solo and mute for listening. The edits and "Send" work on the lanes that are ticked.
-- WAV, FLAC, Ogg Vorbis and MP3 files.
+- WAV, FLAC, Ogg Vorbis and MP3 files, each also out of a zip file: in the file list for a sample, a zip file is a folder.
 - Reset to the sound as it was loaded.
 - A browser with search, favourites, tags, preview, presets and saved groups.
 
@@ -626,6 +627,7 @@ Each package in the plan lists its limits. The ones most likely to be met:
 - A sample that "Send" makes has no tempo of its own. A beat slicer does not take "beats" from the grid of the sample: set it by hand for a loop that is not 1, 2, 4, 8 or 16 beats long.
 - The sample editor has many tools. At 1440 points wide they take eight rows, and the wave is low. In a window 1920 points wide they take four.
 - A bench sample that is kept is saved in the project as WAV, and not as FLAC: about 40 MB for a song of 4 minutes at 16 bits.
+- A zip file is a folder only where a sample is loaded into the project: for a slot, for the bench and for a stem file. It is none for a SoundFont file, for the file of a long file player, for a project or for a preset. The browser at the left does not look into zip files. A zip file in a zip file is not opened. A zip file of 4 GB or more, or with 65,535 files or more, is not read. A file in a zip file is read only when it is stored as it is, or packed in the usual way ("deflate"). A name in a zip file that is not in UTF-8 is read as Japanese text (Shift-JIS), as voice banks need it: such a name with an accented letter from a Western computer shows wrong letters, and the file still loads.
 - The sound of every bench sample is in memory while the project is open. Each edit of a sample keeps a whole copy of the sound for undo. For a bench sample that is not kept, each copy is also a temporary file. A song of some minutes is too long for many edits.
 - A bench sample that was kept and saved, and is then not kept, stays in the project file until the history is dropped. So does every sample that undo can bring back.
 - An Ogg Vorbis or an MP3 file is kept as a WAV of 16 bits.

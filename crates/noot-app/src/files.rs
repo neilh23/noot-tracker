@@ -264,9 +264,9 @@ pub fn is_sound_file(path: &Path) -> bool {
 }
 
 /// Reads a sound file as the bytes of a wav file. A file of another kind is turned into a
-/// wav file of the same sound: that is what the project keeps.
+/// wav file of the same sound: that is what the project keeps. The file can be in a zip file.
 pub(crate) fn wav_bytes(path: &Path) -> Result<Vec<u8>, String> {
-    let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
+    let bytes = noot_storage::zip::read_file(path)?;
     let ending = path.extension().map(|ending| ending.to_string_lossy().to_lowercase()).unwrap_or_default();
     match noot_storage::IMPORTS.contains(&ending.as_str()) {
         true => Ok(noot_storage::encode(&noot_storage::import(&bytes, &ending)?)),
@@ -849,48 +849,86 @@ impl App {
             _ => self.settings.projects.clone(),
         };
         let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| "/".into());
-        let folder = remembered.filter(|folder| folder.is_dir()).unwrap_or(home);
+        let zips = self.opens_zip_files(&purpose);
+        let there = |folder: PathBuf| match noot_storage::zip::through(&folder) {
+            // A folder of a zip file is listed where a sample is loaded. A list for
+            // something else starts at the folder that the zip file is in.
+            Some((zip, _)) if !zips => zip.parent().map(PathBuf::from),
+            Some(_) => Some(folder),
+            None => Some(folder).filter(|folder| folder.is_dir()),
+        };
+        let folder = remembered.and_then(there).unwrap_or(home.clone());
         self.picker = Some(Picker { purpose, folder: PathBuf::new(), entries: Vec::new() });
         self.show_folder(folder);
+        // What is remembered can be a folder of a zip file that has changed since.
+        if self.picker.as_ref().is_some_and(|picker| picker.folder.as_os_str().is_empty()) {
+            self.show_folder(home);
+        }
+    }
+
+    /// True for a file list in which a zip file is a folder: one that loads a sample into
+    /// the project. A voice bank can be a zip file itself, and a SoundFont file or a long
+    /// file is read from the disk again later.
+    fn opens_zip_files(&self, purpose: &Purpose) -> bool {
+        match purpose {
+            Purpose::Sample { module, .. } => {
+                !(self.plays_sound_fonts(*module) || self.sings_with_a_bank(*module) || self.plays_files(*module))
+            }
+            Purpose::Bench | Purpose::Stem => true,
+            _ => false,
+        }
     }
 
     pub(crate) fn show_folder(&mut self, folder: PathBuf) {
         let Some(purpose) = self.picker.as_ref().map(|picker| picker.purpose.clone()) else { return };
         let for_an_sf2_player = matches!(purpose, Purpose::Sample { module, .. } if self.plays_sound_fonts(module));
         let for_a_bank = matches!(purpose, Purpose::Sample { module, .. } if self.sings_with_a_bank(module));
+        let zips = self.opens_zip_files(&purpose);
         let Some(picker) = &mut self.picker else { return };
-        let listed = std::fs::read_dir(&folder).map(|entries| {
-            let entry = |e: std::fs::DirEntry| {
-                let (name, folder) = (e.file_name().to_string_lossy().into_owned(), e.path().is_dir());
-                let wanted = folder
-                    || match purpose {
-                        Purpose::Sample { .. } if for_an_sf2_player => {
-                            e.path().extension().is_some_and(|x| x.eq_ignore_ascii_case(SOUND_FONT))
-                        }
-                        // A voice bank is a folder, or a zip file of one.
-                        Purpose::Sample { .. } if for_a_bank => {
-                            e.path().extension().is_some_and(|x| x.eq_ignore_ascii_case("zip"))
-                        }
-                        Purpose::Sample { .. } | Purpose::Bench | Purpose::Stem => is_sound_file(&e.path()),
-                        Purpose::Model => e.path().extension().is_some_and(|x| x.eq_ignore_ascii_case("onnx")),
-                        Purpose::SampleCopy => crate::format_of(&e.path()) == Some(crate::Format::Wav),
-                        Purpose::Render => crate::format_of(&e.path()).is_some(),
-                        Purpose::Preset { .. } => e.path().extension().is_some_and(|x| x == crate::PRESET),
-                        Purpose::ImportMidi | Purpose::ExportMidi => {
-                            let endings = [MIDI_FILE, "midi"];
-                            e.path().extension().is_some_and(|x| endings.iter().any(|end| x.eq_ignore_ascii_case(end)))
-                        }
-                        _ => e.path().extension().is_some_and(|x| x.eq_ignore_ascii_case(PROJECT)),
-                    };
-                (wanted && !name.starts_with('.')).then_some(Entry { name, folder })
-            };
-            let mut entries: Vec<Entry> = entries.flatten().filter_map(entry).collect();
-            entries.sort_by_key(|e| (!e.folder, e.name.to_lowercase()));
-            entries
-        });
-        match listed {
-            Ok(entries) => (picker.folder, picker.entries) = (folder, entries),
-            Err(e) => self.status = format!("{}: {e}", folder.display()),
+        let wanted = |file: &Path| match purpose {
+            Purpose::Sample { .. } if for_an_sf2_player => {
+                file.extension().is_some_and(|x| x.eq_ignore_ascii_case(SOUND_FONT))
+            }
+            // A voice bank is a folder, or a zip file of one.
+            Purpose::Sample { .. } if for_a_bank => file.extension().is_some_and(|x| x.eq_ignore_ascii_case("zip")),
+            Purpose::Sample { .. } | Purpose::Bench | Purpose::Stem => is_sound_file(file),
+            Purpose::Model => file.extension().is_some_and(|x| x.eq_ignore_ascii_case("onnx")),
+            Purpose::SampleCopy => crate::format_of(file) == Some(crate::Format::Wav),
+            Purpose::Render => crate::format_of(file).is_some(),
+            Purpose::Preset { .. } => file.extension().is_some_and(|x| x == crate::PRESET),
+            Purpose::ImportMidi | Purpose::ExportMidi => {
+                let endings = [MIDI_FILE, "midi"];
+                file.extension().is_some_and(|x| endings.iter().any(|end| x.eq_ignore_ascii_case(end)))
+            }
+            _ => file.extension().is_some_and(|x| x.eq_ignore_ascii_case(PROJECT)),
+        };
+        // What is in the folder: each name, and true for a folder. Where a sample is loaded,
+        // a zip file is a folder too, and so is each folder in it.
+        let inside = match noot_storage::zip::through(&folder).filter(|_| zips) {
+            Some((zip, inside)) => noot_storage::zip::folder(&zip, &inside)
+                .map_err(|why| format!("{} {why}", zip.file_name().unwrap_or_default().to_string_lossy())),
+            None => std::fs::read_dir(&folder).map_err(|e| format!("{}: {e}", folder.display())).map(|entries| {
+                let entry = |e: std::fs::DirEntry| {
+                    let path = e.path();
+                    let zip = zips && path.is_file() && path.extension().is_some_and(|x| x.eq_ignore_ascii_case("zip"));
+                    (e.file_name().to_string_lossy().into_owned(), path.is_dir() || zip)
+                };
+                entries.flatten().map(entry).collect()
+            }),
+        };
+        match inside {
+            Ok(inside) => {
+                // `__MACOSX` is what a Mac adds to a zip file: nothing in it is a sound.
+                let shown = |(name, folder): &(String, bool)| {
+                    (*folder || wanted(Path::new(name))) && !name.starts_with('.') && name != "__MACOSX"
+                };
+                let inside: Vec<(String, bool)> = inside;
+                let mut entries: Vec<Entry> =
+                    inside.into_iter().filter(shown).map(|(name, folder)| Entry { name, folder }).collect();
+                entries.sort_by_key(|e| (!e.folder, e.name.to_lowercase()));
+                (picker.folder, picker.entries) = (folder, entries);
+            }
+            Err(why) => self.status = why,
         }
     }
 

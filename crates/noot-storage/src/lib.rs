@@ -4,6 +4,7 @@
 pub mod midi_file;
 pub mod sf2;
 pub mod utau;
+pub mod zip;
 
 use noot_core::Sample;
 use rusqlite::{Connection, OpenFlags};

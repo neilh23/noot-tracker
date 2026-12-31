@@ -13,7 +13,6 @@
 //! sound of a recording stays in the bank until it is asked for.
 
 use std::collections::BTreeMap;
-use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 
 /// A piece of a recording, as a line of `oto.ini` has it. The times are in milliseconds.
@@ -79,21 +78,11 @@ pub struct Group {
     pub pieces: Vec<usize>,
 }
 
-/// A recording in a zip file.
-#[derive(Clone, Copy, Debug)]
-struct Packed {
-    /// Where its header is in the file, how it is packed, and how many bytes it is.
-    header: u64,
-    method: u16,
-    packed: u64,
-    size: u64,
-}
-
 /// Where a file of a bank is: on the disk, or in the zip file.
 #[derive(Clone, Debug)]
 enum Kept {
     Disk(PathBuf),
-    Zip(Packed),
+    Zip(crate::zip::Packed),
 }
 
 /// The files of a bank by their paths in small letters, each with its path as it is written.
@@ -141,50 +130,10 @@ pub fn text(bytes: &[u8]) -> String {
     }
 }
 
-fn number(bytes: &[u8], at: usize, length: usize) -> u64 {
-    bytes[at..at + length].iter().rev().fold(0, |sum, byte| sum << 8 | *byte as u64)
-}
-
-/// The files of a zip file by name, from the list at its end.
+/// The files of a zip file by name.
 fn packed(path: &Path) -> Result<BTreeMap<String, (String, Kept)>, String> {
-    let failed = |e: std::io::Error| format!("cannot be read ({e})");
-    let mut file = std::fs::File::open(path).map_err(failed)?;
-    let length = file.metadata().map_err(failed)?.len();
-    // The end of the list is in the last bytes of the file, before a note of any length.
-    let tail_from = length.saturating_sub(65_557);
-    let mut tail = vec![0; (length - tail_from) as usize];
-    file.seek(SeekFrom::Start(tail_from)).map_err(failed)?;
-    file.read_exact(&mut tail).map_err(failed)?;
-    let end = (0..tail.len().saturating_sub(21)).rev().find(|at| tail[*at..*at + 4] == [0x50, 0x4B, 5, 6]);
-    let end = end.ok_or("is not a zip file")?;
-    let (count, size, from) = (number(&tail, end + 10, 2), number(&tail, end + 12, 4), number(&tail, end + 16, 4));
-    if count == 0xFFFF || from == 0xFFFF_FFFF || from + size > length {
-        return Err("is a zip file of a kind that is not read (too large, or not whole)".into());
-    }
-    let mut list = vec![0; size as usize];
-    file.seek(SeekFrom::Start(from)).map_err(failed)?;
-    file.read_exact(&mut list).map_err(failed)?;
-    let (mut files, mut at) = (BTreeMap::new(), 0);
-    while at + 46 <= list.len() && list[at..at + 4] == [0x50, 0x4B, 1, 2] {
-        let lengths = [28, 30, 32].map(|part| number(&list, at + part, 2) as usize);
-        let Some(name) = list.get(at + 46..at + 46 + lengths[0]) else { break };
-        // A name is in UTF-8 where the file says so. Banks are mostly packed on Japanese
-        // computers, which write Shift-JIS and do not say so.
-        let name = match number(&list, at + 8, 2) & 0x800 != 0 {
-            true => String::from_utf8_lossy(name).into_owned(),
-            false => text(name),
-        };
-        let entry = Packed {
-            header: number(&list, at + 42, 4),
-            method: number(&list, at + 10, 2) as u16,
-            packed: number(&list, at + 20, 4),
-            size: number(&list, at + 24, 4),
-        };
-        let name = name.replace('\\', "/");
-        files.insert(name.to_lowercase(), (name, Kept::Zip(entry)));
-        at += 46 + lengths.iter().sum::<usize>();
-    }
-    Ok(files)
+    let files = crate::zip::list(path)?.into_iter();
+    Ok(files.map(|file| (file.name.to_lowercase(), (file.name.clone(), Kept::Zip(file)))).collect())
 }
 
 /// The files of a folder and of the folders in it, by their paths from it in small letters.
@@ -225,21 +174,7 @@ impl Files {
             (None, _) | (Some(Kept::Zip(_)), None) => Err(format!("{name} is not there")),
             (Some(Kept::Disk(path)), _) => std::fs::read(path).map_err(failed),
             (Some(Kept::Zip(entry)), Some(path)) => {
-                let mut file = std::fs::File::open(path).map_err(failed)?;
-                let mut header = [0; 30];
-                file.seek(SeekFrom::Start(entry.header)).map_err(failed)?;
-                file.read_exact(&mut header).map_err(failed)?;
-                let skip = number(&header, 26, 2) + number(&header, 28, 2);
-                file.seek(SeekFrom::Current(skip as i64)).map_err(failed)?;
-                let mut bytes = Vec::with_capacity(entry.size as usize);
-                let packed = file.take(entry.packed);
-                match entry.method {
-                    0 => packed.take(entry.size).read_to_end(&mut bytes),
-                    8 => flate2::read::DeflateDecoder::new(packed).take(entry.size).read_to_end(&mut bytes),
-                    _ => return Err(format!("{name} is packed in a way that is not read")),
-                }
-                .map_err(failed)?;
-                Ok(bytes)
+                crate::zip::read(path, entry).map_err(|why| format!("{name} {why}"))
             }
         }
     }

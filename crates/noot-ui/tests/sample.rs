@@ -1,6 +1,8 @@
 //! The sample editor, worked with the mouse and the keys.
 
 mod common;
+#[path = "../../noot-storage/tests/common/zip_file.rs"]
+mod zip_file;
 
 use common::{CTRL, Display};
 use egui::{Event, Modifiers, Pos2, pos2, vec2};
@@ -759,6 +761,35 @@ fn reset_puts_the_sound_back_as_it_was_loaded() {
     display.click_on("Reset");
     assert_eq!(wave(&display), loaded);
     assert_eq!(display.app.undo_label(), Some("Reset sample"));
+}
+
+#[test]
+fn a_zip_file_looks_like_a_folder_in_the_file_list_and_a_sample_in_it_is_loaded() {
+    let mut display = in_the_editor();
+    // A sample pack: one sound in a folder of a zip file.
+    let file = ramp_file(&display, "tom.wav");
+    let pack = display.folder.join("pack.zip");
+    std::fs::write(&pack, zip_file::zip(&[(b"Toms/tom.wav".to_vec(), std::fs::read(&file).unwrap())])).unwrap();
+    std::fs::remove_file(file).unwrap();
+
+    display.click_on("Load a file");
+    display.run(Action::PickerGo(display.folder.clone()));
+    assert!(display.shows("pack.zip/"), "with the mark of a folder");
+    display.click_on("pack.zip/");
+    assert!(display.shows(&pack.display().to_string()) && display.shows("Toms/"));
+    display.click_on("Toms/");
+    display.click_on("tom.wav");
+    display.app.wait();
+    display.settle();
+    assert!(display.shows("tom.wav - on the bench") && !display.shows("Load a sample to the bench"));
+    assert_eq!(frames(&display), FRAMES);
+
+    // "Up" leaves the folder of the zip file, and then the zip file.
+    display.click_on("Load a file");
+    assert!(display.shows(&pack.join("Toms").display().to_string()), "the list opens where the sample came from");
+    display.click_on("Up");
+    display.click_on("Up");
+    assert!(display.shows(&display.folder.display().to_string()) && display.shows("pack.zip/"));
 }
 
 // ---- Stems and lanes

@@ -2327,6 +2327,19 @@ The question was: "do you want a sub-bass swell in the dungeon and cavern reverb
 - The hint of the empty bench names stems too: "Load a file here: a song to split into stems, or a loop to cut up."
 - A fault that this showed: in a low window, the list of slices was drawn over the button "Send ... to slots" under it. The list is as low as its room now.
 
+**Asked for on 2026-12-31: samples out of zip files**
+
+"can you add the ability to load samples from .zip files - in the file browser, these should look like folders that can be clicked into."
+
+- In the file list for a sample, a zip file is a folder (section 10): it is listed with the folders, with the mark of a folder, and a click shows what is in it. A folder in it is a folder too. "Up" goes back out.
+- A click on a sound in a zip file loads it: into a slot of a module, onto the bench, or as a stem file. Nothing is unpacked to the disk.
+- Decided: the file list is the one that the request means, since it has folders. The browser at the left is one list of what was found, with no folders: it does not look into zip files.
+- Decided: a path can go through a zip file as through a folder (`packs/drums.zip/kicks/1.wav`). So the list opens in the zip file again the next time, as it does for a folder.
+- Decided: a zip file is a folder only where the sound goes into the project. A voice bank can be a zip file itself, so in the list for UtaNoot a zip file stays a file to choose. A SoundFont file and the file of a long file player are read from the disk again later, so a zip file is not opened for them. A list that saves a file starts beside the zip file.
+- Decided: the list of a zip file leaves out what the list of a folder leaves out (names that start with a dot, and files that are no sounds), and `__MACOSX`, which a Mac adds.
+- Decided: the reader is the one that reads voice banks. It reads files that are stored or packed with "deflate". It reads no zip file of 4 GB or more.
+- Not done: a zip file in a zip file.
+
 ---
 
 ## 20. Open questions

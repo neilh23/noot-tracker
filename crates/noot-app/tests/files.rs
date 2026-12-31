@@ -3,6 +3,8 @@
 mod common;
 #[path = "../../noot-storage/tests/common/sound_font.rs"]
 mod sound_font;
+#[path = "../../noot-storage/tests/common/zip_file.rs"]
+mod zip_file;
 
 use common::*;
 use noot_app::{
@@ -495,6 +497,124 @@ fn the_file_list_shows_folders_and_the_files_that_could_be_chosen() {
     );
     studio.run(Action::ClosePicker);
     assert!(studio.app.picker.is_none());
+}
+
+/// A zip file `pack.zip` in the folder of the session, as a sample pack is: a kick in a
+/// folder in a folder, a snare beside that folder, a text, and what a Mac adds. Each sound is
+/// 2400 frames at one level.
+fn a_pack(studio: &Studio) -> PathBuf {
+    let sound = |name: &str, level: f32| {
+        let file = studio.wav(name, level, 2400);
+        let bytes = std::fs::read(&file).unwrap();
+        std::fs::remove_file(file).unwrap();
+        bytes
+    };
+    let files = [
+        (b"Pack/Kicks/kick.wav".to_vec(), sound("kick.wav", 0.5)),
+        (b"Pack/snare.wav".to_vec(), sound("snare.wav", 0.25)),
+        (b"Pack/read me.txt".to_vec(), b"words".to_vec()),
+        (b"__MACOSX/Pack/._snare.wav".to_vec(), b"no sound".to_vec()),
+    ];
+    let pack = studio.folder.join("pack.zip");
+    std::fs::write(&pack, zip_file::zip(&files)).unwrap();
+    pack
+}
+
+/// The folder that the file list shows, and each name in it with true for a folder.
+fn file_list(studio: &Studio) -> (PathBuf, Vec<(String, bool)>) {
+    let picker = studio.app.picker.clone().unwrap();
+    (picker.folder, picker.entries.into_iter().map(|entry| (entry.name, entry.folder)).collect())
+}
+
+#[test]
+fn a_zip_file_is_a_folder_in_a_file_list_that_loads_a_sample() {
+    let mut studio = Studio::new();
+    let kit = studio.add("noot.sampler");
+    let pack = a_pack(&studio);
+    studio.run(Action::Browse(Purpose::Sample { module: kit, slot: 0 }));
+    studio.run(Action::PickerGo(studio.folder.clone()));
+    assert_eq!(file_list(&studio).1, [("pack.zip".to_string(), true)]);
+
+    studio.run(Action::PickerGo(pack.clone()));
+    assert_eq!(file_list(&studio), (pack.clone(), vec![("Pack".to_string(), true)]), "not what a Mac adds");
+    studio.run(Action::PickerGo(pack.join("Pack")));
+    let in_pack = vec![("Kicks".to_string(), true), ("snare.wav".to_string(), false)];
+    assert_eq!(file_list(&studio), (pack.join("Pack"), in_pack), "folders first, and no file but a sound");
+    studio.run(Action::PickerGo(pack.join("Pack/Kicks")));
+    assert_eq!(file_list(&studio), (pack.join("Pack/Kicks"), vec![("kick.wav".to_string(), false)]));
+
+    // "Up" goes to the folder above: out of the zip file in the end.
+    studio.run(Action::PickerGo(pack.parent().unwrap().into()));
+    assert_eq!(file_list(&studio).0, studio.folder);
+
+    studio.run(Action::PickerGo(pack.join("Pack/Hats")));
+    assert_eq!(studio.app.status, "pack.zip has no folder Pack/Hats");
+    assert_eq!(file_list(&studio).0, studio.folder, "a folder that is not there is not entered");
+}
+
+#[test]
+fn a_sample_in_a_zip_file_goes_into_a_slot_and_onto_the_bench() {
+    let mut studio = Studio::new();
+    let kit = studio.add("noot.sampler");
+    let pack = a_pack(&studio);
+    studio.run(Action::Browse(Purpose::Sample { module: kit, slot: 0 }));
+    studio.run(Action::PickerChoose(pack.join("Pack/Kicks/kick.wav")));
+    studio.app.wait();
+    let in_slot = studio.app.doc().module(kit).unwrap().samples[0].clone().unwrap();
+    let sound = studio.app.sample(kit, 0).unwrap();
+    assert_eq!((in_slot.name.as_str(), sound.frames(), sound.data[0]), ("kick.wav", 2400, 0.5));
+
+    // The next list opens where that sample came from: in the zip file.
+    studio.run(Action::Browse(Purpose::Bench));
+    assert_eq!(file_list(&studio).0, pack.join("Pack/Kicks"));
+    studio.run(Action::PickerChoose(pack.join("Pack/snare.wav")));
+    studio.app.wait();
+    let (bench, on_bench) = (studio.app.doc().bench[0].id, studio.app.doc().bench[0].sample.clone());
+    let sound = studio.app.sound_at(noot_app::Place::Bench(bench)).unwrap();
+    assert_eq!((on_bench.name.as_str(), sound.frames(), sound.data[0]), ("snare.wav", 2400, 0.25));
+
+    // The zip file has changed since: the folder that was remembered is not in it.
+    std::fs::write(&pack, zip_file::zip(&[(b"other.wav".to_vec(), Vec::new())])).unwrap();
+    studio.run(Action::Browse(Purpose::Bench));
+    assert!(file_list(&studio).0.is_dir(), "the list starts at a folder of the disk");
+}
+
+#[test]
+fn a_zip_file_is_no_folder_where_no_sample_is_loaded() {
+    let mut studio = Studio::new();
+    let kit = studio.add("noot.sampler");
+    let pack = a_pack(&studio);
+    studio.run(Action::Browse(Purpose::Sample { module: kit, slot: 0 }));
+    studio.run(Action::PickerChoose(pack.join("Pack/snare.wav")));
+    studio.app.wait();
+
+    // A copy of a sample is not saved into a zip file: that list starts beside the zip file.
+    studio.run(Action::EditSample { module: kit, slot: 0 });
+    let zip_file = |studio: &Studio| file_list(studio).1.into_iter().find(|(name, _)| name == "pack.zip");
+    studio.run(Action::Browse(Purpose::SampleCopy));
+    assert_eq!((file_list(&studio).0, zip_file(&studio)), (studio.folder.clone(), None), "it is not listed");
+    studio.run(Action::PickerGo(pack.clone()));
+    assert_eq!(file_list(&studio).0, studio.folder, "and it is not entered");
+    studio.run(Action::ClosePicker);
+
+    // A voice bank can be a zip file: it is a file to choose there, as before.
+    let singer = studio.add("noot.uta");
+    studio.run(Action::Browse(Purpose::Sample { module: singer, slot: 0 }));
+    studio.run(Action::PickerGo(studio.folder.clone()));
+    assert_eq!(zip_file(&studio), Some(("pack.zip".to_string(), false)));
+}
+
+#[test]
+fn a_file_that_is_named_as_a_zip_file_and_is_none_is_not_entered() {
+    let mut studio = Studio::new();
+    let notes = studio.folder.join("notes.zip");
+    std::fs::write(&notes, "These are notes, and no zip file.").unwrap();
+    studio.run(Action::Browse(Purpose::Bench));
+    studio.run(Action::PickerGo(studio.folder.clone()));
+    assert_eq!(file_list(&studio).1, [("notes.zip".to_string(), true)]);
+    studio.run(Action::PickerGo(notes.clone()));
+    assert_eq!(studio.app.status, "notes.zip is not a zip file");
+    assert_eq!(file_list(&studio).0, studio.folder);
 }
 
 #[test]

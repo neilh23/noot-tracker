@@ -26,5 +26,6 @@ serde_json.workspace = true
 
 [dev-dependencies]
 noot-modules.workspace = true
+flate2.workspace = true
 noot-test-plugin = { path = "../test-plugin" }
 midir.workspace = true

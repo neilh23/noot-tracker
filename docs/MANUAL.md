@@ -816,6 +816,7 @@ The tab "Sample" is the sample editor. "Edit" beside a slot in the panel of a mo
 - "IN MODULES" has each module that loads a sample, with the slots that have one. A click on a sample opens it.
 - "BENCH" has the samples that are in no slot: a song, or a loop that is to be cut up. "Load a file" loads a file to the bench. A sample on the bench makes no sound in the song.
 - The program reads WAV, FLAC, Ogg Vorbis and MP3 files, into a slot and onto the bench.
+- A sample can come out of a zip file, a sample pack for example. In the file list for a sample, a zip file is a folder: its name has the mark of a folder, as in "pack.zip/". Click it to see what is in it, click a folder in it to go on, and click a sound to load it. "Up" goes back out. Nothing is unpacked to the disk, and the zip file is not changed. The project keeps the sound, so the zip file can go away afterwards.
 - Drag the selection from the wave to a module in the list. A copy of it goes to the first free slot of that module. On a slot in the list, the copy replaces the sample of that slot.
 
 **The bench and the project file.** The sound of a bench sample is in a temporary file, so that the project file stays small.

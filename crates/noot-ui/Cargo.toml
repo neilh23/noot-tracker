@@ -24,6 +24,7 @@ noot-io.workspace = true
 
 [dev-dependencies]
 noot-engine.workspace = true
+flate2.workspace = true
 noot-modules.workspace = true
 noot-plugins.workspace = true
 noot-storage.workspace = true

@@ -510,6 +510,7 @@ As built in S6.21 (interface 0.26), breaths: the reading marks a pause that was 
 
 As built in S6.22 to S6.25 (interface 0.27), UtaNoot and voice banks:
 
+- **Zip files** are read by `noot-storage` (`zip`), and never unpacked to the disk. A path can go through a zip file as through a folder: the file list for a sample and the reader of a sample file (`wav_bytes` in the app) take such a path.
 - **Reading a bank** is in `noot-storage` (`utau::Bank`): a folder or a zip file, the list of pieces of each of its folders, the map of pitches, and text in UTF-8, Shift-JIS or UTF-16. It opens a recording only when asked for its sound.
 - **The engine opens the bank**, not the program: `noot_engine::bank::open(path)`. So `noot-engine` depends on `noot-storage`. An open bank is kept for as long as the program runs, by its path and the time it was last changed. This is done where the engine takes a project (`Controller::update`), on the thread that edits, and never on the audio thread. A piece is read from the disk the first time a line needs it.
 - **The project names the bank** in the first sample slot of the module: the path is in `SampleRef::file`, and nothing is in the sample store.

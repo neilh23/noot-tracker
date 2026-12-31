@@ -1740,6 +1740,7 @@ name = "noot-app"
 version = "0.0.10"
 dependencies = [
  "assert_no_alloc",
+ "flate2",
  "hound",
  "midir",
  "noot-core",
@@ -1937,6 +1938,7 @@ dependencies = [
  "egui",
  "egui-wgpu",
  "egui-winit",
+ "flate2",
  "hound",
  "noot-app",
  "noot-core",
