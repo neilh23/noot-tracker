@@ -1,4 +1,4 @@
-use noot_dsp::{DelayLine, Filter, HIGH, LOW, Shifter, approach};
+use noot_dsp::{BAND, DelayLine, Filter, HIGH, LOW, Shifter, approach};
 use noot_module_api::*;
 use std::f32::consts::TAU;
 
@@ -60,7 +60,8 @@ struct Kind {
     /// each time round. At 1 the level falls as the decay time says.
     slow: f32,
     /// Its sub-bass comes in again and again over this long, in ms, and with the character
-    /// right up this many times over: the low end swells after the sound.
+    /// right up this many times over: the low end swells after the sound. A rumble swells
+    /// with it, so that a sound with no low end swells too.
     swell_ms: f32,
     swells: f32,
     /// How far each echo wanders to the other side and back: 1 is all the way.
@@ -210,6 +211,15 @@ const LOWS_LONGEST: f32 = 2.0;
 const LOWS_LEVEL: f32 = 5.4;
 /// What swells in a dungeon and in a cavern is the sound below this frequency.
 const SUB_BASS_HZ: f32 = 80.0;
+/// The rumble that swells with it is noise around this frequency. `RUMBLE` is how loud the
+/// noise is against all of the sound that makes it, before the swell makes more of it. With
+/// the character right up, the rumble of a cavern then comes out about 5 dB louder than the
+/// sound went in, and that of a dungeon about 4 dB quieter.
+const RUMBLE_HZ: f32 = 40.0;
+const RUMBLE: f32 = 0.18;
+/// How loud the filters leave the noise of the rumble at 48 kHz. At a higher rate, less of
+/// the noise is that low, so they leave less of it.
+const RUMBLE_LEFT: f32 = 0.0232;
 /// With no damping set, the top of a dungeon is 60 dB down after the decay time from this
 /// frequency up. With the damping right up it is so from four octaves lower.
 const DUNGEON_TOP_HZ: f32 = 4000.0;
@@ -298,6 +308,10 @@ struct Now {
     swell: f32,
     /// How many times over the sub-bass comes in again.
     swells: f32,
+    /// How fast the rumble follows the strength of the sound, and what makes its noise as
+    /// loud as the sound.
+    follows: f32,
+    rumbles: f32,
     /// How far each echo wanders to the other side, and how far the wandering gets in a frame.
     swirl: f32,
     turns: f32,
@@ -320,6 +334,11 @@ struct Space {
     split: [Filter; 3],
     /// The filters that keep only the sub-bass of what swells.
     sub: [Filter; 2],
+    /// The rumble: what its noise is drawn from, the filter that keeps the noise around its
+    /// frequency, and how strong the sound is that swells.
+    luck: u32,
+    rumble: Filter,
+    strong: f32,
     /// Where the echoes of a cavern are on their way to the other side and back.
     round: f32,
     spreads: [Echo; 4],
@@ -358,6 +377,7 @@ impl Space {
         }
         self.split = Default::default();
         self.sub = Default::default();
+        (self.rumble, self.strong) = Default::default();
         self.drip.kept.fill(0.0);
         self.shifter.clear();
         self.climb.clear();
@@ -398,6 +418,7 @@ impl Space {
         // The shorter the echoes of the space, the higher the pitches they start to be few at.
         self.split.iter_mut().for_each(|filter| filter.set(LOWS_BELOW_HZ / longer, FLAT, rate));
         self.sub.iter_mut().for_each(|filter| filter.set(SUB_BASS_HZ, FLAT, rate));
+        self.rumble.set(RUMBLE_HZ, FLAT, rate);
         let low_length = LOWS_MS.iter().sum::<f32>() / 8.0 * low_longer * 0.001 * rate;
         let keep = |hz: f32| 1.0 - (-TAU * hz / rate).exp();
         // A space whose level falls slowly holds more sound, so it is louder: by 6 dB in a
@@ -416,6 +437,8 @@ impl Space {
             // A bloom: from 50 ms to 2 seconds.
             swell: if kind.swells > 0.0 { kind.swell_ms * 0.001 } else { 0.05 * 40f32.powf(character) } * rate,
             swells: kind.swells * character,
+            follows: approach(kind.swell_ms / 4.0, rate),
+            rumbles: RUMBLE / RUMBLE_LEFT * (rate / 48_000.0).sqrt(),
             swirl: kind.swirl,
             turns: 1.0 / ((SWIRL_SECONDS.0 + (SWIRL_SECONDS.1 - SWIRL_SECONDS.0) * set[MOVEMENT]) * rate),
             // Each time round is quieter by as much as the space is over that time, at the least.
@@ -436,10 +459,9 @@ impl Space {
     fn next(&mut self, before: &DelayLine, wait: f32, rate: f32) -> [f32; 2] {
         let (kind, now) = (&KINDS[self.kind], self.now);
         // The sound comes in again and again, louder each time, over the time of the swell.
-        let swelled = || {
-            let steps = SWELLS.iter().map(|step| before.read(wait + 1.0 + now.swell * step.abs()) * step);
-            steps.sum::<f32>() / SWELLS.iter().map(|step| step * step).sum::<f32>().sqrt()
-        };
+        let steps = || SWELLS.iter().map(|step| before.read(wait + 1.0 + now.swell * step.abs()) * step);
+        let all = SWELLS.iter().map(|step| step * step).sum::<f32>();
+        let swelled = || steps().sum::<f32>() / all.sqrt();
         let mut goes_in = if self.kind == BLOOM { swelled() } else { before.read(wait + 1.0) };
         if self.kind == SPRING {
             self.lows += (goes_in - self.lows) * now.low;
@@ -467,8 +489,14 @@ impl Space {
         let [below, _, above] = self.split[0].next(goes_in);
         let (mut low, high) = (self.split[1].next(below)[LOW], self.split[2].next(above)[HIGH]);
         if now.swells > 0.0 {
-            // In a dungeon and in a cavern, only the sub-bass swells.
-            let sub = self.sub[0].next(swelled())[LOW];
+            // In a dungeon and in a cavern, only the sub-bass swells. A rumble swells with
+            // it: noise that is as strong as all of the sound that comes in.
+            let power = steps().map(|step| step * step).sum::<f32>() / all;
+            self.strong += (power - self.strong) * now.follows;
+            self.luck = self.luck.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            let noise = (self.luck >> 8) as f32 / (1 << 23) as f32 - 1.0;
+            let rumble = self.rumble.next(noise)[BAND] * self.strong.sqrt() * now.rumbles;
+            let sub = self.sub[0].next(swelled() + rumble)[LOW];
             low += self.sub[1].next(sub)[LOW] * now.swells;
         }
         self.round = (self.round + now.turns).fract();
@@ -590,7 +618,8 @@ impl Module for Reverb {
             Str::new(
                 "The thing that belongs to the type. Spring: how much it drips. Shimmer: how much is fed back an \
                  octave higher. Bloom: how long it takes to swell. Cloud: how smeared it is. Dungeon and cavern: \
-                 how much the sub-bass swells after the sound. The others: how strong the first reflections are.",
+                 how much the sub-bass swells after the sound, and how loud the rumble is that swells with it \
+                 for any sound. The others: how strong the first reflections are.",
             ),
         ],
     );

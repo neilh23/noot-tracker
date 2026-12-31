@@ -2076,7 +2076,7 @@ These seven are in the queue behind the five tasks above. The work on them start
    - Cavern, as asked ("use the hall reverb with maximum room size as the base, but go much larger", "a swirling stereo effect", "not apply the low pass filter"): its echoes are four times as long as those of the hall, which is twice the biggest hall, and eight times with "size" right up. It is smeared on the way in, so that the long echoes are a wash and not single echoes. Each echo wanders to the other side and back in 5 seconds, each at a place of its own on the way. Its level falls as the decay time says.
    - The sub-bass swell, as asked ("a subtle sub-bass swell", "a much larger sub-bass swell"): what is below 80 Hz comes into the long echoes of the low end again and again, in twelve uneven steps, over 0.6 seconds in the dungeon and 1.5 seconds in the cavern. Measured with a note of 50 Hz and the character right up: a second after the note, the dungeon is 5 dB louder than with no swell, and the cavern 31 dB louder.
    - Decided: "character" is how much the sub-bass swells, because that is the thing that belongs to these two types. At 0 there is no swell. So the two have no first reflections of their own.
-   - Decided: the swell is made from the sub-bass that the sound has. A sound with nothing below 80 Hz gets no swell. A swell that makes sub-bass for any sound (an octave below it, or a rumble that follows its level) is another effect, and it was not built. This is a question for the user.
+   - Decided: the swell is made from the sub-bass that the sound has. A sound with nothing below 80 Hz gets no swell. A swell that makes sub-bass for any sound (an octave below it, or a rumble that follows its level) is another effect, and it was not built. This was a question for the user. It was answered on 2026-12-31 and built: see "Asked for on 2026-12-31" below.
    - Decided: "movement" also sets how fast the echoes of a cavern wander: there and back in 5 seconds with none, in 1.5 seconds with all of it. The low end does not wander: a bass that moves from side to side is hard to listen to.
    - Decided: a dungeon is turned down by 4 dB, because a space whose level falls slowly holds more sound. Hiss then comes out 4 dB quieter than it went in, and a sound from the middle as loud as out of a hall.
    - Limit: both were measured in tests and were not listened to.
@@ -2231,6 +2231,22 @@ Decided without asking after step 6 (2026-12-30), for three things that the step
 - "Detect" looks for the beats in the selection, when there is one, and in the stem that is ticked alone, when there is one. The hits stay those of the whole sample. The first beat of a selection is the first beat of bar 1.
 - A grid that follows its beats goes on at its tempo before the first beat that was found and after the last.
 - The keys S, M and T for the lane under the pointer are not built. In the sample editor they are note keys, which play the module of the sample.
+
+**Asked for on 2026-12-31: a sub-bass swell for any sound**
+
+The question was: "do you want a sub-bass swell in the dungeon and cavern reverbs that works on any sound, and not only on sound that already has content below 80 Hz?" The answer:
+
+"Yes, add the sub-bass swell for any sound"
+
+- The dungeon and the cavern have a rumble now (section 7, "Reverb"). It swells with the sub-bass of the sound, over the same time: 0.6 seconds in the dungeon, 1.5 seconds in the cavern. The sub-bass of the sound swells as before.
+- Decided: the rumble is noise around 40 Hz, with nothing above 80 Hz to speak of. It is as strong as the whole sound that goes into the space, so it follows the level of any sound.
+- Decided: the rumble has no pitch. A tone some octaves below the sound was the other way to make it. That fails on a chord, on a drum and on hiss, and low tones a semitone apart beat against each other while they ring on.
+- Decided: "character" sets the rumble together with the swell of the sub-bass. At 0 there is neither. No new setting was made.
+- Decided: how loud. With the character right up, the rumble of steady hiss comes out 4 dB quieter than the hiss in a dungeon ("subtle"), and 5 dB louder in a cavern ("much larger"). With the character in the middle, as a new reverb has it, both are 6 dB less.
+- Measured with a note of 440 Hz that lasts 0.3 seconds, and the character right up: the rumble of a dungeon is loudest about a second after the start of the note, 10 dB quieter than the note was. That of a cavern is loudest about two seconds after the start of the note, and as loud as the note was. The tail of the note in the cavern is 40 dB down by then.
+- The noise of the rumble starts the same way in each new reverb, as the noise of the noise source does. The rumble is as loud at every sample rate.
+- "low cut" does not take the rumble away. It keeps the low end of the sound out of the space, and the rumble is made in the space.
+- Limit: this was measured in tests and was not listened to.
 
 ---
 

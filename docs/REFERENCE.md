@@ -1101,7 +1101,7 @@ Inputs: in. Outputs: out.
 | size | 0 % to 100 % | How big the space is, for its type: in the middle it is as big as such a space usually is. |
 | low cut | 20 Hz to 1.00 kHz | Keeps the low end of the sound out of the space. At the bottom, nothing is kept out. |
 | movement | 0 % to 100 % | How much the space moves: its echoes get a little longer and shorter all the time. In a cavern, also how fast its echoes wander from side to side. |
-| character | 0 % to 100 % | The thing that belongs to the type. Spring: how much it drips. Shimmer: how much is fed back an octave higher. Bloom: how long it takes to swell. Cloud: how smeared it is. Dungeon and cavern: how much the sub-bass swells after the sound. The others: how strong the first reflections are. |
+| character | 0 % to 100 % | The thing that belongs to the type. Spring: how much it drips. Shimmer: how much is fed back an octave higher. Bloom: how long it takes to swell. Cloud: how smeared it is. Dungeon and cavern: how much the sub-bass swells after the sound, and how loud the rumble is that swells with it for any sound. The others: how strong the first reflections are. |
 
 ### Drive
 

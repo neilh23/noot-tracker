@@ -91,6 +91,8 @@ struct Play<'a> {
     tempo_from: Option<(usize, f64)>,
     /// The inputs that something is linked to: bit 0 is for the first input.
     linked: u32,
+    /// The sample rate the module runs at.
+    rate: f64,
 }
 
 impl Play<'_> {
@@ -115,6 +117,7 @@ impl Play<'_> {
             playing: false,
             tempo_from: None,
             linked: 0,
+            rate: RATE,
         }
     }
 
@@ -144,7 +147,7 @@ impl Play<'_> {
     /// The left and right channels of the first output over `frames`. A mono `input`, if
     /// given, goes to both channels of the first input, unless there is a `right`.
     fn run(&self, table: &'static ModuleTable, frames: usize) -> (Vec<f32>, Vec<f32>) {
-        let mut module = Instance::new(table, RATE, CHUNK).unwrap();
+        let mut module = Instance::new(table, self.rate, CHUNK).unwrap();
         self.read.borrow_mut().clear();
         let slots = table.descriptor.sample_slots as usize;
         let mut samples = self.samples.clone();
@@ -3962,11 +3965,13 @@ fn the_steps_of_a_bloom_give_the_sound_no_pitch_of_their_own() {
 // ---- Dungeon and cavern
 
 /// How loud the tail of a quarter of a second of hiss is between two frequencies, in dB,
-/// in the quarter of a second from `seconds` on. The decay time is one second.
+/// in the quarter of a second from `seconds` on. The decay time is one second. The
+/// character is at 0, so that no rumble swells under the tail.
 fn tail_level(play: Play, (from, to): (f32, f32), seconds: f32) -> f32 {
     let mut burst = hiss(12_000);
     burst.resize(120_000, 0.0);
-    let left = Play { input: &burst, ..play }.set(reverb::DECAY, 1000.0).run(table::<Reverb>(), 120_000).0;
+    let play = Play { input: &burst, ..play }.set(reverb::DECAY, 1000.0).set(reverb::CHARACTER, 0.0);
+    let left = play.run(table::<Reverb>(), 120_000).0;
     let start = (seconds * RATE as f32) as usize;
     10.0 * power_between(&left[start..start + 12_000], from, to).log10()
 }
@@ -4006,15 +4011,21 @@ fn the_damping_of_a_dungeon_is_how_far_down_its_top_dies_away_in_the_decay_time(
     assert!(none - all > 20.0, "the middle is still there with none ({none} dB) and gone with all ({all} dB)");
 }
 
-/// How many dB the tail of a short note of 0.3 seconds is louder from 1 second to 1.6
-/// seconds than it was just after the note, from 0.3 seconds to 0.5 seconds. The note
-/// fades in and out, so that it has no click with a low end of its own.
-fn rises(kind: usize, character: f32, hz: f32) -> f32 {
+/// A note of 0.3 seconds, and silence after it to the end of two seconds. The note fades
+/// in and out, so that it has no click with a low end of its own.
+fn short_note(hz: f32) -> Vec<f32> {
     let mut note = tone_for(0.3, hz, 0.5);
     for (i, x) in note.iter_mut().enumerate() {
         *x *= (i.min(14_400 - i) as f32 / 1440.0).min(1.0);
     }
     note.resize(96_000, 0.0);
+    note
+}
+
+/// How many dB the tail of a short note is louder from 1 second to 1.6 seconds than it was
+/// just after the note, from 0.3 seconds to 0.5 seconds.
+fn rises(kind: usize, character: f32, hz: f32) -> f32 {
+    let note = short_note(hz);
     let left = Play { input: &note, ..only(kind) }.set(reverb::CHARACTER, character).run(table::<Reverb>(), 96_000).0;
     20.0 * (loudness(&left[48_000..76_800]) / loudness(&left[14_400..24_000])).log10()
 }
@@ -4027,11 +4038,55 @@ fn the_sub_bass_of_a_dungeon_swells_a_little_after_the_sound_and_that_of_a_caver
     assert!((3.0..10.0).contains(&dungeon), "a dungeon: {dungeon} dB");
     assert!(cavern > 20.0, "a cavern: {cavern} dB");
     assert!(rises(reverb::CAVERN, 1.0, 50.0) > 6.0, "in a cavern the sub-bass is loudest a second after the note");
+}
 
-    // A note from the middle does not swell.
-    for kind in [reverb::DUNGEON, reverb::CAVERN] {
-        assert!(swell_of(kind, 440.0).abs() < 1.0, "type {kind}: {} dB", swell_of(kind, 440.0));
+/// What the character of a dungeon or a cavern adds to a sound: the left side with the
+/// character right up less the left side with none of it. For a sound with no low end,
+/// what the character adds is the rumble.
+fn rumble_at(rate: f64, kind: usize, sound: &[f32]) -> Vec<f32> {
+    let space = |character: f32| {
+        let play = Play { input: sound, rate, ..only(kind) }.set(reverb::CHARACTER, character);
+        play.run(table::<Reverb>(), sound.len()).0
+    };
+    space(1.0).iter().zip(space(0.0)).map(|(with, without)| with - without).collect()
+}
+
+#[test]
+fn a_sound_with_no_low_end_brings_a_rumble_that_swells_after_it() {
+    // A note of 440 Hz has nothing below 80 Hz.
+    let note = short_note(440.0);
+    for (kind, name) in [(reverb::DUNGEON, "dungeon"), (reverb::CAVERN, "cavern")] {
+        let rumble = rumble_at(RATE, kind, &note);
+        let (sub_bass, middle) = (power_between(&rumble, 25.0, 80.0), power_between(&rumble, 160.0, 640.0));
+        let lower = 10.0 * (sub_bass / middle).log10();
+        assert!(lower > 30.0, "{name}: the rumble is {lower} dB stronger below 80 Hz than above 160 Hz");
+        let rises = 20.0 * (loudness(&rumble[48_000..76_800]) / loudness(&rumble[..14_400])).log10();
+        assert!(rises > 6.0, "{name}: it is {rises} dB louder a second after the note than during it");
     }
+}
+
+#[test]
+fn the_rumble_of_a_dungeon_is_quieter_than_the_sound_and_that_of_a_cavern_is_louder() {
+    // Four seconds of hiss, with the character right up. The rumble of the last two seconds
+    // is measured against the hiss.
+    let sound = hiss(192_000);
+    let over_the_sound =
+        |kind: usize| 20.0 * (loudness(&rumble_at(RATE, kind, &sound)[96_000..]) / loudness(&sound)).log10();
+    let (dungeon, cavern) = (over_the_sound(reverb::DUNGEON), over_the_sound(reverb::CAVERN));
+    assert!((-7.0..-1.0).contains(&dungeon), "a dungeon: {dungeon} dB");
+    assert!((2.0..8.0).contains(&cavern), "a cavern: {cavern} dB");
+}
+
+#[test]
+fn the_rumble_is_as_loud_at_a_higher_sample_rate() {
+    // Eight seconds of a steady tone of 1 kHz. The rumble is measured from two seconds on.
+    let loud_at = |rate: f64| {
+        let turn = std::f32::consts::TAU * 1000.0 / rate as f32;
+        let tone: Vec<f32> = (0..8 * rate as usize).map(|i| 0.5 * (turn * i as f32).sin()).collect();
+        20.0 * loudness(&rumble_at(rate, reverb::CAVERN, &tone)[2 * rate as usize..]).log10()
+    };
+    let (usual, high) = (loud_at(48_000.0), loud_at(96_000.0));
+    assert!((usual - high).abs() < 1.5, "{usual} dB at 48 kHz and {high} dB at 96 kHz");
 }
 
 #[test]
@@ -4042,10 +4097,12 @@ fn a_cavern_is_twice_as_big_as_the_biggest_hall() {
 }
 
 /// How far the left side of a steady tone in a space is above the right, in dB, for each
-/// quarter of a second of ten seconds.
+/// quarter of a second of ten seconds. The character is at 0: the rumble that it brings
+/// in a cavern stays in the middle.
 fn balance(play: Play) -> Vec<f32> {
     let input = tone_for(12.0, 440.0, 0.5);
-    let (left, right) = Play { input: &input, ..play }.set(reverb::DECAY, 400.0).run(table::<Reverb>(), 576_000);
+    let play = Play { input: &input, ..play }.set(reverb::DECAY, 400.0).set(reverb::CHARACTER, 0.0);
+    let (left, right) = play.run(table::<Reverb>(), 576_000);
     let sides = left[96_000..].chunks(12_000).zip(right[96_000..].chunks(12_000));
     sides.map(|(left, right)| 20.0 * (loudness(left) / loudness(right)).log10()).collect()
 }
