@@ -79,15 +79,19 @@ The program, already built, as one file for each system:
 
 | System | File | Size |
 |---|---|---|
-| Linux, x86-64 | [noot-linux-x86_64.tar.xz](downloads/noot-linux-x86_64.tar.xz?raw=true) | 8.1 MB |
-| Windows, x86-64 | [noot-windows-x86_64.zip](downloads/noot-windows-x86_64.zip?raw=true) | 9.4 MB |
+| Linux, x86-64 | [noot-linux-x86_64.tar.xz](downloads/noot-linux-x86_64.tar.xz?raw=true) | 9.8 MB |
+| Windows, x86-64 | [noot-windows-x86_64.zip](downloads/noot-windows-x86_64.zip?raw=true) | 11.5 MB |
 
 Unpack the file and start the program that is in it. Nothing is installed. Beside the program are a short note, the licence, and the licences of what is inside the program from others.
 
 - **Linux:** `tar xf noot-linux-x86_64.tar.xz`, then `noot-linux-x86_64/noottracker`. The program needs glibc 2.35 or newer (Ubuntu 22.04, Debian 12 and later), the ALSA library, and a graphics card with a Vulkan or OpenGL driver.
 - **Windows:** unpack the zip file and start `noottracker.exe`. Of the plugins it hosts VST3 only. With no folder named, it keeps its settings in a folder `noot` in the folder it is started from.
-- Both were built on 2026-12-29 from the source with the tag `0.0.8`, and each says `0.0.8` with `--version`. A later change to the source is not in them until they are made again: see [Passing it on](#passing-it-on).
-- The two files were unpacked and tried on the machine that built them. Each prints its version and its help, renders a test song to the same file as the release build, and opens its window. Each renders seven more songs. Two of them have an effects loop: one with a filter on its dry way that takes the sound away, and one with nothing on its dry way. The render with the filter is 45 dB lower, as it must be. Four have a beat slicer that plays a loop at half the tempo of the loop: as it is, in sync by tape speed, in sync by stretch, and quantized. In sync the hits are twice as far apart. The tape render is an octave lower and the stretched render keeps its pitch, as they must. One song plays a slice that was extracted to a slot an octave up. The Linux program renders all of them to the same files as the release build. The Windows program renders five to the same files. Its two stretched renders differ from those in 2 samples of 192,440, each by 1 step of 24 bits (138 dB under full level): too little to hear. The cause was not looked for. No plugin was tried with these two files, and nobody listened to the renders: they were measured. The Windows program of this version was tried under Wine. Version 0.0.5 was also tried on a Windows machine. Nobody tried the Linux file on another machine yet.
+- Both were built on 2026-12-31 from the source with the tag `0.0.9`, and each says `0.0.9` with `--version`. A later change to the source is not in them until they are made again: see [Passing it on](#passing-it-on).
+- The two files were unpacked and tried on the machine that built them. Each prints its version and its help, and opens its window for four seconds with no error. Each renders twelve songs.
+  - Five songs are new with this version. Two have a sine through an equaliser: one flat, and one with band 7 set to the pitch of the sine and turned up by 12 dB. The second render is 12.0 dB louder, as it must be. Two have one xylophone note, without the roll and with it. Without the roll the render has one stroke. With the roll it has 17 strokes in one second: a stroke each 62.5 ms. One has a sine through a reverb of the type "dungeon" and then through an oscilloscope. The sound comes out of the oscilloscope and rings for 7 seconds.
+  - Seven are the songs of the trial of version 0.0.8, with an effects loop and a beat slicer. The release build of version 0.0.9 renders them to the same files as the release build of version 0.0.8.
+  - The Linux program renders all twelve to the same files as the release build. The Windows program renders ten to the same files. Its two stretched renders differ from those in 2 samples of 192,440, each by 1 step of 24 bits (138 dB under full level): too little to hear. The cause was not looked for.
+  - No plugin was tried with these two files, and nobody listened to the renders: they were measured. The Windows program of this version was tried under Wine. Version 0.0.5 was also tried on a Windows machine. Nobody tried the Linux file on another machine yet.
 
 ## What works
 
@@ -371,6 +375,8 @@ The programs are then `target/dist/noottracker` and `target/x86_64-pc-windows-gn
 | Windows | 46.6 MB | 22.3 MB | 8.9 MB (zip), 6.8 MB (xz) |
 
 The release build for Windows was measured before the woodwind, the brass and the timpani were added. The other figures are with them.
+
+The programs grew since then. Version 0.0.9, measured on 2026-12-31: the release build for Linux is 49.5 MB. The `dist` builds are 31.7 MB for Linux and 28.0 MB for Windows. Packed they are 9.8 MB (xz) and 11.5 MB (zip).
 
 **The version.** The program takes its version from git when it is built: `git describe --tags --always`. Built from the commit that has the tag `0.0.9`, it is version 0.0.9. Three commits later it is `0.0.9-3-g1a2b3c4`, which names the commit. The start screen, "About noot" (a click on the name of the program in the top bar) and `--version` show it. Changes that are not committed do not show in it. Source that is not in git has the version in `Cargo.toml`. For a new version: set `version` in `Cargo.toml`, commit, give the commit a tag with the same number, and make the two downloads from that commit.
 
