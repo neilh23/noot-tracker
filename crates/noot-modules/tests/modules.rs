@@ -959,7 +959,7 @@ fn each_band_of_an_equaliser_lifts_or_lowers_its_own_part_of_the_sound() {
     let highs = Play::new(table).set(eq::HIGH, -12.0).set(eq::HIGH_FREQ, 3000.0);
     assert!((lifts(table, &highs, 15_000.0) + 12.0).abs() < 0.5 && lifts(table, &highs, 110.0).abs() < 0.5);
 
-    let bell = Play::new(table).set(eq::HIGH_MID, 9.0).set(eq::HIGH_MID_FREQ, 2000.0).set(eq::HIGH_MID_WIDTH, 1.0);
+    let bell = Play::new(table).set(eq::BAND_8, 9.0).set(eq::BAND_8_FREQ, 2000.0).set(eq::BAND_8_WIDTH, 1.0);
     assert!((lifts(table, &bell, 2000.0) - 9.0).abs() < 0.2);
     assert!(lifts(table, &bell, 250.0).abs() < 0.5 && lifts(table, &bell, 15_000.0).abs() < 0.5);
 }
@@ -968,10 +968,10 @@ fn each_band_of_an_equaliser_lifts_or_lowers_its_own_part_of_the_sound() {
 fn the_bands_of_an_equaliser_add_up() {
     let table = table::<Eq>();
     let both = Play::new(table)
-        .set(eq::LOW_MID, 6.0)
-        .set(eq::LOW_MID_FREQ, 1000.0)
-        .set(eq::HIGH_MID, 6.0)
-        .set(eq::HIGH_MID_FREQ, 1000.0)
+        .set(eq::BAND_4, 6.0)
+        .set(eq::BAND_4_FREQ, 1000.0)
+        .set(eq::BAND_8, 6.0)
+        .set(eq::BAND_8_FREQ, 1000.0)
         .set(eq::VOLUME, -12.0);
     assert!(lifts(table, &both, 1000.0).abs() < 0.2, "6 dB and 6 dB, less the 12 dB of the volume");
 }
@@ -2513,31 +2513,64 @@ fn a_compressor_that_listens_to_its_key_input_is_turned_down_by_that_sound_and_n
     assert_eq!(left, loud, "and its own sound, however loud, does not turn it down");
 }
 
-// ---- The six bands of the equaliser
+// ---- The twelve bands of the equaliser
 
 #[test]
-fn the_equaliser_has_six_bands_in_the_order_of_their_frequencies() {
+fn the_equaliser_has_twelve_bands_in_the_order_of_their_frequencies() {
     let table = table::<Eq>();
     let (settings, bands) = (table.descriptor.params.as_slice(), table.parts.as_slice()[0].params.as_slice());
     let bands: Vec<&[u32]> = bands.chunks(3).collect();
     let names: Vec<&str> = bands.iter().map(|band| settings[band[0] as usize].name.as_str()).collect();
-    assert_eq!(names, ["low gain", "low mid gain", "mid gain", "high mid gain", "presence gain", "high gain"]);
+    // The bands are numbered from the left: the lows are the first and the highs the twelfth.
+    let numbered: Vec<String> = (2..=11).map(|band| format!("band {band} gain")).collect();
+    assert_eq!(names[0], "low gain");
+    assert_eq!(names[1..11], numbered);
+    assert_eq!(names[11], "high gain");
 
     let frequencies: Vec<f32> = bands.iter().map(|band| settings[band[1] as usize].default).collect();
-    assert!(frequencies.is_sorted(), "a new equaliser has them from low to high: {frequencies:?}");
-    let widths: Vec<bool> = bands.iter().map(|band| band[2] != part::NONE).collect();
-    assert_eq!(widths, [false, true, true, true, true, false], "the four in the middle have a width");
+    let from_low_to_high = [100.0, 160.0, 250.0, 400.0, 630.0, 1000.0, 1600.0, 2500.0, 3500.0, 5000.0, 6300.0, 8000.0];
+    assert_eq!(frequencies, from_low_to_high, "where the bands of a new equaliser are");
+    let bells = bands.iter().filter(|band| band[2] != part::NONE).count();
+    assert_eq!(bells, 10, "the ten in the middle have a width");
+    assert!(bands[0][2] == part::NONE && bands[11][2] == part::NONE, "the lows and the highs have none");
+}
+
+#[test]
+fn the_six_bells_that_came_last_are_flat_until_they_are_turned() {
+    let table = table::<Eq>();
+    // The equaliser of an older project has the 17 settings that it had then, and the
+    // start values of the settings that came later. Those leave the sound as it was.
+    let later = &table.descriptor.params.as_slice()[17..];
+    let gains: Vec<f32> = later.iter().filter(|s| s.unit.as_str() == "dB").map(|s| s.default).collect();
+    assert_eq!(gains, [0.0; 6]);
+    let sound = hiss(9600);
+    let (out, _) = Play { input: &sound, ..Play::new(table) }.run(table, 9600);
+    let changed = out.iter().zip(&sound).map(|(out, input)| (out - input).abs()).fold(0.0, f32::max);
+    assert!(changed < 1e-4, "{changed}");
+}
+
+#[test]
+fn every_bell_of_the_equaliser_lifts_its_own_part_of_the_sound() {
+    let table = table::<Eq>();
+    let settings = table.descriptor.params.as_slice();
+    for band in table.parts.as_slice()[0].params.as_slice().chunks(3).filter(|band| band[2] != part::NONE) {
+        let (gain, hz, name) = (band[0] as usize, settings[band[1] as usize].default, settings[band[0] as usize].name);
+        // The bell at its own frequency, an octave wide, turned up by 9 dB.
+        let bell = Play::new(table).set(gain, 9.0).set(band[2] as usize, 1.0);
+        let (at, far) = (lifts(table, &bell, hz), lifts(table, &bell, if hz < 1000.0 { 8.0 * hz } else { hz / 8.0 }));
+        assert!((at - 9.0).abs() < 0.3, "{}: {at} dB at {hz} Hz", name.as_str());
+        assert!(far.abs() < 0.5, "{}: {far} dB three octaves away", name.as_str());
+    }
 }
 
 #[test]
 fn the_mid_and_the_presence_bells_lift_or_lower_their_own_parts_of_the_sound() {
     let table = table::<Eq>();
-    let mid = Play::new(table).set(eq::MID, 9.0).set(eq::MID_FREQ, 1000.0).set(eq::MID_WIDTH, 1.0);
+    let mid = Play::new(table).set(eq::BAND_6, 9.0).set(eq::BAND_6_FREQ, 1000.0).set(eq::BAND_6_WIDTH, 1.0);
     assert!((lifts(table, &mid, 1000.0) - 9.0).abs() < 0.2);
     assert!(lifts(table, &mid, 110.0).abs() < 0.5 && lifts(table, &mid, 9000.0).abs() < 0.5);
 
-    let presence =
-        Play::new(table).set(eq::PRESENCE, -12.0).set(eq::PRESENCE_FREQ, 5000.0).set(eq::PRESENCE_WIDTH, 0.5);
+    let presence = Play::new(table).set(eq::BAND_10, -12.0).set(eq::BAND_10_FREQ, 5000.0).set(eq::BAND_10_WIDTH, 0.5);
     assert!((lifts(table, &presence, 5000.0) + 12.0).abs() < 0.2);
     let (below, above) = (lifts(table, &presence, 2000.0), lifts(table, &presence, 12_000.0));
     assert!(below.abs() < 0.6 && above.abs() < 0.6, "{below} {above}");
@@ -8071,7 +8104,9 @@ fn the_modules_name_the_ready_made_parts_of_their_full_views() {
     assert_eq!(parts(table::<Synth>()), envelopes, "the two envelopes of the synth are drawn as shapes");
     assert_eq!(groups(table::<Synth>()), ["oscillators", "volume envelope", "filter", "filter envelope"]);
     assert_eq!(parts(table::<Eq>()), [(part::BANDS, "bands")], "the bands of the equaliser are sliders");
-    assert_eq!(groups(table::<Eq>()), ["low", "low mid", "mid", "high mid", "presence", "high"], "a group for each");
+    let bands = ["low", "band 2", "band 3", "band 4", "band 5", "band 6"];
+    let bands = [bands, ["band 7", "band 8", "band 9", "band 10", "band 11", "high"]].concat();
+    assert_eq!(groups(table::<Eq>()), bands, "a group for each");
     assert_eq!(groups(table::<Drums>()), ["kick", "snare", "hat", "clap", "tom", "rimshot", "cowbell"]);
     assert_eq!(parts(table::<Compressor>()), [(part::METER, "turned down")]);
     assert_eq!(parts(table::<Lfo>()), [(part::WAVE, "wave")], "a modulator shows what it puts out");
@@ -8366,8 +8401,10 @@ fn every_module_plays_at_every_sample_rate_with_its_settings_at_either_end() {
                 let out = played_at(table, rate, set);
                 let name = table.descriptor.name.as_str();
                 assert!(out.iter().all(|x| x.is_finite()), "{name} at {rate} Hz, {which}: not a number");
-                // Six bands of an equaliser all turned right up are 80 dB. Past that it has run away.
-                assert!(peak(&out) < 1e5, "{name} at {rate} Hz, {which}: as loud as {}", peak(&out));
+                // Past this a module has run away. The twelve bands of an equaliser all turned
+                // right up are 216 dB, and its volume is 12 dB more.
+                let limit = if name == "Equaliser" { 1e12 } else { 1e5 };
+                assert!(peak(&out) < limit, "{name} at {rate} Hz, {which}: as loud as {}", peak(&out));
             }
         }
     }

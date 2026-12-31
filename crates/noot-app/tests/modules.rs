@@ -85,7 +85,7 @@ fn the_box_of_a_new_effect_has_the_three_knobs_that_are_named_for_its_kind() {
         module.small.iter().map(|p| knobs[*p].name.as_str().to_string()).collect()
     };
     assert_eq!(on_the_box("noot.gate"), ["threshold", "hold", "release"]);
-    assert_eq!(on_the_box("noot.eq"), ["low gain", "high mid gain", "high gain"]);
+    assert_eq!(on_the_box("noot.eq"), ["low gain", "band 8 gain", "high gain"]);
     assert_eq!(on_the_box("noot.reverb"), ["decay", "damping", "mix"]);
 }
 

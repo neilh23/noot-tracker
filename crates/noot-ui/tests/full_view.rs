@@ -111,8 +111,9 @@ fn a_time_that_is_held_in_beats_is_drawn_as_long_as_the_beats_last_and_is_not_dr
 
 /// The middle of the slider of the low band, where it stands when the band is flat. The
 /// frequency of the band is written under its slider, and the track is 112 points tall.
+/// Twelve bands leave little room: 100 Hz is written "100".
 fn low_band(display: &Display) -> Pos2 {
-    display.find("100 Hz") - vec2(0.0, 70.0)
+    display.find("100") - vec2(0.0, 70.0)
 }
 
 #[test]
@@ -137,7 +138,7 @@ fn a_band_of_an_equaliser_is_turned_up_with_its_slider_and_a_double_click_puts_i
 fn the_frequency_of_a_band_is_a_number_under_its_slider_that_is_dragged_up_and_down() {
     let mut display = Display::new();
     let equaliser = display.add("noot.eq", [200.0, 200.0]);
-    let number = display.find("100 Hz");
+    let number = display.find("100");
     display.drag(number, number - vec2(0.0, 30.0));
     let frequency = setting(&display, equaliser, eq::LOW_FREQ);
     assert!(frequency > 150.0, "{frequency} Hz");
@@ -207,13 +208,23 @@ fn curve(display: &Display) -> Vec<Pos2> {
 }
 
 #[test]
-fn the_equaliser_has_six_sliders_side_by_side_from_the_lows_to_the_highs() {
+fn the_equaliser_has_twelve_sliders_side_by_side_from_the_lows_to_the_highs() {
     let mut display = Display::new();
-    display.add("noot.eq", [200.0, 200.0]);
-    let frequencies = ["100 Hz", "400 Hz", "1.00 kHz", "2.50 kHz", "5.00 kHz", "8.00 kHz"];
+    let equaliser = display.add("noot.eq", [200.0, 200.0]);
+    // Under each slider is its frequency, written short: "2.5k" is 2.50 kHz.
+    let frequencies = ["100", "160", "250", "400", "630", "1k", "1.6k", "2.5k", "3.5k", "5k", "6.3k", "8k"];
     let across: Vec<f32> = frequencies.iter().map(|hz| display.find(hz).x).collect();
     assert!(across.is_sorted(), "{across:?}");
-    assert_eq!(display.count("1.5 oct"), 4, "the four bands in the middle have a width under the frequency");
+    let room = across.windows(2).map(|pair| pair[1] - pair[0]).fold(f32::MAX, f32::min);
+    assert!(room > 26.0, "every slider has room for a hand: {room}");
+    assert_eq!(display.count("1.5"), 10, "the ten bands in the middle have a width under the frequency");
+
+    // The second slider from the left is band 2, a quarter of its track up: 9 dB.
+    let band_2 = display.find("160") - vec2(0.0, 70.0);
+    display.drag(band_2, band_2 - vec2(0.0, 28.0));
+    let gain = setting(&display, equaliser, eq::BAND_2);
+    assert!((gain - 9.0).abs() < 0.5, "{gain} dB");
+    assert_eq!(display.app.undo_label(), Some("Change Equaliser band 2 gain"));
 }
 
 #[test]
@@ -233,7 +244,7 @@ fn the_curve_that_the_bands_add_up_to_is_drawn_behind_the_sliders() {
     assert!((now[64].y - flat[0].y - 28.0).abs() < 2.0, "the high end is half way down");
     assert!((now[36].y - flat[0].y).abs() < 2.0, "and around 1 kHz nothing is changed");
 
-    display.run(Action::SetParam { module: equaliser, param: eq::MID, value: 9.0, done: true });
+    display.run(Action::SetParam { module: equaliser, param: eq::BAND_6, value: 9.0, done: true });
     let hump = curve(&display);
     assert!((flat[0].y - hump[36].y - 28.0).abs() < 2.0, "the mid bell makes a hump at 1 kHz");
 }

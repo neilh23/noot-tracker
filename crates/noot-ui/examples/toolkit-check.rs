@@ -608,7 +608,8 @@ fn with_bands_turned() -> Document {
     use noot_modules::eq;
     let mut edit = Edit::new(&small());
     let equaliser = add(&mut edit, "noot.eq", "Equaliser", [520.0, 420.0]);
-    for (param, value) in [(eq::LOW, -9.0), (eq::MID, 7.0), (eq::MID_WIDTH, 0.8), (eq::PRESENCE, -4.0), (eq::HIGH, 6.0)]
+    for (param, value) in
+        [(eq::LOW, -9.0), (eq::BAND_6, 7.0), (eq::BAND_6_WIDTH, 0.8), (eq::BAND_10, -4.0), (eq::HIGH, 6.0)]
     {
         edit.change_module(equaliser, |module| module.params[param] = value).unwrap();
     }

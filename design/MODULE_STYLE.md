@@ -27,7 +27,7 @@ Where a test holds a rule for every module, the rule names the test. A rule with
 | A filter that takes the high end away, in such a module | high cut | Hz |
 | The positions of a filter switch | low pass, band pass, high pass | |
 | How loud a sound must be before something happens | threshold | dB |
-| The gain of a band | low gain, mid gain, high gain | dB |
+| The gain of a band | low gain, high gain. Many bands are numbered from low to high: band 4 gain | dB |
 | The four times of an envelope | attack, decay, sustain, release | ms, ms, a share, ms |
 | How fast something turns or swings | rate, or "vibrato rate" | Hz |
 | How far it swings | depth, or the name of the thing: "vibrato" | |

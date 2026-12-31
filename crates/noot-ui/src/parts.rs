@@ -402,7 +402,8 @@ pub fn curve(params: &[Param], bands: &[[u32; 3]], value: impl Fn(usize) -> f32)
 /// The bands of an equaliser, side by side in order of frequency: an upright slider for how
 /// much each is turned up or down, and under it its frequency and, where it has one, its
 /// width. Those two are numbers that are dragged up and down. The curve that the bands add
-/// up to is drawn behind the sliders.
+/// up to is drawn behind the sliders. Twelve bands side by side leave little room: the
+/// numbers are then written short, with no unit ("2.5k" for 2.50 kHz).
 #[allow(clippy::too_many_arguments)]
 fn bands(
     ui: &Ui,
@@ -417,6 +418,7 @@ fn bands(
     theme::well(ui.painter(), drawn, 6.0, theme.well, theme);
     let bands: &[[u32; 3]] = part.params.as_slice().as_chunks().0;
     let each = drawn.width() / bands.len().max(1) as f32;
+    let short = each < SHORT_UNDER;
     let value = |param: usize| module.params.get(param).copied().unwrap_or(params[param].default);
     let tracks = drawn.top() + 12.0..=drawn.bottom() - 46.0;
     if let Some(about) = bands.first().and_then(|band| params.get(band[0] as usize)) {
@@ -437,13 +439,19 @@ fn bands(
         let (at, flat) = (to_knob(&params[level], value(level)), to_knob(&params[level], 0.0));
         let painter = ui.painter();
         painter.rect_filled(track, 2.0, theme.line2);
-        painter.hline(middle - 12.0..=middle + 12.0, y(flat), Stroke::new(1.0, theme.ink[3]));
+        let reach = (each / 2.0).min(14.0);
+        painter.hline(middle - reach + 2.0..=middle + reach - 2.0, y(flat), Stroke::new(1.0, theme.ink[3]));
         let moved = Rect::from_x_y_ranges(track.x_range(), y(at.max(flat))..=y(at.min(flat)));
         painter.rect_filled(moved, 2.0, colour);
-        theme::cap(painter, Rect::from_center_size(pos2(middle, y(at)), vec2(24.0, 10.0)), 3.0, theme);
+        theme::cap(
+            painter,
+            Rect::from_center_size(pos2(middle, y(at)), vec2((each - 4.0).min(24.0), 10.0)),
+            3.0,
+            theme,
+        );
 
         let id = Id::unique(("band", module.id, level));
-        let slider = Rect::from_x_y_ranges(middle - 14.0..=middle + 14.0, track.y_range()).expand2(vec2(0.0, 6.0));
+        let slider = Rect::from_x_y_ranges(middle - reach..=middle + reach, track.y_range()).expand2(vec2(0.0, 6.0));
         let response = ui.interact(slider, id, Sense::click_and_drag());
         let to = |at: Pos2| [((track.bottom() - at.y) / track.height()).clamp(0.0, 1.0), 0.0];
         // A double click puts the band back to flat.
@@ -454,10 +462,11 @@ fn bands(
             actions.push(Action::SetParam { module: module.id, param: level, value, done });
         }
         let said = show_value(&params[level], value(level));
+        let said = if short { said.replace(" dB", "") } else { said };
         text(ui.painter(), pos2(middle, drawn.top() + 6.0), Align2::CENTER_CENTER, &said, MONO.size(9.0), theme.ink[2]);
         for (line, param) in band[1..].iter().enumerate().filter(|(_, param)| **param != part::NONE) {
             let (param, centre) = (*param as usize, pos2(middle, drawn.bottom() - 32.0 + line as f32 * 16.0));
-            actions.extend(number(ui, theme, module, &params[param], param, value(param), centre));
+            actions.extend(number(ui, theme, module, &params[param], param, value(param), centre, short));
         }
     }
     actions.into_iter().for_each(|action| app.run(action));
@@ -1448,7 +1457,20 @@ pub fn on_the_box(ui: &Ui, app: &App, theme: &Theme, module: &Module, body: Rect
     }
 }
 
+/// A band of an equaliser that is narrower than this has its numbers written short.
+const SHORT_UNDER: f32 = 48.0;
+
+/// A frequency or a width with no unit, for a narrow band: "400", "2.5k", "1.5".
+fn short_number(about: &Param, value: f32) -> String {
+    match about.unit.as_str() {
+        "Hz" if value >= 999.5 => format!("{:.1}k", value / 1000.0).replace(".0k", "k"),
+        "Hz" => format!("{value:.0}"),
+        _ => format!("{value:.1}"),
+    }
+}
+
 /// A setting as a number that is dragged up and down, as a dial is.
+#[allow(clippy::too_many_arguments)]
 fn number(
     ui: &Ui,
     theme: &Theme,
@@ -1457,9 +1479,12 @@ fn number(
     param: usize,
     value: f32,
     centre: Pos2,
+    short: bool,
 ) -> Option<Action> {
-    // Six bands side by side leave little room: a width is written short.
-    let said = show_value(about, value).replace(" octaves", " oct");
+    let said = match short {
+        true => short_number(about, value),
+        false => show_value(about, value).replace(" octaves", " oct"),
+    };
     let written = text(ui.painter(), centre, Align2::CENTER_CENTER, &said, MONO.size(10.0), theme.ink[0]);
     let id = Id::unique(("band number", module.id, param));
     let response = ui.interact(written.expand2(vec2(6.0, 2.0)), id, Sense::click_and_drag());

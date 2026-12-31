@@ -741,8 +741,8 @@ Delay details:
 
 Equaliser and compressor details:
 
-- The equaliser has **six bands**: a low shelf, four bands in between, and a high shelf.
-- In its full view each band is an upright slider for its boost or cut, side by side in order of frequency, like a graphic equaliser. Under each slider is the frequency of the band, which can be changed, and for the four middle bands how wide the band is.
+- The equaliser has **twelve bands**: a low shelf, ten bands in between, and a high shelf. (It had six until 2026-12-31: section 19.)
+- In its full view each band is an upright slider for its boost or cut, side by side in order of frequency, like a graphic equaliser. Under each slider is the frequency of the band, which can be changed, and for the ten middle bands how wide the band is.
 - The curve that the bands add up to is drawn behind the sliders. A double click on a slider puts its band back to flat.
 - The compressor has a **key** input for side-chain compression (section 6): with its switch set to the key input, it is the sound there that turns the compressor's own sound down.
 - The compressor shows how much it is turning the sound down at each moment.
@@ -2293,6 +2293,16 @@ The question was: "do you want a sub-bass swell in the dungeon and cavern reverb
 - Decided: such a module that has a pattern stays in the list, so that nothing of an older project is hidden.
 - Decided: the flag is a part of the module interface (0.40), so a module file of another maker can say it too. A module file from before has a use for patterns.
 - Not done: the song editor and the launcher still have a lane for a visualizer. The request named the pattern editor. The question is in section 20.
+
+**Asked for on 2026-12-31: twelve bands in the equaliser**
+
+"can you increase the number of bars on the equalizer to 12?"
+
+- The equaliser has twelve bands, each with a slider in the panel: the lows, ten bells and the highs (section 7). It had six.
+- Decided: the bands are numbered from the left. The first and the twelfth keep their names, "low" and "high". The ten between are "band 2" to "band 11".
+- Decided: the six bands that were there keep their settings and their places in the list of settings, so a project sounds as it did. "low mid", "mid", "high mid" and "presence" are called band 4, band 6, band 8 and band 10 now. A preset or a hardware setup that was saved with an old name still finds the setting.
+- Decided: the six new bells are at 160 Hz, 250 Hz, 630 Hz, 1.6 kHz, 3.5 kHz and 6.3 kHz in a new equaliser, each 1.5 octaves wide and flat.
+- Decided: twelve sliders are side by side in the panel. The numbers under each are written short, with no unit: "2.5k", "1.5". The knobs under the sliders show them in full.
 
 ---
 

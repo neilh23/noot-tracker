@@ -4043,7 +4043,7 @@ pub const SMALL_VIEWS: [(&str, &[&str]); 49] = [
     ("noot.distortion", &["drive", "tone", "volume"]),
     ("noot.waveshaper", &["drive", "shape", "bias", "volume"]),
     ("noot.lofi", &["wow", "drive", "high cut", "hiss"]),
-    ("noot.eq", &["low gain", "high mid gain", "high gain"]),
+    ("noot.eq", &["low gain", "band 8 gain", "high gain"]),
     ("noot.notch", &["frequency", "width", "cut"]),
     ("noot.compressor", &["threshold", "ratio", "gain"]),
     ("noot.multiband", &["low gain", "mid gain", "high gain"]),
@@ -4064,7 +4064,7 @@ pub const SMALL_VIEWS: [(&str, &[&str]); 49] = [
 /// Settings that had another name once, each with the kind of its module, the old name and
 /// the name it has now. A preset or a hardware setup that was saved with the old name still
 /// finds the setting.
-pub const ONCE_CALLED: [(&str, &str, &str); 24] = [
+pub const ONCE_CALLED: [(&str, &str, &str); 36] = [
     ("noot.sf2", "transpose", "pitch"),
     ("noot.sf2", "tune", "fine"),
     ("noot.acid", "tuning", "pitch"),
@@ -4084,11 +4084,23 @@ pub const ONCE_CALLED: [(&str, &str, &str); 24] = [
     ("noot.gate", "level", "threshold"),
     ("noot.level_gate", "level", "threshold"),
     ("noot.eq", "low", "low gain"),
-    ("noot.eq", "low mid", "low mid gain"),
-    ("noot.eq", "mid", "mid gain"),
-    ("noot.eq", "high mid", "high mid gain"),
-    ("noot.eq", "presence", "presence gain"),
+    ("noot.eq", "low mid", "band 4 gain"),
+    ("noot.eq", "mid", "band 6 gain"),
+    ("noot.eq", "high mid", "band 8 gain"),
+    ("noot.eq", "presence", "band 10 gain"),
     ("noot.eq", "high", "high gain"),
+    ("noot.eq", "low mid gain", "band 4 gain"),
+    ("noot.eq", "low mid freq", "band 4 freq"),
+    ("noot.eq", "low mid width", "band 4 width"),
+    ("noot.eq", "mid gain", "band 6 gain"),
+    ("noot.eq", "mid freq", "band 6 freq"),
+    ("noot.eq", "mid width", "band 6 width"),
+    ("noot.eq", "high mid gain", "band 8 gain"),
+    ("noot.eq", "high mid freq", "band 8 freq"),
+    ("noot.eq", "high mid width", "band 8 width"),
+    ("noot.eq", "presence gain", "band 10 gain"),
+    ("noot.eq", "presence freq", "band 10 freq"),
+    ("noot.eq", "presence width", "band 10 width"),
 ];
 
 /// The name that a setting of a module of this kind has now.

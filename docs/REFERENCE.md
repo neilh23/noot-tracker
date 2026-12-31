@@ -1021,7 +1021,7 @@ Inputs: in. Outputs: out.
 
 #### Equaliser
 
-Six bands that make parts of the sound louder or quieter: the lows, four bells that can be put anywhere in the middle (low mid, mid, high mid and presence), and the highs.
+Twelve bands that make parts of the sound louder or quieter. The panel has a slider for each, from low to high, and the bands are numbered from the left. The first is the lows and the twelfth is the highs. The ten between them, band 2 to band 11, are bells that can be put anywhere in the middle.
 
 Inputs: in. Outputs: out.
 
@@ -1029,21 +1029,39 @@ Inputs: in. Outputs: out.
 |---|---|---|
 | low gain | -18.0 dB to +18.0 dB | How much louder or quieter everything below the low frequency is. |
 | low freq | 30 Hz to 600 Hz | Where the lows end. |
-| low mid gain | -18.0 dB to +18.0 dB | How much louder or quieter the low mid bell is. |
-| low mid freq | 80 Hz to 3.00 kHz | The middle of the low mid bell. |
-| low mid width | 0.2 octaves to 4.0 octaves | How wide the low mid bell is, in octaves. |
-| high mid gain | -18.0 dB to +18.0 dB | How much louder or quieter the high mid bell is. |
-| high mid freq | 500 Hz to 12.00 kHz | The middle of the high mid bell. |
-| high mid width | 0.2 octaves to 4.0 octaves | How wide the high mid bell is, in octaves. |
+| band 4 gain | -18.0 dB to +18.0 dB | How much louder or quieter the bell of band 4 is. |
+| band 4 freq | 80 Hz to 3.00 kHz | The middle of the bell of band 4. |
+| band 4 width | 0.2 octaves to 4.0 octaves | How wide the bell of band 4 is, in octaves. |
+| band 8 gain | -18.0 dB to +18.0 dB | How much louder or quieter the bell of band 8 is. |
+| band 8 freq | 500 Hz to 12.00 kHz | The middle of the bell of band 8. |
+| band 8 width | 0.2 octaves to 4.0 octaves | How wide the bell of band 8 is, in octaves. |
 | high gain | -18.0 dB to +18.0 dB | How much louder or quieter everything above the high frequency is. |
 | high freq | 1.50 kHz to 18.00 kHz | Where the highs start. |
 | volume | -24.0 dB to +12.0 dB | Makes up for what the bands added or took away. |
-| mid gain | -18.0 dB to +18.0 dB | How much louder or quieter the mid bell is. |
-| mid freq | 200 Hz to 6.00 kHz | The middle of the mid bell. |
-| mid width | 0.2 octaves to 4.0 octaves | How wide the mid bell is, in octaves. |
-| presence gain | -18.0 dB to +18.0 dB | How much louder or quieter the presence bell is. |
-| presence freq | 1.00 kHz to 16.00 kHz | The middle of the presence bell. |
-| presence width | 0.2 octaves to 4.0 octaves | How wide the presence bell is, in octaves. |
+| band 6 gain | -18.0 dB to +18.0 dB | How much louder or quieter the bell of band 6 is. |
+| band 6 freq | 200 Hz to 6.00 kHz | The middle of the bell of band 6. |
+| band 6 width | 0.2 octaves to 4.0 octaves | How wide the bell of band 6 is, in octaves. |
+| band 10 gain | -18.0 dB to +18.0 dB | How much louder or quieter the bell of band 10 is. |
+| band 10 freq | 1.00 kHz to 16.00 kHz | The middle of the bell of band 10. |
+| band 10 width | 0.2 octaves to 4.0 octaves | How wide the bell of band 10 is, in octaves. |
+| band 2 gain | -18.0 dB to +18.0 dB | How much louder or quieter the bell of band 2 is. |
+| band 2 freq | 32 Hz to 1.20 kHz | The middle of the bell of band 2. |
+| band 2 width | 0.2 octaves to 4.0 octaves | How wide the bell of band 2 is, in octaves. |
+| band 3 gain | -18.0 dB to +18.0 dB | How much louder or quieter the bell of band 3 is. |
+| band 3 freq | 50 Hz to 2.00 kHz | The middle of the bell of band 3. |
+| band 3 width | 0.2 octaves to 4.0 octaves | How wide the bell of band 3 is, in octaves. |
+| band 5 gain | -18.0 dB to +18.0 dB | How much louder or quieter the bell of band 5 is. |
+| band 5 freq | 125 Hz to 4.50 kHz | The middle of the bell of band 5. |
+| band 5 width | 0.2 octaves to 4.0 octaves | How wide the bell of band 5 is, in octaves. |
+| band 7 gain | -18.0 dB to +18.0 dB | How much louder or quieter the bell of band 7 is. |
+| band 7 freq | 320 Hz to 9.00 kHz | The middle of the bell of band 7. |
+| band 7 width | 0.2 octaves to 4.0 octaves | How wide the bell of band 7 is, in octaves. |
+| band 9 gain | -18.0 dB to +18.0 dB | How much louder or quieter the bell of band 9 is. |
+| band 9 freq | 700 Hz to 14.00 kHz | The middle of the bell of band 9. |
+| band 9 width | 0.2 octaves to 4.0 octaves | How wide the bell of band 9 is, in octaves. |
+| band 11 gain | -18.0 dB to +18.0 dB | How much louder or quieter the bell of band 11 is. |
+| band 11 freq | 1.25 kHz to 18.00 kHz | The middle of the bell of band 11. |
+| band 11 width | 0.2 octaves to 4.0 octaves | How wide the bell of band 11 is, in octaves. |
 
 #### Notch filter
 
