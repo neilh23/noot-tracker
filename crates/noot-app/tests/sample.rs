@@ -751,9 +751,27 @@ fn saving_a_copy_over_a_file_that_is_there_asks_first() {
 fn the_selection_is_played_as_it_is_past_the_module_and_its_links() {
     let (mut studio, _) = editing(&ramp(1000));
     select(&mut studio, 100, 200);
-    studio.keys(&["Shift+Space"]);
+    studio.keys(&["Space"]);
     let sound = studio.sound(256);
     assert_eq!((sound[0], sound[99], sound[100]), (0.1, 0.199, 0.0), "the selected frames and no more");
+}
+
+#[test]
+fn space_plays_and_stops_the_sample_in_the_editor_and_shift_space_the_song() {
+    let (mut studio, _) = editing(&ramp(1000));
+    select(&mut studio, 100, 900);
+    studio.keys(&["Space"]);
+    studio.sound(256);
+    assert!(matches!(studio.app.auditioning(), Some((Audition::Editor(_), _))), "the selection plays");
+    assert!(!studio.app.playing(), "and the song does not");
+
+    studio.keys(&["Space"]);
+    assert_eq!(studio.app.auditioning(), None, "Space again stops it");
+
+    studio.keys(&["Shift+Space"]);
+    assert!(studio.app.playing(), "Shift+Space plays the song from here");
+    studio.keys(&["Shift+Space"]);
+    assert!(!studio.app.playing(), "and stops it");
 }
 
 #[test]

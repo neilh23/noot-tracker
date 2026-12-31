@@ -455,7 +455,11 @@ impl App {
     }
 
     /// Plays the selection of the sample editor, or from the place for a paste to the end.
+    /// While the editor plays, it stops.
     fn play_sample(&mut self) {
+        if matches!(self.auditioning(), Some((Audition::Editor(_), _))) {
+            return self.stop_audition();
+        }
         let Some(frames) = self.sample_in_editor().map(|(_, sound)| sound.frames()) else { return };
         let (a, b) = self.view.sample.as_ref().expect("there is a sample in it").selection;
         self.play_lanes(if a < b { a..b } else { a..frames });

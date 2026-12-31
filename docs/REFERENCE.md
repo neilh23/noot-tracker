@@ -1857,7 +1857,8 @@ Every command can be found by its name with Ctrl+K. A key can be changed on the 
 | Copy | `Ctrl+C` | Copies the selected part of the sample |
 | Cut | `Ctrl+X` | Copies the selected part of the sample and takes it out |
 | Paste | `Ctrl+V` | Puts what was copied where the selection is |
-| Play the selection | `Shift+Space` | Plays the selected part of the sample, or from the place for a paste on |
+| Play or stop the selection | `Space` | Plays the selected part of the sample, or from the place for a paste on. While it plays, stops it |
+| Play or stop the song | `Shift+Space` | Plays the song or the patterns from the start, or stops them |
 | Add slice marker | `K` | Puts a slice marker where the selection starts: a beat slicer plays each slice as a note |
 | Send to slots |  | Puts a copy of the selection, or of each slice, into the slots of a module: any module that loads a sample, or a new one. The sample that is cut stays as it is |
 | Reset the sample |  | Puts the sound of the sample back as it was loaded. Its slice markers and its loop stay |

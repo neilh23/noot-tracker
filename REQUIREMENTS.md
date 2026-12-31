@@ -2248,6 +2248,15 @@ The question was: "do you want a sub-bass swell in the dungeon and cavern reverb
 - "low cut" does not take the rumble away. It keeps the low end of the sound out of the space, and the rumble is made in the space.
 - Limit: this was measured in tests and was not listened to.
 
+**Asked for on 2026-12-31: Space in the sample editor**
+
+"can you look at pressing space in the sample editor? Currently it plays the song rather than the sample from the editor, it should play from the selection."
+
+- In the tab "Sample", Space plays the selected part of the sample. With no selection, it plays from the place where a paste goes, to the end. While the sample plays, Space stops it.
+- Decided: in that tab, Shift+Space plays or stops the song. Before, it played the selection there. So the song still has a key in the tab.
+- In every other tab, Space plays or stops the song, as before.
+- Decided: Space is the one key that two commands have in one place. The rule of the keys stays for all others: a key that works anywhere is not given to a second command.
+
 ---
 
 ## 20. Open questions

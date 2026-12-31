@@ -431,7 +431,7 @@ Two things to know everywhere:
 
 | Key | What it does |
 |---|---|
-| Space | Play or stop |
+| Space | Play or stop. In the sample editor: play or stop the selected part of the sample (Shift+Space is for the song there) |
 | F6 / F7 | Play the song / play patterns |
 | Shift+Space | Play from the cursor |
 | Shift+F6 | Song editor: the launcher, or back to the timeline |

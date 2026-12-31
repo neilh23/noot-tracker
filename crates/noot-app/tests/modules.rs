@@ -468,10 +468,14 @@ fn modules_and_links_come_and_go_while_the_music_plays_without_a_click() {
 #[test]
 fn the_keys_a_command_has_are_its_own_wherever_it_works() {
     use noot_app::{COMMANDS, Context};
+    // One key is taken from a command that works anywhere, on purpose: in the sample editor
+    // Space plays the sample, and not the song.
+    let on_purpose = [("play.toggle", "sample.play")];
     for (i, a) in COMMANDS.iter().enumerate() {
         for b in &COMMANDS[i + 1..] {
             assert!(a.id != b.id, "{} is listed twice", a.id);
             let together = a.context == b.context || a.context == Context::Anywhere || b.context == Context::Anywhere;
+            let together = together && !on_purpose.contains(&(a.id, b.id));
             // A command may have no key at all: it is found by the command search.
             assert!(!(together && a.key == b.key && !a.key.is_empty()), "{} and {} both have {}", a.id, b.id, a.key);
         }

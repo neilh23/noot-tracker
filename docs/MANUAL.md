@@ -811,6 +811,11 @@ The tab "Sample" is the sample editor. "Edit" beside a slot in the panel of a mo
 - A bench sample that is not kept is gone when the program closes. After a crash, the autosaved copy finds it again.
 - "Take off the bench" takes the sample off the bench.
 
+**To hear the sample.** "Play" over the wave plays the selected part of the sample. With no selection, it plays from the place where a paste goes, to the end. The sample is heard as it is, and not through its module.
+
+- Space does the same in this tab. While the sample plays, Space stops it.
+- In this tab, Shift+Space plays or stops the song. In the other tabs, Space does that.
+
 **The edits**
 
 - Drag in the wave to select. Trim, cut, copy and paste work on the selection.
@@ -1163,7 +1168,7 @@ The [reference](REFERENCE.md#commands-and-keys) has all of them.
 
 | Key | What it does |
 |---|---|
-| Space | Play or stop |
+| Space | Play or stop. In the sample editor: play or stop the selected part of the sample (Shift+Space is for the song there) |
 | F6 / F7 | Play the song / play patterns |
 | Shift+Space | Play from the cursor |
 | F2, F3, F4, F5, F9 | Modules, pattern, song, settings, controllers |
