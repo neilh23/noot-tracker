@@ -22,6 +22,10 @@ The project name is NootTracker. The program calls itself noot. It is written in
 - A speed setting in the beat slicer.
 - A filter in the list of modules, a "Random" button in the panel of a module, and a presets menu that scrolls.
 
+**In the source after version 0.0.9, and not in the two downloads yet:**
+
+- A visualizer has no lane in the song editor, as it has no row in the list of the pattern editor.
+
 Version 0.0.9 opens the projects of versions 0.0.1 to 0.0.8. The save format did not change. Version 0.0.8 opens a project that version 0.0.9 saved, and plays it without what it does not know: a module of a new kind is left out, with the sound that goes through it, and the new settings of the equaliser and of the tuned percussion do nothing. Until release 1.0.0, we cannot promise that the modules stay as they are. A module can change from one version to the next, and such a change can break a song that was made with an older version: it can sound different, or not play as it did. From 1.0.0 on, a module that changes in such a way is to keep its older version beside the new one. The way to do that is built: [design/MODULE_VERSIONS.md](design/MODULE_VERSIONS.md).
 
 | To read | What it is |
@@ -572,7 +576,7 @@ Each package in the plan lists its limits. The ones most likely to be met:
 - The equaliser has twelve bands. The names of four of its settings changed with that: "low mid", "mid", "high mid" and "presence" are band 4, band 6, band 8 and band 10. A preset or a hardware setup that was saved with an old name still finds the setting.
   - With twelve sliders in the panel, the numbers under a slider have no unit.
   - Twelve bands that are all turned right up at one frequency make a sound 216 dB louder. Nothing in the equaliser stops that.
-- A visualizer is left out of the list of the pattern editor. The song editor and the launcher still have a lane for it.
+- A visualizer is left out of the list of the pattern editor, of the lanes of the song editor and of the launcher, until it has a pattern. A group that has one lane for its modules keeps that lane when a visualizer is its only module.
 - The piano has no pedal that is half down, no soft pedal and no middle pedal. The strings that sing along with the pedal down are one ring for the whole piano, not a string for each key: a key that is held down without the pedal does not sing along with other notes.
 - The piano reads the hardness, the unison, the stretch, the ring, the width, "sing" and "lid" when a key is struck. Turning those knobs changes the next note. The pedal, the resonance, the body, the knock and the volume are heard at once.
 - The sustain pedal of a MIDI keyboard does not move the pedal of the piano by itself: it has to learn it once ("MIDI learn" on the name of the switch). From a pattern, a letter moves the pedal.

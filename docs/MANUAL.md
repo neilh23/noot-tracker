@@ -488,7 +488,7 @@ A visualizer draws the sound that goes through it. It passes the sound on as it 
 - **The settings** are in the panel, under the picture: click the box, or press F for the full view. A modulator, a letter and a controller move them as they move any knob.
 - The picture shows the sound after the volume and the pan of the visualizer. M on its box mutes the sound that goes through it, as on an effect.
 - The picture is drawn at any zoom of the floor.
-- A visualizer has no row in the list of the pattern editor, because it plays no notes. The song editor and the launcher still have a lane for it.
+- A visualizer has no row in the list of the pattern editor, no lane in the song editor and no lane in the launcher, because it plays no notes. An automation track of one of its settings is shown after the lanes of the song.
 
 Four of them are tools:
 

@@ -1585,7 +1585,7 @@ How the new packages are meant to be built:
 - S6.102, done (2026-12-31). Modules with no use for patterns, as asked: "can you add a feature that some modules can be flagged as not needing rows in the pattern editor - apply this to the visualizers".
   - Interface 0.40: `Listing::no_patterns`, set with `Listing::new(group).no_patterns()`. The six visualizers set it. `host::tables` copies the listing of a module file from before 0.40, which ends at `effects`.
   - `App::listed_for_patterns` is false for such a module with no pattern. `pattern_list` in `tracker.rs` asks it.
-  - Not done: the lanes of the song editor and of the launcher. Asked in the requirements, section 20.
+  - The lanes of the song editor: S6.105.
   - Tests: two in `interface`, one in `pattern` of the UI, one over all six visualizers in `visual` of the app.
 - S6.103, done (2026-12-31). A roll in the tuned percussion, as asked: "can you add "roll" to the tuned percussion - this should apply the note repeatedly at a defined fraction of a beat, there should be an "ADSR" equivelant that applies to the roll (with longer times than a normal ADSR envelope) - the initial note will play, then the roll will fade in based on the attack, and fade out based on the release after note-off."
   - Six settings at the end of the list: the switch "roll", "roll step" (held in beats, `HELD_IN_BEATS`: 1/8 of a beat), and "roll attack", "roll decay", "roll sustain" and "roll release" (times of 1 ms to 30 seconds). The panel has groups now: "instrument", "motor", "roll" and "roll envelope", which is drawn as a shape.
@@ -1601,6 +1601,11 @@ How the new packages are meant to be built:
   - The panel: `bands` in `parts.rs` writes the numbers of a band short when a band is narrower than `SHORT_UNDER` (48 points), and makes the cap and the reach of a slider fit.
   - The test of every module with its settings at either end has a limit of its own for the equaliser: twelve bands right up at one frequency are 216 dB.
   - Tests: three in `modules` (the twelve bands, the six new ones flat, every bell lifts its own part), one in `full_view` of the UI. The panel was drawn and looked at.
+- S6.105, done (2026-12-31). No lane in the song editor for a module with no use for patterns. The question of S6.102 was answered: "1. Yes."
+  - `lanes` in `timeline.rs` takes the app and asks `App::listed_for_patterns` before it gives a module a lane of its own. The count of lanes and the strip of the whole song use the same list.
+  - A group with one lane keeps it. An automation track of a visualizer is shown after the lanes, as before for a module with no lane.
+  - The launcher needed no change: `App::launch_lanes` lists only what has a pattern.
+  - Tests: one in `song` of the UI. The test over all six visualizers in `visual` of the app looks at the launcher too.
 - S6.85, done (2026-12-30). A vocoder, as asked: "Create a vocoder module. I'd expect it to have two inputs (carrier and modulator, see if there are more snappy standard names?) and an output. Do some research on more advanced features and parameters." The research and the design are `design/VOCODER.md`.
   - `noot.vocoder`, in the group of the modulation effects, after the ring modulator. Inputs "voice" and "carrier", one output. Seventeen settings in four groups ("bands", "follow", "clear", "carrier"), then "mix" and "volume". Five presets.
   - Each band is two state variable filters, tuned a little under and a little over its middle (a Butterworth band pass). Every second band of the carrier is turned over, so that neighbours add up where they meet. The follower of a band is a one-pole with a time up and a time down, and never faster than two turns of the wave of the band.

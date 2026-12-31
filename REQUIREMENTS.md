@@ -2292,7 +2292,10 @@ The question was: "do you want a sub-bass swell in the dungeon and cavern reverb
 - The list at the left of the pattern editor leaves such a module out.
 - Decided: such a module that has a pattern stays in the list, so that nothing of an older project is hidden.
 - Decided: the flag is a part of the module interface (0.40), so a module file of another maker can say it too. A module file from before has a use for patterns.
-- Not done: the song editor and the launcher still have a lane for a visualizer. The request named the pattern editor. The question is in section 20.
+- The song editor has no lane for such a module either, until it has a pattern. Asked on 2026-12-31: "Is a visualizer to be left out of the song editor and of the launcher too, as it is left out of the list of the pattern editor?" Answered on 2026-12-31: "1. Yes."
+  - The launcher needed no change: it has a lane only for a module, a group or a view that has a pattern.
+  - Decided: only the lane of the module itself is left out. A group that has one lane for its modules keeps that lane, also when a visualizer is its only module.
+  - An automation track of a setting of such a module is shown after the lanes, as for every module with no lane.
 
 **Asked for on 2026-12-31: twelve bands in the equaliser**
 
@@ -2308,9 +2311,8 @@ The question was: "do you want a sub-bass swell in the dungeon and cavern reverb
 
 ## 20. Open questions
 
-**The visualizers and the tuned percussion (2026-12-31).**
+**The tuned percussion (2026-12-31).** The question about the lanes of a visualizer was answered on 2026-12-31: section 19.
 
-1. Is a visualizer to be left out of the song editor and of the launcher too, as it is left out of the list of the pattern editor?
-2. A kettledrum that is played less hard is nearly only quieter: its overtones fall by 0.4 dB more than its note at half volume. The celesta and the tubular bells change by about 1 dB. Is a quiet stroke on these to be made darker than it is now? That changes how the timpani sound in a song that has quiet notes.
+1. A kettledrum that is played less hard is nearly only quieter: its overtones fall by 0.4 dB more than its note at half volume. The celesta and the tubular bells change by about 1 dB. Is a quiet stroke on these to be made darker than it is now? That changes how the timpani sound in a song that has quiet notes.
 
 **The editor "Sample" (2026-12-30).** The seven questions of `design/SAMPLE_EDITOR.md` were answered on 2026-12-30. The answers are in section 19, under "Asked for on 2026-12-30, after the review of the mockups".

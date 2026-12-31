@@ -104,6 +104,19 @@ fn every_module_but_the_output_has_a_lane() {
 }
 
 #[test]
+fn a_visualizer_has_no_lane_until_it_has_a_pattern() {
+    let mut display = with_a_lane();
+    let scope = display.add("noot.oscilloscope", [200.0, 400.0]);
+    assert!(display.shows("Lead") && !display.shows("Oscilloscope"), "a visualizer has no use for patterns");
+    assert!(display.shows("1 lanes - 0 blocks - 1 patterns"));
+
+    // A project of before may have a pattern for a visualizer. Its lane is not hidden.
+    display.run(Action::AddPattern(scope));
+    display.run(Action::ShowTab(Tab::Song));
+    assert!(display.shows("Oscilloscope") && display.shows("2 lanes - 0 blocks - 2 patterns"));
+}
+
+#[test]
 fn a_double_click_on_a_lane_puts_a_block_at_the_bar_under_the_pointer() {
     let mut display = with_a_lane();
     display.double_click(on_lane(&display, 3.6));

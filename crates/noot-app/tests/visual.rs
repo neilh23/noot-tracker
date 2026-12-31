@@ -127,7 +127,7 @@ fn the_visualizers_are_a_group_of_their_own_in_the_list_of_modules() {
 }
 
 #[test]
-fn every_visualizer_is_left_out_of_the_list_of_patterns_until_it_has_one() {
+fn every_visualizer_is_left_out_of_the_list_of_patterns_and_of_the_launcher_until_it_has_a_pattern() {
     let mut studio = Studio::new();
     let delay = studio.add("noot.delay");
     let listed = |studio: &Studio, id: Id| studio.app.listed_for_patterns(studio.app.doc().module(id).unwrap());
@@ -135,8 +135,10 @@ fn every_visualizer_is_left_out_of_the_list_of_patterns_until_it_has_one() {
     for kind in ALL {
         let picture = studio.add(kind);
         assert!(!listed(&studio, picture), "{kind} has no use for patterns");
+        assert!(!studio.app.launch_lanes().contains(&picture), "{kind} has no lane in the launcher");
         studio.run(Action::AddPattern(picture));
         assert!(listed(&studio, picture), "{kind} has a pattern now, and it is not hidden");
+        assert!(studio.app.launch_lanes().contains(&picture));
     }
 }
 

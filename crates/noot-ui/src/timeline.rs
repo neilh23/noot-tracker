@@ -285,8 +285,9 @@ impl<'a> Owner<'a> {
 /// The lanes of the song: the modules that make or change sound, then the views of the
 /// controller editor that have recorded moves. A group that is not split out has one lane
 /// for all its modules, where the first of them would be. A module that plays the part of
-/// another, or none, has no lane.
-fn lanes(doc: &Document) -> Vec<Owner<'_>> {
+/// another, or none, has no lane. A module with no use for patterns has none either, until
+/// it has a pattern.
+fn lanes<'a>(app: &App, doc: &'a Document) -> Vec<Owner<'a>> {
     let mut lanes = Vec::new();
     let mut listed = Vec::new();
     for module in doc.modules.iter().filter(|m| m.kind != OUT && m.kind != GROUP_OUT) {
@@ -302,7 +303,7 @@ fn lanes(doc: &Document) -> Vec<Owner<'_>> {
                 });
             }
         }
-        if lane_group.is_none() && doc.part_of(module.id) == Some(module.id) {
+        if lane_group.is_none() && doc.part_of(module.id) == Some(module.id) && app.listed_for_patterns(module) {
             lanes.push(Owner::Module(module));
         }
     }
@@ -435,7 +436,7 @@ pub fn tools(ui: &Ui, app: &mut App, theme: &Theme, tools: Rect, state: &mut Sta
     }
     let doc = app.doc();
     let blocks: usize = doc.lanes.iter().map(|lane| lane.blocks.len()).sum();
-    let counts = format!("{} lanes - {blocks} blocks - {} patterns", lanes(doc).len(), doc.patterns.len());
+    let counts = format!("{} lanes - {blocks} blocks - {} patterns", lanes(app, doc).len(), doc.patterns.len());
     // Only where the buttons leave room for it.
     if x - 12.0 - theme::width(painter, &counts, BODY) > buttons_end + 12.0 {
         text(painter, pos2(x - 12.0, centre), Align2::RIGHT_CENTER, &counts, BODY, theme.ink[2]);
@@ -495,7 +496,7 @@ pub fn show(ui: &mut Ui, app: &mut App, theme: &Theme, state: &mut State, editin
     show_sections(ui, app, theme, state, &doc, scale, sections);
     show_tempo(ui, app, theme, state, &doc, scale, tempo);
     show_chords(ui, app, theme, state, editing, &doc, scale, chords);
-    show_overview(ui, theme, state, &doc, overview, grid);
+    show_overview(ui, app, theme, state, &doc, overview, grid);
 
     // Over everything: the loop, the cursor and the place the song has got to.
     let over = ui.painter_at(Rect::from_min_max(pos2(grid.left(), area.top()), overview.right_top()));
@@ -936,7 +937,7 @@ fn show_lanes(ui: &mut Ui, app: &mut App, theme: &Theme, state: &mut State, doc:
         true => FOLDED,
         false => state.heights.get(&module).copied().unwrap_or(LANE),
     };
-    let lanes = lanes(doc);
+    let lanes = lanes(app, doc);
     if lanes.is_empty() {
         let how = "No modules to play yet. Add one in the module editor, and it gets a lane here.";
         text(ui.painter(), area.center(), Align2::CENTER_CENTER, how, BODY.size(13.0), theme.ink[2]);
@@ -1670,7 +1671,7 @@ fn blocks_playing(doc: &Document, pattern: noot_doc::Id) -> usize {
 
 /// The whole song in one strip, with the part that is in view marked. A click or a drag
 /// brings another part into view.
-fn show_overview(ui: &Ui, theme: &Theme, state: &mut State, doc: &Document, row: Rect, lanes_grid: Rect) {
+fn show_overview(ui: &Ui, app: &App, theme: &Theme, state: &mut State, doc: &Document, row: Rect, lanes_grid: Rect) {
     let grid = row.with_min_x(row.left() + HEADS);
     let painter = ui.painter_at(row);
     painter.rect_filled(row, 0.0, theme.m[2]);
@@ -1678,9 +1679,9 @@ fn show_overview(ui: &Ui, theme: &Theme, state: &mut State, doc: &Document, row:
     let in_view = lanes_grid.width() / state.beat;
     let beats = ((doc.song_end() as f64 / TICKS_PER_BEAT as f64) as f32).max(state.first + in_view).max(1.0);
     let x = |beat: f32| grid.left() + beat / beats * grid.width();
-    let count = lanes(doc).len().max(1) as f32;
-    let each = ((grid.height() - 8.0) / count).min(5.0);
-    for (n, owner) in lanes(doc).into_iter().enumerate() {
+    let lanes = lanes(app, doc);
+    let each = ((grid.height() - 8.0) / lanes.len().max(1) as f32).min(5.0);
+    for (n, owner) in lanes.into_iter().enumerate() {
         let y = grid.top() + 4.0 + n as f32 * each;
         let inside = |lane: &&Arc<noot_doc::Lane>| match owner {
             Owner::Group(group, _) => doc.lane_group(lane.module) == Some(group.id),

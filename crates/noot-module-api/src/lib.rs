@@ -733,9 +733,9 @@ pub struct Listing {
     /// One of the numbers of `group`.
     pub group: u32,
     pub effects: Slice<Effect>,
-    /// 1 for a module that has no use for patterns: the pattern editor lists it only once
-    /// it has one. 0 for any other. Since 0.40: a listing from a module file made before
-    /// that ends at `effects`.
+    /// 1 for a module that has no use for patterns: the pattern editor lists it, and the
+    /// song editor gives it a lane, only once it has one. 0 for any other. Since 0.40: a
+    /// listing from a module file made before that ends at `effects`.
     pub no_patterns: u32,
 }
 
