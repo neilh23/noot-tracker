@@ -1763,6 +1763,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "noot-beep"
+version = "0.0.10"
+dependencies = [
+ "noot-dsp",
+ "noot-module-api",
+]
+
+[[package]]
 name = "noot-core"
 version = "0.0.10"
 
@@ -1925,10 +1933,7 @@ dependencies = [
 name = "noot-tremolo"
 version = "0.0.10"
 dependencies = [
- "noot-doc",
- "noot-engine",
  "noot-module-api",
- "noot-modules",
 ]
 
 [[package]]

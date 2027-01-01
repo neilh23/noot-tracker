@@ -1,7 +1,8 @@
 //! The program's side of the interface: making instances, and loading module files.
 
 use crate::{
-    ABI_MAJOR, ABI_MINOR, Descriptor, Effect, Entry, Help, Listing, ModuleTable, Part, Preset, RawProcess, Slice,
+    ABI_MAJOR, ABI_MINOR, Descriptor, Effect, Entry, Event, Help, Listing, ModuleTable, Part, Preset, RawProcess,
+    RawSample, Slice,
 };
 use std::collections::BTreeMap;
 use std::ffi::c_void;
@@ -61,6 +62,72 @@ impl Drop for Instance {
     fn drop(&mut self) {
         unsafe { (self.table.destroy)(self.ptr.as_ptr()) }
     }
+}
+
+/// Plays a module by itself, as a test does. The module has its settings at `params`, is sent
+/// each event at its frame, and is given `input` at both sides of its first input. The events
+/// are in the order of their frames. The rest is as for a module with nothing linked to it in a
+/// song that is stopped: its other inputs are silent and its sample slots are empty. This gives
+/// the left and the right side of its first output over `frames`, made in chunks of 64. A first
+/// output with one channel is the left side.
+pub fn play(
+    table: &'static ModuleTable,
+    sample_rate: f64,
+    params: &[f32],
+    events: &[(usize, Event)],
+    input: &[f32],
+    frames: usize,
+) -> (Vec<f32>, Vec<f32>) {
+    const CHUNK: usize = 64;
+    assert_eq!(params.len(), table.descriptor.params.as_slice().len(), "a value for each setting");
+    let mut module = Instance::new(table, sample_rate, CHUNK).expect("the module starts");
+    let samples = vec![RawSample::EMPTY; table.descriptor.sample_slots as usize];
+    let mut meters = vec![0.0; table.parts.as_slice().iter().map(Part::readings).sum::<usize>().max(1)];
+    let (mut left, mut right) = (Vec::new(), Vec::new());
+    for start in (0..frames).step_by(CHUNK) {
+        let n = CHUNK.min(frames - start);
+        let in_this_chunk = events.iter().filter(|(frame, _)| (start..start + n).contains(frame));
+        let events: Vec<Event> =
+            in_this_chunk.map(|(frame, event)| Event { offset: (frame - start) as u32, ..*event }).collect();
+        let (mut sound, silence) = (vec![0.0; 2 * n], vec![0.0; 2 * n]);
+        for (i, x) in input.iter().skip(start).take(n).enumerate() {
+            (sound[i], sound[n + i]) = (*x, *x);
+        }
+        let mut inputs = vec![silence.as_ptr(); table.descriptor.inputs.as_slice().len()];
+        inputs.iter_mut().take(1).for_each(|first| *first = sound.as_ptr());
+        // What leaves every other output is not kept.
+        let (mut output, mut unheard) = (vec![0.0; 2 * n], vec![0.0; 2 * n]);
+        let mut outputs = vec![unheard.as_mut_ptr(); table.descriptor.outputs.as_slice().len()];
+        outputs.iter_mut().take(1).for_each(|first| *first = output.as_mut_ptr());
+        let chunk = RawProcess {
+            frames: n as u32,
+            n_events: events.len() as u32,
+            inputs: inputs.as_ptr(),
+            outputs: outputs.as_ptr(),
+            events: events.as_ptr(),
+            params: params.as_ptr(),
+            samples: samples.as_ptr(),
+            loops: std::ptr::null(),
+            slices: std::ptr::null(),
+            meters: meters.as_mut_ptr(),
+            zones: std::ptr::null(),
+            sent: std::ptr::null_mut(),
+            text: std::ptr::null(),
+            sound_in: std::ptr::null(),
+            late: 0,
+            asked: std::ptr::null_mut(),
+            song: std::ptr::null(),
+            voice: std::ptr::null(),
+            scale: std::ptr::null(),
+            pieces: std::ptr::null(),
+            behind: 0,
+            linked: 0,
+        };
+        assert!(module.process(&chunk), "the module failed");
+        left.extend_from_slice(&output[..n]);
+        right.extend_from_slice(&output[n..]);
+    }
+    (left, right)
 }
 
 /// An instance as the main thread sees it: see `Hosted`. It is no good once the instance is

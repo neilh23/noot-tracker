@@ -1,10 +1,10 @@
-//! An example of a module of your own: a tremolo. See design/MODULES.md.
+//! An example of an effect of your own: a tremolo. See docs/WRITING_A_MODULE.md.
 
 use noot_module_api::*;
 
-// The settings, in the order they are listed below.
-const SPEED: usize = 0;
-const DEPTH: usize = 1;
+// The settings, in the order they are listed below. A project keeps them by these numbers.
+pub const RATE: usize = 0;
+pub const DEPTH: usize = 1;
 
 pub struct Tremolo {
     sample_rate: f32,
@@ -17,10 +17,10 @@ impl Module for Tremolo {
     const DESCRIPTOR: Descriptor = Descriptor::new("example.tremolo", "Tremolo")
         .inputs(&[Port::stereo("in")])
         .outputs(&[Port::stereo("out")])
-        .params(&[Param::new("speed", "Hz", 0.1, 20.0, 5.0).exponential(), Param::new("depth", "%", 0.0, 100.0, 50.0)]);
+        .params(&[Param::new("rate", "Hz", 0.1, 20.0, 5.0).exponential(), Param::new("depth", "", 0.0, 1.0, 0.5)]);
     const HELP: Help = Help::new(
         "Turns a sound up and down, over and over.",
-        &[Str::new("How many times a second."), Str::new("How far down it goes. At 100 it goes silent.")],
+        &[Str::new("How many times a second."), Str::new("How far down it goes. All the way up, it goes silent.")],
     );
     const LISTING: Listing = Listing::new(group::MODULATION);
 
@@ -37,11 +37,11 @@ impl Module for Tremolo {
         let (input, output) = (p.inputs.port(0), p.outputs.port(0));
         for i in 0..p.frames {
             let down = 0.5 - 0.5 * (self.turn * std::f32::consts::TAU).cos();
-            let gain = 1.0 - down * p.params[DEPTH] / 100.0;
+            let gain = 1.0 - down * p.params[DEPTH];
             // All of the left side comes first, and then all of the right.
             output[i] = input[i] * gain;
             output[p.frames + i] = input[p.frames + i] * gain;
-            self.turn = (self.turn + p.params[SPEED] / self.sample_rate).fract();
+            self.turn = (self.turn + p.params[RATE] / self.sample_rate).fract();
         }
     }
 }
