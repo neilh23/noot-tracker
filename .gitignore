@@ -1,8 +1,9 @@
 # What cargo builds.
 /target/
 
-# Settings of tools on one machine.
-/.claude/
+# Settings of tools on one machine. The skills are part of the project: AGENTS.md.
+/.claude/*
+!/.claude/skills/
 /.unslop-anything/
 
 # Private files that are not part of the project.

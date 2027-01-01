@@ -33,8 +33,9 @@
 - Automated tests should be readable, and allow a user to see what the code is meant to do
 
 ## Module Style
-- Read `design/MODULE_STYLE.md` before a module is added or changed: the names and units of settings, the order of settings, groups in the panel, ports on the box, what a source does with notes, help and presets.
-- `design/MODULE_REVIEW.md` is the review that the guide came from, with what was left undone and why.
+- Read `docs/WRITING_A_MODULE.md` before a module is added or changed. It has the steps to write a module, and the rules: the names and units of settings, which control for which job, the order of settings, groups in the panel, ports on the box, what a source does with notes, the sound library, help and presets.
+- The same guide is the skill `.claude/skills/write-noot-module`, and `AGENTS.md` points other coding agents to it.
+- `design/MODULE_REVIEW.md` has the two reviews that the rules came from, with what was left undone and why.
 
 ## Module Versions
 - Design and reasons: `design/MODULE_VERSIONS.md`. A version of a module is a module with a kind of its own: `noot.<module>.v<N>`.

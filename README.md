@@ -8,6 +8,8 @@ A modular music studio with a tracker at its heart. Modules (synths, samplers, e
 
 The project name is NootTracker. The program calls itself noot. It is written in Rust, for Linux, with a first build for Windows.
 
+**To write a module of your own** (a synth, a drum, an effect, a modulator), read [docs/WRITING_A_MODULE.md](docs/WRITING_A_MODULE.md). It is a step-by-step guide with the rules that every module keeps, the module interface, the sound library and two whole examples. It is written for a person and for a coding agent (an LLM): an agent needs no other file of the source to write a module. An agent that is pointed at this repository finds the guide by itself, through [AGENTS.md](AGENTS.md) and through the skill `write-noot-module` in `.claude/skills`.
+
 **This is version 0.0.10.** New since version 0.0.9:
 
 - VST2 plugins are hosted, on Linux and on Windows (pull request 4). The download for Windows hosts 64-bit VST2 plugins. A 32-bit plugin runs in a bridge program, `vst2-bridge32.exe`, which only a build on Windows with the MSVC compiler makes: the two downloads do not have it.
@@ -20,6 +22,16 @@ The project name is NootTracker. The program calls itself noot. It is written in
 - The sample editor has the way to stems at the head of its right column: a filled button "Split into stems" for a sample on the bench. The plain button "Stems" in the rows of tools is gone.
 - A sample is loaded out of a zip file. In the file list for a sample, a zip file is a folder that can be clicked into.
 - On Linux, VST3 and VST2 plugins for Windows are modules, 64-bit and 32-bit, if Wine is installed: see [Plugins](#plugins). A build from the source has them only if it is built with the two host programs: see [Plugins for Windows on Linux](#plugins-for-windows-on-linux).
+- All modules were reviewed a second time, and their settings were made alike. The rules are in the [guide to write a module](docs/WRITING_A_MODULE.md), and the review is in [design/MODULE_REVIEW.md](design/MODULE_REVIEW.md).
+  - New names: "tone" in Hz is "high cut" (Distortion, Overdrive) and "hat cutoff" (Drum synth). "level 1" to "level 4" are "volume 1" to "volume 4" (Mixer, Splitter). "slide" is "glide" (Bowed strings, Woodwind, Brass). "shape" is "wave" (LFO, and the wobble of the EDM Bass). "env decay" and "env sustain" are "filter decay" and "filter sustain" (EDM Bass). "cut" is "depth" (Notch filter). "wakes at" is "threshold" (Feedbacker). "unison" is "copies" (Rave synth). "slide" and "slide time" are "bend" and "bend time" (Chip synth). "motor speed" is "motor rate" (Tuned percussion). "fade" is "smooth" (Level gate). A project is not changed by a new name, and a saved preset or MIDI setup still finds its setting.
+  - The Tape stop has a button that is held, as the Beat repeat has. Shift and a click keeps it down.
+  - More panels have groups: Bowed strings, Woodwind, Brass, Chip synth, Feedbacker, Organ, Granular synth, and the kit of the Drum synth. More boxes show four chosen knobs.
+  - One note of a new module is about equally loud in every source. A new Acid synth, FM synth and Plucked string is louder than it was, and a new Woodwind and Brass is quieter. A module in a saved project keeps its volume.
+  - **These changes alter what a saved value means.** A project from version 0.0.10 or before that uses one of these settings sounds different until the setting is set again:
+    - Distortion and Waveshaper: "drive" is a share, from 0 to 100 %, where it was 0 to 48 dB. 100 % is 48 dB. A saved drive of 1 dB or more plays as full drive.
+    - Chip synth: "width" and "sweep" are shares. A saved width plays as the widest pulse, and a saved sweep above nothing as the longest.
+    - Plucked string: the switch "key up" has its positions in the order of the Tuned percussion, "rings on" and then "damps". A saved string that damped rings on, and one that rang on damps.
+    - Sine: the attack and the release are the times that they say. They were about 4.6 times longer. A new Sine sounds as before: its attack and its release start at 18 ms and 552 ms.
 
 Version 0.0.10 opens the projects of versions 0.0.1 to 0.0.9. The save format did not change. Version 0.0.9 opens a project that version 0.0.10 saved. It plays a quiet note of a kettledrum, a celesta or tubular bells as bright as it did. It leaves a VST2 plugin out, with the sound that goes through it, and says so. Until release 1.0.0, we cannot promise that the modules stay as they are. A module can change from one version to the next, and such a change can break a song that was made with an older version: it can sound different, or not play as it did. From 1.0.0 on, a module that changes in such a way is to keep its older version beside the new one. The way to do that is built: [design/MODULE_VERSIONS.md](design/MODULE_VERSIONS.md).
 
@@ -29,6 +41,7 @@ Version 0.0.10 opens the projects of versions 0.0.1 to 0.0.9. The save format di
 | [docs/TOUR.md](docs/TOUR.md) | A tour of everything, step by step |
 | [docs/REFERENCE.md](docs/REFERENCE.md) | Every module with its settings, every effect, every command and key. Written by the program |
 | [GLOSSARY.md](GLOSSARY.md) | Short meanings of the words that noot uses for its parts: module, track, lane, block, slot and the rest |
+| [docs/WRITING_A_MODULE.md](docs/WRITING_A_MODULE.md) | How to write a module, step by step, with the rules that every module keeps. For a person and for a coding agent |
 | [REQUIREMENTS.md](REQUIREMENTS.md) | What the program must do |
 | [design/](design/README.md) | How it is built, and the screen mockups |
 | [design/IMPLEMENTATION_PLAN.md](design/IMPLEMENTATION_PLAN.md) | What is built so far, package by package, with the limits of each |
@@ -140,7 +153,7 @@ The [reference](docs/REFERENCE.md#modules) has every module with all its setting
 | Delay and reverb | Delay (with characters that are switched on: tape, digital, dub, duck, reverse). Reverb (room, chamber, hall, plate, spring, cloud, shimmer, bloom, dungeon, cavern) |
 | Drive | Distortion. Fuzz. Overdrive. Waveshaper (bends the wave along one of five curves: soft, fold, rectify, harmonic, dead zone. With a bias that makes the two halves of the wave uneven). Feedbacker (the feedback of a loud guitar amplifier, with no real sound fed back: tones ring at overtones of the notes that come in, a pad rides the input against the feedback, a button that is held makes it swell, and both go through a tube stage). Bit crusher. Lo-fi (makes a sound worse as old machines do: the wow and flutter of a tape, its drive, dull top, dropouts and hiss, the crackle of a record, the hum of the mains, and the few bits and low sample rate of an old sampler. With 8 presets) |
 | Modulation effects | Chorus. Flanger. Phaser. Ring modulator. Vocoder (4 to 40 bands, with formant shift, freeze, a hiss for the s and the t of the voice, and a carrier wave inside for when nothing is linked to its carrier input). Pitch shifter. Stereo spread (makes a sound wider, also one that is the same on both sides, in four ways: diffuse, delay, detune and Haas. The bass stays in the middle) |
-| Live effects | Beat repeat, with a button that is held. Glitch and tape stop, each with a switch or a chance to play. Effects loop (sends a sound out through other modules and mixes what comes back with it: a pad fades between two inputs and from dry to wet, a button that is held leaves the effects to ring out alone, and a second way round puts effects on the dry sound) |
+| Live effects | Beat repeat and tape stop, each with a button that is held. Glitch, with a chance to play. Effects loop (sends a sound out through other modules and mixes what comes back with it: a pad fades between two inputs and from dry to wet, a button that is held leaves the effects to ring out alone, and a second way round puts effects on the dry sound) |
 | Note effects | Arpeggiator, chord generator and bouncing ball. They turn held notes into a run, each note into a chord, or each note into hits that come faster and faster as a ball bounces, and play any source along a note link |
 | Utility | Stereo width. Mixer. Splitter. Routing matrix (eight sounds to four places, in a grid, with eight slots that keep a grid each and a knob that selects the one that plays) |
 | Modulators | LFO (sine, triangle, saw, square, pulse, random). ADSR envelope (started by notes, with an inverse switch for ducking, and a fixed release that gives every note the same length). Step sequencer. Drawn curve. Envelope follower (peaks, RMS or the strongest tone). Level gate. Note to value. MIDI CC. Maths |
@@ -572,13 +585,14 @@ Every save format ever written has a file in `crates/noot-storage/tests/corpus`,
 | `noot-plugins` | Hosts CLAP, LV2, VST2, VST3 and LADSPA plugins, with a guard against a crash and a process of its own for a plugin. Hosts plugins for Windows on Linux, through a host that Wine runs |
 | `noot-ui` | The screens (egui) |
 | `noottracker` | The program: window, sound card, command line |
-| `dropin-tremolo` | An example of a module of your own, built as a file of its own |
+| `dropin-tremolo` | An example of an effect of your own, built as a file of its own. The guide to write a module shows it whole |
+| `dropin-beep` | An example of a source of your own: a small synth with eight voices. The guide shows it whole |
 | `dropin-sine` | The built-in sine as a file of its own, for the tests |
 | `test-plugin` | A plugin in each of the four formats, for the tests |
 
 Beside the crates: `docs` holds the manual, the tour, the reference and their pictures, `design` holds how the program is built, `assets` holds the logo, and `downloads` holds the two packed programs and the script that makes them.
 
-A module in a file of its own goes into the modules folder: `modules` in the folder for settings. The Settings tab shows the folder and what is in it. [design/MODULES.md](design/MODULES.md) tells how to write one. To try a file without the folder:
+A module in a file of its own goes into the modules folder: `modules` in the folder for settings. The Settings tab shows the folder and what is in it. [docs/WRITING_A_MODULE.md](docs/WRITING_A_MODULE.md) tells how to write one. To try a file without the folder:
 
 ```sh
 cargo build --release -p noot-tremolo
@@ -631,7 +645,7 @@ Each package in the plan lists its limits. The ones most likely to be met:
 - The FM synth is as bright at the top of the keyboard as at the bottom. A hard bend on a high note gives rough tones that are not in tune with it.
 - The chip synth has one voice: for a tune over a chord, use two. The speaker of the organ is one box for all its notes: while it turns, the organ is heard at one place, between the places of its notes. The drawbars take any value, not only whole steps.
 - A sound file that is used as a table of the wavetable synth is always cut into pieces of 2048 frames, and a table cannot be drawn in the program. The full view of the synth lights the shape of the newest note only.
-- The attack and the release of the Sine take about four times as long as they say. One note of a new module is not equally loud in every source: the Brass is the loudest, the Acid synth the quietest. "tone", "drive" and "ring" do not have the same unit in every module. The reasons are in the [review of the modules](design/MODULE_REVIEW.md).
+- A few modules do not keep a rule that the others keep. The Sine has a "level", a share, where every other source has a "volume" in dB. "ring" does not have the same unit in the Plucked string as in the Tuned percussion and the Piano. Part 4.10 of the [guide to write a module](docs/WRITING_A_MODULE.md) lists them all, with the reason for each.
 - A drum synth in a project from before version 0.0.1 can open as a kit of four drums, so that its notes play as they did: then C sharp is still a kick. Set its "kit" to "ten drums" for the clap, the toms, the rimshot and the cowbell.
 - Not there for an orchestra: percussion that has no pitch (cymbals, bass drum, tam-tam, triangle and snare drum: the drum synth has a kick, a snare and hats of the other kind), and a section of many string players as one module.
 
@@ -726,7 +740,7 @@ Each package in the plan lists its limits. The ones most likely to be met:
 
 **Modules, groups and panels**
 
-- Since version 0.0.4 one thing has one name in every module: "transpose" and "tuning" are "pitch", the "level" of a gate is its "threshold", the "level" of the Overdrive and the Feedbacker is "volume". A project is not changed by this, and a preset or a MIDI setup that was saved with an old name still finds its setting. The rules for a new module are in the [style guide](design/MODULE_STYLE.md).
+- Since version 0.0.4 one thing has one name in every module: "transpose" and "tuning" are "pitch", the "level" of a gate is its "threshold", the "level" of the Overdrive and the Feedbacker is "volume". A project is not changed by this, and a preset or a MIDI setup that was saved with an old name still finds its setting. The rules for a new module are in the [guide to write a module](docs/WRITING_A_MODULE.md).
 - The panels with groups are tall: the panel of the Simple synth needs a scroll in a window 1080 high.
 - A page of the list of modules with many plugins scrolls, and has no search of its own: the command search and the browser find a plugin by its name.
 - A group is put into another group, and taken out, by a button in its panel and not by dragging.
