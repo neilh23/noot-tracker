@@ -14,7 +14,7 @@ pub const TONES: usize = 8;
 pub const WARMTH: usize = 9;
 pub const DRIVE: usize = 10;
 pub const LEVEL: usize = 11;
-pub const WAKES_AT: usize = 12;
+pub const THRESHOLD: usize = 12;
 
 /// The first position of the switch "overtone": the overtone that is nearest to the voice.
 /// Each position after it is that many times the frequency of the tone.
@@ -301,7 +301,7 @@ impl Module for Feedbacker {
             Param::new("warmth", "", 0.0, 1.0, 0.5),
             Param::new("drive", "", 0.0, 1.0, 0.2),
             Param::new("volume", "dB", -36.0, 6.0, -6.0),
-            Param::new("wakes at", "dB", -60.0, -12.0, -40.0),
+            Param::new("threshold", "dB", -60.0, -12.0, -40.0),
         ]);
     const HELP: Help = Help::new(
         "The feedback of a guitar amplifier that is turned up loud. It does not feed its output back. It \
@@ -354,8 +354,10 @@ impl Module for Feedbacker {
 
     const PARTS: &'static [Part] = &[
         Part::pad("input and feedback", &[RIDE as u32, FEEDBACK as u32]),
+        Part::group("input and feedback", &[RIDE as u32, FEEDBACK as u32, ONSET as u32, DAMPING as u32]),
         Part::hold("hold to swell", &[SWELL as u32]),
         Part::meter("feedback tone", "%", 100.0),
+        Part::group("voice", &[OVERTONE as u32, TONES as u32, VOICE as u32, WIDTH as u32]),
     ];
 
     const PRESETS: &'static [Preset] = &[
@@ -463,7 +465,7 @@ impl Module for Feedbacker {
         let gain = (4.0 * set[FEEDBACK] * set[FEEDBACK]).max(if swell { SWELL_GAIN } else { 0.0 });
         let onset = 1.0 / (set[ONSET] * 0.001 * self.rate);
         let fall = fall(set[DAMPING], self.rate);
-        let wake = db_to_gain(set[WAKES_AT]);
+        let wake = db_to_gain(set[THRESHOLD]);
         let warmth = set[WARMTH];
         let (glide, step) = (approach(GLIDE_MS, self.rate), approach(STEP_MS, self.rate));
         let (quick, slow) = (approach(1.0, self.rate), approach(100.0, self.rate));

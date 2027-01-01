@@ -26,6 +26,12 @@ pub fn db_to_gain(db: f32) -> f32 {
     if db <= SILENT_DB { 0.0 } else { 10f32.powf(db / 20.0) }
 }
 
+/// How long a note that is cut takes to fall silent, in ms: too short to hear as a fade, and
+/// long enough not to click. A module with a reason for another time has its own.
+pub const CUT_MS: f32 = 4.0;
+/// How long a sounding note takes to move to a new place between the sides, in ms.
+pub const PAN_MS: f32 = 5.0;
+
 /// The share of the remaining distance covered in one frame, to be all but there after `ms`.
 pub fn approach(ms: f32, rate: f32) -> f32 {
     1.0 - (-4.6 / (ms.max(0.01) * 0.001 * rate)).exp()

@@ -1,3 +1,4 @@
+use noot_dsp::{CUT_MS, PAN_MS};
 use noot_dsp::{Filter, LOW, Place, approach, between, db_to_gain};
 use noot_module_api::*;
 
@@ -5,10 +6,6 @@ const VOICES: usize = 48;
 /// The envelopes, the slow waves and the filter of a voice are worked out once for this
 /// many frames. The level slides from one value to the next.
 const STEP: usize = 32;
-/// A voice that is cut fades out over this long, so that it does not click.
-const CUT_MS: f32 = 4.0;
-/// A sounding note that is moved between left and right takes this long to get there.
-const PAN_MS: f32 = 5.0;
 /// A voice whose volume has fallen this far, 100 dB, has ended.
 const GONE: f32 = 1e-5;
 /// A cutoff this high, in cents above 8.176 Hz, lets everything through.
@@ -247,7 +244,7 @@ impl Sf2 {
                     // the usual pitch of its key: that is the tuning of the project.
                     let fixed = z[zone::FIXED_KEY] >= 0.0;
                     let played = if fixed { z[zone::FIXED_KEY] } else { e.step as f64 };
-                    let usual = 440.0 * 2f64.powf((e.step as f64 - 69.0) / 12.0);
+                    let usual = noot_dsp::found::hz_of(e.step as f32);
                     let off_usual = if fixed || e.pitch <= 0.0 { 0.0 } else { 1200.0 * (e.pitch / usual).log2() };
                     let cents = (played - z[zone::ROOT]) * z[zone::SCALE] + z[zone::TUNE] + off_usual;
                     let hit = z[zone::FIXED_VELOCITY];

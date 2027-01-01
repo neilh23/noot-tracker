@@ -1,3 +1,4 @@
+use noot_dsp::PAN_MS;
 use noot_dsp::stretch::{Stretch, read};
 use noot_dsp::{Place, approach, db_to_gain};
 pub use noot_module_api::clip::{BEATS, FIRST_NOTE, beats_of};
@@ -8,8 +9,6 @@ const VOICES: usize = 8;
 /// A clip that is cut, or that starts part of the way in, is faded over this long, so that it
 /// never clicks.
 const FADE_MS: f32 = 5.0;
-/// A clip that is moved between left and right takes this long to get there.
-const PAN_MS: f32 = 5.0;
 
 pub const FIT: usize = 1;
 pub const PLAY: usize = 2;

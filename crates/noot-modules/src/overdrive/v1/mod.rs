@@ -3,7 +3,7 @@ use noot_module_api::*;
 use std::f32::consts::TAU;
 
 pub const DRIVE: usize = 0;
-pub const TONE: usize = 1;
+pub const HIGH_CUT: usize = 1;
 pub const LEVEL: usize = 2;
 
 /// How far the curve leans: one side of the wave is rounded off sooner than the other, as
@@ -54,7 +54,7 @@ impl Module for Overdrive {
         .outputs(&[Port::stereo("out")])
         .params(&[
             Param::new("drive", "", 0.0, 1.0, 0.4),
-            Param::new("tone", "Hz", 500.0, 16_000.0, 4000.0).exponential(),
+            Param::new("high cut", "Hz", 500.0, 16_000.0, 4000.0).exponential(),
             Param::new("volume", "dB", -36.0, 6.0, -6.0),
         ]);
     const HELP: Help = Help::new(
@@ -88,7 +88,7 @@ impl Module for Overdrive {
             (self.drive, self.level) = (p.params[DRIVE], level);
         }
         let keep = |hz: f32| 1.0 - (-TAU * hz / self.rate).exp();
-        let (tone, steady) = (keep(p.params[TONE]), keep(10.0));
+        let (tone, steady) = (keep(p.params[HIGH_CUT]), keep(10.0));
         let (input, output) = (p.inputs.port(0), p.outputs.port(0));
         for i in 0..p.frames {
             self.drive += (p.params[DRIVE] - self.drive) * self.glide;

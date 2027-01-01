@@ -1,15 +1,12 @@
 use noot_dsp::piano::{Blow, Board, Key, LID_HZ, PianoNote, Stiffness};
+use noot_dsp::{CUT_MS, PAN_MS};
 use noot_dsp::{Place, approach, db_to_gain};
 use noot_module_api::*;
 
 const VOICES: usize = 32;
-/// A voice that is cut fades out over this long, so that it does not click.
-const CUT_MS: f32 = 4.0;
 /// When every note is told to stop, a voice fades out over this long: the top keys have no
 /// damper to stop them.
 const STOP_MS: f32 = 150.0;
-/// A sounding note that is moved between left and right takes this long to get there.
-const PAN_MS: f32 = 5.0;
 /// How long a sounding note takes to get to a new volume, in ms.
 const VOLUME_MS: f32 = 20.0;
 /// How fast the hammer is for the softest and for the hardest note, in m/s.
@@ -106,9 +103,9 @@ pub struct Piano {
 impl Module for Piano {
     const DESCRIPTOR: Descriptor = Descriptor::new("noot.piano", "Piano").outputs(&[Port::stereo("out")]).params(&[
         Param::new("hardness", "", 0.0, 1.0, 0.5),
-        Param::new("unison", "", 0.0, 8.0, 1.0),
-        Param::new("stretch", "", 0.0, 2.0, 1.0),
-        Param::new("ring", "", 0.25, 4.0, 1.0).exponential(),
+        Param::new("unison", "x", 0.0, 8.0, 1.0),
+        Param::new("stretch", "x", 0.0, 2.0, 1.0),
+        Param::new("ring", "x", 0.25, 4.0, 1.0).exponential(),
         Param::switch("pedal", &PEDALS, 0),
         Param::new("resonance", "", 0.0, 1.0, 0.5),
         Param::new("body", "", 0.0, 1.0, 0.5),

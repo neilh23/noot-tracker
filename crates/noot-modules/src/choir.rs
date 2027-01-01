@@ -276,7 +276,7 @@ impl<V: Sings> Choir<V> {
                     note: e.note,
                     slot: A_BREATH,
                     step: played.root as i32,
-                    hz: 440.0 * 2f32.powf((played.root - 69.0) / 12.0),
+                    hz: 440.0 * noot_dsp::semitones(played.root - 69.0),
                     ..Common::free()
                 };
                 self.start(breath, played, text, begin);
@@ -303,7 +303,7 @@ impl<V: Sings> Choir<V> {
                     // It carries on with what it holds. The pitch it has now is kept, as a
                     // distance from the new key, and glides from there.
                     let singer = singer.common_mut();
-                    let now = singer.hz * 2f32.powf((singer.tune - singer.step as f32) / 12.0);
+                    let now = singer.hz * noot_dsp::semitones(singer.tune - singer.step as f32);
                     (singer.step, singer.hz) = (e.step, e.pitch as f32);
                     singer.tune = e.step as f32 + 12.0 * (now / singer.hz).log2();
                     (singer.let_go, singer.key_down, singer.velocity) = (false, true, e.velocity);

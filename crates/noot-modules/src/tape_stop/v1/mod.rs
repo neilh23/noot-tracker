@@ -37,10 +37,11 @@ impl Module for TapeStop {
         ]);
     const HELP: Help = Help::new(
         "Slows the sound down until it stops, and its pitch falls with it, like a turntable that is switched off. \
-         It stops when its switch is on, and starts again when it is off. Put the switch on a button in the \
-         controller editor to play it live. Put the module on the main output to stop the whole song.",
+         It stops while its button is held, and starts again when the button is let go. A click with Shift \
+         leaves the button down. A button in the controller editor, a pad of the MIDI hardware or a column of a \
+         pattern can hold it too. Put the module on the main output to stop the whole song.",
         &[
-            Str::new("On: the sound slows down and stops. Off: it starts again."),
+            Str::new("On while the button is held: the sound slows down and stops. Off: it starts again."),
             Str::new("How long it takes to stop. A new tape stop holds this in beats: one beat."),
             Str::new(
                 "How long it takes to get back to full speed. At the bottom the sound is back at once. A slow start ends with a short jump forwards, to where the sound has got to.",
@@ -49,6 +50,8 @@ impl Module for TapeStop {
     );
 
     const LISTING: Listing = Listing::new(group::LIVE);
+
+    const PARTS: &'static [Part] = &[Part::hold("hold to stop", &[STOP as u32])];
 
     fn new() -> Self {
         Self { rate: 48_000.0, sides: Default::default(), speed: 1.0, level: 1.0, behind: 0.0, tape: 0.0 }

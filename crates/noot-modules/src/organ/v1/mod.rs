@@ -148,6 +148,7 @@ the sound move.",
     const PARTS: &'static [Part] = &[
         Part::sliders("drawbars", &[0, 1, 2, 3, 4, 5, 6, 7, 8]),
         Part::group("drawbars", &[0, 1, 2, 3, 4, 5, 6, 7, 8]),
+        Part::group("percussion", &[PERCUSSION_PITCH as u32, PERCUSSION as u32, PERCUSSION_DECAY as u32]),
     ];
     const PRESETS: &'static [Preset] = &[
         Preset::new(

@@ -4,6 +4,7 @@
 //! be cut from the sample in its slot.
 
 use noot_dsp::wavetable::{LEVELS, NAMES, SHAPE, built_in, level, levels, read};
+use noot_dsp::{CUT_MS, PAN_MS};
 use noot_dsp::{Envelope, Filter, LOW, Place, Shape, approach, db_to_gain, semitones};
 use noot_module_api::*;
 use std::sync::OnceLock;
@@ -11,11 +12,8 @@ use std::sync::OnceLock;
 const VOICES: usize = 8;
 /// The most copies of the tone that play out of tune with each other.
 const COPIES: usize = 7;
-/// A voice that is cut fades out over this long, so that it does not click.
-const CUT_MS: f32 = 4.0;
 /// The filter follows its envelope in steps of this many frames.
 const FILTER_STEP: usize = 8;
-const PAN_MS: f32 = 5.0;
 /// How long the position takes to follow its setting, so that a knob that is turned is not
 /// heard as steps.
 const POSITION_MS: f32 = 5.0;

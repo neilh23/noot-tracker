@@ -898,13 +898,20 @@ fn the_resonance_of_a_filter_lifts_what_is_at_its_cutoff() {
 
 // ---- Distortion
 
+/// Where the drive of the distortion and of the waveshaper stands to push the sound by so many
+/// dB. The drive is a share, as it is in every module, and the whole of it is 48 dB.
+fn drive_of(db: f32) -> f32 {
+    assert_eq!(distortion::FULL_DRIVE_DB, waveshaper::FULL_DRIVE_DB);
+    db / distortion::FULL_DRIVE_DB
+}
+
 #[test]
 fn each_kind_of_distortion_bends_a_sound_pushed_past_the_ceiling_in_its_own_way() {
     // A steady level of a half, pushed up 12 dB to twice the ceiling.
     let input = vec![0.5; 9600];
     let bent = |kind: f32| {
         let play = Play { input: &input, ..Play::new(table::<Distortion>()) }
-            .set(distortion::DRIVE, 12.04)
+            .set(distortion::DRIVE, drive_of(12.04))
             .set(distortion::KIND, kind)
             .set(distortion::VOLUME, 0.0);
         play.run(table::<Distortion>(), 9600).0[9599]
@@ -917,7 +924,7 @@ fn each_kind_of_distortion_bends_a_sound_pushed_past_the_ceiling_in_its_own_way(
 #[test]
 fn distortion_squares_off_a_loud_tone_and_leaves_a_quiet_one_nearly_as_it_was() {
     let table = table::<Distortion>();
-    let play = |drive: f32| Play::new(table).set(distortion::DRIVE, drive).set(distortion::VOLUME, 0.0);
+    let play = |drive: f32| Play::new(table).set(distortion::DRIVE, drive_of(drive)).set(distortion::VOLUME, 0.0);
     // A pure tone is at 64% of its peak on average, a square wave at 100%.
     let squareness = |sound: &[f32]| sound.iter().map(|x| x.abs()).sum::<f32>() / sound.len() as f32 / peak(sound);
 
@@ -935,7 +942,7 @@ fn distortion_squares_off_a_loud_tone_and_leaves_a_quiet_one_nearly_as_it_was() 
 fn the_mix_of_a_distortion_at_nothing_passes_the_sound_untouched() {
     let table = table::<Distortion>();
     assert!(
-        (passes(table, &Play::new(table).set(distortion::DRIVE, 48.0).set(distortion::MIX, 0.0), 440.0) - 1.0).abs()
+        (passes(table, &Play::new(table).set(distortion::DRIVE, 1.0).set(distortion::MIX, 0.0), 440.0) - 1.0).abs()
             < 0.001
     );
 }
@@ -1291,7 +1298,7 @@ fn a_sample_is_placed_between_left_and_right_from_its_first_frame() {
 
 /// Two seconds of what an LFO with a cycle of one second puts out on its one channel.
 fn two_turns(shape: usize) -> Vec<f32> {
-    let lfo = Play::new(table::<Lfo>()).set(lfo::CYCLE, 1000.0).set(lfo::SHAPE, shape as f32);
+    let lfo = Play::new(table::<Lfo>()).set(lfo::CYCLE, 1000.0).set(lfo::WAVE, shape as f32);
     lfo.run(table::<Lfo>(), 2 * RATE as usize).0
 }
 
@@ -1329,7 +1336,7 @@ fn each_shape_of_an_lfo_swings_from_minus_one_to_one() {
 #[test]
 fn the_width_of_a_pulse_is_how_much_of_each_turn_it_spends_at_the_top() {
     let pulse = |width: f32| {
-        let lfo = Play::new(table::<Lfo>()).set(lfo::CYCLE, 1000.0).set(lfo::SHAPE, lfo::PULSE as f32);
+        let lfo = Play::new(table::<Lfo>()).set(lfo::CYCLE, 1000.0).set(lfo::WAVE, lfo::PULSE as f32);
         lfo.set(lfo::WIDTH, width).run(table::<Lfo>(), 2 * RATE as usize).0
     };
     let at_the_top = |wave: &[f32]| wave[..RATE as usize].iter().filter(|value| **value == 1.0).count();
@@ -1339,7 +1346,7 @@ fn the_width_of_a_pulse_is_how_much_of_each_turn_it_spends_at_the_top() {
     assert_eq!(blip[at(1.05)], 1.0, "and the same in the next turn");
     assert!(at_the_top(&pulse(0.75)).abs_diff(RATE as usize * 3 / 4) <= 1);
     assert_eq!(pulse(0.5), two_turns(lfo::SQUARE), "with the width half way, it is the square");
-    let narrow_square = Play::new(table::<Lfo>()).set(lfo::CYCLE, 1000.0).set(lfo::SHAPE, lfo::SQUARE as f32);
+    let narrow_square = Play::new(table::<Lfo>()).set(lfo::CYCLE, 1000.0).set(lfo::WAVE, lfo::SQUARE as f32);
     let narrow_square = narrow_square.set(lfo::WIDTH, 0.1).run(table::<Lfo>(), 2 * RATE as usize).0;
     assert_eq!(narrow_square, two_turns(lfo::SQUARE), "the width does nothing to the other shapes");
 }
@@ -1382,7 +1389,7 @@ fn a_free_lfo_takes_no_notice_of_where_the_song_is() {
 
 /// What an LFO with the random shape puts out when each turn lasts a tenth of a second.
 fn chance() -> Play<'static> {
-    Play::new(table::<Lfo>()).set(lfo::CYCLE, 100.0).set(lfo::SHAPE, lfo::RANDOM as f32)
+    Play::new(table::<Lfo>()).set(lfo::CYCLE, 100.0).set(lfo::WAVE, lfo::RANDOM as f32)
 }
 
 /// The value in the middle of each tenth of a second.
@@ -1553,7 +1560,7 @@ fn a_sound_below_the_level_of_a_level_gate_leaves_it_off() {
 #[test]
 fn a_level_gate_goes_on_and_off_over_its_fade_time_and_not_at_once() {
     let sound = a_burst(0.5);
-    let gate = Play { input: &sound, ..Play::new(table::<LevelGate>()) }.set(level_gate::FADE, 100.0);
+    let gate = Play { input: &sound, ..Play::new(table::<LevelGate>()) }.set(level_gate::SMOOTH, 100.0);
     let out = gate.run(table::<LevelGate>(), RATE as usize).0;
     let biggest_step = out.windows(2).map(|pair| (pair[1] - pair[0]).abs()).fold(0.0, f32::max);
     assert!(biggest_step < 0.002, "{biggest_step}");
@@ -1895,7 +1902,7 @@ fn the_mixer_adds_its_four_inputs_together() {
 fn each_input_of_the_mixer_has_a_level_and_the_mix_has_a_volume() {
     let mut params = defaults(table::<Mixer>());
     // The second input 20 dB down, which is a tenth, and the third all the way down.
-    (params[mixer::LEVEL + 1], params[mixer::LEVEL + 2]) = (-20.0, -60.0);
+    (params[mixer::VOLUME_1 + 1], params[mixer::VOLUME_1 + 2]) = (-20.0, -60.0);
     let out = through(table::<Mixer>(), &params, &[0.1, 0.2, 0.3, 0.0]);
     assert!((out[0] - 0.12).abs() < 1e-6, "0.1 and a tenth of 0.2, and none of the third: {out:?}");
 
@@ -1937,7 +1944,7 @@ fn the_splitter_puts_its_sound_out_four_times_each_at_its_own_level() {
     let out = through(table::<Splitter>(), &params, &[0.5]);
     assert_eq!(out, [0.5; 4]);
 
-    (params[splitter::LEVEL + 1], params[splitter::LEVEL + 3]) = (-20.0, -60.0);
+    (params[splitter::VOLUME_1 + 1], params[splitter::VOLUME_1 + 3]) = (-20.0, -60.0);
     let out = through(table::<Splitter>(), &params, &[0.5]);
     assert!((out[1] - 0.05).abs() < 1e-6 && out[3] == 0.0, "{out:?}");
     assert_eq!((out[0], out[2]), (0.5, 0.5), "the others are as they were");
@@ -2589,14 +2596,14 @@ fn false_tones(table: &'static ModuleTable, play: Play) -> Vec<f32> {
 
 #[test]
 fn plain_clipping_adds_false_tones_and_the_fuzz_and_the_overdrive_do_not() {
-    let hard = Play::new(table::<Distortion>()).set(distortion::DRIVE, 30.0);
+    let hard = Play::new(table::<Distortion>()).set(distortion::DRIVE, drive_of(30.0));
     let plain = false_tones(table::<Distortion>(), hard);
     assert!(plain.iter().all(|level| *level > 0.05), "the distortion folds overtones back: {plain:?}");
 
     let fuzz = false_tones(table::<Fuzz>(), Play::new(table::<Fuzz>()).set(fuzz::SUSTAIN, 1.0).set(fuzz::TONE, 1.0));
     assert!(fuzz.iter().all(|level| *level < 0.01), "the fuzz at its thickest: {fuzz:?}");
 
-    let driven = Play::new(table::<Overdrive>()).set(overdrive::DRIVE, 1.0).set(overdrive::TONE, 16_000.0);
+    let driven = Play::new(table::<Overdrive>()).set(overdrive::DRIVE, 1.0).set(overdrive::HIGH_CUT, 16_000.0);
     let overdrive = false_tones(table::<Overdrive>(), driven);
     assert!(overdrive.iter().all(|level| *level < 0.01), "the overdrive right up: {overdrive:?}");
 }
@@ -2654,7 +2661,7 @@ fn a_fuzz_and_an_overdrive_are_late_by_what_keeping_false_tones_out_costs_and_sa
     let input = tone(441.0, 0.001);
     let clean = Play { input: &input, ..Play::new(table) }
         .set(overdrive::DRIVE, 0.0)
-        .set(overdrive::TONE, 16_000.0)
+        .set(overdrive::HIGH_CUT, 16_000.0)
         .set(overdrive::LEVEL, -3.0);
     let (left, _) = clean.run(table, 9600);
     let off = |late: usize| (4800..9600).map(|i| (left[i] - input[i - late]).abs()).fold(0.0, f32::max);
@@ -2670,7 +2677,7 @@ fn an_overdrive_leaves_a_quiet_sound_nearly_clean_and_drives_a_loud_one() {
     let table = table::<Overdrive>();
     let overtones = |level: f32| {
         let input = tone(441.0, level);
-        let (left, _) = Play { input: &input, ..Play::new(table) }.set(overdrive::TONE, 16_000.0).run(table, 9600);
+        let (left, _) = Play { input: &input, ..Play::new(table) }.set(overdrive::HIGH_CUT, 16_000.0).run(table, 9600);
         let found = against(&left[4800..], 441.0, &[882.0, 1323.0]);
         found[0] + found[1]
     };
@@ -2682,7 +2689,7 @@ fn an_overdrive_leaves_a_quiet_sound_nearly_clean_and_drives_a_loud_one() {
 fn the_clipping_of_an_overdrive_is_uneven_as_that_of_a_valve_is() {
     let table = table::<Overdrive>();
     let input = tone(441.0, 1.0);
-    let (left, _) = Play { input: &input, ..Play::new(table) }.set(overdrive::TONE, 16_000.0).run(table, 9600);
+    let (left, _) = Play { input: &input, ..Play::new(table) }.set(overdrive::HIGH_CUT, 16_000.0).run(table, 9600);
     // A wave that is rounded more on one side than the other has even overtones.
     let even = against(&left[4800..], 441.0, &[882.0])[0];
     assert!(even > 0.03, "the overtone an octave up was at {even}");
@@ -2697,7 +2704,7 @@ fn turned_up_an_overdrive_keeps_the_bass_out_of_the_clipping() {
     let driven = |drive: f32, hz: f32| {
         let input = tone(hz, 0.03);
         let play = Play { input: &input, ..Play::new(table) }.set(overdrive::DRIVE, drive);
-        against(&play.set(overdrive::TONE, 16_000.0).run(table, 9600).0[4800..], hz, &[3.0 * hz])[0]
+        against(&play.set(overdrive::HIGH_CUT, 16_000.0).run(table, 9600).0[4800..], hz, &[3.0 * hz])[0]
     };
     let (middle, bass) = (driven(1.0, 1500.0), driven(1.0, 80.0));
     assert!(middle > 0.15, "right up, a tone in the middle is driven hard: {middle}");
@@ -2711,7 +2718,7 @@ fn the_tone_of_an_overdrive_takes_the_top_off_and_its_level_sets_how_loud_it_is(
     let table = table::<Overdrive>();
     let input = tone(441.0, 1.0);
     let out = |tone_at: f32, level: f32| {
-        let play = Play { input: &input, ..Play::new(table) }.set(overdrive::TONE, tone_at);
+        let play = Play { input: &input, ..Play::new(table) }.set(overdrive::HIGH_CUT, tone_at);
         play.set(overdrive::LEVEL, level).run(table, 9600).0[4800..].to_vec()
     };
     // How strong the seventh overtone of the driven tone is.
@@ -5240,7 +5247,7 @@ fn slide_to(step: i32) -> [Event; 2] {
 fn the_effect_g_slides_to_a_note_on_the_same_string_with_no_new_stroke() {
     // The A below middle C, and half a second later the C above it, on a cello.
     let [effect, to] = slide_to(60);
-    let play = strings(bowed::CELLO).set(bowed::SLIDE_TIME, 100.0).set(bowed::ATTACK, 200.0);
+    let play = strings(bowed::CELLO).set(bowed::GLIDE, 100.0).set(bowed::ATTACK, 200.0);
     let slid = bowed_for(play.at(0, on(57)).at(24_000, effect).at(24_000, to), 72_000);
     assert!(level_at(tenth(&slid, 0.3), 220.0) > 5.0 * level_at(tenth(&slid, 0.3), 261.63));
     assert!(level_at(tenth(&slid, 1.2), 261.63) > 5.0 * level_at(tenth(&slid, 1.2), 220.0));
@@ -5269,7 +5276,7 @@ fn the_effect_g_slides_to_a_note_on_the_same_string_with_no_new_stroke() {
 
 #[test]
 fn with_legato_a_note_that_starts_while_another_is_held_takes_over_its_string() {
-    let legato = || strings(bowed::CELLO).set(bowed::LEGATO, bowed::ON).set(bowed::SLIDE_TIME, 30.0);
+    let legato = || strings(bowed::CELLO).set(bowed::LEGATO, bowed::ON).set(bowed::GLIDE, 30.0);
     // The first key is still down when the second goes down: one string, which moves.
     let tied = bowed_for(legato().at(0, on(57)).at(24_000, on(60)), 72_000);
     assert!(level_at(tenth(&tied, 1.2), 220.0) < 0.05 * level_at(tenth(&tied, 1.2), 261.63));
@@ -5641,7 +5648,7 @@ fn the_motor_of_the_vibraphone_makes_the_note_wobble_and_the_other_types_have_no
     // How loud the A above middle C is in each twentieth of a second of its first second.
     // The discs turn five times a second.
     let levels = |kind: f32, motor: f32| {
-        let play = bars(kind).set(bars::MOTOR, motor).set(bars::MOTOR_SPEED, 5.0).set(bars::RING, 4.0);
+        let play = bars(kind).set(bars::MOTOR, motor).set(bars::MOTOR_RATE, 5.0).set(bars::RING, 4.0);
         let sound = struck_for(play.at(0, on(69)), 50_400);
         sound[2400..].as_chunks::<2400>().0.iter().map(|piece| level_at(piece, 440.0)).collect::<Vec<f32>>()
     };
@@ -7577,21 +7584,21 @@ fn the_pulse_of_the_chip_synth_is_up_for_its_width_of_each_turn() {
         chip_plays(play, 48_000)
     };
     let up = |sound: &[f32]| sound[4800..].iter().filter(|x| **x > 0.0).count() as f32 / 43_200.0;
-    assert!((up(&pulse(50.0)) - 0.5).abs() < 0.01, "{}", up(&pulse(50.0)));
-    assert!((up(&pulse(25.0)) - 0.25).abs() < 0.01, "{}", up(&pulse(25.0)));
-    assert!((up(&pulse(12.5)) - 0.125).abs() < 0.01, "{}", up(&pulse(12.5)));
+    assert!((up(&pulse(0.5)) - 0.5).abs() < 0.01, "{}", up(&pulse(0.5)));
+    assert!((up(&pulse(0.25)) - 0.25).abs() < 0.01, "{}", up(&pulse(0.25)));
+    assert!((up(&pulse(0.125)) - 0.125).abs() < 0.01, "{}", up(&pulse(0.125)));
     // A square wave has no second overtone, and a narrow pulse has.
     let second = |sound: &[f32]| level_at(&sound[4800..], 880.0) / level_at(&sound[4800..], 440.0);
-    assert!(second(&pulse(50.0)) < 0.02 && second(&pulse(25.0)) > 0.5);
+    assert!(second(&pulse(0.5)) < 0.02 && second(&pulse(0.25)) > 0.5);
     // Whatever its width, it is as much above the middle as below it.
-    let mean = pulse(12.5)[4800..].iter().sum::<f32>() / 43_200.0;
+    let mean = pulse(0.125)[4800..].iter().sum::<f32>() / 43_200.0;
     assert!(mean.abs() < 0.01, "{mean}");
 }
 
 #[test]
 fn the_width_of_the_pulse_is_swept_as_a_note_plays() {
-    let swept = chip_of().set(chip::ROUGH, chip::ROUGHLY).set(chip::WIDTH, 50.0);
-    let play = swept.set(chip::SWEEP, -40.0).set(chip::SWEEP_TIME, 500.0).at(0, tone_on(1, 480.0));
+    let swept = chip_of().set(chip::ROUGH, chip::ROUGHLY).set(chip::WIDTH, 0.5);
+    let play = swept.set(chip::SWEEP, -0.4).set(chip::SWEEP_TIME, 500.0).at(0, tone_on(1, 480.0));
     let sound = chip_plays(play, 48_000);
     let up = |from: usize| sound[from..from + 2400].iter().filter(|x| **x > 0.0).count() as f32 / 2400.0;
     // From 50 to 10 in half a second, and then it stays there.
@@ -7668,13 +7675,13 @@ fn a_key_that_is_let_go_leaves_the_turns_and_the_last_notes_ring_on_together() {
 #[test]
 fn a_note_of_the_chip_synth_can_start_away_from_its_pitch_and_slide_to_it() {
     // An octave up, coming down in a fifth of a second: a laser.
-    let laser = chip_of().set(chip::SLIDE, 12.0).set(chip::SLIDE_TIME, 200.0).at(0, tone_on(1, 480.0));
+    let laser = chip_of().set(chip::BEND, 12.0).set(chip::BEND_TIME, 200.0).at(0, tone_on(1, 480.0));
     let sound = chip_plays(laser, 19_200);
     let [start, middle, end] = [0, 4320, 14_400].map(|from| cycles(&sound[from..from + 960]));
     assert_eq!(end, 10, "480 Hz once it has landed: 10 turns in 20 ms");
     assert!(start >= 18 && start > middle && middle > end, "{start} {middle} {end}");
     // And from below.
-    let up = chip_of().set(chip::SLIDE, -12.0).set(chip::SLIDE_TIME, 200.0).at(0, tone_on(1, 480.0));
+    let up = chip_of().set(chip::BEND, -12.0).set(chip::BEND_TIME, 200.0).at(0, tone_on(1, 480.0));
     assert!(cycles(&chip_plays(up, 960)) <= 6);
 }
 
@@ -8128,7 +8135,7 @@ fn the_modules_name_the_ready_made_parts_of_their_full_views() {
     let bands = ["low", "band 2", "band 3", "band 4", "band 5", "band 6"];
     let bands = [bands, ["band 7", "band 8", "band 9", "band 10", "band 11", "high"]].concat();
     assert_eq!(groups(table::<Eq>()), bands, "a group for each");
-    assert_eq!(groups(table::<Drums>()), ["kick", "snare", "hat", "clap", "tom", "rimshot", "cowbell"]);
+    assert_eq!(groups(table::<Drums>()), ["kit", "kick", "snare", "hat", "clap", "tom", "rimshot", "cowbell"]);
     assert_eq!(parts(table::<Compressor>()), [(part::METER, "turned down")]);
     assert_eq!(parts(table::<Lfo>()), [(part::WAVE, "wave")], "a modulator shows what it puts out");
     assert_eq!(parts(table::<Follower>()), [(part::WAVE, "level")]);
@@ -8144,7 +8151,7 @@ fn the_modules_name_the_ready_made_parts_of_their_full_views() {
 
 #[test]
 fn the_settings_of_every_module_are_named_and_explained_as_the_style_guide_says() {
-    // `design/MODULE_STYLE.md`. The first version of the piano is a joke: its knobs are all "noot".
+    // `docs/WRITING_A_MODULE.md`, part 4. The first version of the piano is a joke: its knobs are all "noot".
     let proper_names = ["French horn", "English", "Japanese", "Hz", "RMS", "Haas"];
     for table in noot_modules::MODULES.iter().filter(|table| table.descriptor.id.as_str() != "noot.piano.v1") {
         let (kind, settings) = (table.descriptor.id.as_str(), table.descriptor.params.as_slice());
@@ -8163,6 +8170,90 @@ fn the_settings_of_every_module_are_named_and_explained_as_the_style_guide_says(
                 assert_eq!(setting.unit.as_str(), "dB", "{kind}: the volume of a module is in dB");
             }
         }
+    }
+}
+
+#[test]
+fn one_name_has_one_unit_in_every_module() {
+    // `docs/WRITING_A_MODULE.md`, the table of names. A name is looked at by its last word, so
+    // that "kick level" and "filter decay" are held to the rule of "level" and of "decay".
+    let share = &[""][..];
+    let rules: [(&str, &[&str]); 19] = [
+        ("volume", &["dB"]),
+        ("gain", &["dB"]),
+        ("threshold", &["dB"]),
+        ("level", share),
+        ("mix", share),
+        ("resonance", share),
+        ("drive", share),
+        ("tone", share),
+        ("sustain", share),
+        ("cutoff", &["Hz"]),
+        ("cut", &["Hz"]),
+        ("attack", &["ms"]),
+        ("decay", &["ms"]),
+        ("release", &["ms"]),
+        ("glide", &["ms"]),
+        ("rate", &["Hz"]),
+        ("fine", &["cents"]),
+        ("note", &["note"]),
+        // A drum that is worked out has its pitch in Hz. Every other pitch is in semitones.
+        ("pitch", &["semitones", "Hz"]),
+    ];
+    // What is left as it is, each with its reason in the guide: the times of the drone are in
+    // beats, the volumes of the slots of a looper and of the ways of a mixer are numbered, and
+    // the fine tuning of an FM operator is a part of its ratio.
+    let left_as_they_are = [("noot.drone", "glide"), ("noot.fm", "fine")];
+    for table in noot_modules::MODULES.iter().filter(|table| table.descriptor.id.as_str() != "noot.piano.v1") {
+        let kind = table.descriptor.id.as_str();
+        let knobs = table.descriptor.params.as_slice().iter().filter(|setting| setting.labels.as_slice().is_empty());
+        for setting in knobs {
+            let (name, unit) = (setting.name.as_str(), setting.unit.as_str());
+            // "volume 1" and "level 2" are the volume and the level of one of several.
+            let words: Vec<&str> = name.split(' ').filter(|word| word.parse::<u32>().is_err()).collect();
+            let rule = rules.iter().find(|(last, _)| words.last() == Some(last));
+            let Some((last, units)) = rule.filter(|(last, _)| !left_as_they_are.contains(&(kind, last))) else {
+                continue;
+            };
+            assert!(units.contains(&unit), "{kind}, {name}: a {last} is in {units:?}, not in \"{unit}\"");
+            if *last == "cutoff" {
+                assert_eq!(setting.curve, EXPONENTIAL, "{kind}, {name}: a frequency that is heard as a pitch");
+            }
+        }
+    }
+}
+
+#[test]
+fn every_unit_is_one_of_the_units_of_the_guide_and_a_switch_that_turns_something_on_starts_with_off() {
+    let units = ["", "dB", "Hz", "ms", "beats", "bpm", "semitones", "cents", "octaves", "note", "x", "to 1", "of 8"];
+    let counted = ["pieces"];
+    for table in noot_modules::MODULES {
+        let kind = table.descriptor.id.as_str();
+        for setting in table.descriptor.params.as_slice() {
+            let (name, unit) = (setting.name.as_str(), setting.unit.as_str());
+            // The routing matrix alone holds its levels in percent: its grid shows them as numbers.
+            let known = units.contains(&unit) || counted.contains(&unit) || (kind == "noot.matrix" && unit == "%");
+            assert!(known, "{kind}, {name}: the unit \"{unit}\"");
+            let positions: Vec<&str> = setting.labels.as_slice().iter().map(|label| label.as_str()).collect();
+            if positions.len() == 2 && positions.contains(&"off") {
+                assert_eq!(positions, ["off", "on"], "{kind}, {name}");
+            }
+        }
+    }
+}
+
+#[test]
+fn a_module_with_many_settings_shows_them_in_groups() {
+    // No more than twelve settings stand under "SETTINGS" with no group. The clip player and the
+    // looper show the settings of their slots in lists of their own.
+    for table in noot_modules::MODULES {
+        let kind = table.descriptor.id.as_str();
+        let in_a_part = |setting: &u32| {
+            let shown = |part: &&Part| part.kind != part::ARRANGEMENT && part.params.as_slice().contains(setting);
+            table.parts.as_slice().iter().any(|part| shown(&part))
+        };
+        let loose = (0..table.descriptor.params.as_slice().len() as u32).filter(|setting| !in_a_part(setting)).count();
+        assert!(loose <= 12 || ["noot.clip", "noot.looper"].contains(&kind), "{kind}: {loose} settings in no group");
     }
 }
 
@@ -8469,6 +8560,17 @@ fn every_source_takes_a_cut_a_pan_a_volume_and_a_stop_for_all_its_notes() {
         // Every note is told to stop: silent two seconds later, however long its release.
         let stopped = note().at(9600, event(ALL_NOTES_OFF, 0, 0, 0.0)).run(table, 9600 + 96_000 + 4800).0;
         assert!(peak(&stopped[9600 + 96_000..]) < 0.001, "{name}, stopped: {}", peak(&stopped[9600 + 96_000..]));
+    }
+}
+
+#[test]
+fn one_note_of_a_new_source_is_loud_enough_to_hear_and_four_of_them_do_not_clip() {
+    // `docs/WRITING_A_MODULE.md`: one note at full strength, in a module as it is when it is
+    // new, has a peak between 0.2 and 0.5.
+    for table in sources_that_play_as_they_are() {
+        let (left, right) = Play::new(table).at(0, on(57)).run(table, 24_000);
+        let (name, loudest) = (table.descriptor.name.as_str(), peak(&left).max(peak(&right)));
+        assert!((0.2..=0.5).contains(&loudest), "{name}: one note at full strength peaks at {loudest}");
     }
 }
 
@@ -8781,7 +8883,7 @@ fn with_the_slur_a_note_takes_over_from_the_note_before_with_no_new_start() {
 
     // A note that starts after the one before has ended starts anew: from nothing, and at
     // its own pitch, however long the slide is.
-    let play = woodwind(wind::CLARINET).set(wind::SLUR, wind::ON).set(wind::SLIDE_TIME, 1000.0);
+    let play = woodwind(wind::CLARINET).set(wind::SLUR, wind::ON).set(wind::GLIDE, 1000.0);
     let apart = play.at(0, on(60)).at(20_000, off(60)).at(24_000, on(67)).run(table::<Woodwind>(), 72_000).0;
     assert!(loudness(&apart[24_000..24_480]) < 0.2 * loudness(&apart[14_400..19_200]));
     let g = |sound: &[f32]| level_at(sound, hz_of(67));
@@ -8791,7 +8893,7 @@ fn with_the_slur_a_note_takes_over_from_the_note_before_with_no_new_start() {
 #[test]
 fn the_slide_effect_moves_the_pitch_to_the_new_note_over_the_slide_time() {
     let slide = event(NOTE_EFFECT, 0, wind::SLIDE as i32, 0.0);
-    let play = brass(wind::TRUMPET).set(wind::SLIDE_TIME, 400.0).at(0, blown_at(65, 0.5)).at(24_000, off(65));
+    let play = brass(wind::TRUMPET).set(wind::GLIDE, 400.0).at(0, blown_at(65, 0.5)).at(24_000, off(65));
     let sound = play.at(24_000, slide).at(24_000, blown_at(72, 0.5)).run(table::<Brass>(), 96_000).0;
     let (from, to) = (hz_of(65), hz_of(72));
     // From 20 to 80 ms in, the pitch is between the two notes: neither is there.
@@ -9864,7 +9966,7 @@ fn every_preset_of_the_drone_plays_a_note_that_does_not_clip() {
 /// A rave synth that plays one plain saw for a key: a single note with one voice, no sub
 /// and no chorus, the filter open and still, and a note that holds at full level.
 fn plain_rave() -> Play<'static> {
-    let play = Play::new(table::<Rave>()).set(rave::CHORD, rave::SINGLE_NOTE).set(rave::UNISON_VOICES, 0.0);
+    let play = Play::new(table::<Rave>()).set(rave::CHORD, rave::SINGLE_NOTE).set(rave::COPIES, 0.0);
     let play = play.set(rave::SUB, 0.0).set(rave::CHORUS, 0.0).set(rave::CUTOFF, 20_000.0);
     play.set(rave::FILTER_ENV, 0.0).set(rave::SUSTAIN, 1.0).set(rave::VOLUME, 0.0)
 }
@@ -9967,7 +10069,7 @@ fn the_sub_of_a_rave_synth_is_one_octave_or_two_under_the_note() {
 #[test]
 fn voices_that_are_out_of_tune_are_each_side_of_the_note_and_voices_in_tune_are_on_it() {
     // Two voices, 10 cents each side of the A at 440 Hz: 437.5 Hz and 442.5 Hz.
-    let two = plain_rave().set(rave::UNISON_VOICES, 1.0);
+    let two = plain_rave().set(rave::COPIES, 1.0);
     let apart =
         rave_for(Play { params: two.params.clone(), ..plain_rave() }.set(rave::DETUNE, 10.0).at(0, on(69)), 2.0);
     let (under, over) = (440.0 * 2f32.powf(-10.0 / 1200.0), 440.0 * 2f32.powf(10.0 / 1200.0));
@@ -10522,7 +10624,7 @@ fn the_wobble_opens_and_shuts_the_filter_in_time_with_the_song() {
 fn the_wave_of_the_wobble_says_where_a_note_starts_and_how_the_filter_moves() {
     // One turn for each beat: half a second.
     let shaped = |shape: f32| {
-        let play = saw_bass().set(edm_bass::WOBBLE_RATE, edm_bass::ONE_BEAT).set(edm_bass::WOBBLE_SHAPE, shape);
+        let play = saw_bass().set(edm_bass::WOBBLE_RATE, edm_bass::ONE_BEAT).set(edm_bass::WOBBLE_WAVE, shape);
         bass_for(play.at(0, on(81)), 1.1)
     };
     let around = |shape: f32, at: f32| bright_around(&shaped(shape), at, 0.04);
@@ -12172,7 +12274,7 @@ fn up_to_the_eighth(sound: &[f32]) -> Vec<f32> {
 fn the_soft_curve_leaves_a_quiet_sound_as_it_is_and_holds_a_loud_one_under_the_ceiling() {
     let quiet = shaped(shaper(waveshaper::SOFT), 0.05);
     assert!((peak(&quiet) - 0.05).abs() < 0.001, "{}", peak(&quiet));
-    let loud = shaped(shaper(waveshaper::SOFT).set(waveshaper::DRIVE, 36.0), 1.0);
+    let loud = shaped(shaper(waveshaper::SOFT).set(waveshaper::DRIVE, drive_of(36.0)), 1.0);
     assert!(peak(&loud) > 0.9 && peak(&loud) < 1.1, "{}", peak(&loud));
     // A wave that is held under a ceiling on both sides alike has the odd overtones only.
     let found = up_to_the_eighth(&loud);
@@ -12192,14 +12294,14 @@ fn the_shape_of_the_soft_curve_is_how_sharp_its_bend_is() {
 fn the_fold_curve_turns_a_wave_back_from_the_ceiling() {
     // A tone that is pushed to three times the ceiling goes up to it, back down to the
     // floor, and up again, in each half of its wave: it crosses the middle three times as often.
-    let folded = shaped(shaper(waveshaper::FOLD).set(waveshaper::DRIVE, 9.54), 1.0);
+    let folded = shaped(shaper(waveshaper::FOLD).set(waveshaper::DRIVE, drive_of(9.54)), 1.0);
     assert!(peak(&folded) < 1.1, "{}", peak(&folded));
     let plain = shaped(shaper(waveshaper::FOLD), 0.5);
     assert_eq!(cycles(&folded), 3 * cycles(&plain));
 
     // Sharp turns give overtones all the way up. Round turns give none above the tenth or so.
     let from_the_15th_up = |shape: f32| {
-        let play = shaper(waveshaper::FOLD).set(waveshaper::DRIVE, 9.54).set(waveshaper::SHAPE, shape);
+        let play = shaper(waveshaper::FOLD).set(waveshaper::DRIVE, drive_of(9.54)).set(waveshaper::SHAPE, shape);
         let sound = shaped(play, 1.0);
         (15..=25).map(|times| level_at(&sound, 440.0 * times as f32)).sum::<f32>()
     };
@@ -12243,7 +12345,7 @@ fn the_dead_zone_curve_lets_nothing_through_that_is_quieter_than_its_zone() {
 #[test]
 fn the_bias_of_a_waveshaper_bends_the_two_halves_of_the_wave_unevenly() {
     let even = |bias: f32| {
-        let play = shaper(waveshaper::SOFT).set(waveshaper::DRIVE, 12.0).set(waveshaper::BIAS, bias);
+        let play = shaper(waveshaper::SOFT).set(waveshaper::DRIVE, drive_of(12.0)).set(waveshaper::BIAS, bias);
         let found = up_to_the_eighth(&shaped(play, 0.5));
         found[1] / found[0]
     };
@@ -12262,13 +12364,13 @@ fn the_bias_of_a_waveshaper_bends_the_two_halves_of_the_wave_unevenly() {
 fn a_waveshaper_adds_few_false_tones_and_its_high_cut_takes_the_top_off() {
     // The curve is run at four times the sample rate. With a flat cut and a lot of drive,
     // what folds back is a quarter of what plain clipping leaves (see the test of the fuzz).
-    let hard = Play::new(table::<Waveshaper>()).set(waveshaper::DRIVE, 30.0).set(waveshaper::SHAPE, 1.0);
+    let hard = Play::new(table::<Waveshaper>()).set(waveshaper::DRIVE, drive_of(30.0)).set(waveshaper::SHAPE, 1.0);
     let found = false_tones(table::<Waveshaper>(), hard);
     assert!(found.iter().all(|level| *level < 0.02), "{found:?}");
 
     // A tone of 440 Hz that is all but a square wave, and its seventh overtone at 3080 Hz.
     let seventh = |high_cut: f32| {
-        let play = shaper(waveshaper::SOFT).set(waveshaper::DRIVE, 36.0).set(waveshaper::HIGH_CUT, high_cut);
+        let play = shaper(waveshaper::SOFT).set(waveshaper::DRIVE, drive_of(36.0)).set(waveshaper::HIGH_CUT, high_cut);
         let found = up_to_the_eighth(&shaped(play, 1.0));
         found[6] / found[0]
     };
@@ -12279,7 +12381,7 @@ fn a_waveshaper_adds_few_false_tones_and_its_high_cut_takes_the_top_off() {
 fn the_mix_and_the_volume_of_a_waveshaper() {
     // With no mix the sound comes out as it went in, 24 frames late: the time the bending takes.
     let input = tone(440.0, 0.5);
-    let play = Play { input: &input, ..Play::new(table::<Waveshaper>()) }.set(waveshaper::DRIVE, 48.0);
+    let play = Play { input: &input, ..Play::new(table::<Waveshaper>()) }.set(waveshaper::DRIVE, 1.0);
     let (left, _) = play.set(waveshaper::MIX, 0.0).run(table::<Waveshaper>(), 9600);
     assert_eq!(left[24..], input[..9576]);
 
@@ -12334,7 +12436,7 @@ fn the_width_of_a_notch_is_how_far_to_each_side_of_its_frequency_it_reaches() {
 #[test]
 fn the_cut_of_a_notch_is_how_many_db_it_takes_off_at_its_frequency() {
     for cut in [0.0, 6.0, 12.0, 30.0] {
-        let (left, _) = through_the_notch(&notch_at_1000().set(notch::CUT, cut), 1000.0);
+        let (left, _) = through_the_notch(&notch_at_1000().set(notch::DEPTH, cut), 1000.0);
         assert!((left + cut).abs() < 0.2, "a cut of {cut} dB took off {} dB", -left);
     }
 }

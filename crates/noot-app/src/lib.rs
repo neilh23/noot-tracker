@@ -4014,7 +4014,7 @@ pub(crate) fn small_view(d: &Descriptor) -> Vec<usize> {
 }
 
 /// The parameters that get a knob on the box of a new module, by name.
-pub const SMALL_VIEWS: [(&str, &[&str]); 49] = [
+pub const SMALL_VIEWS: [(&str, &[&str]); 59] = [
     // These two draw their slots and their squares on their boxes.
     ("noot.looper", &[]),
     ("noot.matrix", &[]),
@@ -4030,6 +4030,12 @@ pub const SMALL_VIEWS: [(&str, &[&str]); 49] = [
     ("noot.fm", &["feedback", "level 2", "volume"]),
     ("noot.piano", &["hardness", "sing", "lid", "volume"]),
     ("noot.bowed", &["pressure", "position", "vibrato", "volume"]),
+    ("noot.woodwind", &["tongue", "brightness", "vibrato", "volume"]),
+    ("noot.brass", &["tongue", "brightness", "vibrato", "volume"]),
+    ("noot.plucked", &["pluck at", "pick", "ring", "volume"]),
+    ("noot.bars", &["mallet", "strike at", "ring", "volume"]),
+    ("noot.rave", &["cutoff", "resonance", "detune", "volume"]),
+    ("noot.edm_bass", &["wobble", "cutoff", "drive", "volume"]),
     ("noot.vocal", &["size", "effort", "morph", "overtone"]),
     ("noot.vocalnoot", &["correct", "speed", "volume"]),
     ("noot.uta", &["size", "vibrato", "consonants", "volume"]),
@@ -4045,14 +4051,15 @@ pub const SMALL_VIEWS: [(&str, &[&str]); 49] = [
     ("noot.fm_drum", &["pitch", "decay", "fm", "volume"]),
     ("noot.electronic_drum", &["pitch", "bend", "noise level", "volume"]),
     ("noot.kick", &["bend", "decay", "drive", "volume"]),
+    ("noot.metal", &["beater", "dull", "rattle", "volume"]),
     ("noot.sampler", &["attack", "release", "volume"]),
     ("noot.delay", &["time", "feedback", "mix"]),
     ("noot.reverb", &["decay", "damping", "mix"]),
-    ("noot.distortion", &["drive", "tone", "volume"]),
+    ("noot.distortion", &["drive", "high cut", "volume"]),
     ("noot.waveshaper", &["drive", "shape", "bias", "volume"]),
     ("noot.lofi", &["wow", "drive", "high cut", "hiss"]),
     ("noot.eq", &["low gain", "band 8 gain", "high gain"]),
-    ("noot.notch", &["frequency", "width", "cut"]),
+    ("noot.notch", &["frequency", "width", "depth"]),
     ("noot.compressor", &["threshold", "ratio", "gain"]),
     ("noot.multiband", &["low gain", "mid gain", "high gain"]),
     ("noot.chorus", &["rate", "depth", "mix"]),
@@ -4062,6 +4069,9 @@ pub const SMALL_VIEWS: [(&str, &[&str]); 49] = [
     ("noot.ring", &["frequency", "mix"]),
     ("noot.spread", &["spread", "width", "delay", "mono below"]),
     ("noot.vocoder", &["bands", "formant", "release", "mix"]),
+    ("noot.feedbacker", &["ride", "feedback", "damping", "volume"]),
+    ("noot.mixer", &["volume 1", "volume 2", "volume 3", "volume 4"]),
+    ("noot.splitter", &["volume 1", "volume 2", "volume 3", "volume 4"]),
     // Its wave is drawn on its box as well, in the place of a third knob.
     ("noot.lfo", &["cycle", "depth"]),
     ("noot.envelope", &["attack", "release"]),
@@ -4072,7 +4082,7 @@ pub const SMALL_VIEWS: [(&str, &[&str]); 49] = [
 /// Settings that had another name once, each with the kind of its module, the old name and
 /// the name it has now. A preset or a hardware setup that was saved with the old name still
 /// finds the setting.
-pub const ONCE_CALLED: [(&str, &str, &str); 36] = [
+pub const ONCE_CALLED: [(&str, &str, &str); 61] = [
     ("noot.sf2", "transpose", "pitch"),
     ("noot.sf2", "tune", "fine"),
     ("noot.acid", "tuning", "pitch"),
@@ -4109,6 +4119,31 @@ pub const ONCE_CALLED: [(&str, &str, &str); 36] = [
     ("noot.eq", "presence gain", "band 10 gain"),
     ("noot.eq", "presence freq", "band 10 freq"),
     ("noot.eq", "presence width", "band 10 width"),
+    ("noot.distortion", "tone", "high cut"),
+    ("noot.overdrive", "tone", "high cut"),
+    ("noot.drums", "hat tone", "hat cutoff"),
+    ("noot.mixer", "level 1", "volume 1"),
+    ("noot.mixer", "level 2", "volume 2"),
+    ("noot.mixer", "level 3", "volume 3"),
+    ("noot.mixer", "level 4", "volume 4"),
+    ("noot.splitter", "level 1", "volume 1"),
+    ("noot.splitter", "level 2", "volume 2"),
+    ("noot.splitter", "level 3", "volume 3"),
+    ("noot.splitter", "level 4", "volume 4"),
+    ("noot.bowed", "slide", "glide"),
+    ("noot.woodwind", "slide", "glide"),
+    ("noot.brass", "slide", "glide"),
+    ("noot.lfo", "shape", "wave"),
+    ("noot.edm_bass", "wobble shape", "wobble wave"),
+    ("noot.edm_bass", "env decay", "filter decay"),
+    ("noot.edm_bass", "env sustain", "filter sustain"),
+    ("noot.notch", "cut", "depth"),
+    ("noot.feedbacker", "wakes at", "threshold"),
+    ("noot.rave", "unison", "copies"),
+    ("noot.chip", "slide", "bend"),
+    ("noot.chip", "slide time", "bend time"),
+    ("noot.bars", "motor speed", "motor rate"),
+    ("noot.level_gate", "fade", "smooth"),
 ];
 
 /// The name that a setting of a module of this kind has now.

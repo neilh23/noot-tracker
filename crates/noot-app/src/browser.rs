@@ -169,11 +169,11 @@ fn read_preset(path: &Path) -> Result<Preset, String> {
     if preset.format > PRESET_FORMAT {
         return Err("it was made by a later version of noot".into());
     }
-    // There was a Random modulator once. It is the random shape of the LFO now, and what it
+    // There was a Random modulator once. It is the random wave of the LFO now, and what it
     // called "every" is the cycle.
     if preset.module == "noot.random" {
         preset.module = LFO.into();
-        preset.params.insert("shape".into(), RANDOM_SHAPE);
+        preset.params.insert("wave".into(), RANDOM_SHAPE);
         for settings in [&mut preset.params, &mut preset.beats] {
             if let Some(every) = settings.remove("every") {
                 settings.insert("cycle".into(), every);

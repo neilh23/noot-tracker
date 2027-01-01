@@ -2,6 +2,9 @@ use noot_dsp::{DelayLine, Oversampler, approach, db_to_gain};
 use noot_module_api::*;
 use std::f32::consts::{FRAC_PI_2, TAU};
 
+/// How much louder the drive makes the sound at the top of its knob.
+pub const FULL_DRIVE_DB: f32 = 48.0;
+
 pub const DRIVE: usize = 0;
 pub const KIND: usize = 1;
 pub const SHAPE: usize = 2;
@@ -88,7 +91,7 @@ impl Module for Waveshaper {
         .inputs(&[Port::stereo("in")])
         .outputs(&[Port::stereo("out")])
         .params(&[
-            Param::new("drive", "dB", 0.0, 48.0, 12.0),
+            Param::new("drive", "", 0.0, 1.0, 0.25),
             Param::switch("type", &KINDS, SOFT),
             Param::new("shape", "", 0.0, 1.0, 0.5),
             Param::new("bias", "", -1.0, 1.0, 0.0),
@@ -101,7 +104,7 @@ impl Module for Waveshaper {
          the sound and the higher the drive, the more of the curve the sound reaches, so most types change a loud \
          sound more than a quiet one.",
         &[
-            Str::new("How hard the sound is pushed into the curve."),
+            Str::new("How hard the sound is pushed into the curve: from not at all to 48 dB louder."),
             Str::new(
                 "The curve. Soft leans towards a ceiling. Fold turns back from the ceiling. Rectify takes the lower \
                  half of the wave away or turns it up. Harmonic turns a full-level tone into one of its overtones. \
@@ -144,7 +147,7 @@ impl Module for Waveshaper {
     }
 
     fn process(&mut self, p: &mut Process) {
-        let (drive, volume) = (db_to_gain(p.params[DRIVE]), db_to_gain(p.params[VOLUME]));
+        let (drive, volume) = (db_to_gain(FULL_DRIVE_DB * p.params[DRIVE]), db_to_gain(p.params[VOLUME]));
         if self.drive == 0.0 {
             // Nothing has been played yet, so there is nothing to glide from.
             (self.drive, self.volume, self.mix) = (drive, volume, p.params[MIX]);

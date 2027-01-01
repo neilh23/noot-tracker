@@ -648,9 +648,9 @@ fn a_preset_saved_for_the_random_modulator_loads_into_an_lfo_as_its_random_shape
     assert_eq!((jitter.module.as_str(), jitter.note.as_str()), ("noot.lfo", "LFO"));
 
     let lfo = studio.add("noot.lfo");
-    studio.run(Action::SetParam { module: lfo, param: noot_modules::lfo::SHAPE, value: SQUARE as f32, done: true });
+    studio.run(Action::SetParam { module: lfo, param: noot_modules::lfo::WAVE, value: SQUARE as f32, done: true });
     use_item(&mut studio, "Jitter", SOMEWHERE);
-    let loaded = ["cycle", "shape", "smooth", "depth"].map(|name| setting(&studio, lfo, name));
+    let loaded = ["cycle", "wave", "smooth", "depth"].map(|name| setting(&studio, lfo, name));
     assert_eq!(loaded, [250.0, RANDOM as f32, 0.75, 0.5]);
     assert_eq!(studio.app.doc().module(lfo).unwrap().beats.get(&CYCLE), Some(&0.5), "its time is still in beats");
 }

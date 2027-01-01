@@ -629,7 +629,7 @@ impl Singer {
         self.tuned = true;
         let turned = SLOW as f32 / set.rate;
         let (wobble, drift) = self.sway.next(turned, set.rate, set.vibrato, set.vibrato_hz, set.drift);
-        self.hz = self.c.hz * 2f32.powf((self.c.tune - self.c.step as f32 + wobble + drift) / 12.0);
+        self.hz = self.c.hz * noot_dsp::semitones(self.c.tune - self.c.step as f32 + wobble + drift);
     }
 
     /// Adds what it sings into the two sides.

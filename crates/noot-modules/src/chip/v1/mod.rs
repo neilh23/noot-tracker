@@ -11,8 +11,8 @@ pub const WIDTH: usize = 1;
 pub const SWEEP: usize = 2;
 pub const SWEEP_TIME: usize = 3;
 pub const ARPEGGIO: usize = 4;
-pub const SLIDE: usize = 5;
-pub const SLIDE_TIME: usize = 6;
+pub const BEND: usize = 5;
+pub const BEND_TIME: usize = 6;
 pub const VIBRATO: usize = 7;
 pub const VIBRATO_SPEED: usize = 8;
 pub const ATTACK: usize = 9;
@@ -77,12 +77,12 @@ impl Module for Chip {
     const DESCRIPTOR: Descriptor =
         Descriptor::new("noot.chip", "Chip synth").outputs(&[Port::stereo("out")]).params(&[
             Param::switch("wave", &WAVES, 0),
-            Param::new("width", "%", 5.0, 95.0, 50.0),
-            Param::new("sweep", "%", -90.0, 90.0, 0.0),
+            Param::new("width", "", 0.05, 0.95, 0.5),
+            Param::new("sweep", "", -0.9, 0.9, 0.0),
             Param::new("sweep time", "ms", 10.0, 5000.0, 500.0).exponential(),
             Param::new("arpeggio", "Hz", 5.0, 120.0, 50.0).exponential(),
-            Param::new("slide", "semitones", -48.0, 48.0, 0.0),
-            Param::new("slide time", "ms", 5.0, 2000.0, 80.0).exponential(),
+            Param::new("bend", "semitones", -48.0, 48.0, 0.0),
+            Param::new("bend time", "ms", 5.0, 2000.0, 80.0).exponential(),
             Param::new("vibrato", "semitones", 0.0, 2.0, 0.0),
             Param::new("vibrato rate", "Hz", 1.0, 20.0, 6.0),
             Param::new("attack", "ms", 0.1, 2000.0, 1.0).exponential(),
@@ -99,7 +99,7 @@ synth for each line of the music, as each channel of a chip played one.",
         &[
             Str::new("A pulse wave, a triangle wave or noise. The pitch of a note sets how fine the noise is."),
             Str::new(
-                "How much of each turn the pulse is up. 50 is a square wave, and a narrow pulse is thin and nasal.",
+                "How much of each turn the pulse is up. Half is a square wave, and a narrow pulse is thin and nasal.",
             ),
             Str::new("How far the width moves as a note plays."),
             Str::new("How long the width takes to move that far."),
@@ -118,6 +118,8 @@ synth for each line of the music, as each channel of a chip played one.",
     );
     const LISTING: Listing = Listing::new(group::SYNTH);
     const PARTS: &'static [Part] = &[
+        Part::group("wave", &[WAVE as u32, ROUGH as u32, WIDTH as u32, SWEEP as u32, SWEEP_TIME as u32]),
+        Part::group("pitch", &[ARPEGGIO as u32, BEND as u32, BEND_TIME as u32, VIBRATO as u32, VIBRATO_SPEED as u32]),
         Part::envelope("volume envelope", &[ATTACK as u32, DECAY as u32, SUSTAIN as u32, RELEASE as u32]),
         Part::group("volume envelope", &[ATTACK as u32, DECAY as u32, SUSTAIN as u32, RELEASE as u32]),
     ];
@@ -125,7 +127,7 @@ synth for each line of the music, as each channel of a chip played one.",
         Preset::new("Square lead", &[Set::new(VIBRATO, 0.25), Set::new(SUSTAIN, 0.7), Set::new(ROUGH, ROUGHLY)]),
         Preset::new(
             "Thin lead",
-            &[Set::new(WIDTH, 12.5), Set::new(SWEEP, 25.0), Set::new(SWEEP_TIME, 400.0), Set::new(ROUGH, ROUGHLY)],
+            &[Set::new(WIDTH, 0.125), Set::new(SWEEP, 0.25), Set::new(SWEEP_TIME, 400.0), Set::new(ROUGH, ROUGHLY)],
         ),
         Preset::new(
             "Triangle bass",
@@ -135,8 +137,8 @@ synth for each line of the music, as each channel of a chip played one.",
             "Chip kick",
             &[
                 Set::new(WAVE, TRIANGLE),
-                Set::new(SLIDE, 30.0),
-                Set::new(SLIDE_TIME, 70.0),
+                Set::new(BEND, 30.0),
+                Set::new(BEND_TIME, 70.0),
                 Set::new(DECAY, 180.0),
                 Set::new(SUSTAIN, 0.0),
                 Set::new(ROUGH, ROUGHLY),
@@ -149,9 +151,9 @@ synth for each line of the music, as each channel of a chip played one.",
         Preset::new(
             "Laser",
             &[
-                Set::new(WIDTH, 25.0),
-                Set::new(SLIDE, 36.0),
-                Set::new(SLIDE_TIME, 250.0),
+                Set::new(WIDTH, 0.25),
+                Set::new(BEND, 36.0),
+                Set::new(BEND_TIME, 250.0),
                 Set::new(DECAY, 300.0),
                 Set::new(SUSTAIN, 0.0),
                 Set::new(ROUGH, ROUGHLY),
@@ -271,7 +273,7 @@ impl Chip {
         let rate = self.rate;
         let (wave, rough) = (params[WAVE].round(), params[ROUGH].round() == ROUGHLY);
         let shape = Shape::new(params[ATTACK], params[DECAY], params[SUSTAIN], params[RELEASE], rate);
-        let (sweep_time, slide_time) = (params[SWEEP_TIME] * 0.001, params[SLIDE_TIME] * 0.001);
+        let (sweep_time, slide_time) = (params[SWEEP_TIME] * 0.001, params[BEND_TIME] * 0.001);
         let fade = 1.0 / (CUT_MS * 0.001 * rate);
         let (pan, glide) = (approach(PAN_MS, rate), approach(20.0, rate));
         let volume = db_to_gain(params[VOLUME]);
@@ -290,7 +292,7 @@ impl Chip {
             // The keys take turns, the lowest first.
             let pitch = self.keys[(time * params[ARPEGGIO]) as usize % self.count].pitch;
             self.vibrato = (self.vibrato + params[VIBRATO_SPEED] / rate).fract();
-            let slide = params[SLIDE] * (1.0 - time / slide_time).max(0.0);
+            let slide = params[BEND] * (1.0 - time / slide_time).max(0.0);
             let bend = slide + params[VIBRATO] * (self.vibrato * TAU).sin();
             let step = (pitch * semitones(bend) / rate).min(0.5);
             let at = self.phase;
@@ -311,7 +313,7 @@ impl Chip {
                 }
                 self.bit
             } else {
-                let width = ((params[WIDTH] + params[SWEEP] * (time / sweep_time).min(1.0)) * 0.01).clamp(0.05, 0.95);
+                let width = (params[WIDTH] + params[SWEEP] * (time / sweep_time).min(1.0)).clamp(0.05, 0.95);
                 let up = if at < width { 1.0 } else { -1.0 };
                 let rounded = if rough { 0.0 } else { edge(at, step) - edge((at + 1.0 - width).fract(), step) };
                 // Less what it is on average, so that a narrow pulse is not all to one side.

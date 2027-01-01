@@ -4,7 +4,7 @@ use noot_module_api::*;
 /// How many sounds it mixes.
 pub const INPUTS: usize = 4;
 /// The level of the first input: those of the others follow it.
-pub const LEVEL: usize = 0;
+pub const VOLUME_1: usize = 0;
 pub const VOLUME: usize = INPUTS;
 
 /// Mixes four sounds into one, each at its own level.
@@ -19,10 +19,10 @@ impl Module for Mixer {
         .inputs(&[Port::stereo("in 1"), Port::stereo("in 2"), Port::stereo("in 3"), Port::stereo("in 4")])
         .outputs(&[Port::stereo("out")])
         .params(&[
-            Param::new("level 1", "dB", -60.0, 6.0, 0.0),
-            Param::new("level 2", "dB", -60.0, 6.0, 0.0),
-            Param::new("level 3", "dB", -60.0, 6.0, 0.0),
-            Param::new("level 4", "dB", -60.0, 6.0, 0.0),
+            Param::new("volume 1", "dB", -60.0, 6.0, 0.0),
+            Param::new("volume 2", "dB", -60.0, 6.0, 0.0),
+            Param::new("volume 3", "dB", -60.0, 6.0, 0.0),
+            Param::new("volume 4", "dB", -60.0, 6.0, 0.0),
             Param::new("volume", "dB", -60.0, 6.0, 0.0),
         ]);
     const HELP: Help = Help::new(

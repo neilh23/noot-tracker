@@ -7,6 +7,7 @@
 //!
 //! The sounds are in `kits/`, one file for a kit. `kits/README.md` says where each one is from.
 
+use noot_dsp::{CUT_MS, PAN_MS};
 use noot_dsp::{Place, approach, between, db_to_gain};
 use noot_module_api::*;
 use std::sync::OnceLock;
@@ -96,9 +97,6 @@ const GAP: usize = 2048;
 const SOFT_BELOW: f32 = 0.5;
 /// With "decay" at this, the top of its range, a piece rings as it was recorded.
 const AS_RECORDED_MS: f32 = 4000.0;
-/// How long a piece that is cut, or hit again, takes to fade away, in ms.
-const CUT_MS: f32 = 4.0;
-const PAN_MS: f32 = 5.0;
 /// How long a note takes to become as loud as its new volume, in ms.
 const VOLUME_MS: f32 = 5.0;
 const VOICES: usize = 24;

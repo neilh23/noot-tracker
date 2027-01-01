@@ -1,13 +1,10 @@
+use noot_dsp::{CUT_MS, PAN_MS};
 use noot_dsp::{Envelope, Filter, LOW, Osc, Place, Shape, Wave, approach, db_to_gain, semitones};
 use noot_module_api::*;
 
 const VOICES: usize = 8;
-/// A voice that is cut fades out over this long, so that it does not click.
-const CUT_MS: f32 = 4.0;
 /// The filter follows its envelope in steps of this many frames.
 const FILTER_STEP: usize = 8;
-/// A sounding note that is moved between left and right takes this long to get there.
-const PAN_MS: f32 = 5.0;
 
 pub const WAVE_1: usize = 0;
 pub const WAVE_2: usize = 1;

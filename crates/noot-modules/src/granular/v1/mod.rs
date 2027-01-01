@@ -3,6 +3,7 @@
 //! sample is held for as long as the key is, or move through it at any speed: the pitch is
 //! that of the note either way.
 
+use noot_dsp::{CUT_MS, PAN_MS};
 use noot_dsp::{Envelope, Place, Shape, approach, between, db_to_gain, semitones};
 use noot_module_api::*;
 use std::f32::consts::TAU;
@@ -10,9 +11,6 @@ use std::f32::consts::TAU;
 const VOICES: usize = 8;
 /// The most pieces of one note that sound at once.
 const PIECES: usize = 16;
-/// A voice that is cut fades out over this long, so that it does not click.
-const CUT_MS: f32 = 4.0;
-const PAN_MS: f32 = 5.0;
 
 pub const POSITION: usize = 0;
 pub const TRAVEL: usize = 1;
@@ -125,6 +123,10 @@ only the part between them is used.",
     const LISTING: Listing = Listing::new(group::SAMPLE_BASED);
     const PARTS: &'static [Part] = &[
         Part::place("where the pieces come from", &[POSITION as u32, SCATTER as u32]),
+        Part::group(
+            "where the pieces come from",
+            &[POSITION as u32, SCATTER as u32, TRAVEL as u32, SIZE as u32, DENSITY as u32, BACKWARDS as u32],
+        ),
         Part::envelope("volume envelope", &[ATTACK as u32, DECAY as u32, SUSTAIN as u32, RELEASE as u32]),
         Part::group("volume envelope", &[ATTACK as u32, DECAY as u32, SUSTAIN as u32, RELEASE as u32]),
     ];
@@ -231,7 +233,7 @@ impl Granular {
         match e.kind {
             NOTE_ON => {
                 self.notes += 1;
-                let root_hz = 440.0 * 2f64.powf((params[ROOT] as f64 - 69.0) / 12.0);
+                let root_hz = noot_dsp::found::hz_of(params[ROOT]);
                 // A free voice, or else the one that has been sounding longest.
                 let voice = self.voices.iter_mut().min_by_key(|v| if v.amp.idle() { 0 } else { v.started }).unwrap();
                 *voice = Voice {

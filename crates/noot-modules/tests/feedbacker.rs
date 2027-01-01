@@ -282,7 +282,7 @@ fn an_input_that_is_quieter_than_wakes_at_starts_no_feedback() {
     // A note at -50 dB.
     let quiet = tone(220.0, 0.003, 1.0);
     assert_eq!(Stage::feedback_alone().rings_after(&quiet), 0.0);
-    assert!(Stage::feedback_alone().set(WAKES_AT, -60.0).rings_after(&quiet) > 50.0);
+    assert!(Stage::feedback_alone().set(THRESHOLD, -60.0).rings_after(&quiet) > 50.0);
 }
 
 #[test]

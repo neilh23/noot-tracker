@@ -12,7 +12,7 @@ pub struct LevelGate {
 
 pub const LEVEL: usize = 0;
 pub const HOLD: usize = 1;
-pub const FADE: usize = 2;
+pub const SMOOTH: usize = 2;
 
 impl Module for LevelGate {
     const DESCRIPTOR: Descriptor = Descriptor::new("noot.level_gate", "Level gate")
@@ -21,7 +21,7 @@ impl Module for LevelGate {
         .params(&[
             Param::new("threshold", "dB", -60.0, 0.0, -30.0),
             Param::new("hold", "ms", 1.0, 2000.0, 50.0).exponential(),
-            Param::new("fade", "ms", 0.1, 500.0, 5.0).exponential(),
+            Param::new("smooth", "ms", 0.1, 500.0, 5.0).exponential(),
         ]);
     const HELP: Help = Help::new(
         "On while another module is louder than a set level, and off while it is not. Link the module to its \
@@ -48,7 +48,7 @@ impl Module for LevelGate {
 
     fn process(&mut self, p: &mut Process) {
         let level = db_to_gain(p.params[LEVEL]);
-        let (hold, fade) = (p.params[HOLD] * 0.001 * self.rate, approach(p.params[FADE], self.rate));
+        let (hold, fade) = (p.params[HOLD] * 0.001 * self.rate, approach(p.params[SMOOTH], self.rate));
         let (input, output) = (p.inputs.port(0), p.outputs.port(0));
         for i in 0..p.frames {
             let loud = input[i].abs().max(input[p.frames + i].abs());

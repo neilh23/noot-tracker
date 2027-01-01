@@ -2,6 +2,7 @@
 //! a switch makes the chord a recording that other keys play faster or slower, as an early
 //! sampler does. The research, the reasons and the figures are in `design/RAVE.md`.
 
+use noot_dsp::{CUT_MS, PAN_MS};
 use noot_dsp::{
     DelayLine, Envelope, Filter, HIGH, Ladder, MIDDLE_C, Place, Shape, approach, db_to_gain, edge, semitones,
 };
@@ -12,12 +13,8 @@ const KEYS: usize = 6;
 /// The most notes that a chord has, and the most voices for each of them.
 const NOTES: usize = 5;
 const UNISON: usize = 4;
-/// A key that is cut fades out over this long, so that it does not click.
-const CUT_MS: f32 = 4.0;
 /// The filters and the times of a key are worked out once for this many frames.
 const STEP: usize = 16;
-/// A sounding note that is moved between left and right takes this long to get there.
-const PAN_MS: f32 = 5.0;
 /// A move of the bend takes this long to be heard in full.
 const BEND_MS: f32 = 20.0;
 /// How late each copy of the chorus is, from its nearest to its furthest, in ms. These are
@@ -44,7 +41,7 @@ pub const SUB: usize = 6;
 pub const SUB_OCTAVE: usize = 7;
 pub const NOISE: usize = 8;
 pub const CHORD: usize = 9;
-pub const UNISON_VOICES: usize = 10;
+pub const COPIES: usize = 10;
 pub const DETUNE: usize = 11;
 pub const BEND_FROM: usize = 12;
 pub const BEND_TIME: usize = 13;
@@ -240,7 +237,7 @@ impl Module for Rave {
             Param::switch("sub octave", &SUB_OCTAVES, 0),
             Param::new("noise", "", 0.0, 1.0, 0.0),
             Param::switch("chord", &CHORD_NAMES, MINOR as usize),
-            Param::switch("unison", &VOICES, 2),
+            Param::switch("copies", &VOICES, 2),
             Param::new("detune", "cents", 0.0, 100.0, 10.0),
             Param::new("bend from", "semitones", -24.0, 24.0, 0.0),
             Param::new("bend time", "ms", 1.0, 4000.0, 500.0).exponential(),
@@ -336,7 +333,7 @@ impl Module for Rave {
             &[
                 SAW_SHAPE as u32,
                 SUB_OCTAVE as u32,
-                UNISON_VOICES as u32,
+                COPIES as u32,
                 SAW as u32,
                 PULSE as u32,
                 WIDTH as u32,
@@ -376,7 +373,7 @@ impl Module for Rave {
                 Set::new(SUB_OCTAVE, TWO_DOWN),
                 Set::new(NOISE, 0.03),
                 Set::new(CHORD, OCTAVES),
-                Set::new(UNISON_VOICES, 0.0),
+                Set::new(COPIES, 0.0),
                 Set::new(BEND_FROM, -9.0),
                 Set::new(BEND_TIME, 550.0),
                 Set::new(FALL, -9.0),
@@ -402,7 +399,7 @@ impl Module for Rave {
                 Set::new(SUB, 1.0),
                 Set::new(SUB_OCTAVE, TWO_DOWN),
                 Set::new(CHORD, OCTAVES),
-                Set::new(UNISON_VOICES, 1.0),
+                Set::new(COPIES, 1.0),
                 Set::new(DETUNE, 6.0),
                 Set::new(BEND_FROM, -12.0),
                 Set::new(BEND_TIME, 250.0),
@@ -429,7 +426,7 @@ impl Module for Rave {
                 Set::new(SUB, 0.8),
                 Set::new(SUB_OCTAVE, TWO_DOWN),
                 Set::new(CHORD, OCTAVES),
-                Set::new(UNISON_VOICES, 0.0),
+                Set::new(COPIES, 0.0),
                 Set::new(BEND_FROM, -5.0),
                 Set::new(BEND_TIME, 200.0),
                 Set::new(GLIDE, 60.0),
@@ -456,7 +453,7 @@ impl Module for Rave {
                 Set::new(PULSE, 0.4),
                 Set::new(SUB, 0.2),
                 Set::new(CHORD, MINOR_7TH),
-                Set::new(UNISON_VOICES, 1.0),
+                Set::new(COPIES, 1.0),
                 Set::new(DETUNE, 7.0),
                 Set::new(CUTOFF, 600.0),
                 Set::new(FILTER_ENV, 3.0),
@@ -477,7 +474,7 @@ impl Module for Rave {
                 Set::new(WIDTH, 0.3),
                 Set::new(SUB, 0.0),
                 Set::new(CHORD, MAJOR),
-                Set::new(UNISON_VOICES, 1.0),
+                Set::new(COPIES, 1.0),
                 Set::new(DETUNE, 12.0),
                 Set::new(CUTOFF, 900.0),
                 Set::new(RESONANCE, 0.3),
@@ -499,7 +496,7 @@ impl Module for Rave {
             &[
                 Set::new(SUB, 0.5),
                 Set::new(CHORD, SINGLE_NOTE),
-                Set::new(UNISON_VOICES, 1.0),
+                Set::new(COPIES, 1.0),
                 Set::new(DETUNE, 30.0),
                 Set::new(GLIDE, 80.0),
                 Set::new(KEYS_AT_ONCE, ONE_KEY),
@@ -519,7 +516,7 @@ impl Module for Rave {
                 Set::new(PULSE, 0.3),
                 Set::new(SUB, 0.2),
                 Set::new(CHORD, FIFTH),
-                Set::new(UNISON_VOICES, 1.0),
+                Set::new(COPIES, 1.0),
                 Set::new(DETUNE, 8.0),
                 Set::new(GLIDE, 50.0),
                 Set::new(KEYS_AT_ONCE, ONE_KEY),
@@ -645,7 +642,7 @@ impl Rave {
     fn render(&mut self, left: &mut [f32], right: &mut [f32], params: &[f32]) {
         let rate = self.rate;
         let chord = CHORDS[(params[CHORD].round() as usize).min(CHORDS.len() - 1)];
-        let voices = (params[UNISON_VOICES].round() as usize + 1).min(UNISON);
+        let voices = (params[COPIES].round() as usize + 1).min(UNISON);
         let mut tuned = [[1.0; UNISON]; NOTES];
         for (of_note, note) in tuned.iter_mut().zip(chord) {
             for (v, ratio) in of_note.iter_mut().take(voices).enumerate() {

@@ -108,7 +108,7 @@ impl Sampler {
         let slot = if kit { (e.step - FIRST_KIT_NOTE) as usize } else { params[SLOT] as usize };
         let Some(sample) = samples.slot(slot) else { return };
         // The root is a note of the usual tuning with A at 440 Hz.
-        let root_hz = 440.0 * 2f64.powf((params[ROOT] as f64 - 69.0) / 12.0);
+        let root_hz = noot_dsp::found::hz_of(params[ROOT]);
         let speed = sample.rate / self.rate * if kit { 1.0 } else { e.pitch / root_hz };
         self.voices.start(e, slot, speed, kit);
     }

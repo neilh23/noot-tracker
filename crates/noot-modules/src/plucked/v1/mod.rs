@@ -1,13 +1,10 @@
 use noot_dsp::{Band, MIDDLE_C, Place, Pluck, PluckedString, approach, db_to_gain};
+use noot_dsp::{CUT_MS, PAN_MS};
 use noot_module_api::*;
 
 const VOICES: usize = 12;
 /// The lowest note a string plays. A lower one sounds at this pitch.
 const LOWEST_HZ: f32 = 16.0;
-/// A voice that is cut fades out over this long, so that it does not click.
-const CUT_MS: f32 = 4.0;
-/// A sounding note that is moved between left and right takes this long to get there.
-const PAN_MS: f32 = 5.0;
 /// A string that a hand damps dies away in this long.
 const DAMPED_S: f32 = 0.12;
 /// A note that is played more softly is plucked with something softer, by up to this much.
@@ -27,9 +24,10 @@ pub const BODY: usize = 5;
 pub const KEY_UP: usize = 6;
 pub const VOLUME: usize = 7;
 
-pub const DAMPS: f32 = 0.0;
-pub const RINGS_ON: f32 = 1.0;
-const KEY_UPS: [Str; 2] = [Str::new("damps"), Str::new("rings on")];
+// In the order of the same switch of the tuned percussion.
+pub const RINGS_ON: f32 = 0.0;
+pub const DAMPS: f32 = 1.0;
+const KEY_UPS: [Str; 2] = [Str::new("rings on"), Str::new("damps")];
 
 #[derive(Default)]
 struct Voice {
@@ -69,8 +67,8 @@ impl Module for Plucked {
             Param::new("damping", "", 0.0, 1.0, 0.5),
             Param::new("stiffness", "", 0.0, 1.0, 0.0),
             Param::new("body", "", 0.0, 1.0, 0.4),
-            Param::switch("key up", &KEY_UPS, 0),
-            Param::new("volume", "dB", -60.0, 6.0, -12.0),
+            Param::switch("key up", &KEY_UPS, DAMPS as usize),
+            Param::new("volume", "dB", -60.0, 6.0, -10.0),
         ]);
     const HELP: Help = Help::new(
         "A string that is plucked. The sound is worked out from a model of the string as it plays, not from a recording. For guitars, harps, basses and the sounds in between. A note that is played harder is brighter as well as louder. Several notes can ring at once.",

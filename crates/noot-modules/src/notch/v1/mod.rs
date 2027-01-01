@@ -3,7 +3,7 @@ use noot_module_api::*;
 
 pub const FREQUENCY: usize = 0;
 pub const WIDTH: usize = 1;
-pub const CUT: usize = 2;
+pub const DEPTH: usize = 2;
 pub const NOTCHES: usize = 3;
 pub const SPREAD: usize = 4;
 pub const MIX: usize = 5;
@@ -43,7 +43,7 @@ impl Module for Notch {
         .params(&[
             Param::new("frequency", "Hz", 20.0, 20_000.0, 1000.0).exponential(),
             Param::new("width", "octaves", 0.02, 4.0, 0.5).exponential(),
-            Param::new("cut", "dB", 0.0, 60.0, 60.0),
+            Param::new("depth", "dB", 0.0, 60.0, 60.0),
             Param::new("notches", "", 1.0, MOST as f32, 1.0),
             Param::new("spread", "semitones", -24.0, 24.0, 0.0),
             Param::new("mix", "", 0.0, 1.0, 1.0),
@@ -88,7 +88,7 @@ impl Module for Notch {
 
     fn process(&mut self, p: &mut Process) {
         // The share of what is at the frequency that the notch takes off.
-        let cut = 1.0 - db_to_gain(-p.params[CUT]);
+        let cut = 1.0 - db_to_gain(-p.params[DEPTH]);
         if self.frequency == 0.0 {
             // Nothing has been played yet, so there is nothing to glide from.
             (self.frequency, self.width, self.cut) = (p.params[FREQUENCY], p.params[WIDTH], cut);

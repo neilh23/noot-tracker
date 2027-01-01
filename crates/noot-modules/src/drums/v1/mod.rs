@@ -7,6 +7,7 @@
 //! played the drum nearest below it. Set to a kit of four drums it still does, so that what
 //! was written for it then plays as it did.
 
+use noot_dsp::PAN_MS;
 use noot_dsp::{BAND, Filter, HIGH, Osc, Place, Wave, approach, db_to_gain};
 use noot_module_api::*;
 use std::f32::consts::TAU;
@@ -20,7 +21,7 @@ const BOOM: [Set; 12] = [
     Set::new(SNARE_PITCH, 170.0),
     Set::new(SNARE_NOISE, 0.5),
     Set::new(SNARE_DECAY, 250.0),
-    Set::new(HAT_TONE, 8000.0),
+    Set::new(HAT_CUTOFF, 8000.0),
     Set::new(HAT_DECAY, 40.0),
     Set::new(OPEN_HAT_DECAY, 500.0),
     Set::new(CLAP_DECAY, 300.0),
@@ -35,7 +36,7 @@ const PUNCH: [Set; 11] = [
     Set::new(SNARE_PITCH, 200.0),
     Set::new(SNARE_NOISE, 0.75),
     Set::new(SNARE_DECAY, 160.0),
-    Set::new(HAT_TONE, 9000.0),
+    Set::new(HAT_CUTOFF, 9000.0),
     Set::new(HAT_DECAY, 35.0),
     Set::new(OPEN_HAT_DECAY, 300.0),
     Set::new(TOM_PITCH, 110.0),
@@ -49,7 +50,7 @@ const TIGHT: [Set; 13] = [
     Set::new(SNARE_PITCH, 230.0),
     Set::new(SNARE_NOISE, 0.5),
     Set::new(SNARE_DECAY, 90.0),
-    Set::new(HAT_TONE, 10_000.0),
+    Set::new(HAT_CUTOFF, 10_000.0),
     Set::new(HAT_DECAY, 20.0),
     Set::new(OPEN_HAT_DECAY, 150.0),
     Set::new(CLAP_DECAY, 120.0),
@@ -65,7 +66,7 @@ const DEEP: [Set; 13] = [
     Set::new(SNARE_PITCH, 150.0),
     Set::new(SNARE_NOISE, 0.8),
     Set::new(SNARE_DECAY, 220.0),
-    Set::new(HAT_TONE, 5000.0),
+    Set::new(HAT_CUTOFF, 5000.0),
     Set::new(HAT_DECAY, 60.0),
     Set::new(OPEN_HAT_DECAY, 600.0),
     Set::new(TOM_PITCH, 75.0),
@@ -82,7 +83,7 @@ pub const SNARE_PITCH: usize = 4;
 pub const SNARE_NOISE: usize = 5;
 pub const SNARE_DECAY: usize = 6;
 pub const SNARE_LEVEL: usize = 7;
-pub const HAT_TONE: usize = 8;
+pub const HAT_CUTOFF: usize = 8;
 pub const HAT_DECAY: usize = 9;
 pub const OPEN_HAT_DECAY: usize = 10;
 pub const HAT_LEVEL: usize = 11;
@@ -137,7 +138,6 @@ const CLANK_MS: f32 = 30.0;
 const SWEEP_MS: f32 = 120.0;
 /// How long a drum that is cut, or stopped with everything else, takes to fade away.
 const CUT_MS: f32 = 5.0;
-const PAN_MS: f32 = 5.0;
 /// Below this a drum has died away.
 const SILENT: f32 = 1e-4;
 
@@ -219,7 +219,7 @@ impl Module for Drums {
             Param::new("snare noise", "", 0.0, 1.0, 0.6),
             Param::new("snare decay", "ms", 20.0, 1000.0, 180.0).exponential(),
             Param::new("snare level", "", 0.0, 1.0, 0.7),
-            Param::new("hat tone", "Hz", 2000.0, 12_000.0, 7000.0).exponential(),
+            Param::new("hat cutoff", "Hz", 2000.0, 12_000.0, 7000.0).exponential(),
             Param::new("hat decay", "ms", 5.0, 400.0, 50.0).exponential(),
             Param::new("open hat decay", "ms", 50.0, 2000.0, 400.0).exponential(),
             Param::new("hat level", "", 0.0, 1.0, 0.5),
@@ -280,9 +280,10 @@ impl Module for Drums {
         Preset::new("Deep", &DEEP),
     ];
     const PARTS: &'static [Part] = &[
+        Part::group("kit", &[KIT as u32]),
         Part::group("kick", &[KICK_PITCH as u32, KICK_SWEEP as u32, KICK_DECAY as u32, KICK_LEVEL as u32]),
         Part::group("snare", &[SNARE_PITCH as u32, SNARE_NOISE as u32, SNARE_DECAY as u32, SNARE_LEVEL as u32]),
-        Part::group("hat", &[HAT_TONE as u32, HAT_DECAY as u32, OPEN_HAT_DECAY as u32, HAT_LEVEL as u32]),
+        Part::group("hat", &[HAT_CUTOFF as u32, HAT_DECAY as u32, OPEN_HAT_DECAY as u32, HAT_LEVEL as u32]),
         Part::group("clap", &[CLAP_DECAY as u32, CLAP_LEVEL as u32]),
         Part::group("tom", &[TOM_PITCH as u32, TOM_DECAY as u32, TOM_LEVEL as u32]),
         Part::group("rimshot", &[RIM_PITCH as u32, RIM_LEVEL as u32]),
@@ -431,7 +432,7 @@ impl Drums {
         let level = params[HAT_LEVEL];
         let decay = fall(params[if self.open { OPEN_HAT_DECAY } else { HAT_DECAY }], rate);
         let hat = &mut self.hat;
-        hat.filter.set(params[HAT_TONE], 0.3, rate);
+        hat.filter.set(params[HAT_CUTOFF], 0.3, rate);
         for (left, right) in left.iter_mut().zip(right.iter_mut()) {
             if hat.amp < SILENT {
                 break;

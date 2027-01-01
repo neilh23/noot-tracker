@@ -1,14 +1,11 @@
 //! Voices that play a recorded sound at the speed of a note. The sample player and the
 //! first piano share them.
 
+use noot_dsp::{CUT_MS, PAN_MS};
 use noot_dsp::{Envelope, Place, Shape, approach, between};
 use noot_module_api::*;
 
 const VOICES: usize = 16;
-/// A voice that is cut fades out over this long, so that it does not click.
-const CUT_MS: f32 = 4.0;
-/// A sounding note that is moved between left and right takes this long to get there.
-const PAN_MS: f32 = 5.0;
 
 /// A recorded sound as a voice plays it: its two sides, and the part that goes round when it
 /// is looped, from this frame up to, not including, that one.

@@ -4,7 +4,7 @@ use noot_module_api::*;
 /// How many copies of the sound it puts out.
 pub const OUTPUTS: usize = 4;
 /// The level of the first output: those of the others follow it.
-pub const LEVEL: usize = 0;
+pub const VOLUME_1: usize = 0;
 
 /// Puts one sound out four times, each copy at its own level.
 pub struct Splitter {
@@ -18,10 +18,10 @@ impl Module for Splitter {
         .inputs(&[Port::stereo("in")])
         .outputs(&[Port::stereo("out 1"), Port::stereo("out 2"), Port::stereo("out 3"), Port::stereo("out 4")])
         .params(&[
-            Param::new("level 1", "dB", -60.0, 6.0, 0.0),
-            Param::new("level 2", "dB", -60.0, 6.0, 0.0),
-            Param::new("level 3", "dB", -60.0, 6.0, 0.0),
-            Param::new("level 4", "dB", -60.0, 6.0, 0.0),
+            Param::new("volume 1", "dB", -60.0, 6.0, 0.0),
+            Param::new("volume 2", "dB", -60.0, 6.0, 0.0),
+            Param::new("volume 3", "dB", -60.0, 6.0, 0.0),
+            Param::new("volume 4", "dB", -60.0, 6.0, 0.0),
         ]);
     const HELP: Help = Help::new(
         "Puts one sound out four times, each copy at its own level. Drag a link from one of its four outputs.",

@@ -6,6 +6,7 @@
 //! and A sharp the plate (the two hats), G sharp the anvil (the cowbell) and B the sheet.
 //! The research, the reasons and the figures are in `design/DRUM_SYNTHS.md`.
 
+use noot_dsp::PAN_MS;
 use noot_dsp::{BAND, Filter, Place, approach, db_to_gain, semitones};
 use noot_module_api::*;
 use std::f32::consts::{PI, TAU};
@@ -90,7 +91,6 @@ const BLOOMS_OVER: f32 = 0.1;
 const STEP: usize = 16;
 /// A piece that is cut fades out over this long, so that it does not click.
 const CUT_MS: f32 = 5.0;
-const PAN_MS: f32 = 5.0;
 /// Below this a piece has stopped.
 const QUIET: f32 = 1e-4;
 

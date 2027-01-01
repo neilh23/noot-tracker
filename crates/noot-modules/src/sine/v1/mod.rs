@@ -1,11 +1,7 @@
+use noot_dsp::{CUT_MS, PAN_MS};
 use noot_dsp::{Place, approach};
 use noot_module_api::*;
 use std::f64::consts::TAU;
-
-/// How long a note that is cut takes to fall silent, and how long a note takes to move to a
-/// new place between the sides, in ms.
-const CUT_MS: f32 = 4.0;
-const PAN_MS: f32 = 5.0;
 
 /// One sine voice. The newest note takes over.
 pub struct Sine {
@@ -27,8 +23,8 @@ pub const RELEASE: usize = 2;
 impl Module for Sine {
     const DESCRIPTOR: Descriptor = Descriptor::new("noot.sine", "Sine").outputs(&[Port::stereo("out")]).params(&[
         Param::new("level", "", 0.0, 1.0, 0.5),
-        Param::new("attack", "ms", 0.1, 1000.0, 4.0).exponential(),
-        Param::new("release", "ms", 1.0, 5000.0, 120.0).exponential(),
+        Param::new("attack", "ms", 0.1, 1000.0, 18.4).exponential(),
+        Param::new("release", "ms", 1.0, 5000.0, 552.0).exponential(),
     ]);
     const HELP: Help = Help::new(
         "A plain sine wave, one note at a time: a new note takes over from the one before it. The simplest sound \
@@ -61,9 +57,9 @@ impl Module for Sine {
 
     fn process(&mut self, p: &mut Process) {
         let level = p.params[LEVEL];
-        let rise = self.per_frame(p.params[ATTACK]);
-        let fall = self.per_frame(p.params[RELEASE]);
-        let (cut, pan) = (approach(CUT_MS, self.rate as f32), approach(PAN_MS, self.rate as f32));
+        let rate = self.rate as f32;
+        let (rise, fall) = (approach(p.params[ATTACK], rate), approach(p.params[RELEASE], rate));
+        let (cut, pan) = (approach(CUT_MS, rate), approach(PAN_MS, rate));
         let (left, right) = p.outputs.port(0).split_at_mut(p.frames);
         let mut events = p.events.iter().peekable();
         for i in 0..p.frames {
@@ -95,12 +91,5 @@ impl Module for Sine {
             (left[i], right[i]) = (wave * sides[0], wave * sides[1]);
             self.phase = (self.phase + self.freq / self.rate).fract();
         }
-    }
-}
-
-impl Sine {
-    /// The share of the remaining distance the envelope covers in one frame.
-    fn per_frame(&self, ms: f32) -> f32 {
-        1.0 - (-1.0 / (ms as f64 * 0.001 * self.rate)).exp() as f32
     }
 }

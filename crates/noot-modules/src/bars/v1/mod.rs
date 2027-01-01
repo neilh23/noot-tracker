@@ -1,12 +1,9 @@
 use noot_dsp::{Bar, OVERTONES, Overtone, Place, Strike, approach, db_to_gain};
+use noot_dsp::{CUT_MS, PAN_MS};
 use noot_module_api::*;
 use std::f32::consts::TAU;
 
 const VOICES: usize = 16;
-/// A voice that is cut fades out over this long, so that it does not click.
-const CUT_MS: f32 = 4.0;
-/// A sounding note that is moved between left and right takes this long to get there.
-const PAN_MS: f32 = 5.0;
 /// A bar that is damped, or a skin that a hand is put on, dies away in this long.
 const DAMPED_S: f32 = 0.08;
 /// A note that is played more softly is struck with a softer mallet, by up to this much: on
@@ -32,7 +29,7 @@ pub const MALLET: usize = 1;
 pub const AT: usize = 2;
 pub const RING: usize = 3;
 pub const TUBE: usize = 4;
-pub const MOTOR_SPEED: usize = 5;
+pub const MOTOR_RATE: usize = 5;
 pub const MOTOR: usize = 6;
 pub const KEY_UP: usize = 7;
 pub const VOLUME: usize = 8;
@@ -415,7 +412,7 @@ impl Module for Bars {
             Param::new("strike at", "", 0.0, 1.0, 0.3),
             Param::new("ring", "x", 0.25, 4.0, 1.0).exponential(),
             Param::new("tube", "", 0.0, 1.0, 0.5),
-            Param::new("motor speed", "Hz", 0.5, 12.0, 5.0).exponential(),
+            Param::new("motor rate", "Hz", 0.5, 12.0, 5.0).exponential(),
             Param::new("motor", "", 0.0, 1.0, 0.5),
             Param::switch("key up", &KEY_UPS, 0),
             Param::new("volume", "dB", -60.0, 6.0, -12.0),
@@ -477,7 +474,7 @@ impl Module for Bars {
 
     const PARTS: &'static [Part] = &[
         Part::group("instrument", &[TYPE as u32, MALLET as u32, AT as u32, RING as u32, TUBE as u32, KEY_UP as u32]),
-        Part::group("motor", &[MOTOR_SPEED as u32, MOTOR as u32]),
+        Part::group("motor", &[MOTOR_RATE as u32, MOTOR as u32]),
         Part::group("roll", &[ROLL as u32, ROLL_STEP as u32]),
         Part::envelope(
             "roll envelope",
@@ -668,7 +665,7 @@ impl Bars {
         let damped = (-6.908 / (DAMPED_S * rate)).exp();
         // Only the vibraphone has a motor. Its discs go on turning while no note sounds.
         let deep = if params[TYPE].round() == VIBRAPHONE { CLOSED * params[MOTOR].clamp(0.0, 1.0) } else { 0.0 };
-        let (discs, turn) = (self.discs, params[MOTOR_SPEED] / rate);
+        let (discs, turn) = (self.discs, params[MOTOR_RATE] / rate);
         self.discs = (discs + turn * left.len() as f32).fract();
         let (rolls, rolling) = (self.rolls(params), params[ROLL] >= 0.5);
         let seed = &mut self.seed;

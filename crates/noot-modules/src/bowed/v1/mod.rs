@@ -1,13 +1,10 @@
 use noot_dsp::bowed::{Body, BowedString, INSTRUMENTS};
+use noot_dsp::{CUT_MS, PAN_MS};
 use noot_dsp::{Place, approach, db_to_gain};
 use noot_module_api::*;
 use std::f32::consts::{LN_2, TAU};
 
 const VOICES: usize = 8;
-/// A voice that is cut fades out over this long, so that it does not click.
-const CUT_MS: f32 = 4.0;
-/// A sounding note that is moved between left and right takes this long to get there.
-const PAN_MS: f32 = 5.0;
 /// The speed of the bow for the softest and for the loudest note, in m/s.
 const SLOWEST: f32 = 0.04;
 const FASTEST: f32 = 0.6;
@@ -87,7 +84,7 @@ pub const VIBRATO: usize = 5;
 pub const VIBRATO_RATE: usize = 6;
 pub const VIBRATO_DELAY: usize = 7;
 pub const LEGATO: usize = 8;
-pub const SLIDE_TIME: usize = 9;
+pub const GLIDE: usize = 9;
 pub const NOISE: usize = 10;
 pub const VOLUME: usize = 11;
 pub const PLAYER: usize = 12;
@@ -277,7 +274,7 @@ impl Module for Bowed {
             Param::new("vibrato rate", "Hz", 3.0, 9.0, 5.8),
             Param::new("vibrato delay", "ms", 0.0, 1000.0, 250.0),
             Param::switch("legato", &SWITCH, 0),
-            Param::new("slide", "ms", 5.0, 1000.0, 80.0).exponential(),
+            Param::new("glide", "ms", 5.0, 1000.0, 80.0).exponential(),
             Param::new("noise", "", 0.0, 1.0, 0.5),
             Param::new("volume", "dB", -60.0, 6.0, -6.0),
             Param::new("player", "", 0.0, 1.0, 0.5),
@@ -315,6 +312,13 @@ impl Module for Bowed {
         SLIDE,
         "The pitch slides to this note from the note before, on the same string and with no new stroke of the bow",
     )]);
+
+    const PARTS: &'static [Part] = &[
+        Part::group("instrument", &[INSTRUMENT as u32, PLAY as u32]),
+        Part::group("bow", &[PRESSURE as u32, POSITION as u32, ATTACK as u32, NOISE as u32]),
+        Part::group("vibrato", &[VIBRATO as u32, VIBRATO_RATE as u32, VIBRATO_DELAY as u32]),
+        Part::group("from note to note", &[LEGATO as u32, GLIDE as u32]),
+    ];
 
     const PRESETS: &'static [Preset] = &[
         Preset::new("Violin", &[]),
@@ -419,7 +423,7 @@ impl Bowed {
                     // closer to the bridge. The level makes up for it.
                     voice.even *= (hz / voice.target).sqrt();
                     (voice.target, voice.loud) = (hz, voice.even * speed / voice.speed);
-                    voice.slide = approach(params[SLIDE_TIME], self.rate);
+                    voice.slide = approach(params[GLIDE], self.rate);
                     voice.fingered = true;
                     voice.string.take_up();
                     voice.let_go = false;

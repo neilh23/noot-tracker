@@ -1,13 +1,10 @@
+use noot_dsp::{CUT_MS, PAN_MS};
 use noot_dsp::{Envelope, Place, Shape, approach, db_to_gain};
 use noot_module_api::*;
 use std::f32::consts::TAU;
 
 const VOICES: usize = 8;
 pub const OPERATORS: usize = 4;
-/// A voice that is cut fades out over this long, so that it does not click.
-const CUT_MS: f32 = 4.0;
-/// A sounding note that is moved between left and right takes this long to get there.
-const PAN_MS: f32 = 5.0;
 /// How far an operator at full level bends the one it feeds, in turns of the wave.
 const MOST_BEND: f32 = 2.0;
 /// How far the last operator bends itself with the feedback all the way up, in turns.
@@ -181,7 +178,7 @@ impl Module for Fm {
         Param::switch("arrangement", &NAMES, 0),
         Param::new("feedback", "", 0.0, 1.0, 0.0),
         Param::new("velocity", "", 0.0, 1.0, 0.5),
-        Param::new("volume", "dB", -60.0, 6.0, -6.0),
+        Param::new("volume", "dB", -60.0, 6.0, -3.0),
         Param::switch("ratio 1", &RATIOS, 1),
         Param::new("fine 1", "", 0.0, 0.99, 0.0),
         Param::new("fixed 1", "Hz", 1.0, 8000.0, 440.0).exponential(),

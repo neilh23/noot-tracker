@@ -633,14 +633,14 @@ fn the_meter_of_a_compressor_reads_how_far_the_sound_is_turned_down_and_falls_ba
 
 #[test]
 fn what_a_modulator_puts_out_is_kept_for_its_wave_to_be_drawn() {
-    use noot_modules::lfo::{CYCLE, SHAPE, SINE, SQUARE};
+    use noot_modules::lfo::{CYCLE, SINE, SQUARE, WAVE};
     let mut studio = Studio::new();
     let lfo = studio.add("noot.lfo");
     assert!(studio.app.wave(lfo).is_empty(), "it has not run yet");
 
     // A square that turns two and a half times in each frame of the screen: all there is to
     // say of a frame is that it went from the bottom to the top.
-    studio.run(Action::SetParam { module: lfo, param: SHAPE, value: SQUARE as f32, done: true });
+    studio.run(Action::SetParam { module: lfo, param: WAVE, value: SQUARE as f32, done: true });
     studio.run(Action::SetParam { module: lfo, param: CYCLE, value: 10.0, done: true });
     studio.settle();
     let kept = studio.app.wave(lfo).len();
@@ -650,7 +650,7 @@ fn what_a_modulator_puts_out_is_kept_for_its_wave_to_be_drawn() {
     assert!(wave[kept..].iter().all(|swing| *swing == [-1.0, 1.0]), "{:?}", &wave[kept..]);
 
     // A sine that takes ten seconds to turn hardly moves in a frame.
-    studio.run(Action::SetParam { module: lfo, param: SHAPE, value: SINE as f32, done: true });
+    studio.run(Action::SetParam { module: lfo, param: WAVE, value: SINE as f32, done: true });
     studio.run(Action::SetParam { module: lfo, param: CYCLE, value: 10_000.0, done: true });
     (0..10).for_each(|_| drop(studio.sound(RATE / 40)));
     let [low, high] = *studio.app.wave(lfo).last().unwrap();

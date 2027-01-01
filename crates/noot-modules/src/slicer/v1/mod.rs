@@ -1,4 +1,5 @@
 use crate::sampler::SLOT_NAMES;
+use noot_dsp::PAN_MS;
 use noot_dsp::stretch::{Stretch, read};
 use noot_dsp::{Place, approach, between, db_to_gain};
 use noot_module_api::clip::beats_of;
@@ -9,8 +10,6 @@ const VOICES: usize = 8;
 /// A slice fades in and out over this long, so that it never clicks.
 const FADE_IN_MS: f32 = 0.5;
 const FADE_OUT_MS: f32 = 2.0;
-/// A sounding slice that is moved between left and right takes this long to get there.
-const PAN_MS: f32 = 5.0;
 /// The first of a slice is its hit: it is never stretched. What comes after it is stretched
 /// only where a grain of the stretch has room in it. A slice that is shorter than the two
 /// plays once, and then there is silence to where the next slice starts.

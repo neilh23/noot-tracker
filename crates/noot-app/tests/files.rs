@@ -786,7 +786,7 @@ fn add_this_format_to_the_corpus() {
     studio.run(Action::SetLinePoint { param: lfo::DEPTH, point: None, tick: 8 * beats, knob: 0.25, done: true });
     // A second LFO, with the random shape, that glides for half of each turn.
     let chance = studio.add("noot.lfo");
-    studio.run(Action::SetParam { module: chance, param: lfo::SHAPE, value: lfo::RANDOM as f32, done: true });
+    studio.run(Action::SetParam { module: chance, param: lfo::WAVE, value: lfo::RANDOM as f32, done: true });
     studio.run(Action::SetParam { module: chance, param: lfo::SMOOTH, value: 0.5, done: true });
     // The delay has its tape character on, and a reverb of the plate type comes after it.
     studio.run(Action::SetParam { module: delay, param: delay::TAPE, value: 1.0, done: true });
@@ -1202,7 +1202,7 @@ fn a_random_modulator_in_an_older_project_is_an_lfo_that_still_moves_what_it_mov
     let named = |name: &str| doc.modules.iter().find(|m| m.name == name).unwrap();
     let (wobble, lead) = (named("Wobble"), named("Lead"));
     assert_eq!(wobble.kind, "noot.lfo");
-    assert_eq!((wobble.params[lfo::SHAPE], wobble.params[lfo::CYCLE]), (lfo::RANDOM as f32, 200.0));
+    assert_eq!((wobble.params[lfo::WAVE], wobble.params[lfo::CYCLE]), (lfo::RANDOM as f32, 200.0));
     assert_eq!((wobble.params[lfo::SMOOTH], wobble.params[lfo::DEPTH]), (0.25, 0.8));
     let moves: Vec<(String, String)> =
         studio.app.moves(wobble.id).into_iter().map(|(_, what, how)| (what, how)).collect();
@@ -1312,7 +1312,7 @@ fn a_project_saved_in_format_24_opens_with_its_lfo_of_the_random_shape() {
     let studio = opened_from_the_corpus(24);
     let doc = studio.app.doc();
     let random =
-        |m: &&std::sync::Arc<noot_doc::Module>| m.kind == "noot.lfo" && m.params[lfo::SHAPE] == lfo::RANDOM as f32;
+        |m: &&std::sync::Arc<noot_doc::Module>| m.kind == "noot.lfo" && m.params[lfo::WAVE] == lfo::RANDOM as f32;
     let chance = doc.modules.iter().find(random).expect("an LFO with the random shape");
     assert_eq!((chance.params[lfo::SMOOTH], chance.params[lfo::WIDTH]), (0.5, 0.5));
 }

@@ -52,7 +52,7 @@ Inputs: none. Outputs: out.
 | damping | 0 % to 100 % | How quickly the brightness of a note dies away. It is read when a note starts. |
 | stiffness | 0 % to 100 % | How stiff the string is. A stiff string has overtones that are sharp, and sounds more like a piano wire or a metal bar. It is read when a note starts. |
 | body | 0 % to 100 % | The ring of the box the string is fixed to. At 0 there is no box. The further it is turned up, the larger the box and the lower it rings. |
-| key up | damps, rings on | What letting go of the key does: it damps the string, as a hand does, or the string rings on to its end. |
+| key up | rings on, damps | What letting go of the key does: it damps the string, as a hand does, or the string rings on to its end. |
 | volume | -inf dB to +6.0 dB | How loud the module is. |
 
 #### Tuned percussion
@@ -68,7 +68,7 @@ Inputs: none. Outputs: out.
 | strike at | 0 % to 100 % | Where the bar is struck: 0 is its middle and 1 is its end. Some overtones do not move in the middle of a bar, so a bar struck there has a plainer sound. The skin of a kettledrum is struck about three quarters of the way out, where the note is clearest. In its middle there is a dull thump with almost no note. A note of a steelpan has the most of the note itself in its middle, and the most of its overtones at its edge. It is read when a note starts. |
 | ring | 0.2 x to 4.0 x | How long a note rings, as so many times what is usual for the instrument. A higher note rings for less time than a lower one. It is read when a note starts. |
 | tube | 0 % to 100 % | How much is heard of the tube under the bar. The tube sounds the note itself: with more of it the note is louder and fuller, and dies away a little sooner. For the timpani it is the sub-bass: a tone an octave under the note, which gives the drum weight. At 0 there is none. For the steelpan it is how much the notes beside a note on the pan ring with it: the fourth and the fifth above it. It is read when a note starts. |
-| motor speed | 0.500 Hz to 12.00 Hz | The motor of the vibraphone: how many times a second its discs turn. The other instruments have no motor. |
+| motor rate | 0.500 Hz to 12.00 Hz | The motor of the vibraphone: how many times a second its discs turn. The other instruments have no motor. |
 | motor | 0 % to 100 % | The motor of the vibraphone: how deep the slow wobble is that its turning discs give. At 0 the motor is off. |
 | key up | rings on, damps | What letting go of the key does: the note rings on, or it is damped, as by the pedal of a vibraphone or by a hand on the skin of a kettledrum. |
 | volume | -inf dB to +6.0 dB | How loud the module is. |
@@ -88,9 +88,9 @@ Inputs: none. Outputs: out.
 | Setting | Values | What it does |
 |---|---|---|
 | hardness | 0 % to 100 % | How hard the felt of the hammers is. 0.5 is as it was measured. Lower is a softer felt, which gives a rounder and darker sound, and higher a harder one, which gives a brighter one. It is read when a note starts. |
-| unison | 0 % to 800 % | How far apart the strings of one key are tuned. 1 is as on a piano that was tuned well. At 0 they are the same, and a note dies away sooner and with no slow beat. Towards 8 the piano is more and more out of tune with itself, as in a bar. It is read when a note starts. |
-| stretch | 0 % to 200 % | How far the tuning is stretched. The overtones of a piano string are sharp. So a piano is tuned a little low in the bass and a little high in the treble, to be in tune with itself. 1 is as it was measured, and 0 is equal temperament, which fits better with other instruments on low and high notes. It is read when a note starts. |
-| ring | 25 % to 400 % | How long the notes ring: 1 is as it was measured. It is read when a note starts. |
+| unison | 0.0 x to 8.0 x | How far apart the strings of one key are tuned. 1 is as on a piano that was tuned well. At 0 they are the same, and a note dies away sooner and with no slow beat. Towards 8 the piano is more and more out of tune with itself, as in a bar. It is read when a note starts. |
+| stretch | 0.0 x to 2.0 x | How far the tuning is stretched. The overtones of a piano string are sharp. So a piano is tuned a little low in the bass and a little high in the treble, to be in tune with itself. 1 is as it was measured, and 0 is equal temperament, which fits better with other instruments on low and high notes. It is read when a note starts. |
+| ring | 0.2 x to 4.0 x | How long the notes ring: 1 is as it was measured. It is read when a note starts. |
 | pedal | up, down | The right pedal. With it down the dampers are off all the strings: a note rings on when its key is let go, and the other strings sing along. The sustain pedal of a MIDI keyboard can move it: right click the name of this switch for MIDI learn. |
 | resonance | 0 % to 100 % | How loud the other strings sing along when the pedal is down. |
 | body | 0 % to 100 % | How much the wooden board rings with the strings. |
@@ -117,7 +117,7 @@ Inputs: none. Outputs: out.
 | vibrato rate | 3 Hz to 9 Hz | How fast the finger shakes. |
 | vibrato delay | 0.0 ms to 1.00 s | How long a note sounds before the finger starts to shake. |
 | legato | off, on | On: one note at a time. A note that starts while another is held takes over its string and its bow, and slides to its own pitch. It is read when a note starts. |
-| slide | 5.0 ms to 1.00 s | How long a slide takes, by legato or by the effect G. |
+| glide | 5.0 ms to 1.00 s | How long a slide takes, by legato or by the effect G. |
 | noise | 0 % to 100 % | How uneven the hair of the bow is: the hiss under the tone. |
 | volume | -inf dB to +6.0 dB | How loud the module is. |
 | player | 0 % to 100 % | How far the player is from a machine. A hand cannot keep anything fully still. The speed and the weight of the bow wander a little, and the pitch is never exact. The finger does not shake at one fixed speed and depth, and no two strokes start the same way. At 0 every note is played exactly alike. |
@@ -142,7 +142,7 @@ Inputs: none. Outputs: out.
 | vibrato rate | 3 Hz to 9 Hz | How fast they shake. |
 | vibrato delay | 0.0 ms to 1.00 s | How long a note sounds before the shake starts. |
 | slur | off, on | Switched on, a note that starts while the note before is still held takes it over: the pitch moves to the new note with no new start. That plays the two notes in one breath. |
-| slide | 5.0 ms to 1.00 s | How long the pitch takes to get to the new note in a slur and in a slide. |
+| glide | 5.0 ms to 1.00 s | How long the pitch takes to get to the new note in a slur and in a slide. |
 | player | 0 % to 100 % | How much the pitch and the breath wander, as they do with a player, and how much each note is different from the last. At 0 every note is the same and stays still. |
 | volume | -inf dB to +6.0 dB | How loud the module is. |
 
@@ -166,7 +166,7 @@ Inputs: none. Outputs: out.
 | vibrato rate | 3 Hz to 9 Hz | How fast they shake. |
 | vibrato delay | 0.0 ms to 1.00 s | How long a note sounds before the shake starts. |
 | slur | off, on | Switched on, a note that starts while the note before is still held takes it over: the pitch moves to the new note with no new start. That plays the two notes in one breath. |
-| slide | 5.0 ms to 1.00 s | How long the pitch takes to get to the new note in a slur and in a slide. |
+| glide | 5.0 ms to 1.00 s | How long the pitch takes to get to the new note in a slur and in a slide. |
 | player | 0 % to 100 % | How much the pitch and the breath wander, as they do with a player, and how much each note is different from the last. At 0 every note is the same and stays still. |
 | volume | -inf dB to +6.0 dB | How loud the module is. |
 
@@ -305,12 +305,12 @@ Inputs: none. Outputs: out.
 | Setting | Values | What it does |
 |---|---|---|
 | wave | pulse, triangle, noise | A pulse wave, a triangle wave or noise. The pitch of a note sets how fine the noise is. |
-| width | 5.0 % to 95.0 % | How much of each turn the pulse is up. 50 is a square wave, and a narrow pulse is thin and nasal. |
-| sweep | -90 % to +90 % | How far the width moves as a note plays. |
+| width | 5 % to 95 % | How much of each turn the pulse is up. Half is a square wave, and a narrow pulse is thin and nasal. |
+| sweep | -90 % to 90 % | How far the width moves as a note plays. |
 | sweep time | 10 ms to 5.00 s | How long the width takes to move that far. |
 | arpeggio | 5 Hz to 120 Hz | How many times a second the notes that are held together take turns. |
-| slide | -48 semitones to +48 semitones | How far from its pitch a note starts. Up high and coming down fast makes drums and lasers. |
-| slide time | 5.0 ms to 2.00 s | How long a note takes to reach its pitch. |
+| bend | -48 semitones to +48 semitones | How far from its pitch a note starts. Up high and coming down fast makes drums and lasers. |
+| bend time | 5.0 ms to 2.00 s | How long a note takes to reach its pitch. |
 | vibrato | 0.0 semitones to 2.0 semitones | How far the pitch wavers each way. |
 | vibrato rate | 1 Hz to 20 Hz | How fast the pitch wavers. |
 | attack | 0.1 ms to 2.00 s | How long a note takes to reach full level. |
@@ -388,7 +388,7 @@ Inputs: none. Outputs: out.
 | sub octave | -1, -2 | How far under the note the sub is: one octave or two. |
 | noise | 0 % to 100 % | The level of a hiss that goes through the filter with the notes. |
 | chord | single note, octaves, fifth, minor, major, minor 7th, minor 9th, sus 4 | What one key plays. Octaves is the key with the octave under it and the octave over it. Minor has its root an octave down as well. The others are the notes of their names. |
-| unison | 1, 2, 3, 4 | How many voices each note of the chord has. |
+| copies | 1, 2, 3, 4 | How many voices each note of the chord has. |
 | detune | 0.0 cents to 100.0 cents | How far the outer voices of a note are from it, in cents. A few cents make the sound thick. 30 make a Reese bass. |
 | bend from | -24 semitones to +24 semitones | Where a note starts, in semitones from its pitch. Under 0 it rises to the note, as a hoover does. |
 | bend time | 1.0 ms to 4.00 s | How long a note takes to come to its pitch from where it started. |
@@ -437,11 +437,11 @@ Inputs: none. Outputs: out.
 | cutoff | 20 Hz to 20.00 kHz | Where the filter is with the wobble and the envelope at rest. The wobble opens it from here. |
 | resonance | 0 % to 100 % | How much the filter rings at its cutoff. In the vowel filter: how clear the vowel is. |
 | filter env | -5.00 octaves to +5.00 octaves | How far the envelope moves the cutoff at the start of a note, in octaves. Below 0 it moves it down. |
-| env decay | 1.0 ms to 5.00 s | How long the envelope of the filter and of the FM takes to fall. |
-| env sustain | 0 % to 100 % | Where that envelope settles while the key is held: 0 is at rest, 1 is where it started. |
+| filter decay | 1.0 ms to 5.00 s | How long the envelope of the filter and of the FM takes to fall. |
+| filter sustain | 0 % to 100 % | Where that envelope settles while the key is held: 0 is at rest, 1 is where it started. |
 | wobble | 0.0 octaves to 6.0 octaves | How far the wobble opens the filter, in octaves over the cutoff. At 0 there is no wobble. |
 | wobble rate | 4 beats, 2 beats, 1 beat, 3/4 beat, 2/3 beat, 1/2 beat, 1/3 beat, 1/4 beat, 1/6 beat, 1/8 beat | How long one turn of the wobble takes, in beats of the song. It starts again with each note. Set it note by note from a pattern or an automation track. |
-| wobble shape | sine, triangle, ramp up, ramp down, square | The wave of the wobble. Sine, triangle and ramp up start shut and open. Ramp down and square start open. |
+| wobble wave | sine, triangle, ramp up, ramp down, square | The wave of the wobble. Sine, triangle and ramp up start shut and open. Ramp down and square start open. |
 | wobble fm | 0 % to 100 % | How far the wobble bends the FM tone as well. This is a growl. |
 | drive | 0 % to 100 % | How hard the sound is pushed into the drive. |
 | drive type | soft, hard, fold | Soft rounds the peaks off. Hard cuts them off flat. Fold turns them back on themselves. |
@@ -483,7 +483,7 @@ Inputs: none. Outputs: out.
 | snare noise | 0 % to 100 % | How much of the snare is noise, and how little is body. |
 | snare decay | 20 ms to 1.00 s | How long the snare rings. |
 | snare level | 0 % to 100 % | How loud the snare is. |
-| hat tone | 2.00 kHz to 12.00 kHz | Where the noise of the hat starts: higher is thinner and brighter. |
+| hat cutoff | 2.00 kHz to 12.00 kHz | Where the noise of the hat starts: higher is thinner and brighter. |
 | hat decay | 5.0 ms to 400 ms | How long the closed hat rings. |
 | open hat decay | 50 ms to 2.00 s | How long the open hat rings. |
 | hat level | 0 % to 100 % | How loud the hats are. |
@@ -1073,7 +1073,7 @@ Inputs: in. Outputs: out.
 |---|---|---|
 | frequency | 20 Hz to 20.00 kHz | The frequency that is taken out. |
 | width | 0.0 octaves to 4.0 octaves | How wide the notch is: at half this far to each side of the frequency, the sound is 3 dB down. |
-| cut | +0.0 dB to +60.0 dB | How much the notch takes off at its frequency. At 0 it takes off nothing. |
+| depth | +0.0 dB to +60.0 dB | How much the notch takes off at its frequency. At 0 it takes off nothing. |
 | notches | 1 to 8 | How many notches there are. The second is at twice the frequency, the third at three times, and so on: the overtones of a hum. Each is as wide in Hz as the first. |
 | spread | -24 semitones to +24 semitones | How far the notches of the right side are above those of the left, or below them. |
 | mix | 0 % to 100 % | The balance of the sound as it came in and the sound with the notches: 1 is only the notches. |
@@ -1137,9 +1137,9 @@ Inputs: in. Outputs: out.
 
 | Setting | Values | What it does |
 |---|---|---|
-| drive | +0.0 dB to +48.0 dB | How hard the sound is pushed into the shape. |
+| drive | 0 % to 100 % | How hard the sound is pushed into the shape: from not at all to 48 dB louder. |
 | type | soft, hard, fold | Soft rounds the peaks off, hard cuts them flat, and fold bends them back on themselves. |
-| tone | 200 Hz to 20.00 kHz | Takes the high end off what comes out. |
+| high cut | 200 Hz to 20.00 kHz | Takes the high end off what comes out. |
 | volume | -36.0 dB to +6.0 dB | How loud what comes out is. Drive makes it louder: this brings it back. |
 | mix | 0 % to 100 % | The balance of the clean sound and the driven one: 1 is only the driven one. |
 
@@ -1164,7 +1164,7 @@ Inputs: in. Outputs: out.
 | Setting | Values | What it does |
 |---|---|---|
 | drive | 0 % to 100 % | How hard the sound is pushed. Turned up, less of the bass is driven and the middle stands out, as with the overdrive pedals of guitarists. |
-| tone | 500 Hz to 16.00 kHz | Takes the high end off what comes out. |
+| high cut | 500 Hz to 16.00 kHz | Takes the high end off what comes out. |
 | volume | -36.0 dB to +6.0 dB | How loud what comes out is. |
 
 #### Waveshaper
@@ -1175,7 +1175,7 @@ Inputs: in. Outputs: out.
 
 | Setting | Values | What it does |
 |---|---|---|
-| drive | +0.0 dB to +48.0 dB | How hard the sound is pushed into the curve. |
+| drive | 0 % to 100 % | How hard the sound is pushed into the curve: from not at all to 48 dB louder. |
 | type | soft, fold, rectify, harmonic, dead zone | The curve. Soft leans towards a ceiling. Fold turns back from the ceiling. Rectify takes the lower half of the wave away or turns it up. Harmonic turns a full-level tone into one of its overtones. Dead zone lets nothing through that is quiet. |
 | shape | 0 % to 100 % | The thing that belongs to the type. Soft: how sharp the bend is, up to a flat cut. Fold: how round the turns are. Rectify: half way the lower half is gone, and right up it is turned up, which sounds an octave higher. Harmonic: which overtone, from the second to the eighth. Dead zone: how wide the zone is. |
 | bias | -100 % to 100 % | Moves the sound up or down the curve, so that the two halves of the wave are bent unevenly. That adds the even overtones, which most curves do not give by themselves. |
@@ -1230,7 +1230,7 @@ Inputs: in. Outputs: out.
 | warmth | 0 % to 100 % | How warm the tube stage is: its curve leans so that it adds the octave, it gives way under a loud sound and comes back, the top of the sound is taken off and its body is lifted. |
 | drive | 0 % to 100 % | How hard the input and the feedback tone are pushed into the tube stage. At 0 % a quiet sound comes through as it was. |
 | volume | -36.0 dB to +6.0 dB | How loud what comes out is. |
-| wakes at | -inf dB to -12.0 dB | How loud the input must be for feedback to start. Under this the input feeds nothing, and what rings starts to die away. |
+| threshold | -inf dB to -12.0 dB | How loud the input must be for feedback to start. Under this the input feeds nothing, and what rings starts to die away. |
 
 #### Bit crusher
 
@@ -1375,13 +1375,13 @@ Inputs: in. Outputs: out.
 
 #### Tape stop
 
-Slows the sound down until it stops, and its pitch falls with it, like a turntable that is switched off. It stops when its switch is on, and starts again when it is off. Put the switch on a button in the controller editor to play it live. Put the module on the main output to stop the whole song.
+Slows the sound down until it stops, and its pitch falls with it, like a turntable that is switched off. It stops while its button is held, and starts again when the button is let go. A click with Shift leaves the button down. A button in the controller editor, a pad of the MIDI hardware or a column of a pattern can hold it too. Put the module on the main output to stop the whole song.
 
 Inputs: in. Outputs: out.
 
 | Setting | Values | What it does |
 |---|---|---|
-| stop | off, on | On: the sound slows down and stops. Off: it starts again. |
+| stop | off, on | On while the button is held: the sound slows down and stops. Off: it starts again. |
 | slow down | 10 ms to 4.00 s | How long it takes to stop. A new tape stop holds this in beats: one beat. |
 | start up | 1.0 ms to 4.00 s | How long it takes to get back to full speed. At the bottom the sound is back at once. A slow start ends with a short jump forwards, to where the sound has got to. |
 
@@ -1472,10 +1472,10 @@ Inputs: in 1, in 2, in 3, in 4. Outputs: out.
 
 | Setting | Values | What it does |
 |---|---|---|
-| level 1 | -inf dB to +6.0 dB | How loud the sound at input 1 is in the mix. All the way down it is silent. |
-| level 2 | -inf dB to +6.0 dB | How loud the sound at input 2 is in the mix. All the way down it is silent. |
-| level 3 | -inf dB to +6.0 dB | How loud the sound at input 3 is in the mix. All the way down it is silent. |
-| level 4 | -inf dB to +6.0 dB | How loud the sound at input 4 is in the mix. All the way down it is silent. |
+| volume 1 | -inf dB to +6.0 dB | How loud the sound at input 1 is in the mix. All the way down it is silent. |
+| volume 2 | -inf dB to +6.0 dB | How loud the sound at input 2 is in the mix. All the way down it is silent. |
+| volume 3 | -inf dB to +6.0 dB | How loud the sound at input 3 is in the mix. All the way down it is silent. |
+| volume 4 | -inf dB to +6.0 dB | How loud the sound at input 4 is in the mix. All the way down it is silent. |
 | volume | -inf dB to +6.0 dB | How loud the mix is. |
 
 #### Splitter
@@ -1486,10 +1486,10 @@ Inputs: in. Outputs: out 1, out 2, out 3, out 4.
 
 | Setting | Values | What it does |
 |---|---|---|
-| level 1 | -inf dB to +6.0 dB | How loud the sound leaves output 1. All the way down it is silent. |
-| level 2 | -inf dB to +6.0 dB | How loud the sound leaves output 2. All the way down it is silent. |
-| level 3 | -inf dB to +6.0 dB | How loud the sound leaves output 3. All the way down it is silent. |
-| level 4 | -inf dB to +6.0 dB | How loud the sound leaves output 4. All the way down it is silent. |
+| volume 1 | -inf dB to +6.0 dB | How loud the sound leaves output 1. All the way down it is silent. |
+| volume 2 | -inf dB to +6.0 dB | How loud the sound leaves output 2. All the way down it is silent. |
+| volume 3 | -inf dB to +6.0 dB | How loud the sound leaves output 3. All the way down it is silent. |
+| volume 4 | -inf dB to +6.0 dB | How loud the sound leaves output 4. All the way down it is silent. |
 
 #### Routing matrix
 
@@ -1544,11 +1544,11 @@ Inputs: none. Outputs: out.
 | Setting | Values | What it does |
 |---|---|---|
 | cycle | 1.0 ms to 60.00 s | How long one turn of the wave takes. Hold it in beats to keep it in time with the song. |
-| shape | sine, triangle, saw, square, pulse, random | The shape of the wave. Sine, triangle and saw start in the middle and go up first. Square and pulse are at the top and then at the bottom. Random is a new value by chance each turn. |
+| wave | sine, triangle, saw, square, pulse, random | The shape of the wave. Sine, triangle and saw start in the middle and go up first. Square and pulse are at the top and then at the bottom. Random is a new value by chance each turn. |
 | depth | 0 % to 100 % | How far the wave swings. At the bottom it moves nothing. |
 | phase | song, free | Song: while the song plays, the wave is at the same place whenever the song is, so it sounds the same each time. Free: it runs on, whatever the song does. |
 | width | 2 % to 98 % | For the pulse: how much of each turn it spends at the top, from a short blip to nearly all of it. |
-| smooth | 0 % to 100 % | For the random shape: how much of each turn is spent gliding to the new value. At the bottom it jumps. |
+| smooth | 0 % to 100 % | For the random wave: how much of each turn is spent gliding to the new value. At the bottom it jumps. |
 
 #### ADSR envelope
 
@@ -1634,7 +1634,7 @@ Inputs: in. Outputs: out.
 |---|---|---|
 | threshold | -inf dB to +0.0 dB | How loud the sound has to be for the gate to be on. |
 | hold | 1.0 ms to 2.00 s | How long the gate stays on after the sound drops below the threshold. |
-| fade | 0.1 ms to 500 ms | How long it takes to go from off to on and back, so that what it moves does not click. |
+| smooth | 0.1 ms to 500 ms | How long it takes to go from off to on and back, so that what it moves does not click. |
 
 #### Note to value
 

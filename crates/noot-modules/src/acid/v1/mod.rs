@@ -1,3 +1,4 @@
+use noot_dsp::{CUT_MS, PAN_MS};
 use noot_dsp::{Ladder, Osc, Place, Wave, approach, db_to_gain, semitones};
 use noot_module_api::*;
 
@@ -39,10 +40,6 @@ const PLUCK: [Set; 5] = [
     Set::new(ACCENT, 0.7),
 ];
 
-/// A note that is cut fades out over this long, so that it does not click.
-const CUT_MS: f32 = 4.0;
-/// A sounding note that is moved between left and right takes this long to get there.
-const PAN_MS: f32 = 5.0;
 /// The pitch is all but at a note it slides to after this long.
 const SLIDE_MS: f32 = 60.0;
 /// The volume of a note: how long it takes to come up, to die away while its key is held,
@@ -134,7 +131,7 @@ impl Module for Acid {
             Param::new("envelope", "", 0.0, 1.0, 0.5),
             Param::new("decay", "ms", 100.0, 3000.0, 400.0).exponential(),
             Param::new("accent", "", 0.0, 1.0, 0.6),
-            Param::new("volume", "dB", -60.0, 6.0, -12.0),
+            Param::new("volume", "dB", -60.0, 6.0, -6.0),
         ]);
     const HELP: Help = Help::new(
         "One oscillator into a low-pass filter with a strong resonance, for the squelching bass lines of acid house. It plays one note at a time. In the effect column of a pattern, G makes a note slide: the pitch glides to it from the note before, and the note is not struck again. A makes a note accented: it is louder, and the filter opens further and shuts faster. Accents that come close together build on each other.",

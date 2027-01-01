@@ -7,13 +7,13 @@ pub struct Lfo {
     rate: f64,
     /// How far round the wave is, from 0 to 1.
     phase: f64,
-    /// Which turn it is on, counted from the start of the song: the random shape has a value
+    /// Which turn it is on, counted from the start of the song: the random wave has a value
     /// for each.
     turn: u64,
 }
 
 pub const CYCLE: usize = 0;
-pub const SHAPE: usize = 1;
+pub const WAVE: usize = 1;
 pub const DEPTH: usize = 2;
 pub const PHASE: usize = 3;
 pub const WIDTH: usize = 4;
@@ -38,7 +38,7 @@ const SHAPES: [Str; 6] = [
     Str::new("random"),
 ];
 
-/// The value of a turn of the random shape, from -1 to 1. It is by chance, and the same each
+/// The value of a turn of the random wave, from -1 to 1. It is by chance, and the same each
 /// time the song gets to the same place, so that a render is what was heard.
 pub fn chance(turn: u64) -> f64 {
     let mut x = turn.wrapping_add(0x9E37_79B9_7F4A_7C15);
@@ -81,7 +81,7 @@ impl Module for Lfo {
     const DESCRIPTOR: Descriptor =
         Descriptor::new("noot.lfo", "LFO").outputs(&[Port { name: Str::new("out"), channels: 1 }]).params(&[
             Param::new("cycle", "ms", 1.0, 60_000.0, 1000.0).exponential(),
-            Param::switch("shape", &SHAPES, 0),
+            Param::switch("wave", &SHAPES, 0),
             Param::new("depth", "", 0.0, 1.0, 1.0),
             Param::switch("phase", &[Str::new("song"), Str::new("free")], 0),
             Param::new("width", "", 0.02, 0.98, 0.5),
@@ -106,7 +106,7 @@ impl Module for Lfo {
                 "For the pulse: how much of each turn it spends at the top, from a short blip to nearly all of it.",
             ),
             Str::new(
-                "For the random shape: how much of each turn is spent gliding to the new value. At the bottom it jumps.",
+                "For the random wave: how much of each turn is spent gliding to the new value. At the bottom it jumps.",
             ),
         ],
     );
@@ -132,7 +132,7 @@ impl Module for Lfo {
             }
         }
         let step = 1.0 / (cycle * 0.001 * self.rate);
-        let (shape, depth) = (p.params[SHAPE].round() as usize, p.params[DEPTH] as f64);
+        let (shape, depth) = (p.params[WAVE].round() as usize, p.params[DEPTH] as f64);
         let (width, smooth) = (p.params[WIDTH] as f64, p.params[SMOOTH] as f64);
         for out in p.outputs.port(0) {
             *out = (wave(shape, self.phase, self.turn, width, smooth) * depth) as f32;

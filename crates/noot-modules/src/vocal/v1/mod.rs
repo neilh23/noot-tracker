@@ -466,8 +466,7 @@ impl Singer {
 
         let turned = SLOW as f32 / set.rate;
         let (wobble, drift) = self.sway.next(turned, set.rate, set.vibrato, set.vibrato_hz, set.drift);
-        let semitones = self.c.tune - self.c.step as f32 + wobble + drift;
-        let hz = self.c.hz * 2f32.powf(semitones / 12.0);
+        let hz = self.c.hz * noot_dsp::semitones(self.c.tune - self.c.step as f32 + wobble + drift);
         self.turn = hz / set.rate;
 
         self.harmonic += (set.harmonic - self.harmonic) * set.to_harmonic;

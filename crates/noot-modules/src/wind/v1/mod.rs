@@ -1,13 +1,10 @@
 use noot_dsp::wind::{BRASS, Blown, OVER, Tube, WOODWIND};
+use noot_dsp::{CUT_MS, PAN_MS};
 use noot_dsp::{Place, approach, db_to_gain};
 use noot_module_api::*;
 use std::f32::consts::TAU;
 
 const VOICES: usize = 8;
-/// A voice that is cut fades out over this long, so that it does not click.
-const CUT_MS: f32 = 4.0;
-/// A sounding note that is moved between left and right takes this long to get there.
-const PAN_MS: f32 = 5.0;
 /// The widest vibrato, in cents to each side, how far it moves the breath, as a share, and
 /// how long it takes to come in.
 const WIDEST_CENTS: f32 = 35.0;
@@ -43,7 +40,7 @@ pub const VIBRATO: usize = 4;
 pub const VIBRATO_RATE: usize = 5;
 pub const VIBRATO_DELAY: usize = 6;
 pub const SLUR: usize = 7;
-pub const SLIDE_TIME: usize = 8;
+pub const GLIDE: usize = 8;
 pub const PLAYER: usize = 9;
 pub const VOLUME: usize = 10;
 
@@ -228,7 +225,7 @@ impl Winds {
                     let voice = &mut self.voices[at];
                     (voice.note, voice.held, voice.started) = (e.note, true, self.notes);
                     (voice.target, voice.velocity) = (hz, e.velocity.clamp(0.0, 1.0));
-                    voice.slide = approach(params[SLIDE_TIME], self.rate);
+                    voice.slide = approach(params[GLIDE], self.rate);
                     return;
                 }
                 // What is different for each note. With the player at nothing, nothing is.
@@ -331,6 +328,13 @@ const VIBRATO_DELAY_HELP: &str = "How long a note sounds before the shake starts
 const SLUR_HELP: &str = "Switched on, a note that starts while the note before is still held takes it over: the pitch moves to the new note with no new start. That plays the two notes in one breath.";
 const SLIDE_HELP: &str = "How long the pitch takes to get to the new note in a slur and in a slide.";
 const PLAYER_HELP: &str = "How much the pitch and the breath wander, as they do with a player, and how much each note is different from the last. At 0 every note is the same and stays still.";
+/// The groups of the panel: the two modules have the same settings.
+const GROUPS: &[Part] = &[
+    Part::group("instrument", &[INSTRUMENT as u32]),
+    Part::group("breath", &[TONGUE as u32, BRIGHT as u32, AIR as u32]),
+    Part::group("vibrato", &[VIBRATO as u32, VIBRATO_RATE as u32, VIBRATO_DELAY as u32]),
+    Part::group("from note to note", &[SLUR as u32, GLIDE as u32]),
+];
 const SLIDE_EFFECT: &str = "The pitch moves to this note from the note before, in one breath and with no new start";
 
 /// A flute, a piccolo, an oboe, a cor anglais, a clarinet, a bass clarinet or a bassoon.
@@ -347,9 +351,9 @@ impl Module for Woodwind {
             Param::new("vibrato rate", "Hz", 3.0, 9.0, 5.5),
             Param::new("vibrato delay", "ms", 0.0, 1000.0, 250.0),
             Param::switch("slur", &SWITCH, 0),
-            Param::new("slide", "ms", 5.0, 1000.0, 40.0).exponential(),
+            Param::new("glide", "ms", 5.0, 1000.0, 40.0).exponential(),
             Param::new("player", "", 0.0, 1.0, 0.5),
-            Param::new("volume", "dB", -60.0, 6.0, -12.0),
+            Param::new("volume", "dB", -60.0, 6.0, -16.0),
         ]);
     const HELP: Help = Help::new(
         "A flute, a piccolo, an oboe, a cor anglais, a clarinet, a bass clarinet or a bassoon. The sound is worked out as it plays, not from recordings: each instrument is the set of overtones that were measured for it at each loudness. A note that is played louder is brighter as well as louder, and the volume of a note can change while it sounds. Several notes can sound at once.",
@@ -373,6 +377,7 @@ impl Module for Woodwind {
     );
 
     const LISTING: Listing = Listing::new(group::SYNTH).effects(&[effect::shared(SLIDE, SLIDE_EFFECT)]);
+    const PARTS: &'static [Part] = GROUPS;
 
     const PRESETS: &'static [Preset] = &[
         Preset::new("Flute", &[Set::new(VIBRATO, 0.4)]),
@@ -411,9 +416,9 @@ impl Module for Brass {
         Param::new("vibrato rate", "Hz", 3.0, 9.0, 5.5),
         Param::new("vibrato delay", "ms", 0.0, 1000.0, 300.0),
         Param::switch("slur", &SWITCH, 0),
-        Param::new("slide", "ms", 5.0, 1000.0, 40.0).exponential(),
+        Param::new("glide", "ms", 5.0, 1000.0, 40.0).exponential(),
         Param::new("player", "", 0.0, 1.0, 0.5),
-        Param::new("volume", "dB", -60.0, 6.0, -12.0),
+        Param::new("volume", "dB", -60.0, 6.0, -20.0),
     ]);
     const HELP: Help = Help::new(
         "A trumpet, a French horn, a trombone or a tuba. The sound is worked out as it plays, not from recordings: each instrument is the set of overtones that were measured for it at each loudness. A soft note is round and close to a pure tone. A loud note has the hard, bright edge of brass. The volume of a note can change while it sounds, and the tone changes with it. Several notes can sound at once.",
@@ -437,6 +442,7 @@ impl Module for Brass {
     );
 
     const LISTING: Listing = Listing::new(group::SYNTH).effects(&[effect::shared(SLIDE, SLIDE_EFFECT)]);
+    const PARTS: &'static [Part] = GROUPS;
 
     const PRESETS: &'static [Preset] = &[
         Preset::new("Trumpet", &[]),
@@ -446,7 +452,7 @@ impl Module for Brass {
         Preset::new("Soft horn", &[Set::new(INSTRUMENT, FRENCH_HORN), Set::new(VIBRATO, 0.0), Set::new(TONGUE, 0.2)]),
         Preset::new(
             "Trombone slide",
-            &[Set::new(INSTRUMENT, TROMBONE), Set::new(VIBRATO, 0.0), Set::new(SLUR, ON), Set::new(SLIDE_TIME, 160.0)],
+            &[Set::new(INSTRUMENT, TROMBONE), Set::new(VIBRATO, 0.0), Set::new(SLUR, ON), Set::new(GLIDE, 160.0)],
         ),
     ];
 

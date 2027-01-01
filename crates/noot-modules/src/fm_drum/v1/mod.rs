@@ -1,14 +1,12 @@
 //! One FM drum: a wave whose pitch falls, a second wave that bends the first and feeds
 //! itself, and a noise (`design/DRUM_SYNTHS.md`, section 4).
 
+use noot_dsp::{CUT_MS, PAN_MS};
 use noot_dsp::{Place, approach, db_to_gain, semitones};
 use noot_module_api::*;
 use std::f32::consts::TAU;
 
-/// How long a drum that is cut takes to fall silent, how long it takes to move to a new place
-/// between the sides, and how long it takes to become as loud as a new velocity says, in ms.
-const CUT_MS: f32 = 4.0;
-const PAN_MS: f32 = 5.0;
+/// How long a sounding drum takes to become as loud as a new velocity says, in ms.
 const VOLUME_MS: f32 = 5.0;
 /// How far the second wave bends the first at the most, and how far it bends itself, in
 /// turns of the wave.

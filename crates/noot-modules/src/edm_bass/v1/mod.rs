@@ -6,23 +6,19 @@ use noot_dsp::{
     BAND, DelayLine, Envelope, Filter, Ladder, Oversampler, Place, Shape, SoftClip, approach, db_to_gain, edge,
     semitones,
 };
+use noot_dsp::{CUT_MS, PAN_MS};
 use noot_module_api::*;
 use std::f32::consts::{FRAC_PI_2, TAU};
 
 /// An EDM bass sounds two octaves under its key. The keys in the middle of the keyboard, and
 /// the octave that a pattern starts in, are then the notes of a bass.
 pub const UNDER_KEY: f32 = 0.25;
-/// A note that is cut, or that a new note takes the place of, fades out over this long, so
-/// that it does not click.
-const CUT_MS: f32 = 4.0;
 /// With "punch" all the way up, the start of a note is this many times louder than the rest of
 /// it. The hit is all but over after this long.
 const PUNCH_MOST: f32 = 3.0;
 const PUNCH_MS: f32 = 60.0;
 /// The filter is worked out once for this many frames.
 const STEP: usize = 16;
-/// A sounding note that is moved between left and right takes this long to get there.
-const PAN_MS: f32 = 5.0;
 /// The wobble takes this long to follow a jump of its wave, so that a square does not click.
 const WOBBLE_MS: f32 = 2.0;
 /// How far the FM bends the tone with "fm" all the way up, in radians.
@@ -79,7 +75,7 @@ pub const ENV_DECAY: usize = 16;
 pub const ENV_SUSTAIN: usize = 17;
 pub const WOBBLE: usize = 18;
 pub const WOBBLE_RATE: usize = 19;
-pub const WOBBLE_SHAPE: usize = 20;
+pub const WOBBLE_WAVE: usize = 20;
 pub const WOBBLE_FM: usize = 21;
 pub const DRIVE: usize = 22;
 pub const DRIVE_TYPE: usize = 23;
@@ -273,11 +269,11 @@ impl Module for EdmBass {
             Param::new("cutoff", "Hz", 20.0, 20_000.0, 150.0).exponential(),
             Param::new("resonance", "", 0.0, 1.0, 0.3),
             Param::new("filter env", "octaves", -5.0, 5.0, 0.0),
-            Param::new("env decay", "ms", 1.0, 5000.0, 200.0).exponential(),
-            Param::new("env sustain", "", 0.0, 1.0, 0.0),
+            Param::new("filter decay", "ms", 1.0, 5000.0, 200.0).exponential(),
+            Param::new("filter sustain", "", 0.0, 1.0, 0.0),
             Param::new("wobble", "octaves", 0.0, 6.0, 4.0),
             Param::switch("wobble rate", &RATES, HALF_BEAT as usize),
-            Param::switch("wobble shape", &SHAPES, 0),
+            Param::switch("wobble wave", &SHAPES, 0),
             Param::new("wobble fm", "", 0.0, 1.0, 0.0),
             Param::new("drive", "", 0.0, 1.0, 0.3),
             Param::switch("drive type", &DRIVES, 0),
@@ -369,10 +365,7 @@ impl Module for EdmBass {
     const PARTS: &'static [Part] = &[
         Part::pad("how fast and how far", &[WOBBLE_RATE as u32, WOBBLE as u32]),
         // Under the pad, with no name of its own.
-        Part::group(
-            "how fast and how far",
-            &[WOBBLE_RATE as u32, WOBBLE_SHAPE as u32, WOBBLE as u32, WOBBLE_FM as u32],
-        ),
+        Part::group("how fast and how far", &[WOBBLE_RATE as u32, WOBBLE_WAVE as u32, WOBBLE as u32, WOBBLE_FM as u32]),
         Part::group("oscillators", &[SUB_OCTAVE as u32, SAW as u32, SQUARE as u32, DETUNE as u32, SUB as u32]),
         Part::group("fm", &[FM as u32, FM_RATIO as u32, FM_ENV as u32, FM_TONE as u32]),
         Part::group("bend", &[BEND_FROM as u32, BEND_TIME as u32, GLIDE as u32]),
@@ -414,7 +407,7 @@ impl Module for EdmBass {
                 Set::new(CUTOFF, 250.0),
                 Set::new(RESONANCE, 0.5),
                 Set::new(WOBBLE, 3.0),
-                Set::new(WOBBLE_SHAPE, RAMP_DOWN),
+                Set::new(WOBBLE_WAVE, RAMP_DOWN),
                 Set::new(WOBBLE_FM, 0.6),
                 Set::new(DRIVE, 0.6),
                 Set::new(DRIVE_TYPE, HARD),
@@ -431,7 +424,7 @@ impl Module for EdmBass {
                 Set::new(RESONANCE, 0.5),
                 Set::new(WOBBLE, 4.5),
                 Set::new(WOBBLE_RATE, ONE_BEAT),
-                Set::new(WOBBLE_SHAPE, TRIANGLE),
+                Set::new(WOBBLE_WAVE, TRIANGLE),
                 Set::new(DRIVE, 0.4),
                 Set::new(VOLUME, -12.0),
             ],
@@ -693,7 +686,7 @@ impl EdmBass {
                 }
                 (self.note, self.held, self.velocity, self.place) = (e.note, true, e.velocity, Place::default());
                 (self.off, self.sweep, self.turn, self.hit) = (params[BEND_FROM], 1.0, 0.0, 1.0);
-                self.wobbled = wobble(params[WOBBLE_SHAPE].round(), 0.0);
+                self.wobbled = wobble(params[WOBBLE_WAVE].round(), 0.0);
                 (self.fade, self.cut) = (1.0, false);
                 self.amp.on();
             }
@@ -735,7 +728,7 @@ impl EdmBass {
         let (punch, hit_ends) = (PUNCH_MOST * params[PUNCH], approach(PUNCH_MS, rate));
         let beats = BEATS[(params[WOBBLE_RATE].round() as usize).min(BEATS.len() - 1)];
         let turns = self.tempo / (60.0 * beats * rate);
-        let shape = params[WOBBLE_SHAPE].round();
+        let shape = params[WOBBLE_WAVE].round();
         let kind = params[FILTER].round();
         let before = params[DRIVE_PLACE].round() == BEFORE_FILTER;
         let (push, drive) = (db_to_gain(DRIVE_DB * params[DRIVE]), params[DRIVE_TYPE].round());
