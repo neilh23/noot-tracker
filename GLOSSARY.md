@@ -53,6 +53,7 @@ Short meanings of the words that noot uses for its parts. The words are in group
 | Knob | A setting with a range, drawn as a dial. It is turned by a drag up or down. |
 | Switch | A setting with named positions: off and on, or the type of a reverb. |
 | Button | A switch that is on only while it is held. Shift and a click keeps it down. |
+| Pad | A square in the panel of a module, in which a dot is dragged. It moves two settings at once: one goes across and one goes up. Other programs call it an XY pad or a 2D panel. The Rave synth, the EDM Bass, the Feedbacker, VocalNoot and the effects loop have one. |
 | Ring | The mark round a knob that moves while a modulator moves the knob. |
 | Group of settings | Settings that belong together under one name in the panel: the knobs of one drum, of one oscillator, of a switch. |
 | Full view | The panel with every setting of the module, and not only the main ones (F). |

@@ -6,7 +6,9 @@ Everything that describes how NootTracker will look and how it will be built. Wh
 |---|---|
 | [ARCHITECTURE.md](ARCHITECTURE.md) | How the program is put together: crates, threads, how audio flows, the module interface, the project file, and the choices that still want a yes or no (section 15) |
 | [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) | What to build and in what order: Stage 0 to Stage 6 as work packages, with tests, performance checks and risks |
-| [MODULES.md](MODULES.md) | How to write a module of your own, and how to put it in the modules folder |
+| [../docs/WRITING_A_MODULE.md](../docs/WRITING_A_MODULE.md) | How to write a module, step by step: inside the program or as a file of its own. It has the rules that every module keeps, the interface, the sound library and two examples |
+| [MODULE_REVIEW.md](MODULE_REVIEW.md) | The two reviews of all modules that the rules came from: what was found, what was fixed, what was left and why |
+| [MODULE_VERSIONS.md](MODULE_VERSIONS.md) | How the versions of a module are kept |
 | [diagrams/](diagrams/) | The 12 diagrams used by the two documents, as SVG |
 | [DRONE.md](DRONE.md) | Research and design for the Drone module, with three ways to steer it. The user chose the map (A) with the displays of the field (C). It is built as S6.51, and section 3.9 says how |
 | [VOCODER.md](VOCODER.md) | Research and design for the vocoder: the names of its two inputs, what other vocoders have, the settings, how it works. Built as S6.85 |

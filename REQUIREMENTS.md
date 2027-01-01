@@ -258,7 +258,7 @@ Built-in modules, user-made native modules (section 14) and plugins (VST3, CLAP,
 - Right-click any parameter to: link it to a modulator, add it to the controller editor, or "MIDI learn" it.
 - Parameter changes are smoothed so that jumps in value (from patterns, modulators or controllers) do not cause clicks.
 - Any time-based parameter (delay time, LFO speed, envelope times) can be set in beats or notes, so it follows the tempo, as well as in milliseconds or Hz.
-- **One way of doing things across the modules (asked for on 2026-12-24).** "Can you do a full UX review across modules - look for inconsistencies and ways to improve the experience, as well as bugs. Fix anything that you have a medium or above confidence in; then use the review to write a module style guide that can be linked from the CLAUDE.md for future work." The review is `design/MODULE_REVIEW.md`. The style guide is `design/MODULE_STYLE.md`, and `CLAUDE.md` names it.
+- **One way of doing things across the modules (asked for on 2026-12-24).** "Can you do a full UX review across modules - look for inconsistencies and ways to improve the experience, as well as bugs. Fix anything that you have a medium or above confidence in; then use the review to write a module style guide that can be linked from the CLAUDE.md for future work." The review is `design/MODULE_REVIEW.md`. The style guide was `design/MODULE_STYLE.md`. Since 2027-01-01 it is part 4 of `docs/WRITING_A_MODULE.md`, and `CLAUDE.md` names that.
 - **Versions of a module (asked for on 2026-12-23; design: `design/MODULE_VERSIONS.md`).** A song must go on playing as it did when a module is changed later.
   - "If a change to an already-released (i.e. the current version that's been tagged) is enacted that changes any existing controls or significantly alters the sound, then the previous version would be kept intact and the new version created with a new version." The source of a module has a folder for each version: "v1, v2, v3, etc".
   - "we should not start doing this until version 1.0.0 has been released." Until then a module changes in place. `CLAUDE.md` has the rules for when a new version is made.
@@ -1658,7 +1658,7 @@ Some things must be right from Stage 1, even though the features that use them c
 - What was asked for on 2026-12-23: a slower default for the Drone and a button that is held for the beat repeat (section 7), and the version of the program from the tag in git (section 3).
 - What was asked for later on 2026-12-23: the effects loop (sections 6 and 7), and then the marks on its box and the link that finds the return (section 7). After that, the pages of the list for adding a module (section 15). Then the Feedbacker (section 7), after research, a design and five answers. Then the versions of a module (section 5). Then the answers on the versions of a module (section 5), the timpani as a type of the tuned percussion with a sub-bass (section 7), and version 0.0.2 (S6.59). Before those, "up to 4 hours of tidy-up and low-priority fixes on the code": small faults from the list of the review were put right, and no requirement changed (S6.58 in the plan).
 - What was asked for later on 2026-12-22: the output of a group as a connector (section 5), automation tracks (section 10), and a recording from the launcher that clears the song and keeps knobs and notes (section 11).
-- What was asked for on 2026-12-24: kettledrums that are less like metal, an octave lower and with more sub-bass (section 7), buttons that stay held and can be kept down with Shift (section 7), record in the timeline that starts the song and keeps knobs and notes (section 11), the Rave synth, after research and a plan (section 7, `design/RAVE.md`), and the Bouncing Ball note effect, after research and a plan (section 7, `design/BOUNCING_BALL.md`). Later on that day: a browser that does not look through the source code of noot (section 15), and the EDM Bass, after research and a plan (section 7, `design/EDM_BASS.md`). In the evening of that day, after the user tried the EDM Bass: a list of effects that can be read (section 8), the EDM Bass two octaves lower and with more punch (section 7), more drum synths with a kit of metal that is hit (section 7, `design/DRUM_SYNTHS.md`), a review of all modules with a style guide for them (section 5, `design/MODULE_STYLE.md`), small tasks, and a point release on the morning of 2026-12-28.
+- What was asked for on 2026-12-24: kettledrums that are less like metal, an octave lower and with more sub-bass (section 7), buttons that stay held and can be kept down with Shift (section 7), record in the timeline that starts the song and keeps knobs and notes (section 11), the Rave synth, after research and a plan (section 7, `design/RAVE.md`), and the Bouncing Ball note effect, after research and a plan (section 7, `design/BOUNCING_BALL.md`). Later on that day: a browser that does not look through the source code of noot (section 15), and the EDM Bass, after research and a plan (section 7, `design/EDM_BASS.md`). In the evening of that day, after the user tried the EDM Bass: a list of effects that can be read (section 8), the EDM Bass two octaves lower and with more punch (section 7), more drum synths with a kit of metal that is hit (section 7, `design/DRUM_SYNTHS.md`), a review of all modules with a style guide for them (section 5: the style guide is part 4 of `docs/WRITING_A_MODULE.md` now), small tasks, and a point release on the morning of 2026-12-28.
 
 **Later / maybe**
 - Piano roll view.
@@ -2385,6 +2385,24 @@ Not done:
 - CLAP plugins for Windows.
 - The window of a plugin for Windows inside the window of the program.
 - The 20 plugins were not tried by the builder, but for Surge XT. The user tries them by hand.
+
+**Asked for on 2027-01-01: a review of all modules, a style guide, and a guide to write a module**
+
+"Can you do a full review of all modules, and write a style guide for new modules based on best practices within the modules - things like consistent naming, controller placement and order, when to use switches, buttons, 2D panel (is that the right name? I can't see it in the glossary), etc; as well as use of library code from Noot. Once that is written, re-review the modules against the style guide, and make any improvements necessary. Finally, can you widen the style guide to be a step-by-step guide to writing a new plugin - write it in such as a way that an LLM can pick it up and easily create a consistent module without having to go through NootTracker's code, refer to this near the top of the README, consider if it should be styled as a 'skill' for LLMs to pick up, and how to do that such that simply pointing at repository will allow LLMs to pick it up."
+
+Two questions were asked before the work, and answered:
+
+- May the review change a setting where the fix changes what a saved value means (a unit, the order of a switch)? "Yes, no conversion": the settings are made the same, and a project saved before can sound different where it uses them.
+- What to do with the work when the full check passes? "Commit and push (Recommended)".
+
+What follows:
+
+- The review is `design/MODULE_REVIEW.md`, part 2: what was found, what was fixed, what changes for a saved project, and what was left with the reason for each.
+- The 2D control is called a "pad". The glossary has it now. Part 4.3 of the guide says when to use a knob, a switch, a button or a pad.
+- The style guide and the guide to write a module are one file: `docs/WRITING_A_MODULE.md`. Part 4 has the rules. The file holds what a writer needs of the interface and of the sound library, and two whole examples, so that the code of the program need not be read. It takes the place of `design/MODULE_STYLE.md` and `design/MODULES.md`.
+- Tests hold the rules for every module, and hold the guide to the code.
+- The guide is also a skill for coding agents, `.claude/skills/write-noot-module`. `AGENTS.md` at the top of the project points agents to the guide, and so does `CLAUDE.md`. The README names the guide near its top.
+- The Sine keeps its "level", a share, where every other source has a "volume" in dB. The change was tried: it broke 136 tests in 23 files, because the tests of the whole program move this setting. The user can ask for it.
 
 ---
 
