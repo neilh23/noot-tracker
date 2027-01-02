@@ -732,6 +732,32 @@ fn the_editor_never_shows_more_than_the_sample_has_and_closes_when_the_slot_is_e
 }
 
 #[test]
+fn the_zoom_keys_show_half_as_much_or_twice_as_much_and_a_key_shows_all() {
+    let (mut studio, _) = editing(&ramp(1000));
+    let shown = |studio: &Studio| studio.app.view.sample.as_ref().unwrap().shown;
+    assert_eq!(shown(&studio), (0, 1000));
+
+    // With nothing selected: around the middle of what is shown.
+    studio.keys(&["="]);
+    assert_eq!(shown(&studio), (250, 750));
+    // With a selection in view: around the middle of the selection, frame 320.
+    select(&mut studio, 300, 340);
+    studio.keys(&["="]);
+    assert_eq!(shown(&studio), (195, 445));
+    studio.keys(&["-"]);
+    assert_eq!(shown(&studio), (70, 570));
+    // Never more than the sample has.
+    studio.keys(&["-", "-"]);
+    assert_eq!(shown(&studio), (0, 1000));
+
+    // Never closer than 16 frames across.
+    (0..12).for_each(|_| studio.keys(&["="]));
+    assert_eq!(shown(&studio), (312, 328));
+    studio.keys(&["F"]);
+    assert_eq!(shown(&studio), (0, 1000), "F shows all of the sample");
+}
+
+#[test]
 fn a_copy_of_the_edited_sample_is_saved_as_a_wav_file_and_the_file_it_came_from_is_left_alone() {
     let (mut studio, _) = editing(&ramp(100));
     let loaded_from = studio.folder.join("take.wav");

@@ -295,7 +295,7 @@ None of these gives what a musician calls a stem. Two of them are useful tools f
 Step 1 is built. It differs from the sections above in these points:
 
 - **The list (3.2).** The list shows the slots that have a sample, and for each module how many of its slots are free. It does not show a row for each free slot. A drag of the selection to the row of a module sends it to the first free slot. A drag to the row of a slot replaces the sample of that slot.
-- **The tools (3.3, 3.4).** In a narrow window the tools go into more rows. The strip above the wave scrolls. Its ends are not dragged to zoom: the buttons "-", "Fit" and "+" zoom.
+- **The tools (3.3, 3.4).** In a narrow window the tools go into more rows. The strip above the wave scrolls. Its ends are not dragged to zoom: the buttons "-", "Fit" and "+" zoom. Since 2027-01-02 the wheel over the wave zooms round the pointer, and the keys = (or +), - and F do what the three buttons do. There is no "To selection".
 - **Normalise (3.4).** The steady offset is the mean of the whole channel, and not of the part. A low note in a short slice is then not taken for an offset.
 - **Send (3.6).** A slot that the send replaces is marked with the word "replaced", and a new one with "new". A new sample is named "{name} - {number of the slice}", "{name} - selection" or "{name} - slices". A new module is put below the others and has no links. The names with a lane and a bar come with steps 2 and 3.
 - **The bench files (3.10).** The temporary files are in the folder `noot-bench` of the temporary folder of the system, one file for each sound, named by its hash. They are deleted when the program closes. After a crash they stay, and the autosaved copy finds them.

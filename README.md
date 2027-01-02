@@ -25,6 +25,7 @@ The project name is NootTracker. The program calls itself noot. It is written in
 - The samples of a **tracker file** (.mod, .s3m, .xm, .it, .mptm) can be loaded. In the sample loader such a file is a folder of its samples. A sample comes with its pitch and its loop. The song of the file is not read.
 - The loop of a sample can go **back and forth**: the button "Back and forth" in the sample editor. The Sample player plays it. Module files see it as `sample.back_and_forth`, and the interface of modules is 0.41.
 - The dialog "Stems" offers **Stem Fission** when that program is installed, with a choice of its small and its large model. It is then the way that is chosen when the dialog opens.
+- The sample editor zooms with the mouse wheel over the wave, and with the keys = (or +), - and F. The keys = and + have a new name in the settings: a command that was given one of them in an older version must be given its key again.
 - On Linux, VST3 and VST2 plugins for Windows are modules, 64-bit and 32-bit, if Wine is installed: see [Plugins](#plugins). A build from the source has them only if it is built with the two host programs: see [Plugins for Windows on Linux](#plugins-for-windows-on-linux).
 - All modules were reviewed a second time, and their settings were made alike. The rules are in the [guide to write a module](docs/WRITING_A_MODULE.md), and the review is in [design/MODULE_REVIEW.md](design/MODULE_REVIEW.md).
   - New names: "tone" in Hz is "high cut" (Distortion, Overdrive) and "hat cutoff" (Drum synth). "level 1" to "level 4" are "volume 1" to "volume 4" (Mixer, Splitter). "slide" is "glide" (Bowed strings, Woodwind, Brass). "shape" is "wave" (LFO, and the wobble of the EDM Bass). "env decay" and "env sustain" are "filter decay" and "filter sustain" (EDM Bass). "cut" is "depth" (Notch filter). "wakes at" is "threshold" (Feedbacker). "unison" is "copies" (Rave synth). "slide" and "slide time" are "bend" and "bend time" (Chip synth). "motor speed" is "motor rate" (Tuned percussion). "fade" is "smooth" (Level gate). A project is not changed by a new name, and a saved preset or MIDI setup still finds its setting.
@@ -202,7 +203,7 @@ The [reference](docs/REFERENCE.md#modules) has every module with all its setting
 
 ### Samples
 
-- A sample editor in a tab of its own: trim, cut, paste, fades with a length, silence, reverse, normalise, gain, rate, bits, and a loop with crossfade.
+- A sample editor in a tab of its own: trim, cut, paste, fades with a length, silence, reverse, normalise, gain, rate, bits, and a loop with crossfade. The mouse wheel and keys zoom.
 - A list of every sample of the project, and a bench for samples that are in no slot. A bench sample is in a temporary file until the user keeps it in the project.
 - Slice markers found with a sensitivity slider. Slices are picked and edited one by one, in the wave or in a list.
 - A piece that is sent to a slot keeps the tempo of its sample. A clip player and a beat slicer are told how many beats it lasts.

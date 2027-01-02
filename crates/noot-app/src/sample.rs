@@ -603,6 +603,22 @@ impl App {
         self.view.sample.as_mut().unwrap().shown = (from, to);
     }
 
+    /// Shows half as many frames of the sample, or twice as many: around the selection when
+    /// it is in view, and else around the middle of what is shown.
+    pub(crate) fn zoom_sample(&mut self, closer: bool) {
+        let Some(((from, to), selection)) = self.view.sample.as_ref().map(|view| (view.shown, view.selection)) else {
+            return;
+        };
+        let Some(frames) = self.sample_in_editor().map(|(_, sound)| sound.frames()) else { return };
+        let middle = match selection {
+            (a, b) if a >= from && b <= to && (a, b) != (0, 0) => (a + b) / 2,
+            _ => (from + to) / 2,
+        };
+        let half = (if closer { (to - from) / 4 } else { to - from }).max(8);
+        let from = middle.saturating_sub(half).min(frames.saturating_sub(2 * half));
+        self.show_in_sample(from, from + 2 * half);
+    }
+
     /// Sets the loop to the selection, or takes it away.
     pub(crate) fn set_sample_loop(&mut self, on: bool) {
         let (Some(view), Some((wanted, _))) = (self.view.sample.clone(), self.sample_in_editor()) else { return };

@@ -21,6 +21,8 @@ fn name(key: Key) -> &'static str {
         Key::OpenBracket => "[",
         Key::CloseBracket => "]",
         Key::Minus => "-",
+        // The key with = and + on it, and the + of the number pad.
+        Key::Equals | Key::Plus => "=",
         Key::Period => ".",
         other => other.name(),
     }
@@ -28,7 +30,9 @@ fn name(key: Key) -> &'static str {
 
 /// A key as the command list writes it: "Ctrl+Shift+Z".
 pub(crate) fn combo(modifiers: Modifiers, key: Key) -> String {
-    let held = [(modifiers.command || modifiers.ctrl, "Ctrl+"), (modifiers.shift, "Shift+"), (modifiers.alt, "Alt+")];
+    // On most keyboards a + is typed with Shift: that Shift is no part of the key.
+    let shift = modifiers.shift && key != Key::Plus;
+    let held = [(modifiers.command || modifiers.ctrl, "Ctrl+"), (shift, "Shift+"), (modifiers.alt, "Alt+")];
     held.iter().filter(|(down, _)| *down).map(|(_, name)| *name).chain([name(key)]).collect()
 }
 

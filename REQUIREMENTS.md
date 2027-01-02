@@ -2441,6 +2441,20 @@ No question was asked before the work. What follows:
   - Stem Fission fetches a model itself, the first time that it runs with it. Before that, the dialog says what will be fetched, from where and to where, and waits for "Make the stems, and let it fetch". NootTracker fetches nothing.
   - Stem Fission does not say how far it is. The dialog shows the time so far. "Stop" stops it.
 
+**Asked for on 2027-01-02: zoom in the sample editor with the mouse wheel and with keys**
+
+"Can you update the sample editor to allow zooming in and out of sample? The mouse scroll-wheel should allow this as well as keybindings"
+
+No question was asked before the work. The sample editor had the buttons "-", "Fit" and "+" already. What follows:
+
+- The mouse wheel over the wave zooms. What is under the pointer stays under it. Two notches show half as much of the sample, or twice as much.
+- Keys: = zooms in, - zooms out, F shows all of the sample. They are commands, so the user can give them other keys.
+- Decided without asking:
+  - The + key zooms in as the = key does, with Shift or on the number pad.
+  - The keys zoom as the buttons do: around the selection when it is in view, and else around the middle.
+  - The wheel zooms with no key held. The wheel with Ctrl or Shift does the same.
+  - The wheel does not move the view along the sample. The strip above the wave does that.
+
 **Asked for on 2027-01-02: Stem Fission is the chosen way when it is installed, and a release**
 
 "Can you update such that if stem-fission is installed, that is the selected option when splitting stems. Once that's done, can you do a build and release?"

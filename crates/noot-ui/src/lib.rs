@@ -594,6 +594,9 @@ fn help_for(app: &App) -> (&'static str, Vec<(String, String)>) {
         Tab::Settings => ("Settings", None),
     };
     let mut keys: Vec<(String, String)> = hint.into_iter().map(|(key, does)| (key.into(), does.into())).collect();
+    if app.view.tab == Tab::Sample {
+        keys.push(("Wheel".into(), "zoom in or out".into()));
+    }
     for command in app.commands().filter(|c| !c.help.is_empty()) {
         // A key belongs to the first command that has it here.
         let key = app.key_of(command);

@@ -1189,6 +1189,10 @@ pub enum Action {
         from: usize,
         to: usize,
     },
+    /// Shows half as much of the sample, or twice as much.
+    ZoomSample {
+        closer: bool,
+    },
     /// How long the crossfade of a loop is to be, in milliseconds.
     SetSampleCrossfade(f32),
     /// Makes the selection the loop of the sample, or takes its loop away.
@@ -3330,6 +3334,7 @@ impl App {
             SetSampleGridSteady(steady) => self.set_sample_grid_steady(steady),
             MoveSampleBeat { beat, to, done } => self.move_sample_beat(beat, to, done),
             ShowInSample { from, to } => self.show_in_sample(from, to),
+            ZoomSample { closer } => self.zoom_sample(closer),
             SetSampleCrossfade(ms) => {
                 if let Some(view) = &mut self.view.sample {
                     view.crossfade = ms.clamp(1.0, 500.0);

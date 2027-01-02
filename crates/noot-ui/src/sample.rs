@@ -21,8 +21,8 @@ const LIST: f32 = 250.0;
 const SLICES: f32 = 230.0;
 /// How tall a row of those lists is.
 const ROW: f32 = 24.0;
-/// How far one click of a zoom button goes: to half as many frames, or twice as many.
-const ZOOM: f32 = 2.0;
+/// How many notches of the mouse wheel show half as much of the sample, or twice as much.
+const NOTCHES: f32 = 2.0;
 /// How wide the heads of the lanes are, at the left of the wave of a sample with stems.
 const HEAD: f32 = 124.0;
 /// How many slices of the same length a sample can be cut into.
@@ -275,20 +275,10 @@ pub fn show(ui: &mut Ui, app: &mut App, theme: &Theme, editing: &mut Option<(Id,
     flow.at.x -= 8.0;
     buttons(ui, app, theme, flow, &[("Crossfade loop", false, edit(SampleEdit::Crossfade))]);
     let (from, to) = view.shown;
-    let zoomed = |by: f32| {
-        // Around the selection when there is one in view, and else around the middle.
-        let middle = match view.selection {
-            (a, b) if a >= from && b <= to && (a, b) != (0, 0) => (a + b) / 2,
-            _ => (from + to) / 2,
-        };
-        let half = (((to - from) as f32 * by) as usize / 2).max(8);
-        let from = middle.saturating_sub(half).min(frames.saturating_sub(2 * half));
-        Action::ShowInSample { from, to: from + 2 * half }
-    };
     let zoom = [
-        ("-", false, zoomed(ZOOM)),
-        ("Fit", false, Action::ShowInSample { from: 0, to: frames }),
-        ("+", false, zoomed(1.0 / ZOOM)),
+        ("-", false, Action::ZoomSample { closer: false }),
+        ("Fit", false, Action::ShowInSample { from: 0, to: usize::MAX }),
+        ("+", false, Action::ZoomSample { closer: true }),
     ];
     buttons(ui, app, theme, flow, &zoom);
 
@@ -610,6 +600,22 @@ pub fn show(ui: &mut Ui, app: &mut App, theme: &Theme, editing: &mut Option<(Id,
     // A click puts the place for a paste there, and a drag selects from where it began.
     let id = Id::unique("sample wave");
     let drawn = ui.interact(waves, id, Sense::click_and_drag());
+    // The wheel zooms: what is under the pointer stays under it. A touch pad gives points,
+    // and 40 of them are a notch.
+    let wheel = |event: &egui::Event| match event {
+        egui::Event::MouseWheel { unit: egui::MouseWheelUnit::Point, delta, .. } => delta.y / 40.0,
+        egui::Event::MouseWheel { delta, .. } => delta.y,
+        _ => 0.0,
+    };
+    let turned: f32 = ui.input(|i| i.events.iter().map(wheel).sum());
+    if let Some(at) = drawn.hover_pos().filter(|_| turned != 0.0) {
+        let by = (-turned / NOTCHES).exp2().clamp(0.25, 4.0) as f64;
+        let along = ((at.x - waves.left()) / waves.width()).clamp(0.0, 1.0) as f64;
+        let (was, all) = ((to - from) as f64, frames as f64);
+        let wide = (was * by).round().clamp(all.min(16.0), all);
+        let first = (from as f64 + along * (was - wide)).round().clamp(0.0, all - wide) as usize;
+        app.run(Action::ShowInSample { from: first, to: first + wide as usize });
+    }
     if let Some(at) = drawn.interact_pointer_pos() {
         let frame = lane.frame(at.x);
         let carry = Id::unique("sample carried");

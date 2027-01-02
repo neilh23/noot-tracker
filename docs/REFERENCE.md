@@ -1884,6 +1884,9 @@ Every command can be found by its name with Ctrl+K. A key can be changed on the 
 | Play or stop the selection | `Space` | Plays the selected part of the sample, or from the place for a paste on. While it plays, stops it |
 | Play or stop the song | `Shift+Space` | Plays the song or the patterns from the start, or stops them |
 | Add slice marker | `K` | Puts a slice marker where the selection starts: a beat slicer plays each slice as a note |
+| Zoom in | `=` | Shows half as much of the sample, so that it is bigger: around the selection, or around the middle. The + key does the same. The mouse wheel over the wave zooms around the pointer |
+| Zoom out | `-` | Shows twice as much of the sample, so that it is smaller |
+| Show all | `F` | Shows all of the sample |
 | Send to slots |  | Puts a copy of the selection, or of each slice, into the slots of a module: any module that loads a sample, or a new one. The sample that is cut stays as it is |
 | Reset the sample |  | Puts the sound of the sample back as it was loaded. Its slice markers and its loop stay |
 | Delete | `Delete` | Takes the selected part out of the sample |

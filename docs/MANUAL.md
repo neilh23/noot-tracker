@@ -886,6 +886,12 @@ The tab "Sample" is the sample editor. "Edit" beside a slot in the panel of a mo
 - Space does the same in this tab. While the sample plays, Space stops it.
 - In this tab, Shift+Space plays or stops the song. In the other tabs, Space does that.
 
+**To see more of the sample, or less.** The strip above the wave has all of the sample, and the part that is in view is marked on it. A click or a drag on the strip moves the view.
+
+- The mouse wheel over the wave zooms. What is under the pointer stays under it. Two notches of the wheel show half as much of the sample, or twice as much.
+- The keys = and + zoom in, and the key - zooms out. The buttons "+" and "-" do the same. They zoom around the selection when it is in view, and else around the middle.
+- The key F and the button "Fit" show all of the sample.
+
 **The edits**
 
 - Drag in the wave to select. Trim, cut, copy and paste work on the selection.
@@ -1260,6 +1266,7 @@ The [reference](REFERENCE.md#commands-and-keys) has all of them.
 | Ctrl+K | Command search |
 | Ctrl+B | Browser |
 | Up / Down, Enter, Space, the note keys | Sample loader: choose a file, load it, play it, play it at the pitch of the key |
+| = or +, -, F | Sample editor: zoom in, zoom out, show all of the sample. The mouse wheel over the wave zooms too |
 | F1 / F11 | The help area / the editor fills the window |
 | Tab / Shift+Tab | Module editor: the list of modules, and then its next page / the page before. Pattern editor: next track / the track before |
 | Alt+M / Alt+S / Alt+B | Mute, solo, bypass |

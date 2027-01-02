@@ -5,7 +5,7 @@ mod common;
 mod zip_file;
 
 use common::{CTRL, Display};
-use egui::{Event, Modifiers, Pos2, pos2, vec2};
+use egui::{Event, Key, Modifiers, Pos2, pos2, vec2};
 use noot_app::{Action, Place, SampleEdit, SnapTo};
 
 /// How many frames the sample of these tests has. The wave of the sample editor is 1416
@@ -541,6 +541,45 @@ fn the_view_is_zoomed_in_on_the_selection_moved_along_the_overview_and_fitted_ag
 
     display.click_on("Fit");
     assert_eq!(shown(&display), (0, FRAMES));
+}
+
+#[test]
+fn the_wheel_over_the_wave_zooms_and_what_is_under_the_pointer_stays_there() {
+    let mut display = in_the_editor();
+    let shown = |display: &Display| display.app.view.sample.as_ref().unwrap().shown;
+    assert!(display.shows("Wheel") && display.shows("zoom in or out"), "the help strip says what the wheel does");
+
+    // Two notches away from the user, with the pointer a quarter of the way along the wave.
+    display.scroll(at(474), -80.0);
+    assert_eq!(shown(&display), (237, 1185), "half as much, and frame 474 is still a quarter of the way along");
+    // Two notches towards the user.
+    display.scroll(at(474), 80.0);
+    assert_eq!(shown(&display), (0, FRAMES));
+
+    // The wheel zooms only with the pointer on the wave.
+    display.scroll(display.find("Fit"), -80.0);
+    assert_eq!(shown(&display), (0, FRAMES));
+}
+
+#[test]
+fn the_keys_plus_and_minus_zoom_and_the_key_f_shows_all_of_the_sample() {
+    let mut display = in_the_editor();
+    let shown = |display: &Display| display.app.view.sample.as_ref().unwrap().shown;
+    display.press(Key::Equals);
+    assert_eq!(shown(&display), (474, 1422), "half as much, around the middle");
+    // A + is typed with Shift on most keyboards. The number pad has a + with no Shift.
+    display.press_with(Modifiers::SHIFT, Key::Plus);
+    assert_eq!(shown(&display), (711, 1185));
+    display.press(Key::Plus);
+    assert_eq!(shown(&display), (830, 1066));
+    display.press(Key::Minus);
+    assert_eq!(shown(&display), (712, 1184), "twice as much");
+    display.press(Key::F);
+    assert_eq!(shown(&display), (0, FRAMES));
+
+    // The zoom buttons say their keys.
+    display.rest_on(display.beside("Crossfade loop", "-"));
+    assert!(display.shows("Shows twice as much of the sample, so that it is smaller (-)"));
 }
 
 // ---- Slice markers
