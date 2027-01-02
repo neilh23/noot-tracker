@@ -3,6 +3,7 @@
 
 pub mod midi_file;
 pub mod sf2;
+pub mod tracker;
 pub mod utau;
 pub mod zip;
 

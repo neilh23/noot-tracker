@@ -2081,7 +2081,13 @@ fn module_panel(
                     Some(sample) => (sample.name.as_str(), theme.ink[0]),
                     None => ("empty", theme.ink[3]),
                 };
-                text(ui.painter(), row.left_center() + vec2(26.0, 0.0), Align2::LEFT_CENTER, name, BODY, ink);
+                // A name that is too long for the room before the buttons is cut off there.
+                // The whole name shows when the pointer is over the row.
+                let named = row.left_center() + vec2(26.0, 0.0);
+                let room = row.right() - 164.0 - named.x;
+                if !theme::text_within(ui.painter(), named, Align2::LEFT_CENTER, name, BODY, ink, room, 1) {
+                    on_row.on_hover_text(name);
+                }
                 let load = Rect::from_min_size(pos2(row.right() - 104.0, row.top()), vec2(50.0, 22.0));
                 if theme::button(ui, Id::unique(("load", slot)), load, "Load", false, theme).clicked() {
                     app.run(Action::Browse(Purpose::Sample { module: id, slot }));

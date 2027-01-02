@@ -1296,7 +1296,9 @@ impl Controller {
                     };
                 }
                 if let Some((start, end)) = wanted.as_ref().and_then(|s| s.loop_points) {
-                    *looped = RawLoop { start, end };
+                    // A loop that goes back and forth is sent with its ends in the other order.
+                    let back = wanted.as_ref().is_some_and(|s| s.back_and_forth);
+                    *looped = if back { RawLoop { start: end, end: start } } else { RawLoop { start, end } };
                 }
             }
             // A module that sings with a voice bank has the pieces of the bank in its first slot.
@@ -1747,10 +1749,31 @@ impl Controller {
     /// being heard this way. With `on_the_beat` it waits for the next beat of a song that is
     /// playing.
     pub fn preview(&mut self, sample: Arc<Sample>, frames: Range<usize>, on_the_beat: bool) {
+        self.send_preview(sample, frames, on_the_beat, 1.0, None);
+    }
+
+    /// Lets a sample be heard as a note, in place of any sample that was being heard past
+    /// the graph. It plays `speed` times as fast as it was recorded: 2 is an octave up. With
+    /// `round`, it plays up to the end of that part and goes round it until the preview is
+    /// stopped: from the first frame up to, not including, the second, and back and forth
+    /// with `true`.
+    pub fn preview_note(&mut self, sample: Arc<Sample>, speed: f64, round: Option<(usize, usize, bool)>) {
+        let frames = 0..sample.frames();
+        self.send_preview(sample, frames, false, speed, round);
+    }
+
+    fn send_preview(
+        &mut self,
+        sample: Arc<Sample>,
+        frames: Range<usize>,
+        on_the_beat: bool,
+        speed: f64,
+        round: Option<(usize, usize, bool)>,
+    ) {
         let taken = self.telemetry.preview.load(Relaxed);
         self.previewed.retain(|(serial, _)| *serial >= taken);
         let serial = self.previewed.last().map_or(taken, |(serial, _)| *serial) + 1;
-        let next = Preview { sample: sample.clone(), frames: frames.clone(), on_the_beat, serial };
+        let next = Preview { sample: sample.clone(), frames: frames.clone(), on_the_beat, serial, speed, round };
         if self.previews.push(Some(next)).is_ok() {
             self.previewed.push((serial, sample));
             self.preview_from = frames.start;

@@ -5,6 +5,7 @@ use crate::files::{Done, PROJECT};
 use crate::{Action, App, LFO, ONCE_CALLED, Peaks, Selected};
 use noot_core::Sample;
 use noot_doc::Id;
+use noot_storage::tracker::Loop;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -105,6 +106,21 @@ pub struct Heard {
     pub path: PathBuf,
     pub sound: Arc<Sample>,
     pub peaks: Arc<Peaks>,
+    /// The loop that a sample of a tracker file has: from this frame up to, not including,
+    /// that one. With `true`, it goes back and forth.
+    pub round: Option<(usize, usize, bool)>,
+}
+
+/// What is done with a sample file once it has been read to be heard.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum Hear {
+    /// Nothing: it is only shown.
+    No,
+    /// It plays once, as it was recorded.
+    Once,
+    /// It plays as a note, so many semitones above its own pitch. While the key is `held`,
+    /// it goes round its loop.
+    Note { semitones: i32, held: bool },
 }
 
 /// What the preview voice of the engine was last given.
@@ -134,8 +150,10 @@ pub struct Browser {
     pub chosen: Option<Item>,
     /// The sample file that was read last.
     pub heard: Option<Heard>,
-    /// The file that is being read to be heard.
-    wanted: Option<PathBuf>,
+    /// The file that is being read to be heard, and what is done with it then.
+    pub(crate) wanted: Option<(PathBuf, Hear)>,
+    /// The preview voice goes round the loop of a sample for as long as a note key is down.
+    pub(crate) held: bool,
 }
 
 /// The settings of a module, as a file.
@@ -342,8 +360,11 @@ impl App {
             SetBrowserFavourites(only) => self.browser.favourites = only,
             SetBrowserTag(tag) => self.browser.tag = tag,
             ChooseItem(item) => {
-                if item.kind == ItemKind::Sample {
-                    self.hear(item.path.clone());
+                // A sample plays, or stops if it is the one playing.
+                if item.kind == ItemKind::Sample && self.audition == Some(Audition::File(item.path.clone())) {
+                    self.stop_audition();
+                } else if item.kind == ItemKind::Sample {
+                    self.hear(item.path.clone(), Hear::Once);
                 }
                 self.browser.chosen = Some(*item);
             }
@@ -411,47 +432,57 @@ impl App {
         come_with.chain(self.browser.items.iter().filter(saved).cloned()).collect()
     }
 
-    /// Plays a sample file through the preview voice, or stops it if it is the one playing.
-    fn hear(&mut self, path: PathBuf) {
-        if self.audition == Some(Audition::File(path.clone())) {
-            self.stop_audition();
-            return;
-        }
+    /// Reads a sample file to be heard, and plays it through the preview voice.
+    pub(crate) fn hear(&mut self, path: PathBuf, play: Hear) {
         if self.browser.heard.as_ref().is_some_and(|heard| heard.path == path) {
-            self.start_preview();
-            return;
+            return self.start_preview(play);
         }
-        self.browser.wanted = Some(path.clone());
-        self.job(move || {
-            let sound = crate::files::wav_bytes(&path).and_then(|bytes| noot_storage::decode(&bytes));
-            Done::Heard { path, sound }
-        });
+        // A file that is being read already is not read a second time.
+        let reading = self.browser.wanted.as_ref().is_some_and(|(wanted, _)| *wanted == path);
+        self.browser.wanted = Some((path.clone(), play));
+        if !reading {
+            self.job(move || Done::Heard { sound: crate::files::read_sound(&path), path });
+        }
     }
 
-    pub(crate) fn read_to_be_heard(&mut self, path: PathBuf, sound: Result<Sample, String>) {
-        if self.browser.wanted.as_ref() != Some(&path) {
-            return;
-        }
-        self.browser.wanted = None;
+    pub(crate) fn read_to_be_heard(&mut self, path: PathBuf, sound: Result<(Sample, Option<Loop>), String>) {
+        let Some((_, play)) = self.browser.wanted.take_if(|(wanted, _)| *wanted == path) else { return };
         match sound {
-            Ok(sound) => {
+            Ok((sound, round)) => {
                 let peaks = Arc::new(Peaks::of(&sound));
-                self.browser.heard = Some(Heard { path, sound: Arc::new(sound), peaks });
-                self.start_preview();
+                let round = round.map(|round| (round.start as usize, round.end as usize, round.back_and_forth));
+                self.browser.heard = Some(Heard { path, sound: Arc::new(sound), peaks, round });
+                self.start_preview(play);
             }
-            Err(why) => self.status = format!("{} cannot be played: {why}", name_of(&path)),
+            Err(why) => {
+                self.status = format!("{} cannot be played: {why}", name_of(&path));
+                // The sample loader is in front of the status line, and says it itself.
+                if let Some(picker) = self.picker.as_mut().filter(|picker| picker.chosen.as_ref() == Some(&path)) {
+                    picker.problem = self.status.clone();
+                }
+            }
         }
     }
 
-    fn start_preview(&mut self) {
+    fn start_preview(&mut self, play: Hear) {
         let Some(heard) = &self.browser.heard else { return };
-        self.engine.preview(heard.sound.clone(), 0..heard.sound.frames(), self.settings.preview_in_time);
+        let sound = heard.sound.clone();
+        self.browser.held = false;
+        match play {
+            Hear::No => return,
+            Hear::Once => self.engine.preview(sound, 0..heard.sound.frames(), self.settings.preview_in_time),
+            Hear::Note { semitones, held } => {
+                let round = heard.round.filter(|_| held);
+                self.browser.held = round.is_some();
+                self.engine.preview_note(sound, 2f64.powf(semitones as f64 / 12.0), round);
+            }
+        }
         self.audition = Some(Audition::File(heard.path.clone()));
     }
 
     pub(crate) fn stop_audition(&mut self) {
         self.engine.stop_preview();
-        (self.audition, self.browser.wanted) = (None, None);
+        (self.audition, self.browser.wanted, self.browser.held) = (None, None, false);
     }
 
     /// Plays the selection of the sample editor, or from the place for a paste to the end.

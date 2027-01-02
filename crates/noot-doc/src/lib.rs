@@ -470,6 +470,10 @@ pub struct SampleRef {
     /// including, that one. With none, all of it goes round.
     #[serde(default)]
     pub loop_points: Option<(u32, u32)>,
+    /// At the end of the loop the sound turns round and plays backwards to its start, and
+    /// turns round again there.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub back_and_forth: bool,
     /// Where the sample is cut into slices, for a module that plays them: the frame at which
     /// each slice after the first starts, in order.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

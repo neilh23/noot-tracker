@@ -95,6 +95,7 @@ impl App {
                         }
                     })
                 });
+                self.remember_sample(&path);
             }
             Err(why) => {
                 let name = path.file_name().unwrap_or_default().to_string_lossy().into_owned();

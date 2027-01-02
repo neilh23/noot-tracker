@@ -612,7 +612,21 @@ impl App {
             return;
         }
         let loop_points = on.then_some((start as u32, end as u32));
-        let (sample, label) = (SampleRef { loop_points, ..wanted.clone() }, if on { "Set loop" } else { "Clear loop" });
+        // A sample with no loop has none that goes back and forth.
+        let back_and_forth = on && wanted.back_and_forth;
+        let sample = SampleRef { loop_points, back_and_forth, ..wanted.clone() };
+        self.edit(if on { "Set loop" } else { "Clear loop" }, |e| put(e, view.place, sample));
+    }
+
+    /// Says whether the loop of the sample goes back and forth, or starts again at its end.
+    pub(crate) fn set_loop_back_and_forth(&mut self, on: bool) {
+        let (Some(view), Some((wanted, _))) = (self.view.sample.clone(), self.sample_in_editor()) else { return };
+        if wanted.loop_points.is_none() {
+            self.status = "Set a loop first: select the part that is to go round, and click \"Set loop\"".into();
+            return;
+        }
+        let sample = SampleRef { back_and_forth: on, ..wanted.clone() };
+        let label = if on { "Loop back and forth" } else { "Loop from the start again" };
         self.edit(label, |e| put(e, view.place, sample));
     }
 
@@ -734,6 +748,7 @@ impl App {
             hash: wanted.original.clone(),
             name: wanted.name.clone(),
             loop_points: wanted.loop_points.filter(|(_, end)| *end as usize <= frames),
+            back_and_forth: wanted.back_and_forth && wanted.loop_points.is_some_and(|(_, end)| end as usize <= frames),
             slices: wanted.slices.iter().copied().filter(|at| (*at as usize) < frames).collect(),
             original: String::new(),
             grid: wanted.grid.clone(),
@@ -1021,7 +1036,17 @@ impl App {
         let original = if original == hash { String::new() } else { original };
         // The grid stays on the beats that are left.
         let grid = wanted.grid.as_ref().map(|grid| crate::grid::moved_grid(grid, sound.rate, sound.frames(), &*moved));
-        let sample = SampleRef { hash, name: wanted.name, loop_points, slices, original, grid, ..Default::default() };
+        let back_and_forth = wanted.back_and_forth && loop_points.is_some();
+        let sample = SampleRef {
+            hash,
+            name: wanted.name,
+            loop_points,
+            back_and_forth,
+            slices,
+            original,
+            grid,
+            ..Default::default()
+        };
         let both = |e: &mut Edit| {
             put(e, view.place, sample)?;
             if stems_changed { e.change_bench(|all| set_stems(all, bench, &new_stems)) } else { Ok(()) }

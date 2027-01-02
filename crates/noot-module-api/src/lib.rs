@@ -9,7 +9,7 @@ pub mod host;
 
 /// A module is refused unless its major version is this one. Minor versions only add.
 pub const ABI_MAJOR: u32 = 0;
-pub const ABI_MINOR: u32 = 40;
+pub const ABI_MINOR: u32 = 41;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -243,7 +243,9 @@ impl RawSample {
 }
 
 /// Where a sample goes round when a module loops it: from the frame `start` up to, not
-/// including, the frame `end`. With `end` at 0 the sample has no loop of its own.
+/// including, the frame `end`. With `end` at 0 the sample has no loop of its own. Since
+/// 0.41, a loop that goes back and forth has its two ends in the other order: `start` is
+/// where it ends. A module from before sees no loop of its own in that.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct RawLoop {
@@ -1690,6 +1692,10 @@ pub struct Sample<'a> {
     /// The part that goes round when the sample is looped: from this frame up to, not
     /// including, that one. All of it, unless the user has set loop points.
     pub loop_points: (usize, usize),
+    /// At the end of the loop the sound turns round and plays backwards to its start, and
+    /// turns round again there. A module that plays the loop in another way can leave this
+    /// out. Since 0.41.
+    pub back_and_forth: bool,
     /// Where the sample is cut into slices: the frame at which each slice after the first
     /// starts, in order. Empty for a sample that is all one slice.
     pub slices: &'a [u32],
@@ -1703,13 +1709,16 @@ impl Samples<'_> {
     pub fn slot(&self, i: usize) -> Option<Sample<'_>> {
         let raw = self.slots.get(i).filter(|raw| raw.frames > 0)?;
         let (frames, channels) = (raw.frames as usize, raw.channels as usize);
-        let set = self.loops.get(i).filter(|l| l.start < l.end && l.end <= raw.frames);
-        let loop_points = set.map_or((0, frames), |l| (l.start as usize, l.end as usize));
+        // A loop that goes back and forth has its two ends in the other order.
+        let (start, end) = self.loops.get(i).map_or((0, 0), |l| (l.start.min(l.end), l.start.max(l.end)));
+        let set = start < end && end <= raw.frames;
+        let back_and_forth = set && self.loops[i].start > self.loops[i].end;
+        let loop_points = if set { (start as usize, end as usize) } else { (0, frames) };
         let data = unsafe { raw_slice(raw.data, frames * channels) };
         let slices = self.slices.get(i).map_or(&[][..], |s| unsafe { raw_slice(s.starts, s.count as usize) });
         let zones =
             self.zones.get(i).map_or(&[][..], |z| unsafe { raw_slice(z.numbers, z.count as usize * zone::FIELDS) });
-        Some(Sample { frames, channels, rate: raw.rate, loop_points, slices, zones, data })
+        Some(Sample { frames, channels, rate: raw.rate, loop_points, back_and_forth, slices, zones, data })
     }
 }
 

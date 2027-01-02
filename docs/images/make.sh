@@ -38,6 +38,7 @@ shot song-chords song
 shot chord-editor chords
 shot launcher launcher
 shot browser browser
+shot sample-loader sample-loader
 shot sample-slices sample-editor
 # The tools of a sample with a tempo and with stems need a wider window.
 shot sample-tempo sample-tempo light 810 1440

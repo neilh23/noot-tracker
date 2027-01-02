@@ -633,6 +633,35 @@ fn the_loop_points_of_a_sample_reach_the_sample_player() {
     assert!(sound[100..].iter().all(|s| (s - 0.5).abs() < 1e-3), "round the loud part, and never on to the quiet");
 }
 
+#[test]
+fn a_loop_that_goes_back_and_forth_reaches_the_sample_player() {
+    let mut rig = Rig::new();
+    let player = rig.add(table::<Sampler>());
+    rig.set(player, sampler::VOLUME, 0.0);
+    rig.set(player, sampler::LOOP, 1.0);
+    // The sound rises for 100 frames, and then it is silent. The loop is the rise.
+    let data = (0..4800).map(|frame| if frame < 100 { frame as f32 / 200.0 } else { 0.0 }).collect();
+    rig.samples.insert(
+        "abc".into(),
+        Arc::new(noot_core::Sample { channels: 1, rate: RATE, bits: 32, data, state: Vec::new() }),
+    );
+    let rise = noot_doc::SampleRef {
+        hash: "abc".into(),
+        name: "Rise".into(),
+        loop_points: Some((0, 100)),
+        back_and_forth: true,
+        ..Default::default()
+    };
+    rig.edit(|e| e.change_module(player, |m| m.samples[0] = Some(rise)).unwrap());
+    rig.pattern(player, 16, 4, &[(0, 0, note(60))]);
+    rig.play();
+    let sound = rig.run(BEAT);
+    // A loop that starts again would fall from the top to 0 in one frame, every 100 frames.
+    let steepest = sound[100..2000].windows(2).map(|pair| (pair[1] - pair[0]).abs()).fold(0.0, f32::max);
+    assert!(steepest < 0.006, "it rises and falls, frame by frame: {steepest}");
+    assert!((sound[150] - 0.245).abs() < 2e-3, "on its way down: {}", sound[150]);
+}
+
 // ---- The preview voice
 
 /// A sample that rises by a thousandth of full level a frame, and one frame at a time.
@@ -682,6 +711,39 @@ fn a_sample_recorded_at_half_the_rate_of_the_sound_card_is_previewed_at_its_own_
     assert!((sound[100] - 0.05).abs() < 1e-6, "frame 50 of the sample is heard at frame 100: {}", sound[100]);
     assert!((sound[101] - 0.0505).abs() < 1e-6, "and half way to the next at the frame after: {}", sound[101]);
     assert_eq!((sound[199] > 0.0, sound[200]), (true, 0.0));
+}
+
+#[test]
+fn a_sample_is_previewed_as_a_note_faster_or_slower_than_it_was_recorded() {
+    let mut rig = Rig::new();
+    rig.controller.preview_note(ramp(200, RATE), 2.0, None);
+    let sound = rig.run(256);
+    assert!((sound[50] - 0.1).abs() < 1e-6, "an octave up, frame 100 is heard at frame 50: {}", sound[50]);
+    assert_eq!((sound[99] > 0.0, sound[100]), (true, 0.0), "and it is over in half the time");
+
+    rig.controller.preview_note(ramp(200, RATE), 0.5, None);
+    let sound = rig.run(512);
+    assert!((sound[100] - 0.05).abs() < 1e-6, "an octave down: {}", sound[100]);
+    assert_eq!((sound[399] > 0.0, sound[400]), (true, 0.0));
+}
+
+#[test]
+fn a_note_of_a_sample_with_a_loop_goes_round_the_loop_until_it_is_stopped() {
+    let mut rig = Rig::new();
+    rig.controller.preview_note(ramp(300, RATE), 1.0, Some((100, 200, false)));
+    let sound = rig.run(1024);
+    assert_eq!((sound[199], sound[200], sound[299], sound[300]), (0.199, 0.1, 0.199, 0.1), "round and round");
+    assert_eq!(rig.controller.previewing(), Some(100 + (1024 - 200) % 100), "the place is a frame of the sample");
+
+    // Back and forth: the last frame of the loop again, down to the first, and up again.
+    rig.controller.preview_note(ramp(300, RATE), 1.0, Some((100, 200, true)));
+    let sound = rig.run(1024);
+    assert_eq!((sound[199], sound[200], sound[299], sound[300], sound[399]), (0.199, 0.199, 0.1, 0.1, 0.199));
+
+    rig.controller.stop_preview();
+    let sound = rig.run(1024);
+    assert!(sound[0] > 0.0 && sound[1023] == 0.0, "it fades away when it is stopped");
+    assert_eq!(rig.controller.previewing(), None);
 }
 
 #[test]

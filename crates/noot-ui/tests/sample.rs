@@ -438,6 +438,22 @@ fn the_loop_is_set_to_the_selection_and_marked_on_the_wave() {
 }
 
 #[test]
+fn the_button_back_and_forth_turns_the_loop_round_at_its_ends() {
+    let mut display = in_the_editor();
+    display.click_on("Back and forth");
+    assert!(display.containing("Set a loop first").len() == 1, "a sample with no loop has nothing to turn");
+
+    display.drag(at(480), at(960));
+    display.click_on("Set loop");
+    display.click_on("Back and forth");
+    assert!(display.app.sample_in_editor().unwrap().0.back_and_forth);
+    assert!(display.shows("Loop: 0.010 s to 0.020 s, back and forth"));
+    display.click_on("Back and forth");
+    assert!(!display.app.sample_in_editor().unwrap().0.back_and_forth, "a second click turns it off");
+    assert!(display.shows("Loop: 0.010 s to 0.020 s"));
+}
+
+#[test]
 fn the_rate_and_the_bits_of_a_sample_are_stepped_up_and_down() {
     let mut display = in_the_editor();
     display.click(display.beside("Rate", "-"));
@@ -778,7 +794,7 @@ fn a_zip_file_looks_like_a_folder_in_the_file_list_and_a_sample_in_it_is_loaded(
     display.click_on("pack.zip/");
     assert!(display.shows(&pack.display().to_string()) && display.shows("Toms/"));
     display.click_on("Toms/");
-    display.click_on("tom.wav");
+    display.double_click(display.find("tom.wav"));
     display.app.wait();
     display.settle();
     assert!(display.shows("tom.wav - on the bench") && !display.shows("Load a sample to the bench"));

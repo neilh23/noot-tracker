@@ -6,6 +6,7 @@ use crate::{Action, App, AudioSettings, Dialog, View};
 use noot_core::Sample;
 use noot_doc::{Document, History, HistoryStep, Id, SampleRef};
 use noot_storage::StoredSample;
+use noot_storage::tracker::{self, Loop};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -30,6 +31,12 @@ pub struct Settings {
     pub tags: BTreeMap<String, Vec<String>>,
     /// A sample chosen in the browser waits for the next beat of a song that is playing.
     pub preview_in_time: bool,
+    /// The folders that the sample loader keeps at hand.
+    pub bookmarks: Vec<PathBuf>,
+    /// The files that were loaded as samples last, newest first.
+    pub recent_samples: Vec<PathBuf>,
+    /// A file that is chosen in the sample loader does not play at once.
+    pub no_play_when_chosen: bool,
     /// The start screen is not shown when the program starts.
     pub skip_start: bool,
     /// The keys the user has given to commands, by the id of the command. Empty for no key.
@@ -119,6 +126,20 @@ pub struct Picker {
     pub purpose: Purpose,
     pub folder: PathBuf,
     pub entries: Vec<Entry>,
+    /// In the sample loader: the file or the folder that is chosen.
+    pub chosen: Option<PathBuf>,
+    /// In the sample loader: the files that were loaded last, of the kind that this list loads.
+    pub recent: Vec<PathBuf>,
+    /// In the sample loader: why the chosen file cannot be played.
+    pub problem: String,
+}
+
+impl Picker {
+    /// True for the sample loader: the file list that loads a sample, a stem file, a
+    /// SoundFont file, a long file or a voice bank.
+    pub fn loads_a_sample(&self) -> bool {
+        matches!(self.purpose, Purpose::Sample { .. } | Purpose::Bench | Purpose::Stem)
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -136,6 +157,7 @@ pub(crate) enum Done {
         session: u64,
         module: Id,
         slot: usize,
+        path: PathBuf,
         name: String,
         result: Result<(StoredSample, Arc<Sample>, SampleRef), String>,
     },
@@ -161,6 +183,7 @@ pub(crate) enum Done {
     /// A sample read from a file for the bench of the sample editor.
     ForBench {
         session: u64,
+        path: PathBuf,
         name: String,
         result: Result<(StoredSample, Arc<Sample>, SampleRef), String>,
     },
@@ -253,10 +276,10 @@ pub(crate) enum Done {
     },
     /// What the browser lists.
     Found(Vec<crate::Item>),
-    /// A sample file read to be heard from the browser.
+    /// A sample file read to be heard from the browser or the sample loader, with its loop.
     Heard {
         path: PathBuf,
-        sound: Result<Sample, String>,
+        sound: Result<(Sample, Option<Loop>), String>,
     },
 }
 
@@ -268,23 +291,46 @@ pub fn is_sound_file(path: &Path) -> bool {
 }
 
 /// Reads a sound file as the bytes of a wav file. A file of another kind is turned into a
-/// wav file of the same sound: that is what the project keeps. The file can be in a zip file.
+/// wav file of the same sound: that is what the project keeps. The file can be in a zip file,
+/// and it can be a sample of a tracker file.
 pub(crate) fn wav_bytes(path: &Path) -> Result<Vec<u8>, String> {
+    Ok(looped_wav_bytes(path)?.0)
+}
+
+/// The bytes of a wav file as `wav_bytes` reads them, and the loop that a sample of a
+/// tracker file has.
+fn looped_wav_bytes(path: &Path) -> Result<(Vec<u8>, Option<Loop>), String> {
+    if let Some((file, sample)) = tracker::through(path) {
+        let (sound, round) = tracker::read_sample(&file, &sample)?;
+        return Ok((noot_storage::encode(&sound), round));
+    }
     let bytes = noot_storage::zip::read_file(path)?;
     let ending = path.extension().map(|ending| ending.to_string_lossy().to_lowercase()).unwrap_or_default();
     match noot_storage::IMPORTS.contains(&ending.as_str()) {
-        true => Ok(noot_storage::encode(&noot_storage::import(&bytes, &ending)?)),
-        false => Ok(bytes),
+        true => Ok((noot_storage::encode(&noot_storage::import(&bytes, &ending)?), None)),
+        false => Ok((bytes, None)),
     }
 }
 
+/// Reads a sound file to be heard: its sound as the project would keep it, and its loop.
+pub(crate) fn read_sound(path: &Path) -> Result<(Sample, Option<Loop>), String> {
+    let (bytes, round) = looped_wav_bytes(path)?;
+    Ok((noot_storage::decode(&bytes)?, round))
+}
+
 /// Reads a sample out of a file: what the project stores, the sound, and what a place says
-/// of it.
+/// of it. The loop of a sample of a tracker file comes with it.
 fn read_sample(path: &Path, name: &str) -> Result<(StoredSample, Arc<Sample>, SampleRef), String> {
-    let bytes = wav_bytes(path)?;
+    let (bytes, round) = looped_wav_bytes(path)?;
     let sound = Arc::new(noot_storage::decode(&bytes)?);
     let hash = noot_storage::hash(&bytes);
-    let sample = SampleRef { hash: hash.clone(), name: name.into(), ..Default::default() };
+    let sample = SampleRef {
+        hash: hash.clone(),
+        name: name.into(),
+        loop_points: round.map(|round| (round.start, round.end)),
+        back_and_forth: round.is_some_and(|round| round.back_and_forth),
+        ..Default::default()
+    };
     Ok((StoredSample { hash, name: name.into(), bytes }, sound, sample))
 }
 
@@ -548,7 +594,7 @@ impl App {
                     noot_engine::find_notes(sound);
                 }
             });
-            Done::Sample { session, module, slot, name, result }
+            Done::Sample { session, module, slot, path, name, result }
         });
     }
 
@@ -557,7 +603,7 @@ impl App {
         let session = self.session;
         let name = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
         self.status = format!("Loading {name}");
-        self.job(move || Done::ForBench { session, result: read_sample(&path, &name), name });
+        self.job(move || Done::ForBench { session, result: read_sample(&path, &name), path, name });
     }
 
     /// A sample that has been read or made goes into the project and into a slot of a module.
@@ -611,7 +657,7 @@ impl App {
                 let sample = SampleRef { hash: hash.clone(), name: chosen.clone(), zones, file, ..Default::default() };
                 Ok((StoredSample { hash, name: chosen, bytes }, Arc::new(sound), sample))
             };
-            Done::Sample { session, module, slot: 0, name, result: read() }
+            Done::Sample { session, module, slot: 0, result: read(), path, name }
         });
     }
 
@@ -731,14 +777,19 @@ impl App {
         match done {
             Done::ModuleFiles(files) => self.found_module_files(files),
             Done::Plugins(files) => self.found_plugins(files),
-            Done::Sample { session, module, slot, name, result } if session == self.session => match result {
+            Done::Sample { session, module, slot, path, name, result } if session == self.session => match result {
                 Ok((stored, sound, sample)) => {
                     // A sample with zones is an instrument out of a SoundFont file.
                     let label = match sample.zones.is_empty() {
                         true => format!("Load {name} into {}", self.module_name(module)),
                         false => format!("Choose {} for {}", sample.name, self.module_name(module)),
                     };
+                    let looped = sample.loop_points.is_some();
                     self.sample_into_slot(module, slot, &label, stored, sound, sample);
+                    self.remember_sample(&path);
+                    if looped {
+                        self.status = self.says_of_a_loop(module, &name);
+                    }
                 }
                 Err(why) => self.status = format!("{name} was not loaded: {why}"),
             },
@@ -747,8 +798,11 @@ impl App {
                 self.stems_made((serial, bench, hash), label, all, result)
             }
             Done::ModelFetched(result) => self.model_fetched(result),
-            Done::ForBench { session, name, result } if session == self.session => match result {
-                Ok((stored, sound, sample)) => self.sample_onto_bench(stored, sound, sample),
+            Done::ForBench { session, path, name, result } if session == self.session => match result {
+                Ok((stored, sound, sample)) => {
+                    self.sample_onto_bench(stored, sound, sample);
+                    self.remember_sample(&path);
+                }
                 Err(why) => self.status = format!("{name} was not loaded: {why}"),
             },
             Done::RecordedInto { session, module, slot, label, stored, sound, sample } if session == self.session => {
@@ -859,10 +913,26 @@ impl App {
             // something else starts at the folder that the zip file is in.
             Some((zip, _)) if !zips => zip.parent().map(PathBuf::from),
             Some(_) => Some(folder),
-            None => Some(folder).filter(|folder| folder.is_dir()),
+            // So it is with a tracker file.
+            None if tracker::is_there(&folder) && !zips => folder.parent().map(PathBuf::from),
+            None => Some(folder).filter(|folder| folder.is_dir() || tracker::is_there(folder)),
         };
         let folder = remembered.and_then(there).unwrap_or(home.clone());
-        self.picker = Some(Picker { purpose, folder: PathBuf::new(), entries: Vec::new() });
+        // The files that were loaded last, of the kind that this list loads. One that is
+        // gone is left out.
+        let is_there = |file: &&PathBuf| {
+            file.exists() || noot_storage::zip::through(file).is_some() || tracker::through(file).is_some()
+        };
+        let lately = self.settings.recent_samples.iter().filter(|file| self.lists(&purpose, file)).filter(is_there);
+        let recent = lately.cloned().collect();
+        self.picker = Some(Picker {
+            purpose,
+            folder: PathBuf::new(),
+            entries: Vec::new(),
+            chosen: None,
+            recent,
+            problem: String::new(),
+        });
         self.show_folder(folder);
         // What is remembered can be a folder of a zip file that has changed since.
         if self.picker.as_ref().is_some_and(|picker| picker.folder.as_os_str().is_empty()) {
@@ -883,39 +953,46 @@ impl App {
         }
     }
 
-    pub(crate) fn show_folder(&mut self, folder: PathBuf) {
-        let Some(purpose) = self.picker.as_ref().map(|picker| picker.purpose.clone()) else { return };
-        let for_an_sf2_player = matches!(purpose, Purpose::Sample { module, .. } if self.plays_sound_fonts(module));
-        let for_a_bank = matches!(purpose, Purpose::Sample { module, .. } if self.sings_with_a_bank(module));
-        let zips = self.opens_zip_files(&purpose);
-        let Some(picker) = &mut self.picker else { return };
-        let wanted = |file: &Path| match purpose {
-            Purpose::Sample { .. } if for_an_sf2_player => {
-                file.extension().is_some_and(|x| x.eq_ignore_ascii_case(SOUND_FONT))
-            }
+    /// True for a file that the file list for this purpose shows, by its name.
+    fn lists(&self, purpose: &Purpose, file: &Path) -> bool {
+        let ends_in = |ending: &str| file.extension().is_some_and(|x| x.eq_ignore_ascii_case(ending));
+        match purpose {
+            Purpose::Sample { module, .. } if self.plays_sound_fonts(*module) => ends_in(SOUND_FONT),
             // A voice bank is a folder, or a zip file of one.
-            Purpose::Sample { .. } if for_a_bank => file.extension().is_some_and(|x| x.eq_ignore_ascii_case("zip")),
-            Purpose::Sample { .. } | Purpose::Bench | Purpose::Stem => is_sound_file(file),
-            Purpose::Model => file.extension().is_some_and(|x| x.eq_ignore_ascii_case("onnx")),
+            Purpose::Sample { module, .. } if self.sings_with_a_bank(*module) => ends_in("zip") || file.is_dir(),
+            Purpose::Sample { .. } | Purpose::Bench | Purpose::Stem => {
+                // A sample of a tracker file has no ending that says what it is.
+                let in_tracker = self.opens_zip_files(purpose) && file.parent().is_some_and(tracker::is_tracker_file);
+                is_sound_file(file) || in_tracker
+            }
+            Purpose::Model => ends_in("onnx"),
             Purpose::SampleCopy => crate::format_of(file) == Some(crate::Format::Wav),
             Purpose::Render => crate::format_of(file).is_some(),
             Purpose::Preset { .. } => file.extension().is_some_and(|x| x == crate::PRESET),
-            Purpose::ImportMidi | Purpose::ExportMidi => {
-                let endings = [MIDI_FILE, "midi"];
-                file.extension().is_some_and(|x| endings.iter().any(|end| x.eq_ignore_ascii_case(end)))
-            }
-            _ => file.extension().is_some_and(|x| x.eq_ignore_ascii_case(PROJECT)),
-        };
+            Purpose::ImportMidi | Purpose::ExportMidi => ends_in(MIDI_FILE) || ends_in("midi"),
+            _ => ends_in(PROJECT),
+        }
+    }
+
+    pub(crate) fn show_folder(&mut self, folder: PathBuf) {
+        let Some(purpose) = self.picker.as_ref().map(|picker| picker.purpose.clone()) else { return };
+        let zips = self.opens_zip_files(&purpose);
         // What is in the folder: each name, and true for a folder. Where a sample is loaded,
-        // a zip file is a folder too, and so is each folder in it.
+        // a zip file is a folder too, and so is each folder in it. So is a tracker file: what
+        // is in it are its samples, in the order that they have in the file.
+        let in_tracker = zips && tracker::is_there(&folder);
+        let opens = |name: &Path| name.extension().is_some_and(|x| x.eq_ignore_ascii_case("zip"));
+        let opens = |name: &Path| zips && (opens(name) || tracker::is_tracker_file(name));
         let inside = match noot_storage::zip::through(&folder).filter(|_| zips) {
+            _ if in_tracker => tracker::folder(&folder).map(|names| names.into_iter().map(|n| (n, false)).collect()),
             Some((zip, inside)) => noot_storage::zip::folder(&zip, &inside)
+                .map(|inside| inside.into_iter().map(|(name, folder)| (folder || opens(Path::new(&name)), name)))
+                .map(|inside| inside.map(|(folder, name)| (name, folder)).collect())
                 .map_err(|why| format!("{} {why}", zip.file_name().unwrap_or_default().to_string_lossy())),
             None => std::fs::read_dir(&folder).map_err(|e| format!("{}: {e}", folder.display())).map(|entries| {
                 let entry = |e: std::fs::DirEntry| {
                     let path = e.path();
-                    let zip = zips && path.is_file() && path.extension().is_some_and(|x| x.eq_ignore_ascii_case("zip"));
-                    (e.file_name().to_string_lossy().into_owned(), path.is_dir() || zip)
+                    (e.file_name().to_string_lossy().into_owned(), path.is_dir() || (path.is_file() && opens(&path)))
                 };
                 entries.flatten().map(entry).collect()
             }),
@@ -923,22 +1000,42 @@ impl App {
         match inside {
             Ok(inside) => {
                 // `__MACOSX` is what a Mac adds to a zip file: nothing in it is a sound.
-                let shown = |(name, folder): &(String, bool)| {
-                    (*folder || wanted(Path::new(name))) && !name.starts_with('.') && name != "__MACOSX"
+                let shown = |(name, is_folder): &(String, bool)| {
+                    let wanted = *is_folder || self.lists(&purpose, &folder.join(name));
+                    in_tracker || (wanted && !name.starts_with('.') && name != "__MACOSX")
                 };
                 let inside: Vec<(String, bool)> = inside;
                 let mut entries: Vec<Entry> =
                     inside.into_iter().filter(shown).map(|(name, folder)| Entry { name, folder }).collect();
-                entries.sort_by_key(|e| (!e.folder, e.name.to_lowercase()));
+                if !in_tracker {
+                    entries.sort_by_key(|e| (!e.folder, e.name.to_lowercase()));
+                }
+                // What was chosen and heard in the folder before is left behind.
+                self.stop_file();
+                let picker = self.picker.as_mut().expect("it was there a moment ago");
                 (picker.folder, picker.entries) = (folder, entries);
+                (picker.chosen, picker.problem) = (None, String::new());
             }
-            Err(why) => self.status = why,
+            Err(why) => {
+                self.picker.as_mut().expect("it was there a moment ago").problem = why.clone();
+                self.status = why;
+            }
+        }
+    }
+
+    /// The file list goes away, and so does a sound that it plays.
+    pub(crate) fn close_picker(&mut self) {
+        if self.picker.take().is_some_and(|picker| picker.loads_a_sample()) {
+            self.stop_file();
         }
     }
 
     /// The user has picked a file in the file list.
     pub(crate) fn choose(&mut self, path: PathBuf) {
         let Some(picker) = self.picker.take() else { return };
+        if picker.loads_a_sample() {
+            self.stop_file();
+        }
         let folder = path.parent().map(PathBuf::from);
         match picker.purpose {
             Purpose::Sample { module, slot } => {

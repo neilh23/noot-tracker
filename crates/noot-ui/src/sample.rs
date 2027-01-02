@@ -179,7 +179,7 @@ fn next_of(list: &[u32], now: u32, by: i32) -> Option<u32> {
     }
 }
 
-fn seconds(frames: usize, rate: f64) -> String {
+pub(crate) fn seconds(frames: usize, rate: f64) -> String {
     format!("{:.3} s", frames as f64 / rate)
 }
 
@@ -262,6 +262,10 @@ pub fn show(ui: &mut Ui, app: &mut App, theme: &Theme, editing: &mut Option<(Id,
     }
     let row = [("Set loop", false, Action::SetSampleLoop(true)), ("Clear loop", false, Action::SetSampleLoop(false))];
     buttons(ui, app, theme, flow, &row);
+    // A group of its own: in a narrow window it goes to the next row, and the two before it stay.
+    flow.at.x -= 6.0;
+    let back = slot.back_and_forth;
+    buttons(ui, app, theme, flow, &[("Back and forth", back, Action::SetLoopBackAndForth(!back))]);
     let step = stepper(ui, theme, flow, "Crossfade, ms", &format!("{}", view.crossfade));
     if step != 0 {
         // 1 ms, then 5, 10, 15 and so on.
@@ -690,7 +694,8 @@ pub fn show(ui: &mut Ui, app: &mut App, theme: &Theme, editing: &mut Option<(Id,
     facts.push(selection_text(&view, sound.rate, lines.as_ref()));
     facts.push(match slot.loop_points {
         Some((start, end)) => {
-            format!("Loop: {} to {}", seconds(start as usize, sound.rate), seconds(end as usize, sound.rate))
+            let how = if slot.back_and_forth { ", back and forth" } else { "" };
+            format!("Loop: {} to {}{how}", seconds(start as usize, sound.rate), seconds(end as usize, sound.rate))
         }
         None => "No loop: all of it goes round".into(),
     });

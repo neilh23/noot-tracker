@@ -85,7 +85,7 @@ impl Piano {
         let rate = self.rate as f32;
         let shape = Shape::new(ATTACK_MS, 1.0, 1.0, RELEASE_MS, rate);
         let noot = &self.sound.1[..];
-        let sound = |_| Some(Sound { left: noot, right: noot, round: (0, noot.len()) });
+        let sound = |_| Some(Sound { left: noot, right: noot, round: (0, noot.len()), back_and_forth: false });
         self.voices.render((left, right), &shape, GAIN, false, rate, sound);
     }
 }

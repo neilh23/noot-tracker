@@ -653,7 +653,7 @@ Inputs: none. Outputs: out. 16 sample slots.
 | root note | C--1 to G-9 | The note at which the sample plays at its own pitch, when the mode is keys. |
 | attack | 0.1 ms to 2.00 s | How long a note takes to fade in. |
 | release | 1.0 ms to 5.00 s | How long a note takes to fade out after its key is let go. A kit plays each sample to its end. |
-| loop | off, on | On: the sample, or the part between its loop points, goes round for as long as the key is held. |
+| loop | off, on | On: the sample, or the part between its loop points, goes round for as long as the key is held. A loop that is set to go back and forth in the sample editor does so. |
 | volume | -inf dB to +6.0 dB | How loud the module is. |
 
 #### Beat slicer

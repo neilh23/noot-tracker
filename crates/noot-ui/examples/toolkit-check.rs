@@ -1277,6 +1277,7 @@ fn cases() -> Vec<(&'static str, Document, Tab, Vec<Action>)> {
             ],
         ),
         ("browser", small(), Tab::Modules, the_browser(small().modules[1].id, small().modules[2].id)),
+        ("sample-loader", small(), Tab::Modules, the_loader(small().modules[1].id)),
         ("start", small(), Tab::Modules, vec![Action::New]),
         ("history", small(), Tab::Modules, a_history(small().modules[1].id)),
         ("search", small(), Tab::Modules, vec![Action::ShowSearch(true)]),
@@ -1562,6 +1563,38 @@ fn the_browser(drums: u64, bass: u64) -> Vec<Action> {
     ]
 }
 
+/// The sample loader, open in a folder of drum hits after one of them was loaded. The folder
+/// has the same name at each run, because the loader shows its path. The zip file and the
+/// tracker file are there by name only: the loader lists each as a folder.
+fn the_loader(drums: u64) -> Vec<Action> {
+    let folder = std::env::temp_dir().join("noot-pictures").join("Drum hits");
+    let hits = [("Dusty tom.wav", 90.0), ("Kick 808.wav", 45.0), ("Rim click.wav", 400.0), ("Snare tight.wav", 180.0)];
+    std::fs::create_dir_all(folder.join("toms")).unwrap();
+    hits.iter().for_each(|(name, hz)| drum_hit(&folder.join(name), *hz));
+    for name in ["Breaks pack.zip", "Night drive.xm"] {
+        std::fs::write(folder.join(name), "").unwrap();
+    }
+    vec![
+        Action::Browse(Purpose::Sample { module: drums, slot: 0 }),
+        Action::PickerChoose(folder.join("Kick 808.wav")),
+        Action::Browse(Purpose::Sample { module: drums, slot: 1 }),
+    ]
+}
+
+/// With the sample loader open, its folder is a bookmark and one of the drum hits is chosen,
+/// so that the right part of the loader is drawn too.
+fn choose_in_the_loader(app: &mut App) {
+    let Some(folder) = app.picker.as_ref().filter(|picker| picker.loads_a_sample()).map(|p| p.folder.clone()) else {
+        return;
+    };
+    if !app.settings().bookmarks.contains(&folder) {
+        app.run(Action::ToggleBookmark);
+    }
+    app.run(Action::SetPlayWhenChosen(false));
+    app.run(Action::LoaderChoose(folder.join("Dusty tom.wav")));
+    app.wait();
+}
+
 /// With the browser open, one of the drum hits is marked, tagged and chosen, so that the
 /// lower part of the panel is drawn too.
 fn choose_in_the_browser(app: &mut App) {
@@ -1684,6 +1717,7 @@ fn set_up(app: &mut App, audio: &Offline, doc: Document, tab: Tab, first: Vec<Ac
         app.tick();
     }
     choose_in_the_browser(app);
+    choose_in_the_loader(app);
 }
 
 /// The loop station template.

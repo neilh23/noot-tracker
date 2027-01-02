@@ -580,6 +580,35 @@ fn the_selection_becomes_the_loop_of_the_sample_and_the_loop_can_be_taken_away()
 }
 
 #[test]
+fn a_loop_can_be_set_to_go_back_and_forth_and_stays_so_through_an_edit() {
+    let (mut studio, _) = editing(&ramp(300));
+    let back_and_forth = |studio: &Studio| studio.app.sample_in_editor().unwrap().0.back_and_forth;
+    studio.run(Action::SetLoopBackAndForth(true));
+    assert_eq!(studio.app.status, "Set a loop first: select the part that is to go round, and click \"Set loop\"");
+    assert!(!back_and_forth(&studio));
+
+    select(&mut studio, 100, 200);
+    studio.run(Action::SetSampleLoop(true));
+    studio.run(Action::SetLoopBackAndForth(true));
+    assert!(back_and_forth(&studio));
+    assert_eq!(studio.app.undo_label(), Some("Loop back and forth"));
+    // An edit that moves the loop, and a loop that is set again, leave it as it is.
+    select(&mut studio, 0, 40);
+    edit(&mut studio, SampleEdit::Delete);
+    assert_eq!((loop_points(&studio), back_and_forth(&studio)), (Some((60, 160)), true));
+    select(&mut studio, 10, 90);
+    studio.run(Action::SetSampleLoop(true));
+    assert_eq!((loop_points(&studio), back_and_forth(&studio)), (Some((10, 90)), true));
+
+    studio.run(Action::SetLoopBackAndForth(false));
+    assert_eq!(studio.app.undo_label(), Some("Loop from the start again"));
+    studio.run(Action::SetLoopBackAndForth(true));
+    // A sample with no loop has none that goes back and forth.
+    studio.run(Action::SetSampleLoop(false));
+    assert_eq!((loop_points(&studio), back_and_forth(&studio)), (None, false));
+}
+
+#[test]
 fn the_loop_moves_with_the_sound_when_an_edit_changes_the_length() {
     let (mut studio, _) = editing(&ramp(300));
     select(&mut studio, 100, 200);

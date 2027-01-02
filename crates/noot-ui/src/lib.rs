@@ -19,6 +19,7 @@ pub mod keys;
 pub mod launcher;
 mod letters;
 pub mod lines;
+mod loader;
 pub mod logo;
 pub mod mixer;
 pub mod offscreen;

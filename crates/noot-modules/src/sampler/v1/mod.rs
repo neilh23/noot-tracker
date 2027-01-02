@@ -66,7 +66,9 @@ impl Module for Sampler {
             Str::new("The note at which the sample plays at its own pitch, when the mode is keys."),
             Str::new("How long a note takes to fade in."),
             Str::new("How long a note takes to fade out after its key is let go. A kit plays each sample to its end."),
-            Str::new("On: the sample, or the part between its loop points, goes round for as long as the key is held."),
+            Str::new(
+                "On: the sample, or the part between its loop points, goes round for as long as the key is held. A loop that is set to go back and forth in the sample editor does so.",
+            ),
             Str::new("How loud the module is."),
         ],
     );
@@ -123,6 +125,7 @@ impl Sampler {
                 left: sample.channel(0),
                 right: sample.channel(sample.channels - 1),
                 round: sample.loop_points,
+                back_and_forth: sample.back_and_forth,
             })
         });
     }

@@ -16,6 +16,11 @@ pub(crate) struct Preview {
     pub on_the_beat: bool,
     /// The number the controller gave it: the audio thread says which one it has taken up.
     pub serial: u32,
+    /// How many times as fast as it was recorded the sample plays: 2 is an octave up.
+    pub speed: f64,
+    /// The part that goes round until the preview is stopped: from this frame up to, not
+    /// including, that one. With `true`, it goes back and forth.
+    pub round: Option<(usize, usize, bool)>,
 }
 
 pub(crate) struct Voice {
@@ -39,7 +44,23 @@ impl Voice {
 
     /// The frame of the sample that is heard next.
     pub fn at(&self) -> usize {
-        self.at as usize
+        self.frame(self.at as usize)
+    }
+
+    /// The frame of the sample at a place along the way of the voice. Past the end of a part
+    /// that goes round come its frames again: from the first one, or from the last one
+    /// backwards and then from the first.
+    fn frame(&self, at: usize) -> usize {
+        match self.preview.round {
+            Some((from, to, back)) if at >= to => {
+                let (span, past) = (to - from, at - to);
+                match back {
+                    true if past % (2 * span) < span => to - 1 - past % (2 * span),
+                    _ => from + past % span,
+                }
+            }
+            _ => at,
+        }
     }
 
     /// Adds the next frames of the sample to a chunk, and says whether there is more to come.
@@ -66,22 +87,32 @@ impl Voice {
         // One channel goes to both sides.
         let near = &sample.data[..frames];
         let far = if sample.channels > 1 { &sample.data[frames..2 * frames] } else { near };
-        let step = sample.rate / rate;
+        let step = sample.rate / rate * self.preview.speed;
         let fade = (1.0 / (FADE * rate)) as f32;
+        // A part that goes round has no end: the voice plays until it is stopped.
+        let round = self.preview.round.filter(|(from, to, _)| from < to && *to <= end);
+        self.preview.round = round;
+        let over = |at: f64| round.is_none() && at as usize >= end;
         for i in from..left.len() {
-            let whole = self.at as usize;
-            if whole >= end || self.level <= 0.0 {
+            if over(self.at) || self.level <= 0.0 {
                 return false;
             }
-            let between = (self.at - whole as f64) as f32;
-            let next = (whole + 1).min(end - 1);
+            let along = self.at as usize;
+            let between = (self.at - along as f64) as f32;
+            let (whole, next) = (self.frame(along), self.frame(along + 1).min(end - 1));
             left[i] += (near[whole] + (near[next] - near[whole]) * between) * self.level;
             right[i] += (far[whole] + (far[next] - far[whole]) * between) * self.level;
             self.at += step;
+            // Twice round a part is the same place as not round it at all.
+            if let Some((from, to, _)) = round
+                && self.at >= (to + 2 * (to - from)) as f64
+            {
+                self.at -= (2 * (to - from)) as f64;
+            }
             if self.stopping {
                 self.level -= fade;
             }
         }
-        (self.at as usize) < end && self.level > 0.0
+        !over(self.at) && self.level > 0.0
     }
 }

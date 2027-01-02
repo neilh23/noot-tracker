@@ -13,6 +13,8 @@ pub(crate) struct Sound<'a> {
     pub left: &'a [f32],
     pub right: &'a [f32],
     pub round: (usize, usize),
+    /// At the end of that part the sound turns round and plays backwards to its start.
+    pub back_and_forth: bool,
 }
 
 #[derive(Clone, Copy, Default)]
@@ -101,16 +103,19 @@ impl Voices {
         let pan = approach(PAN_MS, rate);
         for voice in self.voices.iter_mut().filter(|v| !v.envelope.idle()) {
             // The slot may have been emptied or given a shorter sound since the note began.
-            let Some(Sound { left: l, right: r, round }) = sound(voice.slot) else {
+            let Some(Sound { left: l, right: r, round, back_and_forth }) = sound(voice.slot) else {
                 voice.envelope = Envelope::default();
                 continue;
             };
             let last = l.len() as f64;
             let (from, to) = (round.0 as f64, round.1 as f64);
+            // A loop that goes back and forth is played as a loop of twice the length: after
+            // the end of the part come its frames again, the last one first.
+            let back = if looped && back_and_forth { to - from } else { 0.0 };
             for i in 0..left.len() {
-                if looped && voice.at >= to {
-                    voice.at = from + (voice.at - to) % (to - from);
-                } else if voice.at >= last {
+                if looped && voice.at >= to + back {
+                    voice.at = from + (voice.at - to - back) % (to - from + back);
+                } else if !looped && voice.at >= last {
                     voice.envelope = Envelope::default();
                     break;
                 }
@@ -124,14 +129,16 @@ impl Voices {
                 let (whole, part) = (voice.at as usize, voice.at.fract() as f32);
                 // The four frames around the place, held at the ends, or going round a loop.
                 let frames = l.len() as i64;
-                let (from, to) = (from as i64, to as i64);
+                let (from, to, back) = (from as i64, to as i64, back as i64);
                 let around = [-1, 0, 1, 2].map(|d| {
                     let j = whole as i64 + d;
                     match looped {
+                        // On the way back, the frames of the loop from its last to its first.
+                        true if j >= to && j < to + back => (2 * to - 1 - j) as usize,
                         // After the end of the loop comes its start again, and before a loop
                         // that is the whole sound comes its end.
-                        true if j >= to => (from + j - to).min(frames - 1) as usize,
-                        true if j < 0 && from == 0 => (to + j) as usize,
+                        true if j >= to => (from + j - to - back).min(frames - 1) as usize,
+                        true if j < 0 && from == 0 && back == 0 => (to + j) as usize,
                         _ => j.clamp(0, frames - 1) as usize,
                     }
                 });

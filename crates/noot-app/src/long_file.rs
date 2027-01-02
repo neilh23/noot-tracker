@@ -134,6 +134,7 @@ impl App {
                         }
                     })
                 });
+                self.remember_sample(&path);
             }
             (Ok(read), None) => {
                 self.long_files.insert(file.clone(), Some(Ok(Arc::new(read))));

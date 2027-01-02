@@ -478,6 +478,27 @@ fn a_sample_with_loop_points_plays_up_to_the_end_of_its_loop_and_goes_round_from
 }
 
 #[test]
+fn a_loop_that_goes_back_and_forth_turns_round_at_each_of_its_ends() {
+    let sound = ramp(100);
+    let mut loops = vec![RawLoop::default(); sampler::SLOTS];
+    // Such a loop has its two ends in the other order.
+    loops[0] = RawLoop { start: 60, end: 40 };
+    let looped =
+        Play { loops: loops.clone(), ..player(&[slot(&sound, 1, RATE)]).set(sampler::LOOP, 1.0).at(0, on(60)) };
+    let (left, _) = looped.run(table::<Sampler>(), 200);
+    assert!((left[59] - 0.060).abs() < 1e-4, "up to the last frame of the loop");
+    assert!((left[60] - 0.060).abs() < 1e-4, "then that frame again, on the way back");
+    assert!((left[70] - 0.050).abs() < 1e-4, "backwards: {}", left[70]);
+    assert!((left[79] - 0.041).abs() < 1e-4, "down to the first frame of the loop");
+    assert!((left[80] - 0.041).abs() < 1e-4, "and forwards from there");
+    assert!((left[190] - 0.050).abs() < 1e-4, "and back and forth: {}", left[190]);
+    // With the switch off, the sample plays to its end, once.
+    let once = Play { loops, ..player(&[slot(&sound, 1, RATE)]).at(0, on(60)) };
+    let (left, _) = once.run(table::<Sampler>(), 200);
+    assert!((left[80] - 0.081).abs() < 1e-4 && peak(&left[100..]) == 0.0);
+}
+
+#[test]
 fn loop_points_change_nothing_while_the_loop_switch_is_off() {
     let sound = ramp(100);
     let mut loops = vec![RawLoop::default(); sampler::SLOTS];

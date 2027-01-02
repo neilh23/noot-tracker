@@ -33,26 +33,16 @@ pub fn show(ctx: &Context, app: &mut App, theme: &Theme, file_name: &mut String,
         if modal.should_close() {
             chosen = chosen.or(Some(Action::CloseDialog));
         }
+    } else if app.picker.as_ref().is_some_and(|picker| picker.loads_a_sample()) {
+        crate::loader::show(ctx, app, theme);
     } else if let Some(picker) = app.picker.clone() {
-        let loading = matches!(
-            picker.purpose,
-            Purpose::Open
-                | Purpose::ImportMidi
-                | Purpose::Sample { .. }
-                | Purpose::Bench
-                | Purpose::Stem
-                | Purpose::Model
-        );
+        let loading = matches!(picker.purpose, Purpose::Open | Purpose::ImportMidi | Purpose::Model);
         let saving = !loading;
-        // A voice bank is a zip file, or a folder: the one that is shown can be chosen.
-        let bank = matches!(picker.purpose, Purpose::Sample { module, .. } if app.sings_with_a_bank(module));
         let (title, save) = match picker.purpose {
             Purpose::Open => ("Open a project", ""),
             Purpose::SaveAs => ("Save the project as", "Save"),
-            Purpose::Sample { .. } if bank => ("Load a voice bank: its zip file, or its folder", ""),
-            Purpose::Sample { .. } => ("Load a sample", ""),
-            Purpose::Bench => ("Load a sample to the bench", ""),
-            Purpose::Stem => ("Load a stem file: a file as long as the sample", ""),
+            // The sample loader shows these.
+            Purpose::Sample { .. } | Purpose::Bench | Purpose::Stem => ("", ""),
             Purpose::Model => ("Choose one file of the model: the others are taken from its folder", ""),
             Purpose::Render => ("Render to", "Choose"),
             Purpose::SampleCopy => ("Save a copy of the sample as", "Save"),
@@ -106,9 +96,6 @@ pub fn show(ctx: &Context, app: &mut App, theme: &Theme, file_name: &mut String,
                     if ui.button(save).clicked() && !file_name.trim().is_empty() {
                         chosen = Some(Action::PickerChoose(picker.folder.join(file_name.trim())));
                     }
-                }
-                if bank && ui.button("Use this folder").clicked() {
-                    chosen = Some(Action::PickerChoose(picker.folder.clone()));
                 }
                 if ui.button("Cancel").clicked() {
                     chosen = Some(Action::ClosePicker);

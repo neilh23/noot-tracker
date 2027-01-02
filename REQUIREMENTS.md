@@ -1475,6 +1475,12 @@ Other tuning systems are supported.
 ### Old tracker files (optional)
 
 - Maybe: import old tracker files (.mod, .xm, .it, .s3m) and Buzz songs (.bmx), turning them into NootTracker projects as best it can. Nice to have, low priority.
+- **The samples of a tracker file can be loaded (asked for on 2027-01-02).** "It should also be able to load samples from within module files (.mod, .s3m, .it, .xm, .mptm) - consider some of the advances features (for example, setting loop points in a sample), and implement in noot if possible. In implementing the code to load these files, be aware we are likely to want to try and load actual songs into noot at some point, but not yet."
+  - In noot a "module" is a box that makes or changes sound. So the song file of another tracker is called a **tracker file** here.
+  - Where a sample is loaded, a tracker file is a folder. Its samples are the files in it, named by their number and their name.
+  - A sample comes with its pitch and with its loop. A loop that goes back and forth stays one: noot has such a loop for this, for any sample.
+  - The song of a tracker file is not read yet. Each reader already walks the header of the whole song to reach the samples, so a loader of songs can start from it.
+  - The design is `design/SAMPLE_LOADING.md`.
 
 ---
 
@@ -1527,6 +1533,14 @@ A side panel that can be shown or hidden on any workspace.
 
 - Search samples, presets, saved groups, plugins, native modules, chord progressions and projects in one place.
 - Preview a sample before loading it, optionally in time with the song.
+- **The sample loader (asked for on 2027-01-02).** "Can you review the UX on loading samples - you should be able to hear samples before loading, preferably using the standard play keys to play at different pitches. You should also be able to bookmark directories, and quickly load recently-used samples."
+  - The list that opens for a sample is the sample loader: places at the left, the files of one folder in the middle, the chosen file at the right with its wave.
+  - A click chooses a file and plays it. A double click, Enter, or "Load" loads it. One click loads nothing.
+  - The note keys play the chosen file at the pitch of the key. The key for C-4 is its own pitch. A sample with a loop goes round for as long as the key is down.
+  - Up and Down go through the list. Space plays and stops. Backspace goes up one folder.
+  - "Bookmark" keeps the folder that is shown. The bookmarks are listed at the left. They are settings of the program, not of a project.
+  - The last 12 files that were loaded are listed at the left, the newest first.
+  - The design is `design/SAMPLE_LOADING.md`.
 - Favourites and tags.
 - Drag anything from the browser onto the module editor, a sample slot, a launcher slot or the timeline.
 - **The source code of noot is not looked through (asked for on 2026-12-24).** "I notice that under Browser, noot scans for suitable files to load, but it has scanned it's own source directory, and has filled up with "corpus" files - can you add a simple check to not scan if Noot finds its own source code." The browser does not look into a folder that holds the source code of noot: a folder with the file `crates/noot-app/Cargo.toml` in it. This is so for the folder of samples, the folder of projects, and every folder inside them.
@@ -2403,6 +2417,24 @@ What follows:
 - Tests hold the rules for every module, and hold the guide to the code.
 - The guide is also a skill for coding agents, `.claude/skills/write-noot-module`. `AGENTS.md` at the top of the project points agents to the guide, and so does `CLAUDE.md`. The README names the guide near its top.
 - The Sine keeps its "level", a share, where every other source has a "volume" in dB. The change was tried: it broke 136 tests in 23 files, because the tests of the whole program move this setting. The user can ask for it.
+
+**Asked for on 2027-01-02: a review of how a sample is loaded, the samples of tracker files, and Stem Fission**
+
+"Can you review the UX on loading samples - you should be able to hear samples before loading, preferably using the standard play keys to play at different pitches. You should also be able to bookmark directories, and quickly load recently-used samples. It should also be able to load samples from within module files (.mod, .s3m, .it, .xm, .mptm) - consider some of the advances features (for example, setting loop points in a sample), and implement in noot if possible. In implementing the code to load these files, be aware we are likely to want to try and load actual songs into noot at some point, but not yet. Come up with a design for the new sample loading experience, and continue with the implementation if there are no questions - raise an alert otherwise.  After that, can you look at Stem Fission (https://github.com/facebookresearch/stem-fission), and how we could you that for splitting stems in the sample editor - would it be possible to use like we are using spleeter at the moment, allowing the user to download a model (choose between large and small)? If not, then we should detect it being installed, and offer as a choice when splitting stems.  Continue as far as you can on these tasks, raising an alert if more input is required"
+
+No question was asked before the work. What follows:
+
+- The review and the design are `design/SAMPLE_LOADING.md`. The requirements are in section 14 ("Old tracker files") and section 15 ("Browser").
+- Decided without asking:
+  - The sample loader takes the place of the plain file list for samples. There is no setting to have the old list back.
+  - A click chooses a file and plays it. It does not load it. A double click, Enter or "Load" loads.
+  - The song files of other trackers are called "tracker files", because "module" is taken in noot.
+  - 12 files are in the list of samples that were loaded last. A file is put there when it has loaded.
+  - Of the two loops of an .it sample, the sustain loop is taken.
+  - The loudness, the pan, the vibrato and the instrument of a sample in its song are not taken.
+  - The "advanced feature" that was built into noot is the loop that goes back and forth (ping-pong). It is a setting of any sample, in the sample editor. The interface of modules went to 0.41 for it.
+  - The loader does not turn the switch "loop" of a Sample player. The status line says that the sample has a loop.
+  - The browser panel stays as it is.
 
 ---
 

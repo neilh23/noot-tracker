@@ -805,6 +805,61 @@ The samples it lists are those of the folder that you last loaded a sample from,
 
 The projects it lists are those of the folder that you last opened or saved a project in, with the folders inside it. A folder that holds the source code of noot is not looked through: the projects and samples in it are test files.
 
+### The sample loader
+
+![The sample loader](images/sample-loader.png)
+
+The sample loader opens where a sample is loaded: "Load" beside a slot in the panel of a module, "Load a file" in the sample editor, and "Add a stem file..." in the dialog "Stems". With it you hear a file before you load it.
+
+**The three parts**
+
+- The left has the places: the samples that were loaded lately, the bookmarks, and your home folder. When the project has a file, the folder of the project is there too.
+- The middle has one folder: its folders first, then its files. It lists only what the slot can take.
+- The right has the chosen file: its name, its length, its rate and channels, its wave, and its loop if it has one.
+
+**To choose and to load**
+
+- A click on a folder opens it. "Up" goes up one folder.
+- A click on a file chooses it, and plays it. One click loads nothing.
+- A double click on a file loads it. So does "Load", for the chosen file.
+- "Cancel" closes the loader. Nothing is loaded.
+
+**To hear a file**
+
+- "Play when chosen" is on at first. With it off, a chosen file is shown and is silent.
+- "Play" plays the chosen file, or stops it. While a file plays, a line moves over its wave.
+- The note keys play the chosen file at the pitch of the key. These are the keys that play a module: Z, S, X, D, C and on, and Q, 2, W for the octave above. The key for C-4 plays the file at its own pitch. That is how a new Sample player plays it too. The octave is that of the pattern editor.
+- A file with a loop goes round its loop for as long as the note key is down. A file with no loop plays to its end.
+- "In time with the song": a file that is chosen waits for the next beat of a song that plays. A note key never waits.
+- One sound plays at a time.
+
+**Keys**
+
+| Key | What it does |
+|---|---|
+| Up, Down | Choose the file before or after |
+| Enter | Open the chosen folder, or load the chosen file |
+| Backspace | Go up one folder |
+| Space | Play the chosen file, or stop it |
+| The note keys | Play the chosen file at that pitch |
+| Esc | Close the loader |
+
+**Bookmarks.** "Bookmark" keeps the folder that is shown. The folder is then listed at the left under "BOOKMARKS", by its name. A click goes there. The button is lit in a folder that is kept: click it again to let the folder go. The program keeps the bookmarks in its settings, for every project.
+
+**Loaded lately.** The left lists the last 12 files that were loaded, the newest first. A click chooses one, a double click loads it. The list shows only what the slot can take, and leaves out a file that is gone.
+
+**Zip files.** A zip file is a folder: its name has the mark of a folder, as in "pack.zip/". Nothing is unpacked to the disk, and the zip file is not changed. The project keeps the sound, so the zip file can go away afterwards.
+
+**Tracker files.** A tracker file is a song of another tracker, with its samples inside: a .mod, .s3m, .xm, .it or .mptm file. It is a folder too. In it is one file for each sample: "01 kick", "02 bass". The number is the number of the sample in the tracker.
+
+- A sample comes with its pitch. It is in tune at the root note of a Sample player.
+- A sample comes with its loop. The line under the wave says where the loop is. The Sample player goes round a loop when its switch "loop" is on.
+- A sample of an .it file can have two loops. The one for while the key is down is taken.
+- How loud a sample is in its song, its place from left to right, its vibrato and its instrument do not come with it.
+- A sample that is packed as ADPCM, Ogg or MP3 is listed, and the loader says that it cannot be read. An AdLib instrument is not listed.
+- A .mod file with 15 samples is not read.
+- The song of a tracker file is not read: NootTracker loads its samples only.
+
 ### The sample editor
 
 ![The sample editor, with slices](images/sample-editor.png)
@@ -816,7 +871,7 @@ The tab "Sample" is the sample editor. "Edit" beside a slot in the panel of a mo
 - "IN MODULES" has each module that loads a sample, with the slots that have one. A click on a sample opens it.
 - "BENCH" has the samples that are in no slot: a song, or a loop that is to be cut up. "Load a file" loads a file to the bench. A sample on the bench makes no sound in the song.
 - The program reads WAV, FLAC, Ogg Vorbis and MP3 files, into a slot and onto the bench.
-- A sample can come out of a zip file, a sample pack for example. In the file list for a sample, a zip file is a folder: its name has the mark of a folder, as in "pack.zip/". Click it to see what is in it, click a folder in it to go on, and click a sound to load it. "Up" goes back out. Nothing is unpacked to the disk, and the zip file is not changed. The project keeps the sound, so the zip file can go away afterwards.
+- A sample can come out of a zip file, a sample pack for example, or out of a tracker file. The sample loader shows each as a folder: see "The sample loader" before this part.
 - Drag the selection from the wave to a module in the list. A copy of it goes to the first free slot of that module. On a slot in the list, the copy replaces the sample of that slot.
 
 **The bench and the project file.** The sound of a bench sample is in a temporary file, so that the project file stays small.
@@ -837,6 +892,7 @@ The tab "Sample" is the sample editor. "Edit" beside a slot in the panel of a mo
 - "Fade in" and "Fade out" (with a length in ms), "Silence", "Reverse", "Normalise" and "Gain". "Silence" needs a selection or picked slices. "Normalise" also takes away a steady offset of the wave.
 - "Rate" and "Bits" change the sample rate and the number of bits of the sample.
 - "Set loop" makes the selection the loop. "Crossfade loop" smooths the join.
+- "Back and forth" is for a sample with a loop. With it, the sound turns round at the end of the loop, plays backwards to the start of the loop, and turns round again. Such a loop has no jump in it, so it seldom clicks. Trackers call it a ping-pong loop. The Sample player plays it with its switch "loop" on. The Clip player and the Granular synth take the loop as a part of the sample, and do not turn round.
 - "Reset" puts the sound back as it was loaded. The tempo of the sample stays.
 - In a narrow window the tools are in more rows.
 
@@ -1197,6 +1253,7 @@ The [reference](REFERENCE.md#commands-and-keys) has all of them.
 | Ctrl+Z / Ctrl+Shift+Z | Undo / redo |
 | Ctrl+K | Command search |
 | Ctrl+B | Browser |
+| Up / Down, Enter, Space, the note keys | Sample loader: choose a file, load it, play it, play it at the pitch of the key |
 | F1 / F11 | The help area / the editor fills the window |
 | Tab / Shift+Tab | Module editor: the list of modules, and then its next page / the page before. Pattern editor: next track / the track before |
 | Alt+M / Alt+S / Alt+B | Mute, solo, bypass |

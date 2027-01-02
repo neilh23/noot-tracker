@@ -156,6 +156,10 @@ Short meanings of the words that noot uses for its parts. The words are in group
 | Sample | A recorded sound that a module plays. |
 | Sample slot | A place in a module that holds one sample. A sample player has 16. |
 | Browser | The list of samples, SoundFont files, presets, saved groups, modules and projects (Ctrl+B). |
+| Sample loader | The list that opens where a sample is loaded. It has the places at the left, one folder in the middle, and the chosen file at the right. A click chooses and plays a file. A double click loads it. |
+| Bookmark | A folder that the sample loader keeps in its list of places. The program keeps the bookmarks in its settings. |
+| Loaded lately | The last 12 files that were loaded as samples. The sample loader lists them, the newest first. |
+| Tracker file | A song of another tracker with its samples inside: a .mod, .s3m, .xm, .it or .mptm file. In the sample loader it is a folder of its samples. Its song is not read. |
 | Favourite | A thing in the browser, or a module in the list of modules, that is marked with the star. |
 | Tag (in the browser) | A word that is given to things in the browser, to find them by. |
 | Sample editor | The tab "Sample", where a sample is cut, faded, reversed, looped and sliced. It lists every sample of the project. |
@@ -179,6 +183,7 @@ Short meanings of the words that noot uses for its parts. The words are in group
 | Speed (of the beat slicer) | The switch that plays every slice at half or at double its speed: as a tape does, with the pitch an octave lower or higher, or by a stretch that keeps the pitch. |
 | Quantize (slices) | The switch of the beat slicer that makes each slice last a whole number of places of a grid, so that each marker is on the grid. |
 | Loop (of a sample) | The part of a sample that plays round and round. |
+| Back and forth (of a loop) | A loop of a sample that turns round at its end and plays backwards to its start, and turns round again. Trackers call it a ping-pong loop. |
 | SoundFont | A file of sampled instruments (`.sf2`). The SF2 player plays it. |
 | Long file | A long wav file that is played from the disk and is not copied into the project. |
 | Clip | A loop in a slot of the clip player. It plays in time with the song. |

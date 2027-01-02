@@ -45,6 +45,7 @@ mod letters;
 mod stems;
 pub use letters::{Grey, LetterColumn, parse_values, show_values};
 mod live;
+mod loader;
 mod long_file;
 mod loops;
 mod midi;
@@ -684,6 +685,25 @@ pub enum Action {
     /// Shows another folder in the file list.
     PickerGo(PathBuf),
     PickerChoose(PathBuf),
+    /// In the sample loader: chooses a file or a folder. A sound file is read to be shown,
+    /// and it plays when "Play when chosen" is on.
+    LoaderChoose(PathBuf),
+    /// In the sample loader: chooses what is so many places after the chosen one in the list.
+    LoaderStep(i32),
+    /// In the sample loader: opens the chosen folder, or loads the chosen file.
+    LoaderEnter,
+    /// In the sample loader: plays the chosen file, or stops it.
+    LoaderPlay,
+    /// In the sample loader: plays the chosen file as a note. The number is the place of the
+    /// key among the note keys: 0 for the Z key. The sample goes round its loop until
+    /// `LoaderNoteOff`.
+    LoaderNote(u32),
+    /// The note key went up: a sample that goes round its loop stops.
+    LoaderNoteOff,
+    /// Keeps the folder that the sample loader shows as a bookmark, or takes its bookmark away.
+    ToggleBookmark,
+    /// A file that is chosen in the sample loader plays at once, or does not.
+    SetPlayWhenChosen(bool),
     /// Opens the render dialog.
     ShowRender,
     CloseRender,
@@ -1171,6 +1191,8 @@ pub enum Action {
     SetSampleCrossfade(f32),
     /// Makes the selection the loop of the sample, or takes its loop away.
     SetSampleLoop(bool),
+    /// The loop of the sample in the editor goes back and forth, or starts again at its end.
+    SetLoopBackAndForth(bool),
     /// Puts a slice marker where the selection of the sample in the editor starts.
     AddSlice,
     /// Takes a slice marker away: 0 is the first marker, where the second slice starts.
@@ -2930,13 +2952,17 @@ impl App {
             Browse(purpose) => self.browse(purpose),
             PickerGo(folder) => self.show_folder(folder),
             PickerChoose(path) => self.choose(path),
+            LoaderChoose(_) | LoaderStep(_) | LoaderEnter | LoaderPlay | LoaderNote(_) | LoaderNoteOff => {
+                self.loader_action(action)
+            }
+            ToggleBookmark | SetPlayWhenChosen(_) => self.loader_action(action),
             ShowRender => self.show_render(),
             CloseRender => self.render.open = false,
             SetRender(options) => self.set_render(*options),
             Render => self.start_render(false),
             RenderToSlot => self.start_render(true),
             StopRender => self.stop_render(),
-            ClosePicker => self.picker = None,
+            ClosePicker => self.close_picker(),
 
             ShowTab(tab) => {
                 // The key of the module editor, pressed again, goes between its two views.
@@ -3297,6 +3323,7 @@ impl App {
                 }
             }
             SetSampleLoop(on) => self.set_sample_loop(on),
+            SetLoopBackAndForth(on) => self.set_loop_back_and_forth(on),
             AddSlice => self.add_slice(),
             RemoveSlice(slice) => self.remove_slice(slice),
             MoveSlice { slice, to, done } => self.move_slice(slice, to, done),

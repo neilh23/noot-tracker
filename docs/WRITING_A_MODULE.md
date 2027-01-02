@@ -716,9 +716,12 @@ if let Some(sample) = p.samples.slot(0) {
     let right = sample.channel(sample.channels.min(2) - 1);
     let speed = sample.rate / self.rate as f64;         // frames of the sample for each frame of the engine
     let (from, to) = sample.loop_points;                // the part that goes round
+    let turns = sample.back_and_forth;                  // the loop turns round at its two ends
     let cuts: &[u32] = sample.slices;                   // where each slice after the first starts
 }
 ```
+
+A loop with `back_and_forth` plays from `from` to `to`, then backwards to `from`, and so on. The user sets this in the sample editor, and the samples of tracker files can come with it. A module that plays loops must do it: `crates/noot-modules/src/sample_voices.rs` shows how. A module that takes the loop only as a part of the sample needs nothing for it. The field is there since version 0.41 of the interface. A module file that was built for an earlier version sees such a sample with no loop points.
 
 What is in a slot can change from one chunk to the next. So a voice keeps the number of its slot and its place in the sample, never a slice of the sample. To play a sample at another speed, read between its frames with `noot_dsp::between`.
 

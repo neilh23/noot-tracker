@@ -21,6 +21,9 @@ The project name is NootTracker. The program calls itself noot. It is written in
 
 - The sample editor has the way to stems at the head of its right column: a filled button "Split into stems" for a sample on the bench. The plain button "Stems" in the rows of tools is gone.
 - A sample is loaded out of a zip file. In the file list for a sample, a zip file is a folder that can be clicked into.
+- The file list for a sample is the **sample loader** now. A click chooses a file and plays it, and the note keys play it at other pitches. A double click, Enter or "Load" loads it: one click does not load any more. It has bookmarks for folders, and a list of the 12 samples that were loaded last. The design is [design/SAMPLE_LOADING.md](design/SAMPLE_LOADING.md).
+- The samples of a **tracker file** (.mod, .s3m, .xm, .it, .mptm) can be loaded. In the sample loader such a file is a folder of its samples. A sample comes with its pitch and its loop. The song of the file is not read.
+- The loop of a sample can go **back and forth**: the button "Back and forth" in the sample editor. The Sample player plays it. Module files see it as `sample.back_and_forth`, and the interface of modules is 0.41.
 - On Linux, VST3 and VST2 plugins for Windows are modules, 64-bit and 32-bit, if Wine is installed: see [Plugins](#plugins). A build from the source has them only if it is built with the two host programs: see [Plugins for Windows on Linux](#plugins-for-windows-on-linux).
 - All modules were reviewed a second time, and their settings were made alike. The rules are in the [guide to write a module](docs/WRITING_A_MODULE.md), and the review is in [design/MODULE_REVIEW.md](design/MODULE_REVIEW.md).
   - New names: "tone" in Hz is "high cut" (Distortion, Overdrive) and "hat cutoff" (Drum synth). "level 1" to "level 4" are "volume 1" to "volume 4" (Mixer, Splitter). "slide" is "glide" (Bowed strings, Woodwind, Brass). "shape" is "wave" (LFO, and the wobble of the EDM Bass). "env decay" and "env sustain" are "filter decay" and "filter sustain" (EDM Bass). "cut" is "depth" (Notch filter). "wakes at" is "threshold" (Feedbacker). "unison" is "copies" (Rave synth). "slide" and "slide time" are "bend" and "bend time" (Chip synth). "motor speed" is "motor rate" (Tuned percussion). "fade" is "smooth" (Level gate). A project is not changed by a new name, and a saved preset or MIDI setup still finds its setting.
@@ -206,7 +209,10 @@ The [reference](docs/REFERENCE.md#modules) has every module with all its setting
 - A snap to zero crossings, hits, beats, bars or slice markers. Slice markers at every beat or every few bars.
 - "Send to slots": copies of the selection or of slices go to the slots of any module that loads a sample, or to a new module. The selection can also be dragged to a slot.
 - Stems of a bench sample, each a lane under it: from the Spleeter model, from an installed Demucs, from the stem files of another program, or from the built-in "Hits and tones" and "Centre and sides". Solo and mute for listening. The edits and "Send" work on the lanes that are ticked.
-- WAV, FLAC, Ogg Vorbis and MP3 files, each also out of a zip file: in the file list for a sample, a zip file is a folder.
+- WAV, FLAC, Ogg Vorbis and MP3 files, each also out of a zip file: in the sample loader, a zip file is a folder.
+- A sample loader: the chosen file is shown with its wave and is heard before it is loaded, at its own pitch or at the pitch of a note key. Bookmarks for folders, and the samples that were loaded last.
+- The samples of tracker files (.mod, .s3m, .xm, .it, .mptm), each with its pitch and its loop.
+- A loop of a sample that starts again, or that goes back and forth.
 - Reset to the sound as it was loaded.
 - A browser with search, favourites, tags, preview, presets and saved groups.
 
@@ -679,6 +685,13 @@ Each package in the plan lists its limits. The ones most likely to be met:
 - The sample editor has many tools. At 1440 points wide they take eight rows, and the wave is low. In a window 1920 points wide they take four.
 - A bench sample that is kept is saved in the project as WAV, and not as FLAC: about 40 MB for a song of 4 minutes at 16 bits.
 - A zip file is a folder only where a sample is loaded into the project: for a slot, for the bench and for a stem file. It is none for a SoundFont file, for the file of a long file player, for a project or for a preset. The browser at the left does not look into zip files. A zip file in a zip file is not opened. A zip file of 4 GB or more, or with 65,535 files or more, is not read. A file in a zip file is read only when it is stored as it is, or packed in the usual way ("deflate"). A name in a zip file that is not in UTF-8 is read as Japanese text (Shift-JIS), as voice banks need it: such a name with an accented letter from a Western computer shows wrong letters, and the file still loads.
+- The sample loader, the readers of tracker files and the loop that goes back and forth were measured in tests, and nobody listened. The tests write their own tracker files. By hand, the readers were tried on the test files of OpenMPT and on two .it files with 91 samples: each sample was the same as what libopenmpt plays.
+- Of a tracker file only the samples are read, each with its pitch and its loop. Not read: the song, the loudness and the pan of a sample in its song, its vibrato, and its instrument with its envelopes. A .mod file with 15 samples is not read. A sample that is packed as ADPCM, Ogg or MP3 is listed and cannot be loaded. An AdLib instrument is not listed.
+- A sample of an .it file can have two loops. The one for while the key is down is taken, and the other one is dropped.
+- The sample loader does not turn the switch "loop" of a Sample player. A sample that comes with a loop plays once until the switch is on. The status line says so.
+- Only the Sample player and the sample loader turn round at the ends of a loop that goes back and forth. The Clip player and the Granular synth take the loop as a part of the sample. A module file that was built before interface 0.41 sees such a sample with no loop.
+- In the sample loader one click does not load any more: a double click, Enter or "Load" does.
+- The sample loader has bookmarks. The file lists for projects, renders, presets and MIDI files have none. The browser at the left plays a sample at its own pitch only, and does not look into tracker files.
 - The sound of every bench sample is in memory while the project is open. Each edit of a sample keeps a whole copy of the sound for undo. For a bench sample that is not kept, each copy is also a temporary file. A song of some minutes is too long for many edits.
 - A bench sample that was kept and saved, and is then not kept, stays in the project file until the history is dropped. So does every sample that undo can bring back.
 - An Ogg Vorbis or an MP3 file is kept as a WAV of 16 bits.
@@ -858,7 +871,7 @@ Screens and keys:
 
 ### Later
 
-Piano roll view, touch screens, import of old tracker files, MPE, other tunings, other scales as keys, percussion of the orchestra that has no pitch, a section of many string players.
+Piano roll view, touch screens, import of the songs of old tracker files (their samples can be loaded now), MPE, other tunings, other scales as keys, percussion of the orchestra that has no pitch, a section of many string players.
 
 ## Licence
 
