@@ -1043,3 +1043,86 @@ fn the_dialog_stems_offers_demucs_only_when_it_is_on_the_computer() {
     display.click_on("Demucs");
     assert!(display.shows("Make the stems"));
 }
+
+#[test]
+fn in_a_low_window_the_buttons_of_the_dialog_stems_stay_in_reach() {
+    let mut display = a_drum_loop();
+    display.size = vec2(1100.0, 720.0);
+    display.settle();
+    // Both programs for stems are on the computer: the dialog has all six ways.
+    for (name, program) in
+        [("demucs", &mut display.app.demucs_program), ("stem-fission", &mut display.app.fission_program)]
+    {
+        *program = display.folder.join(name);
+        std::fs::write(&*program, "").unwrap();
+    }
+    display.click_on("Split into stems");
+    display.click_on("Stem Fission");
+    assert!(display.shows("Demucs") && display.shows("Small: 1.8 GB"));
+    // Only the chosen way has its text, so that the dialog is not higher than the window.
+    assert_eq!(display.containing("Four lanes").len(), 1);
+    // The question about the fetch makes the dialog as high as it gets.
+    display.click_on("Make the stems");
+    assert!(display.shows("Stem Fission will fetch this model from the internet."));
+    assert!(display.find("Stems").y > 0.0, "the head of the dialog is in the window");
+    for button in ["Make the stems, and let it fetch 1.8 GB", "Not now", "Close"] {
+        assert!(display.find(button).y < 720.0, "\"{button}\" is in the window");
+    }
+    display.click_on("Close");
+    assert!(display.app.view.stems.is_none());
+}
+
+#[test]
+fn work_on_stems_that_gives_no_figure_shows_the_time_so_far() {
+    use noot_ui::sample::work_text;
+    // Stem Fission does not say how far it is.
+    assert_eq!(work_text(0.0, 83.4), "83 s so far");
+    assert_eq!(work_text(0.02, 5.0), "2 %");
+    assert_eq!(work_text(0.5, 10.0), "50 %, about 10 s left");
+}
+
+#[test]
+fn the_dialog_stems_offers_stem_fission_when_it_is_on_the_computer_with_a_choice_of_its_model() {
+    let mut display = a_drum_loop();
+    display.click_on("Split into stems");
+    assert!(display.shows("Spleeter model") && !display.shows("Stem Fission"));
+    display.click_on("Close");
+
+    // A file stands for the program.
+    let program = display.folder.join("stem-fission");
+    std::fs::write(&program, "").unwrap();
+    display.app.fission_program = program;
+    display.click_on("Split into stems");
+    assert!(display.shows("Stem Fission") && display.shows("found on this computer"));
+    // Stem Fission is the way that is chosen when the dialog opens, with the choice of its model.
+    assert!(display.shows("THE MODEL OF STEM FISSION"));
+    display.click_on("Spleeter model");
+    assert!(!display.shows("THE MODEL OF STEM FISSION"), "the choice of model comes with the way");
+    display.click_on("Stem Fission");
+
+    // The small model is chosen. Stem Fission has not fetched it yet.
+    assert!(display.shows("Small: 1.8 GB") && display.shows("Large: 4.1 GB"));
+    assert!(!display.app.view.stems.as_ref().unwrap().large);
+    assert!(display.shows("This model is not on this computer yet. Stem Fission fetches it: 1.8 GB."));
+    display.click_on("Large: 4.1 GB");
+    assert!(display.app.view.stems.as_ref().unwrap().large);
+
+    // Before it fetches, the dialog says what and from where. Nothing runs until the user says yes.
+    display.click_on("Make the stems");
+    assert!(display.shows("Stem Fission will fetch this model from the internet."));
+    assert!(display.shows("https://huggingface.co/facebook/stem-fission") && display.shows("the large model, 4.1 GB"));
+    assert!(display.shows("Make the stems, and let it fetch 4.1 GB") && display.app.stems_at_work().is_none());
+    display.click_on("Not now");
+    assert!(!display.shows("Stem Fission will fetch this model from the internet."));
+    assert!(display.shows("Make the stems"));
+
+    // A model that Stem Fission has fetched needs no question.
+    let models = display.folder.join("checkpoints");
+    std::fs::create_dir_all(&models).unwrap();
+    for part in ["encoder-da2aaa09", "separator-967e9642"] {
+        std::fs::write(models.join(format!("stem-fission-v1-Small-{part}.pt")), "").unwrap();
+    }
+    display.app.fission_models = models;
+    display.click_on("Small: 1.8 GB");
+    assert!(display.shows("This model is on this computer."));
+}

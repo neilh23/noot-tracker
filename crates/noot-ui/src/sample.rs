@@ -847,6 +847,8 @@ pub fn work_text(done: f32, seconds: f32) -> String {
     // The time is a guess from the time so far. At the start there is too little to go by.
     match done {
         done if done >= 0.05 => format!("{percent}, about {:.0} s left", (seconds * (1.0 - done) / done).ceil()),
+        // Work that does not say how far it is: Stem Fission, and Demucs while it starts.
+        done if done <= 0.0 => format!("{:.0} s so far", seconds.floor()),
         _ => percent,
     }
 }

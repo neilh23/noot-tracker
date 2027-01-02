@@ -3,6 +3,7 @@
 use crate::App;
 use crate::files::{Done, wav_bytes};
 use crate::sample::{Place, like, part_of, remade};
+use crate::separator::Separator;
 use noot_core::Sample;
 use noot_doc::{BenchSample, Id, Stem};
 use noot_storage::StoredSample;
@@ -24,10 +25,12 @@ pub enum StemWay {
     Model,
     /// The same four, from the Demucs that is installed on the computer.
     Demucs,
+    /// The same four, from the Stem Fission that is installed on the computer.
+    Fission,
 }
 
 /// Each way with its name, what it needs, and what the dialog says about it.
-pub const STEM_WAYS: [(StemWay, &str, &str, &str); 5] = [
+pub const STEM_WAYS: [(StemWay, &str, &str, &str); 6] = [
     (
         StemWay::Model,
         "Spleeter model",
@@ -43,6 +46,14 @@ pub const STEM_WAYS: [(StemWay, &str, &str, &str); 5] = [
          Demucs that is installed on this computer, and reads its files back. This can take minutes. The first \
          time, Demucs fetches its own model from the internet. Its makers say that the licence of that model is not \
          clear: it was trained on music that was for research only.",
+    ),
+    (
+        StemWay::Fission,
+        "Stem Fission",
+        "found on this computer",
+        "Four lanes: vocals, drums, bass and other. NootTracker runs the Stem Fission that is installed on this \
+         computer, and reads its files back. Its makers say that it needs a graphics card to be fast: without one \
+         it can take a long time. It does not say how far it is. Its code and its models have the MIT licence.",
     ),
     (
         StemWay::Files,
@@ -67,6 +78,14 @@ pub const STEM_WAYS: [(StemWay, &str, &str, &str); 5] = [
     ),
 ];
 
+/// The two models of Stem Fission for four stems, the small one first: the name, what the
+/// program is told, how much the program fetches for it the first time, and how many files
+/// that is.
+pub const FISSION_MODELS: [(&str, &str, &str, usize); 2] =
+    [("Small", "v1-Small", "1.8 GB", 2), ("Large", "v1-Large", "4.1 GB", 4)];
+/// Where Stem Fission fetches its models from.
+pub const FISSION_PAGE: &str = "https://huggingface.co/facebook/stem-fission";
+
 /// A stem file can be this much shorter or longer than the sample, in seconds: programs
 /// round the length of what they write.
 const NEAR: f64 = 0.1;
@@ -82,6 +101,19 @@ pub struct StemsDialog {
     pub ask: bool,
     /// Where Demucs is on this computer, when it was found. The dialog offers Demucs only then.
     pub demucs: Option<PathBuf>,
+    /// The same for Stem Fission.
+    pub fission: Option<PathBuf>,
+    /// Stem Fission works with its large model. Else with its small one.
+    pub large: bool,
+}
+
+/// Where the programs that are built on PyTorch keep the models that they fetch. Stem
+/// Fission is one of them.
+pub(crate) fn torch_checkpoints() -> PathBuf {
+    let var = |name: &str| std::env::var_os(name).map(PathBuf::from);
+    let home = var("HOME").or_else(|| var("USERPROFILE")).unwrap_or_default();
+    let torch = var("TORCH_HOME").or_else(|| Some(var("XDG_CACHE_HOME")?.join("torch")));
+    torch.unwrap_or_else(|| home.join(".cache/torch")).join("hub/checkpoints")
 }
 
 /// A lane of the sample editor: the sample itself, or one of its stems.
@@ -238,9 +270,25 @@ impl App {
             return;
         }
         let whole = view.selection.0 == view.selection.1;
-        let demucs = show.then(|| crate::demucs::find_program(&self.demucs_program)).flatten();
-        let dialog = StemsDialog { way: StemWay::Model, whole, ask: false, demucs };
+        let demucs = show.then(|| crate::separator::find_program(&self.demucs_program)).flatten();
+        let fission = show.then(|| crate::separator::find_program(&self.fission_program)).flatten();
+        // An installed Stem Fission is the way that is chosen: its stems are the cleanest.
+        let way = if fission.is_some() { StemWay::Fission } else { StemWay::Model };
+        let dialog = StemsDialog { way, whole, ask: false, demucs, fission, large: false };
         self.view.stems = show.then_some(dialog);
+    }
+
+    /// True when the files of a model of Stem Fission are where Stem Fission keeps them. It
+    /// fetches them itself the first time that it runs with the model.
+    pub fn fission_model_is_here(&self, large: bool) -> bool {
+        let (_, told, _, files) = FISSION_MODELS[large as usize];
+        let start = format!("stem-fission-{told}-");
+        let is_of_it = |name: std::ffi::OsString| {
+            let name = name.to_string_lossy();
+            name.starts_with(&start) && name.ends_with(".pt")
+        };
+        let here = std::fs::read_dir(&self.fission_models).into_iter().flatten().flatten();
+        here.filter(|entry| is_of_it(entry.file_name())).count() >= files
     }
 
     /// Starts a job that makes stems of the sample in the editor. `work` hears how far it
@@ -309,15 +357,29 @@ impl App {
                     Ok(crate::MODEL_STEMS.iter().zip(made).map(|(name, stem)| stored(name, &stem)).collect())
                 });
             }
-            StemWay::Demucs => {
-                let Some(program) = crate::demucs::find_program(&self.demucs_program) else {
-                    self.status = "Demucs was not found on this computer".into();
+            StemWay::Demucs | StemWay::Fission => {
+                let (separator, program) = match dialog.way {
+                    StemWay::Demucs => (Separator::Demucs, &self.demucs_program),
+                    _ => (Separator::Fission { large: dialog.large }, &self.fission_program),
+                };
+                let by = separator.name();
+                let Some(program) = crate::separator::find_program(program) else {
+                    self.status = format!("{by} was not found on this computer");
                     return;
                 };
-                let folder = self.bench_folder.join(format!("demucs-{}-{}", std::process::id(), self.stem_serial));
-                let doing = format!("Making the stems of {name} with Demucs");
-                self.start_stems(doing, "Make stems: Demucs".into(), true, move |progress| {
-                    let made = crate::demucs::demucs_stems(&program, &sound, part, &folder, progress)?;
+                // Stem Fission fetches some GB the first time. The dialog says so first,
+                // and the user says yes.
+                let fetches = matches!(separator, Separator::Fission { large } if !self.fission_model_is_here(large));
+                if let Some(dialog) = &mut self.view.stems {
+                    dialog.ask = fetches && !dialog.ask;
+                    if dialog.ask {
+                        return;
+                    }
+                }
+                let folder = self.bench_folder.join(format!("stems-{}-{}", std::process::id(), self.stem_serial));
+                let doing = format!("Making the stems of {name} with {by}");
+                self.start_stems(doing, format!("Make stems: {by}"), true, move |progress| {
+                    let made = crate::separator::stems_with(separator, &program, &sound, part, &folder, progress)?;
                     let made = made.ok_or("it was stopped")?;
                     Ok(made.iter().map(|(name, stem)| stored(name, stem)).collect())
                 });

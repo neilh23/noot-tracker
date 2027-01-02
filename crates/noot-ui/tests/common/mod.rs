@@ -69,8 +69,11 @@ impl Display {
         let live = Arc::new(LiveInput::default());
         let mut app = App::new(noot_modules::MODULES.to_vec(), card, folder.join("config"), live);
         app.keep_bench_files_in(folder.join("bench"));
-        // A test does not find the Demucs that this computer can have.
+        // A test does not find the Demucs that this computer can have, nor its Stem Fission
+        // and the models that Stem Fission has fetched.
         app.demucs_program = folder.join("no-demucs");
+        app.fission_program = folder.join("no-stem-fission");
+        app.fission_models = folder.join("no-models");
         let ctx = egui::Context::default();
         theme::install_fonts(&ctx);
         let (drawn, curves, uprights, filled, levels) = (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new());

@@ -2435,6 +2435,19 @@ No question was asked before the work. What follows:
   - The "advanced feature" that was built into noot is the loop that goes back and forth (ping-pong). It is a setting of any sample, in the sample editor. The interface of modules went to 0.41 for it.
   - The loader does not turn the switch "loop" of a Sample player. The status line says that the sample has a loop.
   - The browser panel stays as it is.
+- **Stem Fission cannot be used as the Spleeter model is.** The reasons are in section 12 of `design/SAMPLE_EDITOR.md`: its models are files for PyTorch of 1.8 GB and 4.1 GB with no file that a runtime in Rust reads, and its makers say that it needs a graphics card. So the second way was built, as asked: "we should detect it being installed, and offer as a choice when splitting stems."
+  - The dialog "Stems" offers "Stem Fission" when a program named `stem-fission` is in a folder of PATH.
+  - The dialog has the choice of the model: small (1.8 GB) or large (4.1 GB). It starts on the small one.
+  - Stem Fission fetches a model itself, the first time that it runs with it. Before that, the dialog says what will be fetched, from where and to where, and waits for "Make the stems, and let it fetch". NootTracker fetches nothing.
+  - Stem Fission does not say how far it is. The dialog shows the time so far. "Stop" stops it.
+
+**Asked for on 2027-01-02: Stem Fission is the chosen way when it is installed, and a release**
+
+"Can you update such that if stem-fission is installed, that is the selected option when splitting stems. Once that's done, can you do a build and release?"
+
+- When the dialog "Stems" opens and the program `stem-fission` is found, "Stem Fission" is the way that is chosen. Else the Spleeter model is chosen, as before.
+- The dialog still starts on the small model, and still asks before a run that fetches a model.
+- The release is version 0.0.11.
 
 ---
 

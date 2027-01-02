@@ -8,8 +8,9 @@ use egui::{
     Ui, vec2,
 };
 use noot_app::{
-    Action, App, Depth, Format, KeyFor, MODEL_LICENCE, MODEL_PAGE, MODEL_SERVED_BY, Place, Purpose, RATES, Range,
-    SEND_KINDS, STEM_WAYS, SendPlan, SendTo, Sending, Sent, StemWay, clock, counted, size_text,
+    Action, App, Depth, FISSION_MODELS, FISSION_PAGE, Format, KeyFor, MODEL_LICENCE, MODEL_PAGE, MODEL_SERVED_BY,
+    Place, Purpose, RATES, Range, SEND_KINDS, STEM_WAYS, SendPlan, SendTo, Sending, Sent, StemWay, clock, counted,
+    size_text,
 };
 use noot_music::{FAMILIES, SCALES};
 
@@ -208,6 +209,19 @@ fn stems(ctx: &Context, app: &App, theme: &Theme) -> Option<Action> {
     let (here, fetching) = (app.model_is_here(), app.model_fetch_at_work());
     let model = &app.model_source;
     let model_size = size_text(model.bytes() as usize);
+    // The model of Stem Fission: its small one, or its large one. Stem Fission fetches a
+    // model itself the first time that it runs with it.
+    let (size_name, _, size, _) = FISSION_MODELS[now.large as usize];
+    let fission_fetches = now.way == StemWay::Fission && !app.fission_model_is_here(now.large);
+    // While a question about a fetch is open, the rest waits: the dialog stays low.
+    let asking = match now.way {
+        StemWay::Model => !here && now.ask && fetching.is_none(),
+        StemWay::Fission => fission_fetches && now.ask && work.is_none(),
+        _ => false,
+    };
+    let has = app.stems_in_editor();
+    // In a low window only the chosen way has its text, so that the buttons stay in reach.
+    let low = ctx.content_rect().height() < 860.0;
     let modal = Modal::new(Id::unique("stems")).show(ctx, |ui| {
         ui.set_width(640.0);
         ui.label(RichText::new("Stems").strong().size(14.0));
@@ -217,8 +231,8 @@ fn stems(ctx: &Context, app: &App, theme: &Theme) -> Option<Action> {
 
         heading(ui, "WHERE THE STEMS COME FROM");
         for (way, name, needs, about) in STEM_WAYS {
-            // Demucs is offered only when it was found on this computer.
-            if way == StemWay::Demucs && now.demucs.is_none() {
+            // Demucs and Stem Fission are offered only when they were found on this computer.
+            if way == StemWay::Demucs && now.demucs.is_none() || way == StemWay::Fission && now.fission.is_none() {
                 continue;
             }
             let needs = match way {
@@ -232,7 +246,9 @@ fn stems(ctx: &Context, app: &App, theme: &Theme) -> Option<Action> {
                 }
                 ui.label(quiet(&needs));
             });
-            ui.indent(name, |ui| ui.label(RichText::new(about).color(theme.ink[1])));
+            if !low || now.way == way {
+                ui.indent(name, |ui| ui.label(RichText::new(about).color(theme.ink[1])));
+            }
         }
 
         if now.way == StemWay::Model && !here {
@@ -280,8 +296,42 @@ fn stems(ctx: &Context, app: &App, theme: &Theme) -> Option<Action> {
             }
         }
 
-        // While the question about the fetch is open, the rest waits: the dialog stays low.
-        let asking = now.way == StemWay::Model && !here && now.ask && fetching.is_none();
+        if now.way == StemWay::Fission {
+            heading(ui, "THE MODEL OF STEM FISSION");
+            ui.horizontal(|ui| {
+                let about = ["faster, for a computer at home", "the best that it has, and much slower"];
+                for (large, (name, _, size, _)) in FISSION_MODELS.into_iter().enumerate() {
+                    if ui.radio(now.large == (large == 1), format!("{name}: {size}")).clicked() {
+                        chosen = Some(Action::SetStemsLarge(large == 1));
+                    }
+                    ui.label(quiet(about[large]));
+                    ui.add_space(10.0);
+                }
+            });
+            if asking {
+                ui.label(RichText::new("Stem Fission will fetch this model from the internet.").strong());
+                let fact = |ui: &mut Ui, what: &str, text: &str| {
+                    ui.horizontal_wrapped(|ui| {
+                        ui.label(quiet(what));
+                        ui.label(text);
+                    });
+                };
+                fact(ui, "From:", FISSION_PAGE);
+                fact(ui, "What:", &format!("the {} model, {size}", size_name.to_lowercase()));
+                fact(ui, "Licence:", "MIT");
+                let how = format!(
+                    "Stem Fission fetches the files itself, over https, the first time that it runs with this \
+                     model. They go to {}. NootTracker fetches nothing.",
+                    app.fission_models.display()
+                );
+                ui.label(quiet(&how));
+            } else if fission_fetches {
+                ui.label(quiet(&format!("This model is not on this computer yet. Stem Fission fetches it: {size}.")));
+            } else {
+                ui.label(quiet("This model is on this computer."));
+            }
+        }
+
         if now.way != StemWay::Files && !asking {
             heading(ui, "WHAT");
             ui.horizontal(|ui| {
@@ -298,7 +348,6 @@ fn stems(ctx: &Context, app: &App, theme: &Theme) -> Option<Action> {
             ui.label(quiet("Stems of the selection are silent outside it."));
         }
 
-        let has = app.stems_in_editor();
         if !has.is_empty() && !asking {
             heading(ui, &format!("THE STEMS OF {}", sample.name.to_uppercase()));
             ui.horizontal_wrapped(|ui| {
@@ -353,6 +402,15 @@ fn stems(ctx: &Context, app: &App, theme: &Theme) -> Option<Action> {
                 (false, StemWay::Files) => {
                     if ui.button("Add a stem file...").clicked() {
                         chosen = Some(Action::MakeStems);
+                    }
+                }
+                // The question about the fetch of Stem Fission is open: yes, or not now.
+                (false, StemWay::Fission) if asking => {
+                    if ui.button(format!("Make the stems, and let it fetch {size}")).clicked() {
+                        chosen = Some(Action::MakeStems);
+                    }
+                    if ui.button("Not now").clicked() {
+                        chosen = Some(Action::AskForModel(false));
                     }
                 }
                 (false, _) => {

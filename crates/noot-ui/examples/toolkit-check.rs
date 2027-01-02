@@ -1042,6 +1042,17 @@ fn cases() -> Vec<(&'static str, Document, Tab, Vec<Action>)> {
             [a_loop_on_the_bench(), vec![Action::ShowStems(true), Action::SetStemWay(noot_app::StemWay::Demucs)]]
                 .concat(),
         ),
+        // The dialog on a computer that has Stem Fission, with the question before its first fetch.
+        (
+            "sample-stems-fission",
+            small(),
+            Tab::Sample,
+            [
+                a_loop_on_the_bench(),
+                vec![Action::ShowStems(true), Action::SetStemWay(noot_app::StemWay::Fission), Action::MakeStems],
+            ]
+            .concat(),
+        ),
         // A sound through each of the modules that draw it.
         ("visualizers", with_visualizers(), Tab::Modules, vec![]),
         // A sample on the bench of S6.94, with the samples of the modules in the list.
@@ -1878,6 +1889,12 @@ fn shots(folder: &std::path::Path, only: Option<&str>, size: [u32; 2]) {
                 "sample-stems-demucs" => std::env::current_exe().unwrap(),
                 _ => "no-demucs-in-pictures".into(),
             };
+            // So it is with Stem Fission, and with the models that it has fetched.
+            app.fission_program = match name {
+                "sample-stems-fission" => std::env::current_exe().unwrap(),
+                _ => "no-stem-fission-in-pictures".into(),
+            };
+            app.fission_models = "no-models-in-pictures".into();
             set_up(&mut app, &audio, doc, tab, first, dark);
             // With LONG_NAMES set, the pictures show how long names are drawn.
             if std::env::var_os("LONG_NAMES").is_some() {

@@ -43,7 +43,8 @@ shot sample-slices sample-editor
 # The tools of a sample with a tempo and with stems need a wider window.
 shot sample-tempo sample-tempo light 810 1440
 shot sample-stems sample-stems light 810 1440
-shot sample-stems-dialog sample-stems-dialog light 810 1440
+# The dialog shows the text of every way only in a window 860 points high or more.
+shot sample-stems-dialog sample-stems-dialog light 900 1440
 shot full-view-vocal-by-note vocal
 shot pattern-vocal pattern-vocal
 shot voice-notes voice-notes

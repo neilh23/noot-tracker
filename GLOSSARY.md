@@ -177,6 +177,7 @@ Short meanings of the words that noot uses for its parts. The words are in group
 | Hits and tones | Two stems that the program makes by itself: what starts suddenly, and what sounds on. |
 | Model (for stems) | The Spleeter model of Deezer: four files with which the program takes a mix apart into vocals, drums, bass and other. It is not in the program. The user fetches it, or tells the program to fetch it. |
 | Demucs | A program of other makers that takes a mix apart into stems. When it is installed on the computer, NootTracker can run it and read its files back. |
+| Stem Fission | Another such program, of 2026, with a small and a large model. NootTracker runs it in the same way when it is installed. |
 | Centre and sides | Two stems that the program makes of a stereo sample by itself: what the two sides have in common, and what is left of each side. |
 | Sync to tempo | The switch of the beat slicer that keeps its slices to the tempo of the song. |
 | Preserve pitch | The switch of the beat slicer that fits a slice by a stretch that keeps its pitch, and not by a change of speed. |

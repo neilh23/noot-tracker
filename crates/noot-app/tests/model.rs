@@ -547,6 +547,200 @@ fn demucs_is_stopped_with_the_making_of_the_stems() {
     assert!(studio.app.stems_in_editor().is_empty());
 }
 
+// ---- Stems from Stem Fission. A stand-in program stands for it: the tests have no Stem Fission.
+
+/// A stand-in for Stem Fission. It writes down what it was told, and then runs these lines
+/// of shell. `$given` is the file that it is to take apart, and `$out` the folder that it
+/// is to write into.
+#[cfg(unix)]
+fn stem_fission(studio: &mut Studio, lines: &str) -> PathBuf {
+    let (program, told) = (studio.folder.join("stem-fission"), studio.folder.join("told-stem-fission"));
+    let script = format!(
+        "#!/bin/sh\necho \"$@\" >> '{}'\ngiven=\"$1\"\n\
+         while [ $# -gt 1 ]; do [ \"$1\" = --output-dir ] && out=\"$2\"; shift; done\n{lines}\n",
+        told.display()
+    );
+    common::script(&program, &script);
+    studio.app.fission_program = program;
+    studio.app.fission_models = studio.folder.join("checkpoints");
+    told
+}
+
+/// What Stem Fission does: a folder with the name of the song, and in it a file for each
+/// stem. Here each is the sound that it was given.
+#[cfg(unix)]
+const AS_STEM_FISSION: &str = "mkdir -p \"$out/in\"\necho 'Using cpu (no CUDA device found)' >&2\n\
+                               for stem in vocals drums bass other; do cp \"$given\" \"$out/in/$stem.wav\"; done";
+
+/// Puts files into the folder of the models, as Stem Fission names what it has fetched.
+#[cfg(unix)]
+fn fetched(studio: &Studio, names: &[&str]) {
+    std::fs::create_dir_all(&studio.app.fission_models).unwrap();
+    for name in names {
+        std::fs::write(studio.app.fission_models.join(name), b"a model").unwrap();
+    }
+}
+
+#[cfg(unix)]
+const SMALL_MODEL: [&str; 2] =
+    ["stem-fission-v1-Small-encoder-da2aaa09.pt", "stem-fission-v1-Small-separator-967e9642.pt"];
+
+#[cfg(unix)]
+#[test]
+fn stem_fission_is_run_on_the_sample_with_its_small_model_and_its_files_become_the_stems() {
+    let (left, right) = (tone(48_000, 440.0, 0.5, 9000), tone(48_000, 660.0, 0.25, 9000));
+    let mut studio = with_model(48_000, &[&left, &right], ["Identity"; 4]);
+    let told = stem_fission(&mut studio, AS_STEM_FISSION);
+    fetched(&studio, &SMALL_MODEL);
+    studio.run(Action::ShowStems(true));
+    let dialog = studio.app.view.stems.clone().unwrap();
+    assert_eq!((dialog.fission, dialog.large), (Some(studio.folder.join("stem-fission")), false));
+    assert_eq!(dialog.way, StemWay::Fission, "Stem Fission is on the computer: it is the way that is chosen");
+    studio.run(Action::MakeStems);
+    studio.app.wait();
+
+    let made = stems(&studio);
+    let names: Vec<&str> = made.iter().map(|(name, _)| name.as_str()).collect();
+    assert_eq!(names, ["vocals", "drums", "bass", "other"]);
+    assert!(made.iter().all(|(_, stem)| *stem == wave(&studio)));
+    assert_eq!(studio.app.undo_label(), Some("Make stems: Stem Fission"));
+
+    // It was told the file, the model, and where to write.
+    let told = std::fs::read_to_string(told).unwrap();
+    let (file, rest) = told.trim_end().split_once(' ').unwrap();
+    assert!(file.ends_with("/in.wav") && rest.starts_with("--model v1-Small --output-dir ") && rest.ends_with("/out"));
+    // What was written for it, and what it wrote, is gone.
+    let left = std::fs::read_dir(studio.folder.join("bench")).unwrap().map(|e| e.unwrap().file_name());
+    assert!(left.into_iter().all(|name| !name.to_string_lossy().starts_with("stems")));
+}
+
+/// A wav file as Stem Fission writes it: numbers with a point, a format part of 18 bytes,
+/// and a part "fact" before the sound.
+#[cfg(unix)]
+fn as_stem_fission_writes(rate: u32, channels: &[&[f32]]) -> Vec<u8> {
+    let (frames, frame_size) = (channels[0].len(), 4 * channels.len() as u32);
+    let data: Vec<u8> = (0..frames).flat_map(|f| channels.iter().flat_map(move |c| c[f].to_le_bytes())).collect();
+    let format = [
+        &3u16.to_le_bytes()[..],
+        &(channels.len() as u16).to_le_bytes(),
+        &rate.to_le_bytes(),
+        &(frame_size * rate).to_le_bytes(),
+        &(frame_size as u16).to_le_bytes(),
+        &32u16.to_le_bytes(),
+        &0u16.to_le_bytes(),
+    ]
+    .concat();
+    let mut body = b"WAVE".to_vec();
+    for (name, part) in [("fmt ", &format[..]), ("fact", &(frames as u32).to_le_bytes()), ("data", &data)] {
+        body.extend([name.as_bytes(), &(part.len() as u32).to_le_bytes(), part].concat());
+    }
+    [&b"RIFF"[..], &(body.len() as u32).to_le_bytes(), &body].concat()
+}
+
+#[cfg(unix)]
+#[test]
+fn the_files_of_stem_fission_are_read_as_it_writes_them() {
+    let (left, right) = (tone(48_000, 440.0, 0.5, 9000), tone(48_000, 660.0, 0.25, 9000));
+    let mut studio = with_model(48_000, &[&left, &right], ["Identity"; 4]);
+    let written = studio.folder.join("written.wav");
+    std::fs::write(&written, as_stem_fission_writes(48_000, &[&right, &left])).unwrap();
+    let lines = format!(
+        "mkdir -p \"$out/in\"\nfor stem in vocals drums; do cp '{}' \"$out/in/$stem.wav\"; done",
+        written.display()
+    );
+    stem_fission(&mut studio, &lines);
+    fetched(&studio, &SMALL_MODEL);
+    studio.run(Action::ShowStems(true));
+    studio.run(Action::SetStemWay(StemWay::Fission));
+    studio.run(Action::MakeStems);
+    studio.app.wait();
+    let made = stems(&studio);
+    assert_eq!(made.len(), 2, "{}", studio.app.status);
+    assert_eq!(made[0].1, [right, left].concat());
+}
+
+#[cfg(unix)]
+#[test]
+fn before_stem_fission_fetches_a_model_the_dialog_asks() {
+    let sound = tone(48_000, 440.0, 0.5, 9000);
+    let mut studio = with_model(48_000, &[&sound, &sound], ["Identity"; 4]);
+    let told = stem_fission(&mut studio, AS_STEM_FISSION);
+    // The small model is here. The large one is four files, and one of them is here.
+    fetched(&studio, &SMALL_MODEL);
+    fetched(&studio, &["stem-fission-v1-Large-encoder-8045edcd.pt"]);
+    assert!(studio.app.fission_model_is_here(false) && !studio.app.fission_model_is_here(true));
+
+    studio.run(Action::ShowStems(true));
+    studio.run(Action::SetStemWay(StemWay::Fission));
+    studio.run(Action::SetStemsLarge(true));
+    studio.run(Action::MakeStems);
+    assert!(studio.app.view.stems.as_ref().unwrap().ask, "the dialog says what will be fetched, and asks");
+    assert!(studio.app.stems_at_work().is_none() && !told.exists(), "nothing runs yet");
+
+    // "Not now" leaves it there.
+    studio.run(Action::AskForModel(false));
+    assert!(!studio.app.view.stems.as_ref().unwrap().ask && !told.exists());
+
+    // Yes: Stem Fission runs with the large model, and fetches what it needs itself.
+    studio.run(Action::MakeStems);
+    studio.run(Action::MakeStems);
+    assert!(!studio.app.view.stems.as_ref().unwrap().ask && studio.app.stems_at_work().is_some());
+    studio.app.wait();
+    assert!(std::fs::read_to_string(told).unwrap().contains(" --model v1-Large "));
+    assert_eq!(stems(&studio).len(), 4);
+}
+
+#[cfg(unix)]
+#[test]
+fn a_stem_fission_that_fails_says_why() {
+    let sound = tone(48_000, 440.0, 0.5, 9000);
+    let mut studio = with_model(48_000, &[&sound, &sound], ["Identity"; 4]);
+    // The line of a fetch is no reason, and it is not how far the stems are.
+    let lines = "printf ' 40%%|####      | 700M/1.8G\\r' >&2; sleep 0.3\n\
+                 echo 'Traceback (most recent call last):' >&2\n\
+                 echo 'torch.OutOfMemoryError: CUDA out of memory.' >&2; printf '100.0%%\\r' >&2; exit 1";
+    stem_fission(&mut studio, lines);
+    fetched(&studio, &SMALL_MODEL);
+    studio.run(Action::ShowStems(true));
+    studio.run(Action::SetStemWay(StemWay::Fission));
+    studio.run(Action::MakeStems);
+    std::thread::sleep(std::time::Duration::from_millis(150));
+    assert_eq!(studio.app.stems_at_work().map(|(_, done, _)| done), Some(0.0), "it does not say how far it is");
+    studio.app.wait();
+    let wanted = "No stem was made: Stem Fission failed: torch.OutOfMemoryError: CUDA out of memory.";
+    assert_eq!(studio.app.status, wanted);
+}
+
+#[cfg(unix)]
+#[test]
+fn stem_fission_is_stopped_with_the_making_of_the_stems() {
+    let sound = tone(48_000, 440.0, 0.5, 9000);
+    let mut studio = with_model(48_000, &[&sound, &sound], ["Identity"; 4]);
+    stem_fission(&mut studio, "exec sleep 30");
+    fetched(&studio, &SMALL_MODEL);
+    studio.run(Action::ShowStems(true));
+    studio.run(Action::SetStemWay(StemWay::Fission));
+    studio.run(Action::MakeStems);
+    let start = std::time::Instant::now();
+    assert_eq!(studio.app.stems_at_work().unwrap().0, "Making the stems of song.wav with Stem Fission");
+    studio.run(Action::StopStems);
+    studio.app.wait();
+    assert!(start.elapsed().as_secs() < 10, "Stem Fission was stopped");
+    assert_eq!(studio.app.status, "Stopped: Making the stems of song.wav with Stem Fission");
+}
+
+#[test]
+fn stem_fission_is_not_offered_when_it_is_not_on_the_computer() {
+    let sound = tone(48_000, 440.0, 0.5, 9000);
+    let mut studio = with_model(48_000, &[&sound, &sound], ["Identity"; 4]);
+    studio.run(Action::ShowStems(true));
+    let dialog = studio.app.view.stems.clone().unwrap();
+    assert_eq!((dialog.fission, dialog.way), (None, StemWay::Model), "the Spleeter model is the way that is chosen");
+    studio.run(Action::SetStemWay(StemWay::Fission));
+    studio.run(Action::MakeStems);
+    assert_eq!(studio.app.status, "Stem Fission was not found on this computer");
+}
+
 #[test]
 fn demucs_is_not_offered_when_it_is_not_on_the_computer() {
     let sound = tone(48_000, 440.0, 0.5, 9000);

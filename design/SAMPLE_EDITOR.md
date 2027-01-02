@@ -143,6 +143,7 @@ Where the stems come from. The dialog "Stems" has these ways:
 | **Centre and sides** | Two lanes of a stereo mix: what is in the middle (often the voice, the kick and the bass together) and what is at the sides | Nothing. Built in |
 | **A model file** | Four lanes: drums, bass, voice, the rest | The Spleeter model. The user loads the file, or the program fetches it when the user agrees (see below). Only after the test of section 9, step 4 |
 | **Demucs** | Four lanes, cleaner than those of the model file | Demucs, installed on the computer by the user. The dialog offers it only when the program finds it. The program runs it and reads the files back |
+| **Stem Fission** (2027-01-02, section 12) | Four lanes, from a model of 2026 | Stem Fission, installed on the computer by the user. The dialog offers it only when the program finds it, with a choice of its small and its large model |
 
 - The two built-in ways are named for what they do. They are not called stem separation.
 - A separation works on the selection, or on the whole sample. The selection is the usual case: 16 bars take seconds, a whole song can take minutes.
@@ -366,7 +367,7 @@ Step 3 is built. It differs from the sections above in these points:
 - The dialog offers "Demucs" when a program named `demucs` is in a folder of PATH.
 - The program writes the sample, or the selection, as a WAV file into a folder of its own, runs `demucs -o OUT --float32 --clip-mode none FILE`, and reads each WAV file that Demucs writes as a lane. What Demucs says of how far it is, is shown. "Stop" stops Demucs. The folder is deleted after.
 - NootTracker fetches nothing for Demucs. The dialog says that Demucs fetches its own model, and what its makers say about its licence.
-- Where it is: `crates/noot-app/src/demucs.rs`. The tests run a stand-in program.
+- Where it is: `crates/noot-app/src/separator.rs` (`demucs.rs` until 2027-01-02: it runs Stem Fission too now, see section 12). The tests run a stand-in program.
 - Tried by hand with Demucs 4.1.0 on Linux, with no graphics card, on the song of 32 seconds: 22 seconds, of which 14 were its start and the fetch of its own model. SDR: drums 17.5 dB, bass 6.9 dB, vocals 0.0 dB, other 0.3 dB. Demucs did not take the sung voice of VocalNoot for a voice: this song is a poor test of the vocals of any model. The stems of Demucs add up to the sample to -32 dB.
 - The fetch of step 5 was tried by hand on Linux through the program, with `curl` and with `wget`: 79 MB in 10 seconds, and stems were made with the files that came.
 
@@ -436,3 +437,85 @@ Products and editors:
 - https://static.roland.com/manuals/sp-404mk2_reference_v300/eng/62589784.html
 - https://www.ableton.com/en/manual/audio-clips-tempo-and-warping/
 - https://www.soundonsound.com/techniques/sample-slicing-beatmaking-hardware
+
+Stem Fission (section 12):
+- https://github.com/facebookresearch/stem-fission (its README, `pyproject.toml`, and the files `cli.py`, `models.py`, `pipeline.py` and `audio.py`, read on 2027-01-02 at version 1.0.0)
+- https://huggingface.co/facebook/stem-fission (the files of the models)
+
+## 12. Stem Fission (2027-01-02)
+
+Asked for on 2027-01-02:
+
+> can you look at Stem Fission (https://github.com/facebookresearch/stem-fission), and how we could you that for splitting stems in the sample editor - would it be possible to use like we are using spleeter at the moment, allowing the user to download a model (choose between large and small)? If not, then we should detect it being installed, and offer as a choice when splitting stems.
+
+### 12.1 What it is
+
+Stem Fission is a separator of Meta, released on 2026-12-23 as version 1.0.0. It makes the four stems vocals, drums, bass and other. What its makers say:
+
+| | Small (`v1-Small`) | Large (`v1-Large`) |
+|---|---|---|
+| Size of the net | 444 million numbers | 1034 million numbers |
+| Files to fetch | 2 files, 1.8 GB | 4 files, 4.1 GB |
+| Memory of the graphics card | 4 GB | 7 GB |
+| Speed | About 40 times faster than the large one | The best sound that it has |
+
+- Licence: MIT, for the code and for the models. This is new. Section 5.1 found no model of this class with a clear licence.
+- It needs Python 3.11 or later and PyTorch 2.11 or later. Its makers say: "A GPU is strongly recommended."
+- It is installed with `uv tool install --python 3.12 git+https://github.com/facebookresearch/stem-fission`. That gives a program `stem-fission`.
+- `stem-fission song.wav --model v1-Small --output-dir DIR` writes `DIR/song/vocals.wav`, `drums.wav`, `bass.wav` and `other.wav`: 32-bit files, two channels, as long as the song and at its rate. It reads a WAV file with no other program.
+- It fetches a model from Hugging Face the first time that it runs with it. PyTorch keeps the files in `~/.cache/torch/hub/checkpoints`.
+- It writes no line that says how far the work is. While it fetches, it writes how far the fetch is.
+
+### 12.2 Can it be used as the Spleeter model is? No
+
+The Spleeter model runs inside NootTracker: four files of 20 MB each, which the runtime `rten` reads. The program fetches them when the user says so. For Stem Fission that does not work, for three reasons.
+
+1. **There is no file that a runtime in Rust reads.** The models are files of numbers for PyTorch (`.pt`). They hold the numbers of the net and not the net: the net is the Python code of the project. Its makers give no ONNX file. To run it inside NootTracker, somebody must write the net again in Rust, or turn it into an ONNX file that `rten` can run. Neither is known to work, and each is weeks of work with an unknown end.
+2. **It is too heavy for the processor.** The Spleeter model takes about 17 seconds for four minutes of sound. The small model of Stem Fission took 165 seconds for 32 seconds of sound on this computer, with 16 threads and no graphics card (12.4). That is about 20 minutes for a song of four minutes. The large one is about 40 times slower by the word of its makers: hours.
+3. **A graphics card needs far more than one file.** To use the card, NootTracker would need the libraries of PyTorch or the like for each kind of card. They are some GB. The program is 30 MB.
+
+So the second way of the request was built: find the installed program, and offer it.
+
+### 12.3 What was built
+
+- The dialog "Stems" offers "Stem Fission" when a program named `stem-fission` is in a folder of PATH. It is looked for when the dialog opens.
+- When it is found, it is the way that is chosen when the dialog opens, as the user asked after the first trial: "if stem-fission is installed, that is the selected option when splitting stems". Else the Spleeter model is chosen.
+- Under it is the choice of the model: "Small: 1.8 GB" or "Large: 4.1 GB". The dialog starts on the small one. For most computers it is the only one that ends in a useful time.
+- The dialog says whether the model is on the computer: it looks for the files of the model in the folder where PyTorch keeps them (`TORCH_HOME`, or `~/.cache/torch`).
+- **Before a fetch, the dialog asks.** With a model that is not there, "Make the stems" first shows what Stem Fission will fetch, from where and to where, and its licence. Nothing runs until "Make the stems, and let it fetch 1.8 GB" is pressed. "Not now" leaves it. This keeps the answer to question 4 of section 10: never a download without the consent of the user. NootTracker itself fetches nothing.
+- The program writes the sample, or the selection, as a 32-bit WAV file into a folder of its own, runs `stem-fission FILE --model MODEL --output-dir OUT`, and reads each WAV file that it writes as a lane. The folder is deleted after.
+- Stem Fission does not say how far it is. The bar shows the time so far. "Stop" stops the program.
+- When it fails, the status line has its last line, for example that the graphics card has too little memory.
+- Where it is: `crates/noot-app/src/separator.rs`, which runs Demucs too. The choice of the model and the question are in `stems.rs`, the dialog in `crates/noot-ui/src/dialogs.rs`. The tests run a stand-in program: `crates/noot-app/tests/model.rs`.
+
+### 12.4 Tried by hand with the real program
+
+Stem Fission 1.0.0 with PyTorch 2.16, the build for the processor only, installed by `uv` into a throwaway folder. The song is that of section 9: 32 seconds, whose true stems are known.
+
+- The first run fetched the small model: 1.77 GB in about 3.5 minutes. The two files got the names that the dialog looks for.
+- The same run through the code of NootTracker, with the model there: 165 seconds, four stems, each as long as the sample. Stem Fission used about 3.5 GB of memory.
+- With the large model chosen and not there, the program asked and ran nothing.
+- "Stop" after 20 seconds ended Stem Fission, and its folder was gone.
+
+| SDR on this song | drums | bass | vocals | other |
+|---|---|---|---|---|
+| Spleeter model | 11.5 dB | 4.9 dB | 3.4 dB | 2.6 dB |
+| Demucs 4.1.0 | 17.5 dB | 6.9 dB | 0.0 dB | 0.3 dB |
+| Stem Fission, small model | 20.9 dB | 12.8 dB | 0.0 dB | 0.8 dB |
+
+- Its drums and its bass are the cleanest of the three. As Demucs, it did not take the sung voice of VocalNoot for a voice, and left it in "other". This song is a poor test of the vocals of any model.
+- Its four stems add up to the sample to -41 dB.
+
+Not tried:
+
+- **The large model.** 4.1 GB to fetch, and hours on the processor.
+- **A graphics card.** The trial had the PyTorch for the processor only. The card of this computer has 4 GB, which is what the makers name for the small model.
+- **Recorded music.** Nobody listened to the stems.
+- **Windows.** There `stem-fission.exe` is a small program that starts Python. Whether "Stop" ends Python too was not tried.
+
+### 12.5 Decided without asking
+
+1. The small model is the first choice, though the makers start on the large one.
+2. NootTracker gives Stem Fission no setting but the model. It takes its own quality for each model, and the graphics card when it finds one.
+3. The model for less reverb in a voice (`dereverb-v1-Large`) is not offered. It is not a stem separator.
+4. The dialog does not install Stem Fission. The manual names the command of its makers.

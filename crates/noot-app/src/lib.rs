@@ -30,7 +30,6 @@ mod clips;
 pub mod commands;
 mod controllers;
 mod cue;
-mod demucs;
 mod files;
 mod follow;
 mod freeze;
@@ -63,6 +62,7 @@ mod render;
 mod sample;
 mod saved;
 mod send;
+mod separator;
 mod song;
 mod split;
 mod start;
@@ -113,7 +113,7 @@ pub use send::{SEND_KINDS, SendPlan, SendTo, Sending, Sent};
 pub use song::{Snap, display_that_fits};
 pub use split::LAST_NOTE;
 pub use start::{COLUMN, EMPTY, TEMPLATES, Template};
-pub use stems::{LaneSwitch, LaneView, STEM_WAYS, StemWay, StemsDialog};
+pub use stems::{FISSION_MODELS, FISSION_PAGE, LaneSwitch, LaneView, STEM_WAYS, StemWay, StemsDialog};
 pub use voice::{ALL_BEATS, Voice, VoiceView};
 
 /// How many readings of the output of a module are kept for its wave to be drawn from: four
@@ -1139,6 +1139,8 @@ pub enum Action {
     ShowStems(bool),
     /// In that dialog: where the stems come from.
     SetStemWay(StemWay),
+    /// Stem Fission works with its large model, or with its small one.
+    SetStemsLarge(bool),
     /// In that dialog: the stems are made of the whole sample, or of the selection only.
     SetStemsWhole(bool),
     /// Makes the stems that the dialog says.
@@ -2043,6 +2045,10 @@ pub struct App {
     pub model_source: ModelSource,
     /// The name of the program Demucs, which is looked for in the folders of PATH. Or its path.
     pub demucs_program: PathBuf,
+    /// The same for the program Stem Fission.
+    pub fission_program: PathBuf,
+    /// The folder in which Stem Fission keeps the models that it has fetched.
+    pub fission_models: PathBuf,
     model_fetch: Option<model::FetchJob>,
     stem_serial: u64,
     /// The frame of the sample in the editor that what is heard of it started at, when the
@@ -2243,6 +2249,8 @@ impl App {
             stem_job: None,
             model_source: ModelSource::default(),
             demucs_program: "demucs".into(),
+            fission_program: "stem-fission".into(),
+            fission_models: crate::stems::torch_checkpoints(),
             model_fetch: None,
             stem_serial: 0,
             audition_from: 0,
@@ -3287,7 +3295,12 @@ impl App {
             ShowStems(show) => self.show_stems(show),
             SetStemWay(way) => {
                 if let Some(dialog) = &mut self.view.stems {
-                    dialog.way = way;
+                    (dialog.way, dialog.ask) = (way, false);
+                }
+            }
+            SetStemsLarge(large) => {
+                if let Some(dialog) = &mut self.view.stems {
+                    (dialog.large, dialog.ask) = (large, false);
                 }
             }
             SetStemsWhole(whole) => {
