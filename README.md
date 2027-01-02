@@ -10,23 +10,16 @@ The project name is NootTracker. The program calls itself noot. It is written in
 
 **To write a module of your own** (a synth, a drum, an effect, a modulator), read [docs/WRITING_A_MODULE.md](docs/WRITING_A_MODULE.md). It is a step-by-step guide with the rules that every module keeps, the module interface, the sound library and two whole examples. It is written for a person and for a coding agent (an LLM): an agent needs no other file of the source to write a module. An agent that is pointed at this repository finds the guide by itself, through [AGENTS.md](AGENTS.md) and through the skill `write-noot-module` in `.claude/skills`.
 
-**This is version 0.0.10.** New since version 0.0.9:
-
-- VST2 plugins are hosted, on Linux and on Windows (pull request 4). The download for Windows hosts 64-bit VST2 plugins. A 32-bit plugin runs in a bridge program, `vst2-bridge32.exe`, which only a build on Windows with the MSVC compiler makes: the two downloads do not have it.
-- The filter of the list of modules takes what is typed as soon as the list opens. The note keys play in the program while a plugin window has the keys.
-- A visualizer has no lane in the song editor, as it has no row in the list of the pattern editor.
-- A kettledrum, a celesta and tubular bells that are played less hard are darker, and not only quieter. A song that has quiet notes on them sounds different from version 0.0.9.
-
-**In the source after version 0.0.10, and not in the two downloads yet:**
+**This is version 0.0.11.** New since version 0.0.10:
 
 - The sample editor has the way to stems at the head of its right column: a filled button "Split into stems" for a sample on the bench. The plain button "Stems" in the rows of tools is gone.
-- A sample is loaded out of a zip file. In the file list for a sample, a zip file is a folder that can be clicked into.
+- A sample is loaded out of a zip file. In the sample loader, a zip file is a folder that can be clicked into.
 - The file list for a sample is the **sample loader** now. A click chooses a file and plays it, and the note keys play it at other pitches. A double click, Enter or "Load" loads it: one click does not load any more. It has bookmarks for folders, and a list of the 12 samples that were loaded last. The design is [design/SAMPLE_LOADING.md](design/SAMPLE_LOADING.md).
 - The samples of a **tracker file** (.mod, .s3m, .xm, .it, .mptm) can be loaded. In the sample loader such a file is a folder of its samples. A sample comes with its pitch and its loop. The song of the file is not read.
 - The loop of a sample can go **back and forth**: the button "Back and forth" in the sample editor. The Sample player plays it. Module files see it as `sample.back_and_forth`, and the interface of modules is 0.41.
 - The dialog "Stems" offers **Stem Fission** when that program is installed, with a choice of its small and its large model. It is then the way that is chosen when the dialog opens.
 - The sample editor zooms with the mouse wheel over the wave, and with the keys = (or +), - and F. The keys = and + have a new name in the settings: a command that was given one of them in an older version must be given its key again.
-- On Linux, VST3 and VST2 plugins for Windows are modules, 64-bit and 32-bit, if Wine is installed: see [Plugins](#plugins). A build from the source has them only if it is built with the two host programs: see [Plugins for Windows on Linux](#plugins-for-windows-on-linux).
+- On Linux, VST3 and VST2 plugins for Windows are modules, 64-bit and 32-bit, if Wine is installed: see [Plugins](#plugins). The download for Linux has the two host programs for them inside. A build from the source has them only if it is built with the two host programs: see [Plugins for Windows on Linux](#plugins-for-windows-on-linux).
 - All modules were reviewed a second time, and their settings were made alike. The rules are in the [guide to write a module](docs/WRITING_A_MODULE.md), and the review is in [design/MODULE_REVIEW.md](design/MODULE_REVIEW.md).
   - New names: "tone" in Hz is "high cut" (Distortion, Overdrive) and "hat cutoff" (Drum synth). "level 1" to "level 4" are "volume 1" to "volume 4" (Mixer, Splitter). "slide" is "glide" (Bowed strings, Woodwind, Brass). "shape" is "wave" (LFO, and the wobble of the EDM Bass). "env decay" and "env sustain" are "filter decay" and "filter sustain" (EDM Bass). "cut" is "depth" (Notch filter). "wakes at" is "threshold" (Feedbacker). "unison" is "copies" (Rave synth). "slide" and "slide time" are "bend" and "bend time" (Chip synth). "motor speed" is "motor rate" (Tuned percussion). "fade" is "smooth" (Level gate). A project is not changed by a new name, and a saved preset or MIDI setup still finds its setting.
   - The Tape stop has a button that is held, as the Beat repeat has. Shift and a click keeps it down.
@@ -38,7 +31,7 @@ The project name is NootTracker. The program calls itself noot. It is written in
     - Plucked string: the switch "key up" has its positions in the order of the Tuned percussion, "rings on" and then "damps". A saved string that damped rings on, and one that rang on damps.
     - Sine: the attack and the release are the times that they say. They were about 4.6 times longer. A new Sine sounds as before: its attack and its release start at 18 ms and 552 ms.
 
-Version 0.0.10 opens the projects of versions 0.0.1 to 0.0.9. The save format did not change. Version 0.0.9 opens a project that version 0.0.10 saved. It plays a quiet note of a kettledrum, a celesta or tubular bells as bright as it did. It leaves a VST2 plugin out, with the sound that goes through it, and says so. Until release 1.0.0, we cannot promise that the modules stay as they are. A module can change from one version to the next, and such a change can break a song that was made with an older version: it can sound different, or not play as it did. From 1.0.0 on, a module that changes in such a way is to keep its older version beside the new one. The way to do that is built: [design/MODULE_VERSIONS.md](design/MODULE_VERSIONS.md).
+Version 0.0.11 opens the projects of versions 0.0.1 to 0.0.10. The save format did not change. A project from an older version that uses one of the settings named above sounds different until the setting is set again. Version 0.0.10 opens a project that version 0.0.11 saved. It plays a loop that goes back and forth as a loop that starts again. Not tried: what version 0.0.10 does with a project that has a plugin for Windows on Linux. Until release 1.0.0, we cannot promise that the modules stay as they are. A module can change from one version to the next, and such a change can break a song that was made with an older version: it can sound different, or not play as it did. From 1.0.0 on, a module that changes in such a way is to keep its older version beside the new one. The way to do that is built: [design/MODULE_VERSIONS.md](design/MODULE_VERSIONS.md).
 
 | To read | What it is |
 |---|---|
@@ -83,7 +76,7 @@ There is a dark look too.
 
 ## Status
 
-Version 0.0.10. Work in progress, and usable: a song can be written, recorded and rendered with the modules that come with the program. Stages 0 to 5 of the [plan](design/IMPLEMENTATION_PLAN.md) are done, and most of Stage 6. What is not done, and the limits of what is, are under [What is still to do](#what-is-still-to-do).
+Version 0.0.11. Work in progress, and usable: a song can be written, recorded and rendered with the modules that come with the program. Stages 0 to 5 of the [plan](design/IMPLEMENTATION_PLAN.md) are done, and most of Stage 6. What is not done, and the limits of what is, are under [What is still to do](#what-is-still-to-do).
 
 Two things to know before you start:
 
@@ -436,7 +429,7 @@ The release build for Windows was measured before the woodwind, the brass and th
 
 The programs grew since then. Version 0.0.10, measured on 2026-12-31: the release build for Linux is 49.6 MB. The `dist` builds are 31.7 MB for Linux and 28.0 MB for Windows. Packed they are 9.8 MB (xz) and 11.5 MB (zip). The two hosts for plugins for Windows came after version 0.0.10. They are 0.6 MB each, so the next program for Linux is about 1.3 MB larger before it is packed.
 
-**The version.** The program takes its version from git when it is built: `git describe --tags --always`. Built from the commit that has the tag `0.0.10`, it is version 0.0.10. Three commits later it is `0.0.10-3-g1a2b3c4`, which names the commit. The start screen, "About noot" (a click on the name of the program in the top bar) and `--version` show it. Changes that are not committed do not show in it. Source that is not in git has the version in `Cargo.toml`. For a new version: set `version` in `Cargo.toml`, commit, give the commit a tag with the same number, and make the two downloads from that commit.
+**The version.** The program takes its version from git when it is built: `git describe --tags --always`. Built from the commit that has the tag `0.0.11`, it is version 0.0.11. Three commits later it is `0.0.11-3-g1a2b3c4`, which names the commit. The start screen, "About noot" (a click on the name of the program in the top bar) and `--version` show it. Changes that are not committed do not show in it. Source that is not in git has the version in `Cargo.toml`. For a new version: set `version` in `Cargo.toml`, commit, give the commit a tag with the same number, and make the two downloads from that commit.
 
 The two files under [Download](#download) are made by one script, from the top folder of the project:
 

@@ -1737,7 +1737,7 @@ dependencies = [
 
 [[package]]
 name = "noot-app"
-version = "0.0.10"
+version = "0.0.11"
 dependencies = [
  "assert_no_alloc",
  "flate2",
@@ -1764,7 +1764,7 @@ dependencies = [
 
 [[package]]
 name = "noot-beep"
-version = "0.0.10"
+version = "0.0.11"
 dependencies = [
  "noot-dsp",
  "noot-module-api",
@@ -1772,11 +1772,11 @@ dependencies = [
 
 [[package]]
 name = "noot-core"
-version = "0.0.10"
+version = "0.0.11"
 
 [[package]]
 name = "noot-doc"
-version = "0.0.10"
+version = "0.0.11"
 dependencies = [
  "noot-core",
  "noot-module-api",
@@ -1787,11 +1787,11 @@ dependencies = [
 
 [[package]]
 name = "noot-dsp"
-version = "0.0.10"
+version = "0.0.11"
 
 [[package]]
 name = "noot-engine"
-version = "0.0.10"
+version = "0.0.11"
 dependencies = [
  "assert_no_alloc",
  "hound",
@@ -1808,7 +1808,7 @@ dependencies = [
 
 [[package]]
 name = "noot-io"
-version = "0.0.10"
+version = "0.0.11"
 dependencies = [
  "cpal",
  "libc",
@@ -1821,14 +1821,14 @@ dependencies = [
 
 [[package]]
 name = "noot-module-api"
-version = "0.0.10"
+version = "0.0.11"
 dependencies = [
  "libloading 0.9.1",
 ]
 
 [[package]]
 name = "noot-modules"
-version = "0.0.10"
+version = "0.0.11"
 dependencies = [
  "noot-dsp",
  "noot-module-api",
@@ -1838,7 +1838,7 @@ dependencies = [
 
 [[package]]
 name = "noot-music"
-version = "0.0.10"
+version = "0.0.11"
 dependencies = [
  "noot-core",
  "serde",
@@ -1847,7 +1847,7 @@ dependencies = [
 
 [[package]]
 name = "noot-plugins"
-version = "0.0.10"
+version = "0.0.11"
 dependencies = [
  "cc",
  "clap-sys",
@@ -1872,7 +1872,7 @@ dependencies = [
 
 [[package]]
 name = "noot-render"
-version = "0.0.10"
+version = "0.0.11"
 dependencies = [
  "claxon",
  "flacenc",
@@ -1887,7 +1887,7 @@ dependencies = [
 
 [[package]]
 name = "noot-sine"
-version = "0.0.10"
+version = "0.0.11"
 dependencies = [
  "noot-doc",
  "noot-engine",
@@ -1897,7 +1897,7 @@ dependencies = [
 
 [[package]]
 name = "noot-storage"
-version = "0.0.10"
+version = "0.0.11"
 dependencies = [
  "blake3",
  "claxon",
@@ -1915,14 +1915,14 @@ dependencies = [
 
 [[package]]
 name = "noot-sung"
-version = "0.0.10"
+version = "0.0.11"
 dependencies = [
  "noot-module-api",
 ]
 
 [[package]]
 name = "noot-test-plugin"
-version = "0.0.10"
+version = "0.0.11"
 dependencies = [
  "clap-sys",
  "vst3",
@@ -1931,14 +1931,14 @@ dependencies = [
 
 [[package]]
 name = "noot-tremolo"
-version = "0.0.10"
+version = "0.0.11"
 dependencies = [
  "noot-module-api",
 ]
 
 [[package]]
 name = "noot-ui"
-version = "0.0.10"
+version = "0.0.11"
 dependencies = [
  "egui",
  "egui-wgpu",
@@ -1964,7 +1964,7 @@ dependencies = [
 
 [[package]]
 name = "noottracker"
-version = "0.0.10"
+version = "0.0.11"
 dependencies = [
  "assert_no_alloc",
  "hound",

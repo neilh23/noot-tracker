@@ -20,6 +20,9 @@ Of the plugins, the program for Windows hosts VST3 and 64-bit VST2. With no fold
 it keeps its settings in a folder "noot" in the folder it is started from. To name a folder, start
 it with --config and the folder.
 
+The program for Linux also hosts VST3 and VST2 plugins for Windows, 64-bit and 32-bit, if
+Wine is installed.
+
     noottracker --help       lists the other options.
     noottracker --version    says which version this is.
 
