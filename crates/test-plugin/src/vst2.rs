@@ -96,9 +96,10 @@ unsafe extern "C" fn dispatcher(
         }
         24 if value == 1 => plugin.key[0] = unsafe { data.cast::<u8>().read() },
         // Events: the type, size, place, flags, length and offset of each, then its bytes.
+        // The list of them comes after a count and a spare number, each as wide as a pointer.
         25 => {
             let count = unsafe { data.cast::<i32>().read() } as usize;
-            let events = unsafe { data.cast::<u8>().add(16) }.cast::<*const u8>();
+            let events = unsafe { data.cast::<u8>().add(2 * size_of::<usize>()) }.cast::<*const u8>();
             for at in 0..count {
                 let midi = unsafe { (*events.add(at)).add(24).cast::<[u8; 3]>().read() };
                 match midi[0] & 0xf0 {
